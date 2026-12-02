@@ -128,8 +128,8 @@ public partial class ThemeSettingViewModel : MyReactiveObject
             _ => true,
         };
         var palette = glass ? (dark
-            ? ("#0C1426", "#18283C", "#243951", "#48677B", "#F0F6FD", "#BCCFE3", "#244A5D", "#A2E2F1")
-            : ("#EFF5FC", "#F6FAFF", "#FFFFFF", "#B3CADA", "#18293B", "#42566F", "#D4E8F4", "#235B76"))
+            ? ("#080808", "#171717", "#252525", "#515151", "#FAFAFA", "#C6C6C6", "#373737", "#EEEEEE")
+            : ("#FFFFFF", "#FCFCFC", "#F6F6F6", "#C2C2C2", "#171717", "#505050", "#E8E8E8", "#303030"))
             : themeName switch
         {
             nameof(ETheme.Dark) => ("#101010", "#171717", "#202020", "#363636", "#F5F5F4", "#AEAEAA", "#30302C", "#F5BC63"),
@@ -156,8 +156,8 @@ public partial class ThemeSettingViewModel : MyReactiveObject
         SetBrush(app, "DicodeActionBackground", palette.Item5);
         SetBrush(app, "DicodeActionForeground", palette.Item1);
         app.Resources["DicodeBackdropOpacity"] = glass ? 1d : 0d;
-        SetBrush(app, "DicodeBackdropBand", dark ? "#805169AE" : "#B0B8C9EE");
-        SetBrush(app, "DicodeBackdropLight", dark ? "#92418BA5" : "#C89CCFDF");
+        SetBrush(app, "DicodeBackdropBand", dark ? "#40383838" : "#40D6D6D6");
+        SetBrush(app, "DicodeBackdropLight", dark ? "#50585858" : "#58E2E2E2");
         app.Resources["DicodeSurfaceRadius"] = new CornerRadius(glass ? 22 : 14);
         if (!glass)
         {
@@ -169,16 +169,16 @@ public partial class ThemeSettingViewModel : MyReactiveObject
         // A reflective top edge and a translucent lower layer keep the glass
         // within the app surface, independent of the desktop compositor.
         app.Resources["DicodeSurfaceFinish"] = Layer(
-            dark ? "#961C2B43" : "#AAFFFFFF", dark ? "#751A273F" : "#64EFF7FF");
+            dark ? "#96272727" : "#AAFFFFFF", dark ? "#75181818" : "#64F2F2F2");
         app.Resources["DicodeMenuSurface"] = Layer(
-            dark ? "#F0314361" : "#F5FFFFFF", dark ? "#EB1E2B43" : "#F4E0EEF9");
+            dark ? "#F0303030" : "#F5FFFFFF", dark ? "#EB202020" : "#F4F1F1F1");
         app.Resources["DicodeSelectionSurface"] = app.Resources["DicodeMenuSurface"];
         app.Resources["DicodeSwitchTrack"] = Layer(
-            dark ? "#9C7092AC" : "#C4EAF6FF", dark ? "#82192338" : "#9ABDD3E6");
+            dark ? "#9C727272" : "#C4F1F1F1", dark ? "#82212121" : "#9ACBCBCB");
         app.Resources["DicodeSwitchActive"] = Layer(
-            dark ? "#DDC7F8FE" : "#E1307495", dark ? "#CD5EB9D4" : "#DF1F4F71");
+            dark ? "#DDEDEDED" : "#E1565656", dark ? "#CDADADAD" : "#DF363636");
         app.Resources["DicodeSurfaceEdge"] = Layer(
-            dark ? "#85FFFFFF" : "#FFFFFFFF", dark ? "#403F3F47" : "#80787680");
+            dark ? "#85FFFFFF" : "#FFFFFFFF", dark ? "#403F3F3F" : "#80777777");
     }
 
     private static LinearGradientBrush Layer(string top, string bottom) => new()

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>راهنمای روباه روی MikroTik و Cisco | DicodePing</title>
-<link rel="stylesheet" href="style.css?v=5.0.9">
+<link rel="stylesheet" href="style.css?v=5.1.0">
 <link rel="stylesheet" href="routeros.css">
 </head>
 <body>
@@ -12,7 +12,28 @@
 <a href="./#routers">بازگشت به دانلودها</a>
 <h1>روباه روی روتر MikroTik</h1>
 <p>کانتینر آزمایشی DicodePing روی شبکهٔ محلی یک پراکسی HTTP و SOCKS5 با نام کاربری و رمز ارائه می‌کند. هر دستگاهی که پراکسی را در تنظیمات خودش قرار دهد می‌تواند از روباه استفاده کند. این مسیر ترافیک TCP را حمل می‌کند و مسیر پیش‌فرض شبکه را تغییر نمی‌دهد.</p>
-<h2>۱. دستگاه و بسته را بررسی کنید</h2>
+<nav class="router-guide-nav" aria-label="روش نصب">
+<a href="#chr">آزمایش در VMware / CHR</a><a href="#hardware">روتر واقعی</a><a href="#winbox">نصب با WinBox</a><a href="#troubleshooting">رفع خطا</a>
+</nav>
+<h2 id="chr">آزمایش در VMware Workstation و CHR</h2>
+<ol>
+<li>از <a href="https://mikrotik.com/download/chr">دانلود رسمی CHR</a> فایل OVA یا VMDK برای x86_64 و بستهٔ Container هم‌نسخه را بگیرید. OVA را از مسیر File → Open وارد کنید. برای VMDK ماشین Linux ۶۴بیتی بسازید و دیسک موجود را انتخاب کنید.</li>
+<li>دو کارت شبکه تعریف کنید. کارت اول روی NAT برای WAN و کارت دوم روی Host-only برای LAN. برای کلاینت‌های آزمایشی از همان شبکهٔ Host-only استفاده کنید. کارت‌های شبکه و IPهای روتر را در کنسول VMware با <code>/interface/print</code> و <code>/ip/address/print</code> شناسایی کنید.</li>
+<li>روی ماشین آزمایشی با دو کارت و نام‌های پیش‌فرض <code>ether1</code> و <code>ether2</code>، در صورت نبود تنظیم WAN و LAN، نمونهٔ زیر را اجرا کنید. اگر Host-only خودش DHCP دارد از IP دستی در همان رنج استفاده کنید یا DHCP میزبان را با DHCP دیگری روی همان شبکه هم‌زمان نکنید.</li>
+</ol>
+<pre dir="ltr"><code>/ip/dhcp-client/add interface=ether1 disabled=no
+/interface/list/add name=WAN
+/interface/list/member/add list=WAN interface=ether1
+/ip/address/add address=192.168.88.1/24 interface=ether2</code></pre>
+<p>کارت دوم را در تنظیم اسکریپت با <code>lanInterface "ether2"</code> مشخص کنید. در همین نمونه، IP کلاینت آزمایشی می‌تواند <code>192.168.88.10/24</code> و Gateway برابر <code>192.168.88.1</code> باشد. تنظیمات LAN در ماشین میزبان و کلاینت‌ها باید با رنجی که انتخاب کرده‌اید هم‌خوان باشند.</p>
+<p>یک دیسک دادهٔ جدا به VM اضافه کنید. بعد از شناخته‌شدن در <code>/disk/print</code>، فقط همان دیسک خالی را برای کانتینر آماده کنید. فایل TAR نسخهٔ x86_64 را روی آن بگذارید. برای تأیید Device Mode روی CHR، پس از اجرای فرمان، VM را خاموش و دوباره روشن کنید.</p>
+<h2 id="winbox">نصب با WinBox</h2>
+<p>اسکریپت را دانلود کنید و مسیر دیسک، نام فهرست WAN، رابط LAN و رنج LAN را در ابتدای آن با تنظیم روتر خود هماهنگ کنید. هم TAR و هم اسکریپت را در Files بارگذاری کنید. اسکریپت رابط مجازی، NAT، محدودیت دسترسی LAN و واردکردن کانتینر را انجام می‌دهد.</p>
+<a href="DicodePing-5.1.0-WinBox.rsc" download>دریافت اسکریپت WinBox</a>
+<pre dir="ltr"><code>/import file-name=DicodePing-5.1.0-WinBox.rsc verbose=yes dry-run=yes
+/import file-name=DicodePing-5.1.0-WinBox.rsc verbose=yes</code></pre>
+<p>فرمان دوم را پس از بررسی خروجی dry-run در Safe Mode اجرا کنید. اگر نام‌ها یا زیرشبکه از قبل استفاده شده باشند، ابتدا تنظیم موجود را بررسی کنید. بعد از اتمام واردکردن ایمیج، بخش «وارد حساب Firefox شوید» را انجام دهید. ورود حساب و تأیید ایمیل در ترمینال تعاملی انجام می‌شود.</p>
+<h2 id="hardware">۱. نصب دستی روی روتر واقعی</h2>
 <pre dir="ltr"><code>/system/resource/print
 /system/package/print
 /system/device-mode/print</code></pre>
@@ -26,9 +47,9 @@
 /interface/bridge/port/add bridge=dicode-fox-bridge interface=dicode-fox-veth
 /ip/firewall/nat/add chain=srcnat src-address=172.30.91.0/24 out-interface-list=WAN action=masquerade comment=dicode-fox</code></pre>
 <p>در زنجیرهٔ <code>forward</code> فایروال، اتصال TCP به <code>172.30.91.2:10810</code> را فقط برای VLAN یا رابط LAN مورد اعتماد باز کنید. این محدودیت باید پیش از قواعد عمومی و FastTrack قرار بگیرد. این پورت را روی WAN منتشر نکنید.</p>
-<p>فایل TAR را در Files روی دیسک روتر بگذارید. برای نسخهٔ CHR نام فایل را به <code>DicodePing-5.0.9-routeros-x86_64.tar</code> تغییر دهید.</p>
+<p>فایل TAR را در Files روی دیسک روتر بگذارید. برای نسخهٔ CHR نام فایل را به <code>DicodePing-5.1.0-routeros-x86_64.tar</code> تغییر دهید.</p>
 <pre dir="ltr"><code>/container/mounts/add list=dicode-fox-data src=disk1/dicode-fox-data dst=/data
-/container/add file=disk1/DicodePing-5.0.9-routeros-arm64.tar interface=dicode-fox-veth root-dir=disk1/dicode-fox-root mountlists=dicode-fox-data logging=yes start-on-boot=no
+/container/add file=disk1/DicodePing-5.1.0-routeros-arm64.tar interface=dicode-fox-veth root-dir=disk1/dicode-fox-root mountlists=dicode-fox-data logging=yes start-on-boot=no
 /container/print</code></pre>
 <h2>۳. وارد حساب Firefox شوید و اتصال را بگیرید</h2>
 <p>پس از آماده‌شدن ایمیج، شمارهٔ کانتینر را از خروجی <code>/container/print</code> بردارید. این مثال شمارهٔ صفر را به کار می‌برد.</p>
@@ -39,10 +60,20 @@ dicode-router login</code></pre>
 <p>در دستگاه کلاینت، از پراکسی <code>172.30.91.2</code> روی پورت <code>10810</code> استفاده کنید. curl رمز پراکسی را جداگانه می‌پرسد. IP خروجی را با اجرای URL بدون پراکسی مقایسه کنید.</p>
 <pre dir="ltr"><code>curl --proxy socks5h://172.30.91.2:10810 --proxy-user YOUR_PROXY_USER https://api.ipify.org</code></pre>
 <p>برای توقف آزمایش <code>/container/stop 0</code> را اجرا کنید و پراکسی را از کلاینت‌ها بردارید. پس از تأیید اتصال می‌توانید <code>start-on-boot=yes</code> را برای همان کانتینر فعال کنید.</p>
+<h2 id="troubleshooting">وضعیت نصب را پیدا کنید</h2>
+<dl>
+<dt>منوی Container وجود ندارد</dt><dd>بستهٔ Container با نسخه و معماری RouterOS یکی باشد. فایل NPK را در Files بگذارید، روتر را راه‌اندازی مجدد کنید و <code>/system/package/print</code> را بررسی کنید.</dd>
+<dt>فرمان add مسیر TAR را پیدا نمی‌کند</dt><dd>نام کامل فایل، مسیر دیسک، فضای آزاد و معماری را با <code>/file/print</code> و <code>/disk/print</code> تطبیق دهید.</dd>
+<dt>کانتینر بالا آمده و پراکسی هنوز آماده نیست</dt><dd>پس از <code>dicode-router login</code> در لاگ دنبال پیام <code>Authenticated proxy started on TCP port 10810</code> بگردید. اگر پیام ظاهر نشد، DNS و اینترنت خود کانتینر و وضعیت حساب Firefox را بررسی کنید.</dd>
+<dt>پراکسی از کلاینت دیده نمی‌شود</dt><dd>Gateway کلاینت، تطابق رابط ورودی با LAN، ترتیب قواعد forward و دسترسی TCP به پورت 10810 را بررسی کنید.</dd>
+</dl>
+<pre dir="ltr"><code>/container/print detail
+/log/print where topics~"container"
+/ip/firewall/filter/print stats where comment="dicodeping-510"</code></pre>
 <h2 id="cisco">روباه در شبکهٔ Cisco</h2>
 <p>روی میزبان Linux داخل LAN سیسکو، TAR هماهنگ با معماری میزبان را در Docker بار کنید. در این مثال <code>192.168.88.20</code> آدرس میزبان Linux است. در ACL یا فایروال میزبان، پورت <code>10810</code> را به شبکهٔ مجاز محدود کنید.</p>
-<pre dir="ltr"><code>docker load --input DicodePing-5.0.9-routeros-x86_64.tar
-docker run -d --name dicode-fox --restart unless-stopped -p 192.168.88.20:10810:10810/tcp -v dicode-fox:/data dicodeping-router:5.0.9
+<pre dir="ltr"><code>docker load --input DicodePing-5.1.0-routeros-x86_64.tar
+docker run -d --name dicode-fox --restart unless-stopped -p 192.168.88.20:10810:10810/tcp -v dicode-fox:/data dicodeping-router:5.1.0
 docker exec -it dicode-fox dicode-router login
 curl --proxy socks5h://192.168.88.20:10810 --proxy-user YOUR_PROXY_USER https://api.ipify.org</code></pre>
 <p>اجرای مستقیم IOS XE به مدل دستگاه و App Hosting وابسته است. این روش به میزبان Linux نیاز دارد. کانتینر آزمایشی فقط برای برنامه‌های سازگار با پراکسی است.</p>

@@ -1,5 +1,9 @@
 package com.v2ray.ang.ui.main
 
+import com.v2ray.ang.ui.compose.LocalGlassAppearance
+import com.v2ray.ang.ui.compose.glassPanel
+import androidx.compose.ui.graphics.Color
+
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.foundation.Image
@@ -67,14 +71,17 @@ private val drawerItems = primaryDrawerItems + listOf(
 @Composable
 fun MainDrawerContent(drawerState: DrawerState, onNavigate: (MainDestination) -> Unit) {
     val drawerScrollState = rememberScrollState()
+    val glass = LocalGlassAppearance.current
 
     ModalDrawerSheet(
         drawerState = drawerState,
         modifier = Modifier.fillMaxWidth(0.75f),
-        drawerContainerColor = MaterialTheme.colorScheme.surface
+        drawerContainerColor = if (glass) Color.Transparent else MaterialTheme.colorScheme.surface,
+        drawerContentColor = MaterialTheme.colorScheme.onSurface
     ) {
         Column(
             modifier = Modifier
+                .then(if (glass) Modifier.glassPanel() else Modifier)
                 .verticalScroll(drawerScrollState)
                 .verticalScrollbar(drawerScrollState)
         ) {
@@ -82,7 +89,7 @@ fun MainDrawerContent(drawerState: DrawerState, onNavigate: (MainDestination) ->
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(154.dp),
-                color = MaterialTheme.colorScheme.surfaceContainerLow,
+                color = if (glass) Color.Transparent else MaterialTheme.colorScheme.surfaceContainerLow,
             ) {
                 Column(
                     modifier = Modifier

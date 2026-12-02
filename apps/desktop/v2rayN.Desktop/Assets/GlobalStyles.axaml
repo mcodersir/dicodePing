@@ -338,4 +338,17 @@
     <Style Selector="ComboBox /template/ PathIcon#DropDownGlyph"><Setter Property="Foreground" Value="{DynamicResource DicodeTextSecondary}" /></Style>
     <Style Selector="Slider /template/ RepeatButton#PART_DecreaseButton"><Setter Property="Background" Value="{DynamicResource DicodeAccent}" /></Style>
     <Style Selector="CheckBox:checked /template/ Border#RootBorder"><Setter Property="BorderBrush" Value="{DynamicResource DicodeAccent}" /><Setter Property="Background" Value="{DynamicResource DicodeSelection}" /><Setter Property="CornerRadius" Value="10" /></Style>
+    <Style Selector="Border.DicodeCaption">
+        <Setter Property="Background" Value="{DynamicResource DicodeSurfaceFinish}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource DicodeSurfaceEdge}" />
+        <Setter Property="BorderThickness" Value="0,0,0,1" />
+    </Style>
+    <Style Selector="Button.DicodeCaptionButton">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="CornerRadius" Value="0" />
+    </Style>
+    <Style Selector="Button.DicodeCaptionButton:pointerover /template/ ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource DicodeSelection}" />
+    </Style>
 </Styles>

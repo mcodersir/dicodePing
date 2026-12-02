@@ -8,6 +8,8 @@ public partial class App : Application
     public override void Initialize()
     {
         AvaloniaXamlLoader.Load(this);
+        if (OperatingSystem.IsWindows() && !Design.IsDesignMode)
+            Control.LoadedEvent.AddClassHandler<Window>((window, _) => WindowChrome.Attach(window));
 
         AppDomain.CurrentDomain.UnhandledException += CurrentDomain_UnhandledException;
         TaskScheduler.UnobservedTaskException += TaskScheduler_UnobservedTaskException;

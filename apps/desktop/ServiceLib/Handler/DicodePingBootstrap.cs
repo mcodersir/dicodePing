@@ -28,6 +28,7 @@ public static class DicodePingBootstrap
         var nextSort = 2;
         foreach (var other in (await AppManager.Instance.SubItems() ?? []).Where(item =>
                      !string.Equals(item.Url, DefaultSubscriptionUrl, StringComparison.OrdinalIgnoreCase) &&
+                     !string.Equals(item.Url, SecondarySubscriptionUrl, StringComparison.OrdinalIgnoreCase) &&
                      !string.Equals(item.Url?.Split('#')[0], ServerlessSubscriptionUrl.Split('#')[0], StringComparison.OrdinalIgnoreCase)))
         {
             if (other.Sort > 1) continue;
@@ -41,13 +42,26 @@ public static class DicodePingBootstrap
 
         subscriptions = await AppManager.Instance.SubItems() ?? [];
         var checker = subscriptions.FirstOrDefault(item => string.Equals(item.Url, DefaultSubscriptionUrl, StringComparison.OrdinalIgnoreCase));
+        var community = subscriptions.FirstOrDefault(item =>
+            string.Equals(item.Url, SecondarySubscriptionUrl, StringComparison.OrdinalIgnoreCase));
+        if (community is not null && (community.Sort != -1 || community.Remarks != "Community Configs"))
+        {
+            community.Remarks = "Community Configs";
+            community.Sort = -1;
+            await ConfigHandler.AddSubItem(config, community);
+        }
         if (checker is null && !freshInstall) return;
         checker ??= new SubItem { Id = string.Empty, Enabled = true, AutoUpdateInterval = 1 };
         if (!config.GuiItem.SubscriptionsSplit497)
         {
             var secondary = subscriptions.FirstOrDefault(item => string.Equals(item.Url, SecondarySubscriptionUrl, StringComparison.OrdinalIgnoreCase));
-            secondary ??= new SubItem { Id = string.Empty, Remarks = "Community configs", Url = SecondarySubscriptionUrl, Enabled = true, AutoUpdateInterval = 1 };
+            secondary ??= new SubItem { Id = string.Empty, Remarks = "Community Configs", Url = SecondarySubscriptionUrl, Enabled = true, AutoUpdateInterval = 1 };
             await ConfigHandler.AddSubItem(config, secondary);
+            if (secondary.Sort != -1)
+            {
+                secondary.Sort = -1;
+                await ConfigHandler.AddSubItem(config, secondary);
+            }
             if (!freshInstall && checker.Id.IsNotEmpty())
             {
                 var legacy = await AppManager.Instance.ProfileItems(checker.Id) ?? [];

@@ -1,4 +1,4 @@
-name: Release 5.0.9 Stable
+name: Release 5.1.0 Stable
 env:
   AVALONIA_TELEMETRY_OPTOUT: "1"
   DOTNET_CLI_TELEMETRY_OPTOUT: "1"
@@ -76,7 +76,7 @@ jobs:
       with:
         dotnet-version: 10.0.x
     - name: Restore and build the independent desktop client
-      run: dotnet build apps/desktop/v2rayN.Desktop/v2rayN.Desktop.csproj -c Release -p:Version=5.0.9
+      run: dotnet build apps/desktop/v2rayN.Desktop/v2rayN.Desktop.csproj -c Release -p:Version=5.1.0
     - name: Render desktop layout on Linux
       if: runner.os == 'Linux'
       run: dotnet run --project apps/desktop/DicodeUi.Smoke -c Release
@@ -111,7 +111,7 @@ jobs:
         timeout 80s xvfb-run -a dotnet apps/desktop/DicodeBrowser.Smoke/bin/Release/net10.0/DicodeBrowser.Smoke.dll --test-success
     - name: Publish DicodePing desktop
       run: dotnet publish apps/desktop/v2rayN.Desktop/v2rayN.Desktop.csproj -c Release -r ${{ matrix.rid }} --self-contained
-        true -p:Version=5.0.9 -o publish
+        true -p:Version=5.1.0 -o publish
     - name: Publish the standalone desktop updater
       shell: pwsh
       run: |
@@ -131,9 +131,9 @@ jobs:
         GH_TOKEN: ${{ github.token }}
       shell: pwsh
       run: |
-        $url = "https://github.com/patterniha/Xray-core/releases/download/v26.11.24/${{ matrix.xray_asset }}"
+        $url = "https://github.com/patterniha/Xray-core/releases/download/v26.12.1/${{ matrix.xray_asset }}"
         Invoke-WebRequest -Uri $url -OutFile xray.zip
-        $release = gh api repos/patterniha/Xray-core/releases/tags/v26.11.24 | ConvertFrom-Json
+        $release = gh api repos/patterniha/Xray-core/releases/tags/v26.12.1 | ConvertFrom-Json
         if ($LASTEXITCODE -ne 0) { throw "Could not read the Xray release manifest" }
         $asset = $release.assets | Where-Object { $_.name -eq '${{ matrix.xray_asset }}' }
         if ($asset.digest -cnotmatch '^sha256:[0-9a-f]{64}$') { throw "Xray release asset SHA-256 is unavailable" }
@@ -196,7 +196,7 @@ jobs:
         if ('${{ matrix.rid }}' -ne 'win-x64') { chmod +x "publish/bin/xray/${{ matrix.xray_binary }}" }
         if ('${{ matrix.rid }}' -ne 'win-x64') { chmod +x "publish/bin/mihomo/${{ matrix.mihomo_binary }}" }
     - name: Build Fox helper from source
-      run: python scripts/stage-fox.py --version 5.0.9 --rid ${{ matrix.rid }} --output publish/bin/fox
+      run: python scripts/stage-fox.py --version 5.1.0 --rid ${{ matrix.rid }} --output publish/bin/fox
     - name: Exercise Linux TUN without a root GUI
       if: runner.os == 'Linux'
       run: |
@@ -228,8 +228,8 @@ jobs:
         $versions = @{}
         $runtimePins = Get-Content scripts/runtime-pins-5.0.5.json -Raw | ConvertFrom-Json
         $checks = @(
-          @{ name = 'fox'; path = 'publish/bin/fox/dicode-fox${{ matrix.rid == 'win-x64' && '.exe' || '' }}'; arg = '--version'; version = '5.0.9' },
-          @{ name = 'xray'; path = 'publish/bin/xray/${{ matrix.xray_binary }}'; arg = 'version'; version = '26.11.24' },
+          @{ name = 'fox'; path = 'publish/bin/fox/dicode-fox${{ matrix.rid == 'win-x64' && '.exe' || '' }}'; arg = '--version'; version = '5.1.0' },
+          @{ name = 'xray'; path = 'publish/bin/xray/${{ matrix.xray_binary }}'; arg = 'version'; version = '26.12.1' },
           @{ name = 'aether'; path = 'publish/bin/aether/aether${{ matrix.rid == 'win-x64' && '.exe' || '' }}'; arg = '--version'; version = '2.4.0' },
           @{ name = 'mihomo'; path = 'publish/bin/mihomo/${{ matrix.mihomo_binary }}'; arg = '-v'; version = $runtimePins.mihomo_version }
         )
@@ -249,7 +249,7 @@ jobs:
     - name: Publish independent CLI with verified runtimes
       shell: pwsh
       run: |
-        dotnet publish apps/desktop/DicodePing.Cli/DicodePing.Cli.csproj -c Release -r ${{ matrix.rid }} --self-contained true -p:Version=5.0.9 -o cli-publish
+        dotnet publish apps/desktop/DicodePing.Cli/DicodePing.Cli.csproj -c Release -r ${{ matrix.rid }} --self-contained true -p:Version=5.1.0 -o cli-publish
         if ($LASTEXITCODE -ne 0) { throw 'CLI build failed' }
         Copy-Item publish/bin cli-publish/bin -Recurse -Force
         Copy-Item publish/runtime-versions.json cli-publish/runtime-versions.json
@@ -273,12 +273,16 @@ jobs:
     - name: Get verified AppImage tooling
       if: runner.os == 'Linux'
       run: |
+        sudo apt-get update -qq
+        sudo apt-get install -y zsync
         curl --fail --location --retry 3 https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-x86_64.AppImage -o "$RUNNER_TEMP/appimagetool"
         echo "e8c1169c4af66c3184d7ee110713d4be04befe671fa358e2c1591ee840553b03  $RUNNER_TEMP/appimagetool" | sha256sum --check
         chmod +x "$RUNNER_TEMP/appimagetool"
         echo "DICODE_APPIMAGETOOL=$RUNNER_TEMP/appimagetool" >> "$GITHUB_ENV"
     - name: Archive and checksum
       run: python scripts/package-desktop.py --platform ${{ matrix.artifact }}
+    - name: Package optimized desktop and optional runtimes
+      run: python scripts/package-optional-cores.py --platform ${{ matrix.artifact }} --version 5.1.0
     - name: Verify the published graphical Linux client opens without root
       if: runner.os == 'Linux'
       run: |
@@ -290,8 +294,8 @@ jobs:
       shell: pwsh
       run: |
         choco install innosetup --no-progress --yes
-        & 'C:\Program Files (x86)\Inno Setup 6\ISCC.exe' /DMyAppVersion=5.0.9 .github\installer\DicodePing.iss
-        $installer = Get-Item dist\DicodePing-5.0.9-windows-x64-installer.exe
+        & 'C:\Program Files (x86)\Inno Setup 6\ISCC.exe' /DMyAppVersion=5.1.0 .github\installer\DicodePing.iss
+        $installer = Get-Item dist\DicodePing-5.1.0-windows-x64-installer.exe
         Add-Content dist\SHA256SUMS-windows-x64.txt ("{0}  {1}" -f (Get-FileHash $installer -Algorithm SHA256).Hash.ToLower(), $installer.Name)
     - uses: actions/upload-artifact@v7
       with:
@@ -338,14 +342,14 @@ jobs:
       run: |
         git config --global http.version HTTP/1.1
         for attempt in 1 2 3 4; do
-          if git clone --branch 2.4.1-P76 --depth 1 https://github.com/patterniha/PattNG.git native-upstream; then
+          if git clone --branch 2.4.4-P78 --depth 1 https://github.com/patterniha/PattNG.git native-upstream; then
             break
           fi
           rm -rf native-upstream
           test "$attempt" -lt 4
           sleep $((attempt * 5))
         done
-        test "$(git -C native-upstream rev-parse HEAD)" = "dcff264e14aaea7c7a1acfc3793fb5c3bdb463f0"
+        test "$(git -C native-upstream rev-parse HEAD)" = "79e2b783a692e8926a2060bfa4e1dafcf11cbfba"
         for attempt in 1 2 3 4; do
           if git -C native-upstream submodule update --init --recursive --depth 1; then
             break
@@ -367,7 +371,7 @@ jobs:
         cp native-upstream/V2rayNG/app/src/main/assets/psiphon_servers.* apps/android/app/src/main/assets/
     - name: Build Fox helper for all Android architectures
       if: steps.android-native.outputs.cache-hit != 'true'
-      run: python scripts/stage-fox.py --version 5.0.9 --android --output apps/android/app/libs
+      run: python scripts/stage-fox.py --version 5.1.0 --android --output apps/android/app/libs
     - name: Bundle independent sing-box for all Android architectures
       if: steps.android-native.outputs.cache-hit != 'true'
       run: python scripts/stage-singbox.py --release-build --android --output apps/android/app/libs
@@ -376,8 +380,8 @@ jobs:
       run: bash scripts/build-android-core.sh
       env:
         ANDROID_NDK_HOME: ${{ env.ANDROID_HOME }}/ndk/29.0.14206865
-        DICODE_ANDROID_XRAY_WRAPPER: 99a179ae5bc2f98dc3a5f2d03ff185e0bb0eb58a
-        DICODE_ANDROID_XRAY_CORE: 7131abd488e066687c77590dcc54697e5c9979ad
+        DICODE_ANDROID_XRAY_WRAPPER: 31b8ca3bdab48f1726cbe6951ed83b7edd0a1431
+        DICODE_ANDROID_XRAY_CORE: 15494e07126ff81ca9fbd898aabfeabb9690aa4e
     - name: Save verified Android native payloads
       if: steps.android-native.outputs.cache-hit != 'true'
       uses: actions/cache/save@v5
@@ -401,9 +405,9 @@ jobs:
         echo '${{ secrets.ANDROID_KEYSTORE_BASE64 }}' | base64 --decode > dicodeping-release.jks
         export DICODE_KEYSTORE_PATH="$PWD/dicodeping-release.jks"
         chmod +x gradlew
-        ./gradlew testFdroidDebugUnitTest --no-daemon -PdicodeVersion=5.0.9
-        ./gradlew assembleFdroidRelease --no-daemon -PdicodeVersion=5.0.9
-        ./gradlew assembleTvRelease --no-daemon -PdicodeVersion=5.0.9
+        ./gradlew testFdroidDebugUnitTest --no-daemon -PdicodeVersion=5.1.0
+        ./gradlew assembleFdroidRelease --no-daemon -PdicodeVersion=5.1.0
+        ./gradlew assembleTvRelease --no-daemon -PdicodeVersion=5.1.0
     - name: Stage APK and checksums
       run: |
         mkdir -p dist-android
@@ -424,9 +428,9 @@ jobs:
         DICODE_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
         DICODE_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
         DICODE_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
-      run: python scripts/canonicalize-apks.py --version 5.0.9 --code 55000900 --count 8
+      run: python scripts/canonicalize-apks.py --version 5.1.0 --code 55100000 --count 8
     - name: Validate APK identity, signature and bundled native cores
-      run: python scripts/verify-release-apks.py --version 5.0.9 --code 55000900 --tv-splits
+      run: python scripts/verify-release-apks.py --version 5.1.0 --code 55100000 --tv-splits
     - uses: actions/upload-artifact@v7
       with:
         name: android
@@ -440,9 +444,9 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {api: 29, apkAbi: x86_64, alternate: universal, target: default, baseline: "5.0.6 5.0.7 5.0.8"}
-          - {api: 36, apkAbi: arm64-v8a, alternate: universal, target: google_apis, baseline: "5.0.5 5.0.6 5.0.7 5.0.8"}
-          - {api: 36, apkAbi: universal, alternate: arm64-v8a, target: google_apis, baseline: "5.0.5 5.0.6 5.0.7 5.0.8"}
+          - {api: 29, apkAbi: x86_64, alternate: universal, target: default, baseline: "5.0.6 5.0.7 5.0.8 5.0.9"}
+          - {api: 36, apkAbi: arm64-v8a, alternate: universal, target: google_apis, baseline: "5.0.5 5.0.6 5.0.7 5.0.8 5.0.9"}
+          - {api: 36, apkAbi: universal, alternate: arm64-v8a, target: google_apis, baseline: "5.0.5 5.0.6 5.0.7 5.0.8 5.0.9"}
           - {api: 36, apkAbi: x86_64, alternate: universal, target: google_apis_ps16k, baseline: ""}
     steps:
       - uses: actions/checkout@v7
@@ -482,8 +486,8 @@ jobs:
           ram-size: 4096M
           disable-animations: true
           script: |
-            python3 scripts/verify-android-installation.py --version 5.0.9 --code 55000900 --baselines ${{ matrix.baseline }} --candidate dist-android/DicodePing-5.0.9-${{ matrix.apkAbi }}.apk --alternate dist-android/DicodePing-5.0.9-${{ matrix.alternate }}.apk
-            if [ "${{ matrix.api }}" = 36 ]; then for baseline in ${{ matrix.baseline }}; do python3 scripts/verify-apk-installer-ui.py --abi ${{ matrix.apkAbi }} --version 5.0.9 --baseline "install-check/$baseline.apk" && mv installer-ui-evidence "installer-ui-evidence-$baseline" || exit 1; done; fi
+            python3 scripts/verify-android-installation.py --version 5.1.0 --code 55100000 --baselines ${{ matrix.baseline }} --candidate dist-android/DicodePing-5.1.0-${{ matrix.apkAbi }}.apk --alternate dist-android/DicodePing-5.1.0-${{ matrix.alternate }}.apk
+            if [ "${{ matrix.api }}" = 36 ]; then for baseline in ${{ matrix.baseline }}; do python3 scripts/verify-apk-installer-ui.py --abi ${{ matrix.apkAbi }} --version 5.1.0 --baseline "install-check/$baseline.apk" && mv installer-ui-evidence "installer-ui-evidence-$baseline" || exit 1; done; fi
       - name: Preserve installation evidence
         if: always()
         uses: actions/upload-artifact@v7
@@ -515,7 +519,7 @@ jobs:
       - name: Download signed TV upgrade baselines
         run: |
           mkdir -p install-check
-          for version in 5.0.6 5.0.7 5.0.8; do
+          for version in 5.0.6 5.0.7 5.0.8 5.0.9; do
             curl --fail --location --retry 3 "https://github.com/mcodersir/dicodePing/releases/download/v$version/DicodePing-$version-tv-universal.apk" --output "install-check/$version.apk"
           done
       - name: Launch signed TV build on an Android TV emulator
@@ -532,7 +536,7 @@ jobs:
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back none -feature -Vulkan
           ram-size: 4096M
           disable-animations: true
-          script: python3 scripts/verify-android-installation.py --package ir.dicode.ping.tv --remote --no-data-fixture --version 5.0.9 --code 55000900 --baselines 5.0.6 5.0.7 5.0.8 --candidate dist-android/DicodePing-5.0.9-tv-universal.apk
+          script: python3 scripts/verify-android-installation.py --package ir.dicode.ping.tv --remote --no-data-fixture --version 5.1.0 --code 55100000 --baselines 5.0.6 5.0.7 5.0.8 5.0.9 --candidate dist-android/DicodePing-5.1.0-tv-universal.apk
       - uses: actions/upload-artifact@v7
         if: always()
         with:
@@ -552,13 +556,13 @@ jobs:
       - uses: docker/setup-qemu-action@v3
       - uses: docker/setup-buildx-action@v3
       - name: Build the RouterOS-compatible image
-        run: docker buildx build --load --platform linux/${{ matrix.arch }} --file apps/router/Dockerfile --tag dicodeping-router:5.0.9 .
+        run: docker buildx build --load --platform linux/${{ matrix.arch }} --file apps/router/Dockerfile --tag dicodeping-router:5.1.0 .
       - name: Check executables and startup in the target architecture
         run: |
-          image=dicodeping-router:5.0.9
+          image=dicodeping-router:5.1.0
           platform=linux/${{ matrix.arch }}
-          docker run --rm --platform "$platform" --entrypoint dicode-fox "$image" --version | grep -F '5.0.9'
-          docker run --rm --platform "$platform" --entrypoint sing-box "$image" version | grep -F '1.14.6'
+          docker run --rm --platform "$platform" --entrypoint dicode-fox "$image" --version | grep -F '5.1.0'
+          docker run --rm --platform "$platform" --entrypoint sing-box "$image" version | grep -F '1.14.7'
           docker run -d --name router-startup --platform "$platform" "$image"
           trap 'docker rm -f router-startup >/dev/null' EXIT
           sleep 2
@@ -567,8 +571,8 @@ jobs:
       - name: Export and checksum the Docker archive
         run: |
           mkdir router-dist
-          name=DicodePing-5.0.9-routeros-${{ matrix.asset }}.tar
-          docker save --output "router-dist/$name" dicodeping-router:5.0.9
+          name=DicodePing-5.1.0-routeros-${{ matrix.asset }}.tar
+          docker save --output "router-dist/$name" dicodeping-router:5.1.0
           cd router-dist
           sha256sum "$name" > SHA256SUMS-routeros-${{ matrix.asset }}.txt
       - uses: actions/upload-artifact@v7
@@ -603,35 +607,35 @@ jobs:
       env:
         GH_TOKEN: ${{ github.token }}
       run: |
-        actual=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/codex/release-5.0.9" --jq .object.sha)
+        actual=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/codex/release-5.1.0" --jq .object.sha)
         test "$actual" = "$GITHUB_SHA"
     - name: Stage only signed APKs and checksummed desktop packages
       run: |
-        python scripts/stage-release-assets.py artifacts web/index.html 5.0.9
+        python scripts/stage-release-assets.py artifacts web/index.html 5.1.0
     - uses: softprops/action-gh-release@v2
       id: draft_release
       with:
-        tag_name: v5.0.9
+        tag_name: v5.1.0
         target_commitish: ${{ github.sha }}
-        name: DicodePing 5.0.9 — Stable
+        name: DicodePing 5.1.0 — Stable
         draft: true
         prerelease: false
         make_latest: false
         generate_release_notes: false
-        body_path: docs/RELEASE-5.0.9.md
+        body_path: docs/RELEASE-5.1.0.md
         files: release-assets/*
     - name: Verify every uploaded package before publishing the stable release
       env:
         GH_TOKEN: ${{ github.token }}
       run: |
         gh api repos/${{ github.repository }}/releases/${{ steps.draft_release.outputs.id }} > release-metadata.json
-        gh release download v5.0.9 --repo "${{ github.repository }}" --pattern 'SHA256SUMS-*.txt' --dir release-checksums --clobber
+        gh release download v5.1.0 --repo "${{ github.repository }}" --pattern 'SHA256SUMS-*.txt' --dir release-checksums --clobber
         python - <<'PYVERIFY'
         import json, pathlib, re
         release = json.loads(pathlib.Path('release-metadata.json').read_text())
         assets = {a['name']: a for a in release['assets']}
-        expected = {'DicodePing-5.0.9-' + suffix for suffix in re.findall('data-asset="([^"]+)"', pathlib.Path('web/index.html').read_text())}
-        assert len(expected) == 23 and len(assets) == 34 and expected <= assets.keys()
+        expected = {'DicodePing-5.1.0-' + suffix for suffix in re.findall('data-asset="([^"]+)"', pathlib.Path('web/index.html').read_text())}
+        assert len(expected) == 32 and len(assets) == 43 and expected <= assets.keys()
         checks = {}
         for file in pathlib.Path('release-checksums').glob('SHA256SUMS-*.txt'):
             for line in file.read_text(encoding='utf-8-sig').splitlines():
@@ -641,12 +645,12 @@ jobs:
         assert set(checks) == expected
         for name in expected:
             assert assets[name]['size'] > 0 and assets[name]['digest'] == 'sha256:' + checks[name], name
-        print('All 23 packages and 11 checksum files verified; safe to publish.')
+        print('All 32 packages and 11 checksum files verified; safe to publish.')
         PYVERIFY
         gh api --method PATCH repos/${{ github.repository }}/releases/${{ steps.draft_release.outputs.id }} -F draft=false -f make_latest=true > /dev/null
 on:
   push:
-    branches: [codex/release-5.0.9]
+    branches: [codex/release-5.1.0]
   workflow_dispatch:
     inputs:
       publish:

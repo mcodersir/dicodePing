@@ -56,9 +56,10 @@ public sealed class FoxWindow : Window
         var accounts = new ComboBox { HorizontalAlignment = HorizontalAlignment.Stretch };
         var status = new TextBlock { TextWrapping = TextWrapping.Wrap }; var quota = new TextBlock { TextWrapping = TextWrapping.Wrap };
         var quotaBar = new ProgressBar { Minimum = 0, Maximum = 1, Height = 10, HorizontalAlignment = HorizontalAlignment.Stretch };
-        var allowancePanel = new Border { CornerRadius = new CornerRadius(18), Padding = new Thickness(16), Background = new SolidColorBrush(Color.Parse("#187F8798")), Child = new StackPanel { Spacing = 10, Children = {
+        var allowancePanel = new Border { Padding = new Thickness(16), Child = new StackPanel { Spacing = 10, Children = {
             new TextBlock { Text = FoxUi.T("سهمیهٔ روباه", "Fox allowance"), FontWeight = FontWeight.SemiBold }, quotaBar, quota
         } } };
+        allowancePanel.Classes.Add("DicodeCard");
         var country = new FoxCountryPicker { HorizontalAlignment = HorizontalAlignment.Stretch, ItemsSource = FoxLocationCache.Read().Prepend("REC").Distinct().ToArray(), SelectedIndex = 0 };
         country.Name = "FoxCountrySelector"; country.ItemTemplate = FoxUi.CountryTemplate();
         var refresh = new Button { Content = FoxUi.T("بررسی حساب و افزودن/تازه‌سازی ساب", "Check account and sync subscription") };

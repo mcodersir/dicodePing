@@ -57,12 +57,12 @@ fun MainBottomBar(
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
             Column(modifier = Modifier.weight(1f)) {
-                Text(text = pingText, style = MaterialTheme.typography.bodyMedium,
+                Text(text = pingText, color = MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.bodyMedium,
                     modifier = Modifier.semantics { contentDescription = pingText })
-                if (locationText.isNotBlank()) Text(text = locationText, style = MaterialTheme.typography.bodySmall)
+                if (locationText.isNotBlank()) Text(text = locationText, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
             }
             CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-                Text(text = trafficText, style = MaterialTheme.typography.bodySmall)
+                Text(text = trafficText, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
             }
         }
     }

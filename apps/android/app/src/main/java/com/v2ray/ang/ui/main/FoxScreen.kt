@@ -13,6 +13,11 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.v2ray.ang.R
+import com.v2ray.ang.ui.compose.GlassDropdownMenu
+import com.v2ray.ang.ui.compose.LocalGlassAppearance
+import com.v2ray.ang.ui.compose.glassBackdrop
+import com.v2ray.ang.ui.compose.glassPanel
+import androidx.compose.ui.graphics.Color
 import com.v2ray.ang.core.FoxAccount
 import com.v2ray.ang.core.FoxAccounts
 import com.v2ray.ang.core.FoxError
@@ -102,8 +107,13 @@ internal fun FoxScreen(isRunning: Boolean, onDismiss: () -> Unit, onChanged: () 
                 .onSuccess { accounts = it }
         }
     }
+    val glass = LocalGlassAppearance.current
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
-        Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+        Surface(
+            Modifier.fillMaxSize().then(if (glass) Modifier.glassBackdrop() else Modifier),
+            color = if (glass) Color.Transparent else MaterialTheme.colorScheme.background,
+            contentColor = MaterialTheme.colorScheme.onSurface,
+        ) {
             Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
                 Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), horizontalArrangement = Arrangement.SpaceBetween) {
                     Text(stringResource(R.string.fox_title), style = MaterialTheme.typography.headlineSmall, modifier = Modifier.padding(vertical = 12.dp))
@@ -135,7 +145,7 @@ internal fun FoxScreen(isRunning: Boolean, onDismiss: () -> Unit, onChanged: () 
                     }
                     if (ready) current?.let { account ->
                         val allowance = FoxQuota.from(account.info.optLong("quota_max", -1), account.info.optLong("quota_remaining", -1))
-                        Surface(shape = androidx.compose.foundation.shape.RoundedCornerShape(20.dp), color = MaterialTheme.colorScheme.surfaceContainer, modifier = Modifier.fillMaxWidth()) {
+                        Surface(shape = androidx.compose.foundation.shape.RoundedCornerShape(20.dp), color = if (glass) Color.Transparent else MaterialTheme.colorScheme.surfaceContainer, modifier = Modifier.fillMaxWidth().then(if (glass) Modifier.glassPanel() else Modifier)) {
                             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                                 Text(if (fa) "سهمیهٔ روباه" else "Fox allowance", style = MaterialTheme.typography.titleSmall)
                                 if (allowance == null) Text(if (account.info.optBoolean("quota_unlimited", false)) (if (fa) "نامحدود" else "Unlimited") else stringResource(R.string.fox_quota_unknown), style = MaterialTheme.typography.bodySmall)
@@ -153,7 +163,7 @@ internal fun FoxScreen(isRunning: Boolean, onDismiss: () -> Unit, onChanged: () 
                     Text(stringResource(R.string.fox_hint))
                     Box {
                         OutlinedButton(onClick = { expandedAccounts = true }, modifier = Modifier.fillMaxWidth(), enabled = !busy) { Text(current?.email ?: stringResource(R.string.fox_accounts)) }
-                        DropdownMenu(expandedAccounts, { expandedAccounts = false }) { accounts.forEach { account -> DropdownMenuItem(text = { Text(account.email) }, onClick = { selected = account.id; country = account.country; adding = false; expandedAccounts = false }) } }
+                        GlassDropdownMenu(expandedAccounts, { expandedAccounts = false }) { accounts.forEach { account -> DropdownMenuItem(text = { Text(account.email) }, onClick = { selected = account.id; country = account.country; adding = false; expandedAccounts = false }) } }
                     }
                     Text(stringResource(if (signIn) R.string.fox_step_login else if (pending) R.string.fox_step_verify else R.string.fox_step_connect), style = MaterialTheme.typography.titleMedium)
                     if (current != null && !adding) TextButton(onClick = { adding = true; status = "" }, enabled = !busy) { Text(stringResource(R.string.fox_add_account)) }

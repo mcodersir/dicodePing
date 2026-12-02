@@ -257,10 +257,16 @@ fun SettingsSwitchItem(
             Switch(
                 checked = checked,
                 onCheckedChange = if (enabled) onCheckedChange else null,
-                modifier = if (glass) Modifier.scale(0.8f).glassPanel(checked) else Modifier.scale(0.8f),
-                colors = SwitchDefaults.colors(
+                modifier = Modifier.scale(0.8f),
+                colors = if (glass) SwitchDefaults.colors(
+                    checkedThumbColor = MaterialTheme.colorScheme.surface,
+                    checkedTrackColor = MaterialTheme.colorScheme.onSurface,
+                    uncheckedThumbColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                    uncheckedTrackColor = androidx.compose.ui.graphics.Color.Transparent,
+                    uncheckedBorderColor = MaterialTheme.colorScheme.outline,
+                ) else SwitchDefaults.colors(
                     checkedThumbColor = MaterialTheme.colorScheme.onSecondary,
-                    checkedTrackColor = MaterialTheme.colorScheme.secondary.copy(alpha = if (glass) 0.7f else 1f)
+                    checkedTrackColor = MaterialTheme.colorScheme.secondary,
                 ),
                 enabled = enabled
             )

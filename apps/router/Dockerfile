@@ -3,13 +3,13 @@ ARG TARGETARCH
 RUN apk add --no-cache git
 WORKDIR /fox
 COPY apps/fox-helper/ .
-RUN CGO_ENABLED=0 GOOS=linux GOARCH="$TARGETARCH" go build -mod=readonly -trimpath -ldflags="-s -w -X main.version=5.0.9" -o /out/dicode-fox .
+RUN CGO_ENABLED=0 GOOS=linux GOARCH="$TARGETARCH" go build -mod=readonly -trimpath -ldflags="-s -w -X main.version=5.1.0" -o /out/dicode-fox .
 WORKDIR /sing-box
-RUN git init && git fetch --depth 1 https://github.com/SagerNet/sing-box.git a713aee3058f97f3facc98e85244a3e73c82dca1 \
+RUN git init && git fetch --depth 1 https://github.com/SagerNet/sing-box.git 36c518d82febfc36a2ce65ab5557ab14948e9afa \
     && git checkout --detach FETCH_HEAD \
-    && test "$(git rev-parse HEAD)" = a713aee3058f97f3facc98e85244a3e73c82dca1 \
+    && test "$(git rev-parse HEAD)" = 36c518d82febfc36a2ce65ab5557ab14948e9afa \
     && CGO_ENABLED=0 GOOS=linux GOARCH="$TARGETARCH" go build -mod=readonly -trimpath \
-    -ldflags='-s -w -X github.com/sagernet/sing-box/constant.Version=1.14.6' \
+    -ldflags='-s -w -X github.com/sagernet/sing-box/constant.Version=1.14.7' \
     -o /out/sing-box ./cmd/sing-box
 
 FROM python:3.14-alpine

@@ -93,9 +93,9 @@ class AngApplication : Application() {
                 val existing = MmkvManager.decodeSubscriptions().firstOrNull { it.subscription.url == AppConfig.DICODE_SECONDARY_SUBSCRIPTION_URL }
                 val secondaryId = existing?.guid ?: MmkvManager.encodeSubscription(
                     AppConfig.DICODE_SECONDARY_SUBSCRIPTION_ID,
-                    SubscriptionItem(remarks = "Community configs", url = AppConfig.DICODE_SECONDARY_SUBSCRIPTION_URL,
+                    SubscriptionItem(remarks = "Community Configs", url = AppConfig.DICODE_SECONDARY_SUBSCRIPTION_URL,
                         enabled = true, autoUpdate = true, updateInterval = 60))
-                existing?.let { it.subscription.remarks = "Community configs"; MmkvManager.encodeSubscription(it.guid, it.subscription) }
+                existing?.let { it.subscription.remarks = "Community Configs"; MmkvManager.encodeSubscription(it.guid, it.subscription) }
                 // Old primary rows had no source provenance. Preserve them and their diagnostics
                 // in the removable group until its next refresh, instead of discarding working routes.
                 MmkvManager.moveSubscriptionProfiles(AppConfig.DICODE_PRIMARY_SUBSCRIPTION_ID, secondaryId)
@@ -105,6 +105,18 @@ class AngApplication : Application() {
         val subscriptionOrder = MmkvManager.decodeSubsList()
         subscriptionOrder.remove(AppConfig.DICODE_PRIMARY_SUBSCRIPTION_ID)
         if (primary != null) subscriptionOrder.add(0, AppConfig.DICODE_PRIMARY_SUBSCRIPTION_ID)
+        val community = MmkvManager.decodeSubscriptions().firstOrNull {
+            it.guid == AppConfig.DICODE_SECONDARY_SUBSCRIPTION_ID ||
+                it.subscription.url == AppConfig.DICODE_SECONDARY_SUBSCRIPTION_URL
+        }
+        if (community != null) {
+            if (community.subscription.remarks != "Community Configs") {
+                community.subscription.remarks = "Community Configs"
+                MmkvManager.encodeSubscription(community.guid, community.subscription)
+            }
+            subscriptionOrder.remove(community.guid)
+            subscriptionOrder.add(0, community.guid)
+        }
         MmkvManager.encodeSubsList(subscriptionOrder)
 
         AppLocaleManager.initialize(this)

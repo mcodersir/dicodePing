@@ -1,9 +1,9 @@
 <Project>
 
     <PropertyGroup>
-    <Version>5.0.9</Version>
-    <FileVersion>5.0.9.0</FileVersion>
-    <InformationalVersion>5.0.9</InformationalVersion>
+    <Version>5.1.0</Version>
+    <FileVersion>5.1.0.0</FileVersion>
+    <InformationalVersion>5.1.0</InformationalVersion>
     </PropertyGroup>
 
     <PropertyGroup>

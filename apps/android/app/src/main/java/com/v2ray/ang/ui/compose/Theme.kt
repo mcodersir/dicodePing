@@ -78,29 +78,33 @@ private val DarkColor = darkColorScheme(
 )
 
 private val DarkGlass = DarkColor.copy(
-    background = Color(0xFF141416), onBackground = Color(0xFFF8F7F5),
-    surface = Color(0xFF202022), onSurface = Color(0xFFF8F7F5),
-    primary = Color(0xFFF8F7F5), onPrimary = Color(0xFF1D1C1A),
-    primaryContainer = Color(0xFF3D3123), onPrimaryContainer = Color(0xFFFFD9AA),
-    secondaryContainer = Color(0xFF37342F), onSecondaryContainer = Color(0xFFF3DEBF),
-    surfaceVariant = Color(0xFF302F32), onSurfaceVariant = Color(0xFFCCC9C7),
-    outline = Color(0xFF989492), outlineVariant = Color(0xFF4C4849),
-    surfaceTint = Color(0xFFDCCBB5), surfaceContainer = Color(0xFF232225),
-    surfaceContainerLowest = Color(0xFF141416), surfaceContainerLow = Color(0xFF1C1B1E),
-    surfaceContainerHigh = Color(0xFF2B2A2D), surfaceContainerHighest = Color(0xFF333235),
+    background = Color.Black, onBackground = Color(0xFFF7F7F7),
+    surface = Color(0xFF202020), onSurface = Color(0xFFF7F7F7),
+    primary = Color(0xFFF7F7F7), onPrimary = Color(0xFF1C1C1C),
+    secondary = Color(0xFFD6D6D6), onSecondary = Color(0xFF141414),
+    tertiary = Color(0xFFE2E2E2), onTertiary = Color(0xFF141414),
+    primaryContainer = Color(0xFF333333), onPrimaryContainer = Color(0xFFDEDEDE),
+    secondaryContainer = Color(0xFF343434), onSecondaryContainer = Color(0xFFE0E0E0),
+    surfaceVariant = Color(0xFF2F2F2F), onSurfaceVariant = Color(0xFFC9C9C9),
+    outline = Color(0xFF959595), outlineVariant = Color(0xFF494949),
+    surfaceTint = Color(0xFFCDCDCD), surfaceContainer = Color(0xFF222222),
+    surfaceContainerLowest = Color(0xFF141414), surfaceContainerLow = Color(0xFF1B1B1B),
+    surfaceContainerHigh = Color(0xFF2A2A2A), surfaceContainerHighest = Color(0xFF323232),
 )
 
 private val LightGlass = LightColor.copy(
-    background = Color(0xFFF3F1EE), onBackground = Color(0xFF222120),
-    surface = Color(0xFFFBFAF8), onSurface = Color(0xFF222120),
-    primary = Color(0xFF272522), onPrimary = Color.White,
-    primaryContainer = Color(0xFFFCE2C4), onPrimaryContainer = Color(0xFF452D17),
-    secondaryContainer = Color(0xFFF2E5D5), onSecondaryContainer = Color(0xFF453727),
-    surfaceVariant = Color(0xFFEBE7E2), onSurfaceVariant = Color(0xFF5E5752),
-    outline = Color(0xFF746D65), outlineVariant = Color(0xFFD6CEC4),
-    surfaceTint = Color(0xFF8C6D4E), surfaceContainer = Color(0xFFEFECE8),
-    surfaceContainerLowest = Color.White, surfaceContainerLow = Color(0xFFF7F5F2),
-    surfaceContainerHigh = Color(0xFFE9E5DF), surfaceContainerHighest = Color(0xFFE4DED6),
+    background = Color.White, onBackground = Color(0xFF212121),
+    surface = Color(0xFFFAFAFA), onSurface = Color(0xFF212121),
+    primary = Color(0xFF252525), onPrimary = Color.White,
+    secondary = Color(0xFF454545), onSecondary = Color.White,
+    tertiary = Color(0xFF535353), onTertiary = Color.White,
+    primaryContainer = Color(0xFFE5E5E5), onPrimaryContainer = Color(0xFF313131),
+    secondaryContainer = Color(0xFFE7E7E7), onSecondaryContainer = Color(0xFF393939),
+    surfaceVariant = Color(0xFFE7E7E7), onSurfaceVariant = Color(0xFF585858),
+    outline = Color(0xFF6E6E6E), outlineVariant = Color(0xFFCFCFCF),
+    surfaceTint = Color(0xFF717171), surfaceContainer = Color(0xFFECECEC),
+    surfaceContainerLowest = Color.White, surfaceContainerLow = Color(0xFFF5F5F5),
+    surfaceContainerHigh = Color(0xFFE5E5E5), surfaceContainerHighest = Color(0xFFDFDFDF),
 )
 
 private val ClassicShapes = Shapes()

@@ -61,8 +61,8 @@ private fun Modifier.glassOptics(panel: Boolean, selected: Boolean = false): Mod
             }
         } else null
         val fallback = Brush.linearGradient(
-            if (dark) listOf(Color(0xFF0C1426), Color(0xFF203A50), Color(0xFF19243D))
-            else listOf(Color(0xFFF6F9FF), Color(0xFFDCEAF5), Color(0xFFE5E5F7))
+            if (dark) listOf(Color.Black, Color(0xFF101010), Color.Black)
+            else listOf(Color.White, Color(0xFFF2F2F2), Color.White)
         )
         onDrawBehind {
             if (!panel) drawRect(fallback)
@@ -73,7 +73,7 @@ private fun Modifier.glassOptics(panel: Boolean, selected: Boolean = false): Mod
                         canvas.drawRect(0f, 0f, size.width, size.height, paint)
                 }
             }
-            if (panel) drawRect(tint.copy(alpha = if (selected) 0.58f else 0.34f))
+            if (panel) drawRect(tint.copy(alpha = if (selected) 0.62f else 0.46f))
         }
     }
 }
@@ -125,11 +125,8 @@ private const val GLASS_SHADER = """
         float b = exp(-6.0 * dot(uv - float2(0.92, 0.64), uv - float2(0.92, 0.64)));
         float wave = abs(uv.y - (0.43 + 0.16 * sin(5.2 * uv.x)));
         float ribbon = 1.0 - smoothstep(0.022, 0.10, wave);
-        float3 day = float3(0.92, 0.95, 0.99) + a * float3(-0.08, -0.04, 0.0)
-            + b * float3(-0.10, -0.04, -0.02) + ribbon * float3(-0.10, -0.065, -0.02);
-        float3 night = float3(0.036, 0.054, 0.095) + a * float3(0.03, 0.12, 0.17)
-            + b * float3(0.12, 0.10, 0.22) + ribbon * float3(0.04, 0.095, 0.13);
-        return mix(day, night, dark);
+        float haze = 0.032 * a + 0.023 * b + 0.025 * ribbon;
+        return float3(mix(1.0 - haze, haze, dark));
     }
 
     half4 main(float2 pixel) {
@@ -144,8 +141,7 @@ private const val GLASS_SHADER = """
         float3 blur = scene(bent) * 0.36
             + (scene(bent + float2(12.0, 0.0)) + scene(bent - float2(12.0, 0.0))
             + scene(bent + float2(0.0, 12.0)) + scene(bent - float2(0.0, 12.0))) * 0.16;
-        float3 dispersion = float3(scene(bent + 4.0 * normal).r, blur.g, scene(bent - 4.0 * normal).b);
-        float highlight = rim * (0.12 + 0.13 * max(0.0, -q.y));
-        return half4(mix(blur, dispersion, rim * 0.3) + float3(highlight), 1.0);
+        float highlight = rim * (0.04 + 0.07 * max(0.0, -q.y));
+        return half4(blur + float3(highlight * mix(-0.30, 1.0, dark)), 1.0);
     }
 """

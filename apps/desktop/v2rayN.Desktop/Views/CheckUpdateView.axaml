@@ -14,6 +14,13 @@
     mc:Ignorable="d">
 
     <DockPanel Margin="{StaticResource Margin8}">
+        <Border DockPanel.Dock="Top" Margin="4" Padding="12" Classes="DicodeCard">
+            <StackPanel Spacing="8">
+                <Button x:Name="optionalCoreButton" HorizontalAlignment="Stretch" />
+                <ProgressBar x:Name="optionalCoreProgress" IsVisible="False" Minimum="0" Maximum="100" />
+                <TextBlock x:Name="optionalCoreStatus" TextWrapping="Wrap" />
+            </StackPanel>
+        </Border>
         <Border
             Margin="{StaticResource Margin4}"
             VerticalAlignment="Center"
