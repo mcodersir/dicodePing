@@ -1,8 +1,8 @@
 package com.v2ray.ang.ui.checkupdate
 
-import org.junit.Assert.assertFalse
-import org.junit.Assert.assertTrue
-import org.junit.Test
+import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Test
 
 class AndroidUpgradePolicyTest {
     private val url = "https://github.com/mcodersir/dicodePing/releases/download/v5.1.1/DicodePing-5.1.1-"

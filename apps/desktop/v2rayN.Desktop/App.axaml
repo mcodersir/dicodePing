@@ -37,7 +37,7 @@
             <TrayIcon
                 Command="{Binding NotifyLeftClickCmd}"
                 Icon="/Assets/DicodePing.ico"
-                ToolTipText="{Binding RunningServerToolTipText}">
+                ToolTipText="{Binding RunningServerToolTipText, FallbackValue=DicodePing, TargetNullValue=DicodePing}">
                 <TrayIcon.Menu>
                     <NativeMenu>
                         <NativeMenuItem
