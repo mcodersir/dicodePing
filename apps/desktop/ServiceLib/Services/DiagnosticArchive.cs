@@ -6,8 +6,84 @@ namespace ServiceLib.Services;
 
 public static class DiagnosticArchive
 {
+    private static readonly Regex StructuredSecret = new(
+        """((?:\\u0022|\\?")(?:xdriveSettings|secrets)(?:\\u0022|\\?")\s*:\s*)((?:\\u0022|\\?")|\{|\[)""",
+        RegexOptions.IgnoreCase | RegexOptions.CultureInvariant, TimeSpan.FromSeconds(1));
+
+    private static string RedactStructuredSecrets(string text)
+    {
+        var match = StructuredSecret.Match(text);
+        if (!match.Success) return text;
+        var safe = new StringBuilder(text.Length);
+        var cursor = 0;
+        while (match.Success)
+        {
+            var start = match.Groups[2].Index;
+            var embedded = text[match.Index] == '\\';
+            safe.Append(text, cursor, start - cursor)
+                .Append(embedded ? "\\\"[redacted]\\\"" : "\"[redacted]\"");
+            cursor = FindStructuredValueEnd(text, start, embedded);
+            match = StructuredSecret.Match(text, cursor);
+        }
+        return safe.Append(text, cursor, text.Length - cursor).ToString();
+    }
+
+    private static int FindStructuredValueEnd(string text, int cursor, bool embedded)
+    {
+        // Match JSON containers without a regex over secret data. Also accept
+        // a single JSON-escaped layer when a logger prints a config as a string.
+        char Read()
+        {
+            var value = text[cursor++];
+            if (!embedded || value != '\\' || cursor == text.Length) return value;
+            if (text[cursor] is '\\' or '"') return text[cursor++];
+            if (text[cursor] == 'u' && cursor + 5 <= text.Length &&
+                ushort.TryParse(text.AsSpan(cursor + 1, 4), System.Globalization.NumberStyles.AllowHexSpecifier,
+                    System.Globalization.CultureInfo.InvariantCulture, out var decoded))
+            {
+                cursor += 5;
+                return (char)decoded;
+            }
+            return value;
+        }
+
+        bool SkipString()
+        {
+            while (cursor < text.Length)
+            {
+                var value = Read();
+                if (value == '\\' && cursor < text.Length) Read();
+                else if (value == '"') return true;
+            }
+            return false;
+        }
+
+        var opening = Read();
+        if (opening == '"') { SkipString(); return cursor; }
+        var closers = new Stack<char>();
+        closers.Push(opening == '{' ? '}' : ']');
+        while (cursor < text.Length)
+        {
+            var value = Read();
+            switch (value)
+            {
+                case '"': if (!SkipString()) return text.Length; break;
+                case '{': closers.Push('}'); break;
+                case '[': closers.Push(']'); break;
+                case '}':
+                case ']':
+                    if (closers.Pop() != value) return text.Length;
+                    if (closers.Count == 0) return cursor;
+                    break;
+            }
+        }
+        return text.Length;
+    }
+
+
     public static string Redact(string text)
     {
+        text = RedactStructuredSecrets(text);
         text = Regex.Replace(text, @"(?i)(""(?:access_token|refresh_token|session_token|sessionToken|authPW|password|token|authorization|private_key|privateKey|secret)""\s*:\s*)""(?:\\.|[^""\\])*""", "$1\"[redacted]\"", RegexOptions.None, TimeSpan.FromSeconds(1));
         foreach (var pattern in new[] {
             @"(?i)Bearer\s+[^\s""']+",

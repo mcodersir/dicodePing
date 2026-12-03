@@ -20,7 +20,7 @@ object DiagnosticArchive {
             previous?.uncaughtException(thread, error)
         }
     }
-    fun redact(text: String): String = text
+    fun redact(text: String): String = DiagnosticSensitiveFields.redact(text)
         .replace(Regex("""(?i)(\x22(?:access_token|refresh_token|session_token|sessionToken|authPW|password|token|authorization|private_key|privateKey|secret)\x22\s*:\s*)\x22(?:\\.|[^\x22\\])*\x22"""), "$1\"[redacted]\"")
         .replace(Regex("(?i)(Bearer\\s+)[^\\s\"']+"), "$1[redacted]")
         .replace(Regex("(?i)(\"?(?:access_token|refresh_token|session_token|sessionToken|authPW|password|token|authorization|private_key|privateKey|secret)\"?\\s*[:=]\\s*\"?)[^\"\\s,}]+"), "$1[redacted]")
