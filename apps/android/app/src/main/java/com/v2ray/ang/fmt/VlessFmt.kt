@@ -1,5 +1,6 @@
 package com.v2ray.ang.fmt
 
+import com.v2ray.ang.core.XDriveTransport
 import com.v2ray.ang.dto.entities.ProfileItem
 import com.v2ray.ang.enums.EConfigType
 import com.v2ray.ang.extension.idnHost
@@ -17,9 +18,10 @@ object VlessFmt : FmtBase() {
     fun parse(str: String): ProfileItem? {
         val config = ProfileItem.create(EConfigType.VLESS)
 
-        val uri = URI(Utils.fixIllegalUrl(str))
+        val uri = runCatching { URI(Utils.fixIllegalUrl(str)) }.getOrNull() ?: return null
         if (uri.rawQuery.isNullOrEmpty()) return null
-        val queryParam = getQueryParam(uri)
+        val queryParam = runCatching { getQueryParam(uri) }.getOrNull() ?: return null
+        if (XDriveTransport.isTransport(queryParam["type"]) || XDriveTransport.isTransport(queryParam["network"])) return null
 
         config.remarks = Utils.decodeURIComponent(uri.fragment.orEmpty()).let { it.ifEmpty { "none" } }
         config.server = uri.idnHost
@@ -39,6 +41,7 @@ object VlessFmt : FmtBase() {
      * @return the converted URI string
      */
     fun toUri(config: ProfileItem): String {
+        if (XDriveTransport.isTransport(config.network)) return ""
         val dicQuery = getQueryDic(config)
         dicQuery["encryption"] = config.method ?: "none"
 

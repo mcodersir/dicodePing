@@ -34,6 +34,7 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import com.v2ray.ang.AppConfig.REALITY
 import com.v2ray.ang.AppConfig.TLS
 import com.v2ray.ang.R
+import com.v2ray.ang.core.XDriveTransport
 import com.v2ray.ang.core.EchOutbound
 import com.v2ray.ang.core.TlsSettingsCheck
 import com.v2ray.ang.dto.entities.ProfileItem
@@ -201,38 +202,40 @@ abstract class BaseServerActivity : BaseComponentActivity() {
                 )
             }
 
-            FormTextField(
-                stringResource(
-                    when (state.network) {
-                        NetworkType.TCP.type,
-                        NetworkType.HTTP_UPGRADE.type,
-                        NetworkType.XHTTP.type,
-                        NetworkType.H2.type -> R.string.server_lab_request_host_http
-
-                        NetworkType.WS.type -> R.string.server_lab_request_host_ws
-                        NetworkType.GRPC.type -> R.string.server_lab_request_host_grpc
-                        else -> R.string.server_lab_request_host6
-                    }
-                ),
-                if (state.network == NetworkType.GRPC.type) state.authority else state.host,
-                { if (state.network == NetworkType.GRPC.type) state.authority = it else state.host = it }
-            )
-
-            if (state.network != NetworkType.KCP.type) {
+            if (!XDriveTransport.isTransport(state.network)) {
                 FormTextField(
                     stringResource(
                         when (state.network) {
-                            NetworkType.WS.type -> R.string.server_lab_path_ws
-                            NetworkType.HTTP_UPGRADE.type -> R.string.server_lab_path_httpupgrade
-                            NetworkType.XHTTP.type -> R.string.server_lab_path_xhttp
-                            NetworkType.H2.type -> R.string.server_lab_path_h2
-                            NetworkType.GRPC.type -> R.string.server_lab_path_grpc
-                            else -> R.string.server_lab_path
+                            NetworkType.TCP.type,
+                            NetworkType.HTTP_UPGRADE.type,
+                            NetworkType.XHTTP.type,
+                            NetworkType.H2.type -> R.string.server_lab_request_host_http
+
+                            NetworkType.WS.type -> R.string.server_lab_request_host_ws
+                            NetworkType.GRPC.type -> R.string.server_lab_request_host_grpc
+                            else -> R.string.server_lab_request_host6
                         }
                     ),
-                    if (state.network == NetworkType.GRPC.type) state.serviceName else state.path,
-                    { if (state.network == NetworkType.GRPC.type) state.serviceName = it else state.path = it }
+                    if (state.network == NetworkType.GRPC.type) state.authority else state.host,
+                    { if (state.network == NetworkType.GRPC.type) state.authority = it else state.host = it }
                 )
+
+                if (state.network != NetworkType.KCP.type) {
+                    FormTextField(
+                        stringResource(
+                            when (state.network) {
+                                NetworkType.WS.type -> R.string.server_lab_path_ws
+                                NetworkType.HTTP_UPGRADE.type -> R.string.server_lab_path_httpupgrade
+                                NetworkType.XHTTP.type -> R.string.server_lab_path_xhttp
+                                NetworkType.H2.type -> R.string.server_lab_path_h2
+                                NetworkType.GRPC.type -> R.string.server_lab_path_grpc
+                                else -> R.string.server_lab_path
+                            }
+                        ),
+                        if (state.network == NetworkType.GRPC.type) state.serviceName else state.path,
+                        { if (state.network == NetworkType.GRPC.type) state.serviceName = it else state.path = it }
+                    )
+                }
             }
 
             if (state.network == NetworkType.XHTTP.type) {
@@ -512,9 +515,16 @@ abstract class BaseServerActivity : BaseComponentActivity() {
      * subscription the screen was opened in when it has none, see [ServerEditorViewModel]; the screen closes once it
      * is, see [ServerEditorScaffold].
      */
-    protected fun saveServer(state: ServerUiState) {
+    protected fun saveServer(state: ServerUiState, privateXdriveSettings: String? = null) {
         if (!validateBasicConfig(state)) return
-        val config = state.toProfileItem(initialConfig, aetherListenPort)
+        val config = state.toProfileItem(initialConfig, aetherListenPort).apply {
+            xdriveSettings = privateXdriveSettings
+            if (privateXdriveSettings != null) {
+                flow = null
+                method = method?.trim()
+                xhttpExtra = null
+            }
+        }
         if (!validateCommonConfig(state, config)) return
         if (!validateProtocolConfig(config)) return
 

@@ -4,6 +4,7 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.text.TextUtils
 import com.v2ray.ang.AppConfig
+import com.v2ray.ang.core.XDriveTransport
 import com.v2ray.ang.core.CoreConfigManager
 import com.v2ray.ang.core.TlsSettingsCheck
 import com.v2ray.ang.dto.SubscriptionUpdateResult
@@ -136,7 +137,7 @@ object AngConfigManager {
         try {
             if (guid == null) return -1
             val result = CoreConfigManager.getV2rayConfig(context, guid)
-            if (result.status) {
+            if (result.status && !XDriveTransport.containsPrivateTransport(result.content)) {
                 Utils.setClipboard(context, result.content)
             } else {
                 return -1
@@ -158,8 +159,10 @@ object AngConfigManager {
         try {
             val config = MmkvManager.decodeServerConfig(guid) ?: return ""
 
+            if (XDriveTransport.isTransport(config.network)) return ""
             if (config.configType == EConfigType.CUSTOM) {
                 val raw = MmkvManager.decodeServerRaw(guid) ?: return ""
+                if (XDriveTransport.containsPrivateTransport(raw)) return ""
                 return "dicode-json://" + java.util.Base64.getUrlEncoder().withoutPadding().encodeToString(raw.toByteArray(Charsets.UTF_8))
             }
             return config.configType.protocolScheme + when (config.configType) {

@@ -128,7 +128,8 @@ object CoreOutboundBuilder {
                 || protocol.equals(EConfigType.HYSTERIA.name, true)
             ) {
                 muxEnabled = false
-            } else if (outbound.streamSettings?.network == NetworkType.XHTTP.type) {
+            } else if (outbound.streamSettings?.network == NetworkType.XHTTP.type ||
+                XDriveTransport.isTransport(outbound.streamSettings?.network)) {
                 muxEnabled = false
             }
 
@@ -609,6 +610,15 @@ object CoreOutboundBuilder {
                 sni = host
                 httpupgradeSetting.path = path ?: "/"
                 streamSettings.httpupgradeSettings = httpupgradeSetting
+            }
+
+            XDriveTransport.NETWORK -> {
+                require(profileItem.configType == EConfigType.VLESS && XDriveTransport.supportsVlessEncryption(profileItem.method)) {
+                    "XDrive requires valid VLESS encryption"
+                }
+                streamSettings.xdriveSettings = requireNotNull(XDriveTransport.parseSettings(profileItem.xdriveSettings)) {
+                    "Invalid private XDrive settings"
+                }
             }
 
             NetworkType.XHTTP.type -> {

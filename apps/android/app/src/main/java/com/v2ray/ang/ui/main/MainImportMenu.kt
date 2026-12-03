@@ -1,9 +1,13 @@
 package com.v2ray.ang.ui.main
 
 import androidx.annotation.StringRes
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
 import com.v2ray.ang.R
+import com.v2ray.ang.core.XDriveTransport
 import com.v2ray.ang.dto.entities.ProfileItem
 import com.v2ray.ang.enums.EConfigType
 import com.v2ray.ang.extension.isComplexType
@@ -87,10 +91,20 @@ fun ShareMethodDialog(
     onAction: (MainAction) -> Unit,
     onRemove: (String, String) -> Unit,
 ) {
+    val privateXDrive = XDriveTransport.isTransport(profile.network)
+    if (privateXDrive && !more) {
+        AlertDialog(
+            onDismissRequest = onDismiss,
+            title = { Text(stringResource(R.string.xdrive_private_title)) },
+            text = { Text(stringResource(R.string.xdrive_private_help)) },
+            confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(android.R.string.ok)) } },
+        )
+        return
+    }
     val menuActions = serverMenuActions(
         isComplexProfile = profile.configType.isComplexType(),
         includeManagementActions = more,
-    )
+    ).filterNot { privateXDrive && it.isShareAction }
     SelectListDialog(
         options = menuActions,
         optionText = { stringResource(it.labelRes) },

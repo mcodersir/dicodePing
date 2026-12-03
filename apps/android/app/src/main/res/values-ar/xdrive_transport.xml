@@ -1,0 +1,11 @@
+<resources>
+    <string name="xdrive_private_settings">إعدادات XDrive الخاصة (JSON)</string>
+    <string name="xdrive_private_help">أدخل كائن xdriveSettings من مزوّدك. بيانات الحساب خاصة ولا يمكن مشاركة هذا التكوين كرابط أو رمز QR أو إعداد كامل.</string>
+    <string name="xdrive_show_settings">إظهار الإعدادات الخاصة</string>
+    <string name="xdrive_hide_settings">إخفاء الإعدادات الخاصة</string>
+    <string name="xdrive_invalid_settings">تحقّق من صيغة JSON والإعدادات المطلوبة لخدمة XDrive.</string>
+    <string name="xdrive_invalid_security">يعمل XDrive بدون أمان النقل أو مع TLS موثّق. لا يُدعم REALITY أو TLS غير الموثّق هنا.</string>
+    <string name="xdrive_invalid_flow">لا يستخدم XDrive تدفّق VLESS.</string>
+    <string name="xdrive_private_title">ملف XDrive خاص</string>
+    <string name="xdrive_invalid_encryption">يتطلّب XDrive قيمة تشفير VLESS من مزوّدك. القيمة الافتراضية none لا تعمل.</string>
+</resources>
