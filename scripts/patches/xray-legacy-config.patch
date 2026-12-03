@@ -1,0 +1,170 @@
+diff --git a/common/net/destination.go b/common/net/destination.go
+index 90f8298..806b618 100644
+--- a/common/net/destination.go
++++ b/common/net/destination.go
+@@ -88,6 +88,10 @@ func UnixDestination(address Address) Destination {
+ 
+ // NetAddr returns the network address in this Destination in string form.
+ func (d Destination) NetAddr() string {
++	// A diagnostic destination can have a protocol before it has an address.
++	if d.Address == nil {
++		return ""
++	}
+ 	addr := ""
+ 	if d.Network == Network_TCP || d.Network == Network_UDP {
+ 		addr = d.Address.String() + ":" + d.Port.String()
+diff --git a/common/net/destination_test.go b/common/net/destination_test.go
+index 0c2b185..7a805fd 100644
+--- a/common/net/destination_test.go
++++ b/common/net/destination_test.go
+@@ -14,6 +14,12 @@ func TestDestinationProperty(t *testing.T) {
+ 		String    string
+ 		NetString string
+ 	}{
++		{
++			Input:     TCPDestination(nil, 80),
++			Network:   Network_TCP,
++			String:    "tcp:",
++			NetString: "",
++		},
+ 		{
+ 			Input:     TCPDestination(IPAddress([]byte{1, 2, 3, 4}), 80),
+ 			Network:   Network_TCP,
+diff --git a/infra/conf/xray.go b/infra/conf/xray.go
+index ea868de..3cee4bd 100644
+--- a/infra/conf/xray.go
++++ b/infra/conf/xray.go
+@@ -361,6 +361,10 @@ func (c *OutboundDetourConfig) Build() (*core.OutboundHandlerConfig, error) {
+ 	if c.Settings != nil {
+ 		settings = ([]byte)(*c.Settings)
+ 	}
++	settings, err := normalizeLegacyOutbound(settings, c.Protocol)
++	if err != nil {
++		return nil, errors.New("invalid legacy outbound settings for protocol ", c.Protocol).Base(err)
++	}
+ 	rawConfig, err := outboundConfigLoader.LoadWithID(settings, c.Protocol)
+ 	if err != nil {
+ 		return nil, errors.New("failed to load outbound detour config for protocol ", c.Protocol).Base(err)
+diff --git a/infra/conf/dicode_outbound.go b/infra/conf/dicode_outbound.go
+new file mode 100644
+index 0000000..4a47290
+--- /dev/null
++++ b/infra/conf/dicode_outbound.go
+@@ -0,0 +1,77 @@
++package conf
++
++import (
++	"encoding/json"
++	"fmt"
++	"strings"
++)
++
++// normalizeLegacyOutbound preserves single-endpoint settings from older Xray releases.
++func normalizeLegacyOutbound(input []byte, protocol string) ([]byte, error) {
++	var listKey string
++	var endpointFields, userFields []string
++	switch strings.ToLower(protocol) {
++	case "socks", "http":
++		listKey = "servers"
++		userFields = []string{"user", "pass", "level", "email"}
++	case "shadowsocks":
++		listKey = "servers"
++		endpointFields = []string{"method", "password", "level", "email"}
++	case "trojan":
++		listKey = "servers"
++		endpointFields = []string{"password", "level", "email"}
++	case "vless":
++		listKey = "vnext"
++		userFields = []string{"id", "flow", "seed", "encryption", "reverse", "testpre", "testseed", "level", "email"}
++	case "vmess":
++		listKey = "vnext"
++		userFields = []string{"id", "security", "experiments", "level", "email"}
++	default:
++		return input, nil
++	}
++
++	var settings map[string]json.RawMessage
++	if err := json.Unmarshal(input, &settings); err != nil {
++		return nil, err
++	}
++	legacy, present := settings[listKey]
++	if !present || (settings["address"] != nil && string(settings["address"]) != "null") {
++		return input, nil
++	}
++	var endpoints []map[string]json.RawMessage
++	if err := json.Unmarshal(legacy, &endpoints); err != nil {
++		return nil, err
++	}
++	if len(endpoints) != 1 || endpoints[0] == nil {
++		return nil, fmt.Errorf("%s must contain a single endpoint", listKey)
++	}
++	endpoint := endpoints[0]
++	copyFields := func(from map[string]json.RawMessage, keys []string) {
++		for _, key := range keys {
++			delete(settings, key)
++			if value, ok := from[key]; ok {
++				settings[key] = value
++			}
++		}
++	}
++	copyFields(endpoint, []string{"address", "port"})
++	copyFields(endpoint, endpointFields)
++	if len(userFields) != 0 {
++		var users []map[string]json.RawMessage
++		if entry, ok := endpoint["users"]; ok {
++			if err := json.Unmarshal(entry, &users); err != nil {
++				return nil, err
++			}
++		}
++		if len(users) > 1 || (len(users) == 1 && users[0] == nil) || (listKey == "vnext" && len(users) != 1) {
++			return nil, fmt.Errorf("invalid %s users list", listKey)
++		}
++		var user map[string]json.RawMessage
++		if len(users) == 1 {
++			user = users[0]
++		}
++		copyFields(user, userFields)
++	}
++	delete(settings, listKey)
++	return json.Marshal(settings)
++}
+diff --git a/infra/conf/dicode_outbound_test.go b/infra/conf/dicode_outbound_test.go
+new file mode 100644
+index 0000000..0a95d8d
+--- /dev/null
++++ b/infra/conf/dicode_outbound_test.go
+@@ -0,0 +1,34 @@
++package conf
++
++import (
++	"encoding/json"
++	"testing"
++)
++
++func TestDicodeLegacyOutbound(t *testing.T) {
++	tests := []struct {
++		protocol string
++		legacy   string
++		flat     string
++	}{
++		{"socks", `{"servers":[{"address":"127.0.0.1","port":1080,"users":[{"user":"a","pass":"b"}]}]}`, `{"address":"127.0.0.1","pass":"b","port":1080,"user":"a"}`},
++		{"vless", `{"vnext":[{"address":"example.org","port":443,"users":[{"id":"a","flow":"vision","encryption":"none"}]}]}`, `{"address":"example.org","encryption":"none","flow":"vision","id":"a","port":443}`},
++		{"trojan", `{"servers":[{"address":"example.org","port":443,"password":"demo"}]}`, `{"address":"example.org","password":"demo","port":443}`},
++		{"vmess", `{"vnext":[{"address":"example.org","port":443,"users":[{"id":"a","security":"auto"}]}]}`, `{"address":"example.org","id":"a","port":443,"security":"auto"}`},
++		{"http", `{"headers":{"X-Name":"test"},"servers":[{"address":"example.org","port":80}]}`, `{"address":"example.org","headers":{"X-Name":"test"},"port":80}`},
++		{"shadowsocks", `{"servers":[{"address":"example.org","port":443,"method":"none","password":"demo"}]}`, `{"address":"example.org","method":"none","password":"demo","port":443}`},
++	}
++	for _, test := range tests {
++		t.Run(test.protocol, func(t *testing.T) {
++			got, err := normalizeLegacyOutbound([]byte(test.legacy), test.protocol)
++			if err != nil || string(got) != test.flat {
++				t.Fatalf("got %s, error %v", got, err)
++			}
++			current := json.RawMessage(test.flat)
++			result, err := normalizeLegacyOutbound(current, test.protocol)
++			if err != nil || string(result) != test.flat {
++				t.Fatalf("flat settings changed to %s, error %v", result, err)
++			}
++		})
++	}
++}

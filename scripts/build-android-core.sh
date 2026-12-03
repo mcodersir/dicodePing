@@ -15,7 +15,16 @@ cp "$project_root/scripts/patches/libv2ray_dicode_health_test.go.txt" "$native_r
 # directly, including before the UI has copied them into the user asset folder.
 python "$project_root/scripts/stage-android-geodata.py"
 cd "$native_root"
-go mod edit -replace=github.com/xtls/xray-core=github.com/patterniha/xray-core@"$core_pin"
+if [ "$core_pin" = 15494e07126ff81ca9fbd898aabfeabb9690aa4e ]; then
+    source_path=$(mktemp -d)
+    trap 'rm -rf "$source_path"' EXIT
+    git clone --quiet --depth 1 --branch v26.12.1 https://github.com/patterniha/Xray-core.git "$source_path/xray"
+    test "$(git -C "$source_path/xray" rev-parse HEAD)" = "$core_pin"
+    git -C "$source_path/xray" apply "$project_root/scripts/patches/xray-legacy-config.patch"
+    go mod edit -replace=github.com/xtls/xray-core="$source_path/xray"
+else
+    go mod edit -replace=github.com/xtls/xray-core=github.com/patterniha/xray-core@"$core_pin"
+fi
 go mod tidy
 go test -timeout 120s ./...
 # Match the module's pinned mobile bindings instead of installing an unbounded latest tool.
