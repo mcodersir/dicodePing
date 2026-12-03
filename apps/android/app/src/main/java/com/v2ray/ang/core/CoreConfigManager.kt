@@ -50,6 +50,7 @@ object CoreConfigManager {
             if (takesExitNodeName(dependency, configContext.resolvedOutbounds)) return exitNodeNameFailure(context, guid)
             val v2rayConfig = buildUnifiedConfig(configContext)
             if (lacksMainOutbound(v2rayConfig)) return mainOutboundFailure(context, guid)
+            applyAdBlockToBuiltInConfig(v2rayConfig)
             unbuiltRoutingTarget(v2rayConfig)?.let { return routingTargetFailure(context, guid, it) }
             unbuiltGroupFallback(v2rayConfig)?.let { return groupFallbackFailure(context, guid, it) }
             // PattNG: what the Aether core sends out leaves through Xray.
@@ -189,6 +190,16 @@ object CoreConfigManager {
         json.add("policy", policyObj)
 
         applyDomainFilterToCustomConfig(json)
+        // Only the bridge generated from our managed account is app-owned. Never rewrite a
+        // raw imported Xray/sing-box configuration or alter a latency test's route.
+        if (managedFox != null && !forTest) {
+            ConnectionAdBlock.applyToManagedBridge(
+                json,
+                MmkvManager.decodeSettingsBool(ConnectionAdBlock.SETTING, false),
+                ConnectionAdBlock.ProfilePath.ManagedFox,
+                AppConfig.TAG_BLOCKED,
+            )
+        }
 
         // Last, so that the entries for the Aether core go after everything else the app adds.
         fun serialized(): ConfigResult {
@@ -346,6 +357,19 @@ object CoreConfigManager {
         }
         routing.add("rules", rules)
         json.add("routing", routing)
+    }
+
+    private fun applyAdBlockToBuiltInConfig(config: V2rayConfig) {
+        val active = ConnectionAdBlock.plan(
+            MmkvManager.decodeSettingsBool(ConnectionAdBlock.SETTING, false),
+            ConnectionAdBlock.ProfilePath.BuiltInXray,
+        ) ?: return
+        if (config.outbounds.none { it.tag == AppConfig.TAG_BLOCKED && it.protocol == "blackhole" }) return
+        config.dns?.let { dns -> dns.hosts = dns.hosts.orEmpty() + active.dnsHosts }
+        config.routing.rules.add(
+            0,
+            V2rayConfig.RoutingBean.RulesBean(domain = active.domainRules, outboundTag = AppConfig.TAG_BLOCKED),
+        )
     }
 
     private fun readDomainFilterEntries(): List<String> =

@@ -35,6 +35,7 @@ import com.v2ray.ang.ui.compose.AppDivider
 import com.v2ray.ang.ui.compose.verticalScrollbar
 
 enum class MainDestination(@DrawableRes val iconRes: Int, @StringRes val labelRes: Int) {
+    Modules(R.drawable.ic_modules_24dp, R.string.connection_modules_title),
     ServerPool(R.drawable.ic_subscriptions_24dp, R.string.title_server_pool),
     Subscriptions(R.drawable.ic_subscriptions_24dp, R.string.title_sub_setting),
     PerAppProxy(R.drawable.ic_per_apps_24dp, R.string.per_app_proxy_settings),
@@ -51,6 +52,7 @@ enum class MainDestination(@DrawableRes val iconRes: Int, @StringRes val labelRe
 }
 
 private val primaryDrawerItems = listOf(
+    MainDestination.Modules,
     MainDestination.Subscriptions,
     MainDestination.ServerPool,
     MainDestination.PerAppProxy,

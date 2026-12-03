@@ -263,6 +263,7 @@ class MainActivity : HelperBaseComponentActivity() {
 
     private fun navigateTo(destination: MainDestination) {
         val intent = when (destination) {
+            MainDestination.Modules -> Intent(this, com.v2ray.ang.ui.modules.ModulesActivity::class.java)
             MainDestination.ServerPool -> Intent(this, com.v2ray.ang.ui.serverpool.ServerPoolActivity::class.java)
             MainDestination.Subscriptions -> Intent(this, SubSettingActivity::class.java)
             MainDestination.PerAppProxy -> Intent(this, PerAppProxyActivity::class.java)

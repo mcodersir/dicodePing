@@ -1,4 +1,6 @@
 name: Android 5.1.1 Qualification
+env:
+  DICODE_GEODATA_PINS: scripts/geodata-pins-5.0.9.json
 on:
   push:
     branches: [codex/android-5.1.1-qualification]
@@ -86,6 +88,17 @@ jobs:
         ANDROID_NDK_HOME: ${{ env.ANDROID_HOME }}/ndk/29.0.14206865
         DICODE_ANDROID_XRAY_WRAPPER: 31b8ca3bdab48f1726cbe6951ed83b7edd0a1431
         DICODE_ANDROID_XRAY_CORE: 15494e07126ff81ca9fbd898aabfeabb9690aa4e
+    - name: Save verified Android native payloads
+      if: steps.android-native.outputs.cache-hit != 'true'
+      uses: actions/cache/save@v5
+      with:
+        path: |
+          apps/android/app/libs
+          apps/android/app/src/main/assets/fox
+          apps/android/app/src/main/assets/singbox
+          apps/android/app/src/main/assets/geo*.dat
+          apps/android/app/src/main/assets/psiphon_servers.*
+        key: ${{ steps.android-native-key.outputs.key }}
     - name: Compile Android phone and TV and run unit tests
       working-directory: apps/android
       run: |

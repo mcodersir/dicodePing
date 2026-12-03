@@ -139,6 +139,7 @@
         <activity
             android:name=".ui.perappproxy.PerAppProxyActivity"
             android:exported="false" />
+        <activity android:name=".ui.modules.ModulesActivity" android:exported="false" />
         <activity android:name=".ui.serverpool.ServerPoolActivity" android:exported="false" />
         <activity android:name=".ui.domainfilter.DomainFilterActivity" android:exported="false" />
         <activity android:name=".ui.traffic.TrafficReportActivity" android:exported="false" />

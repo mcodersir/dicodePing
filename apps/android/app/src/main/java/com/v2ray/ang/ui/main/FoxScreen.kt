@@ -9,6 +9,7 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -35,6 +36,8 @@ import java.util.Date
 internal fun FoxScreen(isRunning: Boolean, onDismiss: () -> Unit, onChanged: () -> Unit, onConnect: (String) -> Unit, isConnecting: Boolean = false, onDisconnect: () -> Unit = {}) {
     val clipboard = androidx.compose.ui.platform.LocalClipboardManager.current
     val context = LocalContext.current
+    val uriHandler = LocalUriHandler.current
+    val tutorialUnavailable = stringResource(R.string.fox_setup_video_unavailable)
     val scope = rememberCoroutineScope()
     var accounts by remember { mutableStateOf<List<FoxAccount>>(emptyList()) }
     var selected by remember { mutableStateOf<String?>(null) }
@@ -162,11 +165,15 @@ internal fun FoxScreen(isRunning: Boolean, onDismiss: () -> Unit, onChanged: () 
                     }
                     }
                     if (ready) current?.let { account ->
-                        val allowance = FoxQuota.from(account.info.optLong("quota_max", -1), account.info.optLong("quota_remaining", -1))
+                        val maximum = account.info.optLong("quota_max", -1)
+                        val remaining = account.info.optLong("quota_remaining", -1)
+                        val unlimited = account.info.optBoolean("quota_unlimited", false)
+                        if (!FoxQuota.shouldShow(maximum, remaining, unlimited)) return@let
+                        val allowance = if (unlimited) null else FoxQuota.from(maximum, remaining)
                         Surface(shape = androidx.compose.foundation.shape.RoundedCornerShape(20.dp), color = if (glass) Color.Transparent else MaterialTheme.colorScheme.surfaceContainer, modifier = Modifier.fillMaxWidth().then(if (glass) Modifier.glassPanel() else Modifier)) {
                             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                                 Text(if (fa) "سهمیهٔ روباه" else "Fox allowance", style = MaterialTheme.typography.titleSmall)
-                                if (allowance == null) Text(if (account.info.optBoolean("quota_unlimited", false)) (if (fa) "نامحدود" else "Unlimited") else stringResource(R.string.fox_quota_unknown), style = MaterialTheme.typography.bodySmall)
+                                if (allowance == null) Text(if (fa) "نامحدود" else "Unlimited", style = MaterialTheme.typography.bodySmall)
                                 else {
                                     LinearProgressIndicator(progress = { allowance.fraction }, modifier = Modifier.fillMaxWidth().height(10.dp), color = if (allowance.fraction >= 0.9f) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary, trackColor = MaterialTheme.colorScheme.surfaceContainerHighest, strokeCap = androidx.compose.ui.graphics.StrokeCap.Round)
                                     FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -179,9 +186,17 @@ internal fun FoxScreen(isRunning: Boolean, onDismiss: () -> Unit, onChanged: () 
                     }
                     if (isRunning) SponsorBanner("fox")
                     Text(stringResource(R.string.fox_hint))
+                    OutlinedButton(
+                        onClick = {
+                            try { uriHandler.openUri("https://youtu.be/vSVqWzmEFGI") }
+                            catch (_: IllegalArgumentException) { status = tutorialUnavailable }
+                            catch (_: android.content.ActivityNotFoundException) { status = tutorialUnavailable }
+                        },
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                    ) { Text(stringResource(R.string.fox_setup_video_android)) }
                     if (ready) current?.let { account ->
                         val reset = account.info.optLong("quota_reset", 0)
-                        if (reset in 1..253402300799L) Text((if (fa) "بازنشانی: " else "Reset: ") + foxResetDate(reset))
+                        if (reset in 1..253402300799L && FoxQuota.shouldShow(account.info.optLong("quota_max", -1), account.info.optLong("quota_remaining", -1), account.info.optBoolean("quota_unlimited", false))) Text((if (fa) "بازنشانی: " else "Reset: ") + foxResetDate(reset))
                     }
                     if (ready) Box {
                         OutlinedButton(onClick = { expandedCountries = true }, modifier = Modifier.fillMaxWidth(), enabled = !busy) { Text(countryLabel(country)) }
