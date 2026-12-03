@@ -437,6 +437,22 @@ jobs:
       run: python scripts/canonicalize-apks.py --version 5.1.2 --code 55100200 --count 8 --optimized
     - name: Validate APK identity, signature and bundled native cores
       run: python scripts/verify-release-apks.py --version 5.1.2 --code 55100200 --tv-splits --optimized
+'    - name: Enable hardware acceleration for Android UI smoke
+      run: sudo chmod a+rw /dev/kvm
+    - name: Verify the glass header and floating status on Android
+      uses: reactivecircus/android-emulator-runner@v2
+      with:
+        api-level: 36
+        arch: x86_64
+        target: google_apis
+        ram-size: 4096M
+        disable-animations: true
+        script: cd apps/android && ./gradlew connectedFdroidDebugAndroidTest --no-daemon -PdicodeVersion=5.1.2 -Pandroid.testInstrumentationRunnerArguments.class=com.v2ray.ang.ui.main.MainGlassChromeTest
+    - uses: actions/upload-artifact@v7
+      if: always()
+      with:
+        name: android-512-ui-checks
+        path: apps/android/app/build/reports/androidTests/connected/
     - uses: actions/upload-artifact@v7
       with:
         name: android

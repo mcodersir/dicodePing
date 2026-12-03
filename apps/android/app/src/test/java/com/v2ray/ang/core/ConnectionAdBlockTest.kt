@@ -30,6 +30,41 @@ class ConnectionAdBlockTest {
         assertTrue(plan.dnsHosts.values.all { it == listOf("0.0.0.0", "::") })
     }
 
+    @Test fun trackerAndUdpOptionsAreIndependentAndLimitedToManagedProfiles() {
+        val xray = ConnectionAdBlock.ProfilePath.BuiltInXray
+        val trackers = requireNotNull(ConnectionAdBlock.plan(false, xray, trackers = true))
+        assertTrue("domain:google-analytics.com" in trackers.domainRules)
+        assertFalse("domain:doubleclick.net" in trackers.domainRules)
+        assertFalse("domain:google.com" in trackers.domainRules)
+        assertFalse(trackers.blockUdp443)
+        val udp = requireNotNull(ConnectionAdBlock.plan(false, xray, udp443 = true))
+        assertTrue(udp.blockUdp443)
+        assertTrue(udp.domainRules.isEmpty())
+        assertTrue(udp.dnsHosts.isEmpty())
+        for (path in listOf(ConnectionAdBlock.ProfilePath.ImportedJson, ConnectionAdBlock.ProfilePath.Measurement)) {
+            assertNull(ConnectionAdBlock.plan(true, path, trackers = true, udp443 = true))
+        }
+    }
+
+    @Test fun foxUdpRuleOnlyBlocksUdp443EvenWithoutDnsConfiguration() {
+        val config = JsonParser.parseString("""{
+            "outbounds":[{"tag":"proxy","protocol":"socks"},{"tag":"block","protocol":"blackhole"}],
+            "routing":{"domainStrategy":"AsIs","rules":[{"type":"field","network":"tcp,udp","outboundTag":"proxy"}]}
+        }""").asJsonObject
+        val existing = config.getAsJsonObject("routing").getAsJsonArray("rules").single()
+        repeat(2) {
+            ConnectionAdBlock.applyToManagedBridge(config, false, ConnectionAdBlock.ProfilePath.ManagedFox, "block", udp443 = true)
+        }
+        val rules = config.getAsJsonObject("routing").getAsJsonArray("rules")
+        val block = rules.first().asJsonObject
+        assertEquals(2, rules.size())
+        assertEquals("udp", block.get("network").asString)
+        assertEquals("443", block.get("port").asString)
+        assertEquals("block", block.get("outboundTag").asString)
+        assertEquals(existing, rules.last())
+        assertFalse(config.has("dns"))
+    }
+
     @Test fun preservesManagedFoxRulesAndDnsAndKeepsImportedConfigUntouched() {
         val config = JsonParser.parseString("""{
             "dns":{"servers":["https://example.invalid/dns-query"],"hosts":{"full:private.example.invalid":"192.0.2.1"}},

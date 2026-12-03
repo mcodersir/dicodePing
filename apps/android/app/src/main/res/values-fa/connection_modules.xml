@@ -5,4 +5,8 @@
     <string name="connection_modules_ad_block_summary">فهرست کوچکی از دامنه‌های تبلیغاتی را در پروفایل‌های داخلی Xray و روباه مسدود می‌کند. کانفیگ‌های واردشده دست‌نخورده می‌مانند و همهٔ تبلیغات حذف نمی‌شوند.</string>
     <string name="connection_modules_mock_summary">موقعیت آزمایشی اندروید را تا ۳۰ ثانیه و فقط با بازبودن این پنجره اجرا کن. پیش از اتصال هم می‌شود شروع کرد.</string>
     <string name="connection_modules_save_failed">تنظیم ذخیره نشد. دوباره تلاش کن.</string>
+    <string name="connection_modules_trackers_title">مسدودسازی ردیاب‌های منتخب</string>
+    <string name="connection_modules_trackers_summary">پس از اتصال مجدد، چند دامنهٔ شناخته‌شدهٔ تحلیل رفتار را در مسیرهای مدیریت‌شدهٔ Xray و روباه مسدود می‌کند. همهٔ ردیاب‌ها را پوشش نمی‌دهد و JSON سفارشی را تغییر نمی‌دهد.</string>
+    <string name="connection_modules_udp443_title">مسدودسازی UDP روی پورت ۴۴۳</string>
+    <string name="connection_modules_udp443_summary">برای عیب‌یابی HTTP/3، پس از اتصال مجدد UDP روی پورت ۴۴۳ را در مسیرهای مدیریت‌شدهٔ Xray و روباه می‌بندد. ممکن است روی برنامه‌های وابسته به این پورت اثر بگذارد؛ JSON سفارشی دست‌نخورده می‌ماند.</string>
 </resources>

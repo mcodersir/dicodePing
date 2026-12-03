@@ -52,6 +52,25 @@ public partial class CoreConfigV2rayService
             {
                 _coreConfig.routing.domainStrategy = _config.RoutingBasicItem.DomainStrategy;
 
+                if (_config.GuiItem.BlockManagedTrackingDomains)
+                {
+                    _coreConfig.routing.rules.Add(new()
+                    {
+                        type = "field",
+                        domain = ManagedConnectionAdBlock.XrayTrackingDomains(),
+                        outboundTag = Global.BlockTag,
+                    });
+                }
+                if (_config.GuiItem.BlockManagedUdp443 && !_coreConfig.routing.rules.Any(rule =>
+                    rule.network == "udp" && rule.port == "443" && rule.outboundTag == Global.BlockTag &&
+                    rule.inboundTag is not { Count: > 0 } && rule.domain is not { Count: > 0 } && rule.ip is not { Count: > 0 }))
+                {
+                    _coreConfig.routing.rules.Add(new()
+                    {
+                        type = "field", network = "udp", port = "443", outboundTag = Global.BlockTag,
+                    });
+                }
+
                 var routing = context.RoutingItem;
                 if (routing != null)
                 {

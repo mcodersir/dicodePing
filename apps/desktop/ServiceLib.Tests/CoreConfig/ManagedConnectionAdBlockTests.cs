@@ -68,6 +68,43 @@ public class ManagedConnectionAdBlockTests
     [Theory]
     [InlineData(ECoreType.Xray)]
     [InlineData(ECoreType.sing_box)]
+    public void ManagedRoutes_AddIndependentTrackerAndUdpRules(ECoreType core)
+    {
+        var config = CoreConfigTestFactory.CreateConfig(core);
+        var node = CoreConfigTestFactory.CreateVmessNode(core);
+        CoreConfigTestFactory.BindAppManagerConfig(config);
+        var context = CoreConfigTestFactory.CreateContext(config, node, core);
+        JsonArray Rules()
+        {
+            var result = core == ECoreType.Xray
+                ? new CoreConfigV2rayService(context).GenerateClientConfigContent()
+                : new CoreConfigSingboxService(context).GenerateClientConfigContent();
+            Assert.True(result.Success, result.Msg);
+            return JsonNode.Parse(result.Data!.ToString()!)![core == ECoreType.Xray ? "routing" : "route"]!["rules"]!.AsArray();
+        }
+        var normal = Rules();
+        config.GuiItem.BlockManagedTrackingDomains = true;
+        config.GuiItem.BlockManagedUdp443 = true;
+        var filtered = Rules();
+
+        var trackerRule = Assert.Single(filtered, rule =>
+            rule!.ToJsonString().Replace(@"\\.", ".").Contains("google-analytics.com"));
+        Assert.DoesNotContain("doubleclick", trackerRule!.ToJsonString());
+        var udp = Assert.Single(filtered, rule =>
+            rule!["port"]?.ToJsonString() == (core == ECoreType.Xray ? "\"443\"" : "[443]") &&
+            rule["network"]?.ToJsonString() == (core == ECoreType.Xray ? "\"udp\"" : "[\"udp\"]"));
+        var routeAction = core == ECoreType.Xray ? "outboundTag" : "action";
+        var expectedAction = core == ECoreType.Xray ? Global.BlockTag : "reject";
+        Assert.Equal(expectedAction, trackerRule![routeAction]!.ToString());
+        Assert.Equal(expectedAction, udp![routeAction]!.ToString());
+        filtered.Remove(trackerRule);
+        filtered.Remove(udp);
+        Assert.True(JsonNode.DeepEquals(normal, filtered));
+    }
+
+    [Theory]
+    [InlineData(ECoreType.Xray)]
+    [InlineData(ECoreType.sing_box)]
     public async Task RawCustomRoute_IsUnchanged(ECoreType core)
     {
         var config = CoreConfigTestFactory.CreateConfig(core);
@@ -87,6 +124,8 @@ public class ManagedConnectionAdBlockTests
             Assert.True(normal.Success, normal.Msg);
             var baseline = JsonNode.Parse(await File.ReadAllTextAsync(output, TestContext.Current.CancellationToken))![property];
             config.GuiItem.BlockManagedAdvertisingDomains = true;
+            config.GuiItem.BlockManagedTrackingDomains = true;
+            config.GuiItem.BlockManagedUdp443 = true;
             var filtered = await CoreConfigHandler.GenerateClientConfig(context, output);
             Assert.True(filtered.Success, filtered.Msg);
             Assert.True(JsonNode.DeepEquals(baseline, JsonNode.Parse(await File.ReadAllTextAsync(output, TestContext.Current.CancellationToken))![property]));

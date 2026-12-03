@@ -6,6 +6,9 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBars
@@ -20,6 +23,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -36,13 +40,15 @@ fun MainBottomBar(
     onClick: () -> Unit,
 ) {
     val glass = LocalGlassAppearance.current
-    val chrome = if (glass) Modifier.padding(horizontal = 8.dp, vertical = 6.dp)
+    val safeInsets = if (glass) WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom)
+        else WindowInsets.navigationBars
+    val chrome = if (glass) Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
         .glassPanel(blurBackdrop = true) else Modifier
     Column(
         modifier = Modifier
             .fillMaxWidth()
             .then(if (glass) Modifier else Modifier.background(MaterialTheme.colorScheme.surface))
-            .windowInsetsPadding(WindowInsets.navigationBars)
+            .windowInsetsPadding(safeInsets)
             .then(chrome)
     ) {
         if (!glass) AppDivider()
@@ -50,7 +56,7 @@ fun MainBottomBar(
             modifier = Modifier
                 .fillMaxWidth()
                 .heightIn(min = 64.dp)
-                .clickable(onClick = onClick)
+                .clickable(role = Role.Button, onClick = onClick)
                 .padding(horizontal = 16.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween

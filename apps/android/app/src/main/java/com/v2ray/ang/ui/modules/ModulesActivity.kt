@@ -36,6 +36,8 @@ class ModulesActivity : BaseComponentActivity() {
     @Composable
     override fun ScreenContent() {
         var adBlock by remember { mutableStateOf(MmkvManager.decodeSettingsBool(ConnectionAdBlock.SETTING, false)) }
+        var trackers by remember { mutableStateOf(MmkvManager.decodeSettingsBool(ConnectionAdBlock.TRACKERS_SETTING, false)) }
+        var udp443 by remember { mutableStateOf(MmkvManager.decodeSettingsBool(ConnectionAdBlock.UDP443_SETTING, false)) }
         var autoCheck by remember { mutableStateOf(MmkvManager.decodeSettingsBool(AutoConnectionCheckSettings.KEY, false)) }
         var saveFailed by remember { mutableStateOf(false) }
         fun saveForNextConnection(key: String, enabled: Boolean, update: (Boolean) -> Unit) {
@@ -82,6 +84,24 @@ class ModulesActivity : BaseComponentActivity() {
                         summary = stringResource(R.string.dicode_auto_connection_check_summary),
                         checked = autoCheck,
                         onCheckedChange = { value -> saveForNextConnection(AutoConnectionCheckSettings.KEY, value) { autoCheck = it } },
+                    )
+                }
+                ModuleCard {
+                    SettingsSwitchItem(
+                        icon = painterResource(R.drawable.ic_privacy_24dp),
+                        title = stringResource(R.string.connection_modules_trackers_title),
+                        summary = stringResource(R.string.connection_modules_trackers_summary),
+                        checked = trackers,
+                        onCheckedChange = { value -> saveForNextConnection(ConnectionAdBlock.TRACKERS_SETTING, value) { trackers = it } },
+                    )
+                }
+                ModuleCard {
+                    SettingsSwitchItem(
+                        icon = painterResource(R.drawable.ic_sanctions_blocked_24dp),
+                        title = stringResource(R.string.connection_modules_udp443_title),
+                        summary = stringResource(R.string.connection_modules_udp443_summary),
+                        checked = udp443,
+                        onCheckedChange = { value -> saveForNextConnection(ConnectionAdBlock.UDP443_SETTING, value) { udp443 = it } },
                     )
                 }
                 ModuleCard {

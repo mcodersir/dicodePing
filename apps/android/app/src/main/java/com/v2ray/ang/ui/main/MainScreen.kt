@@ -3,6 +3,8 @@ package com.v2ray.ang.ui.main
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.calculateEndPadding
+import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListState
@@ -45,6 +47,7 @@ import com.v2ray.ang.R
 import com.v2ray.ang.dto.entities.ProfileItem
 import com.v2ray.ang.extension.toastError
 import com.v2ray.ang.ui.compose.LocalDarkTheme
+import com.v2ray.ang.ui.compose.LocalGlassAppearance
 import com.v2ray.ang.ui.compose.QRCodeDialog
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
@@ -107,6 +110,13 @@ fun MainScreen(
     if (showNativeMethods) NativeMethodsDialog(onDismiss = { showNativeMethods = false }, onImport = { dispatchAction(MainAction.ImportBatchConfig(it)) })
     var showSearch by remember { mutableStateOf(false) }
     var searchQuery by remember { mutableStateOf("") }
+    val closeSearch: () -> Unit = {
+        searchQuery = ""
+        dispatchAction(MainAction.Search(""))
+        showSearch = false
+    }
+    BackHandler(enabled = showSearch && drawerState.isClosed, onBack = closeSearch)
+    val glassAppearance = LocalGlassAppearance.current
     var showDelAllConfirm by remember { mutableStateOf(false) }
     var showDelDuplicateConfirm by remember { mutableStateOf(false) }
     var showDelInvalidConfirm by remember { mutableStateOf(false) }
@@ -217,11 +227,7 @@ fun MainScreen(
                         searchQuery = query
                         dispatchAction(MainAction.Search(query))
                     },
-                    onSearchClose = {
-                        searchQuery = ""
-                        dispatchAction(MainAction.Search(""))
-                        showSearch = false
-                    },
+                    onSearchClose = closeSearch,
                     onSearchToggle = { show: Boolean -> showSearch = show },
                     onMenuClick = { scope.launch { drawerState.open() } },
                     isAutoConnecting = uiState.isSmartConnecting,
@@ -269,12 +275,19 @@ fun MainScreen(
             },
         ) { innerPadding ->
             val layoutDirection = LocalLayoutDirection.current
+            // Keep the list visible behind glass chrome and reserve its exact measured
+            // height (including navigation insets) only at the end of the scroll range.
+            val bodyPadding = if (glassAppearance) PaddingValues(
+                start = innerPadding.calculateStartPadding(layoutDirection),
+                top = innerPadding.calculateTopPadding(),
+                end = innerPadding.calculateEndPadding(layoutDirection),
+            ) else innerPadding
 
             if (groups.isNotEmpty()) {
                 Column(
                     modifier = Modifier
                         .fillMaxSize()
-                        .padding(innerPadding)
+                        .padding(bodyPadding)
                 ) {
                     if (isRunning && uiState.status !is MainStatus.Connecting) SponsorBanner("home", fallbackPlacement = "profiles")
                     if (groups.size > 1) {
@@ -324,7 +337,7 @@ fun MainScreen(
                                 start = 0.dp,
                                 top = 0.dp,
                                 end = 0.dp,
-                                bottom = 80.dp
+                                bottom = 80.dp + if (glassAppearance) innerPadding.calculateBottomPadding() else 0.dp
                             )
                         )
                     }

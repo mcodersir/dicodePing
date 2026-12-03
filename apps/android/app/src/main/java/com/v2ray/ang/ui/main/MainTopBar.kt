@@ -72,7 +72,6 @@ fun MainTopBar(
     val statusBarHeight = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
     val navBarHeight = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     val screen = LocalConfiguration.current
-    val compact = screen.screenWidthDp < 420
     val maxMenuHeight = (screen.screenHeightDp.dp - statusBarHeight - navBarHeight - 20.dp).coerceAtLeast(72.dp)
 
     AppTopBar(
@@ -96,14 +95,9 @@ fun MainTopBar(
             }
         },
         actions = {
-            if (!showSearch && !compact) {
+            if (!showSearch) {
                 IconButton(onClick = onFox, modifier = Modifier.remoteFocus()) {
                     Icon(painterResource(R.drawable.ic_fox_24dp), contentDescription = stringResource(R.string.fox_title))
-                }
-            }
-            if (!showSearch) {
-                IconButton(onClick = { onSearchToggle(true) }, modifier = Modifier.remoteFocus()) {
-                    Icon(painterResource(R.drawable.ic_search_24dp), contentDescription = stringResource(R.string.acc_search))
                 }
                 Box {
                     IconButton(onClick = { if (isAutoConnecting) onSmartConnect(true) else showConnectMenu = true }, modifier = Modifier.remoteFocus()) {
@@ -159,13 +153,14 @@ fun MainTopBar(
                         .heightIn(max = maxMenuHeight)
                         .verticalScrollbar(moreMenuScrollState)
                 ) {
-                    if (compact) {
-                        androidx.compose.material3.DropdownMenuItem(
-                            text = { androidx.compose.material3.Text(stringResource(R.string.fox_title)) },
-                            leadingIcon = { Icon(painterResource(R.drawable.ic_fox_24dp), contentDescription = null) },
-                            onClick = { showMenu = false; onFox() },
-                        )
-                    }
+                    androidx.compose.material3.DropdownMenuItem(
+                        text = { androidx.compose.material3.Text(stringResource(R.string.menu_item_search)) },
+                        leadingIcon = { Icon(painterResource(R.drawable.ic_search_24dp), contentDescription = null) },
+                        onClick = {
+                            showMenu = false
+                            onSearchToggle(true)
+                        },
+                    )
                     MoreMenuContent { action ->
                         showMenu = false
                         onMoreMenuAction(action)

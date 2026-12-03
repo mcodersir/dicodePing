@@ -5,4 +5,8 @@
     <string name="connection_modules_ad_block_summary">Filters a small built-in list of ad domains in app-managed Xray and Fox. Imported configurations are unchanged. It does not remove every ad.</string>
     <string name="connection_modules_mock_summary">Run an Android test location for up to 30 seconds with this dialog open. You can start while disconnected.</string>
     <string name="connection_modules_save_failed">The setting could not be saved. Try again.</string>
+    <string name="connection_modules_trackers_title">Block selected trackers</string>
+    <string name="connection_modules_trackers_summary">Blocks a small list of third-party analytics domains on managed Xray and Fox routes after reconnect. Does not cover every tracker or alter custom JSON.</string>
+    <string name="connection_modules_udp443_title">Block UDP 443</string>
+    <string name="connection_modules_udp443_summary">Troubleshoot HTTP/3 by blocking UDP on port 443 on managed Xray and Fox routes after reconnect. May affect apps that require this port; custom JSON is unchanged.</string>
 </resources>

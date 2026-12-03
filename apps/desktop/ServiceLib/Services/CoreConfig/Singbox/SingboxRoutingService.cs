@@ -275,6 +275,22 @@ public partial class CoreConfigSingboxService
                 _coreConfig.route.rules.Add(resolveRule);
             }
 
+            if (_config.GuiItem.BlockManagedTrackingDomains)
+            {
+                _coreConfig.route.rules.Add(new()
+                {
+                    domain_regex = ManagedConnectionAdBlock.SingboxTrackingDomains(),
+                    action = "reject",
+                });
+            }
+            if (_config.GuiItem.BlockManagedUdp443 && !_coreConfig.route.rules.Any(rule =>
+                rule.network is ["udp"] && rule.port is [443] && rule.action == "reject" &&
+                rule.inbound is not { Count: > 0 } && rule.domain is not { Count: > 0 } &&
+                rule.domain_suffix is not { Count: > 0 } && rule.domain_regex is not { Count: > 0 }))
+            {
+                _coreConfig.route.rules.Add(new() { network = ["udp"], port = [443], action = "reject" });
+            }
+
             var ipRules = new List<RulesItem>();
             if (routing != null)
             {

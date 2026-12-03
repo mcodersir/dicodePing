@@ -78,6 +78,8 @@ public class GUIItem
     public bool EnableLog { get; set; } = true;
     public bool AutoTestDefaultSubscription { get; set; } = true;
     public bool BlockManagedAdvertisingDomains { get; set; }
+    public bool BlockManagedTrackingDomains { get; set; }
+    public bool BlockManagedUdp443 { get; set; }
 
     public bool AutoCheckConnectedRoute { get; set; } = true;
     public bool SubscriptionsSplit497 { get; set; }

@@ -50,7 +50,7 @@ object CoreConfigManager {
             if (takesExitNodeName(dependency, configContext.resolvedOutbounds)) return exitNodeNameFailure(context, guid)
             val v2rayConfig = buildUnifiedConfig(configContext)
             if (lacksMainOutbound(v2rayConfig)) return mainOutboundFailure(context, guid)
-            applyAdBlockToBuiltInConfig(v2rayConfig)
+            applyConnectionModulesToBuiltInConfig(v2rayConfig)
             unbuiltRoutingTarget(v2rayConfig)?.let { return routingTargetFailure(context, guid, it) }
             unbuiltGroupFallback(v2rayConfig)?.let { return groupFallbackFailure(context, guid, it) }
             // PattNG: what the Aether core sends out leaves through Xray.
@@ -198,6 +198,8 @@ object CoreConfigManager {
                 MmkvManager.decodeSettingsBool(ConnectionAdBlock.SETTING, false),
                 ConnectionAdBlock.ProfilePath.ManagedFox,
                 AppConfig.TAG_BLOCKED,
+                trackers = MmkvManager.decodeSettingsBool(ConnectionAdBlock.TRACKERS_SETTING, false),
+                udp443 = MmkvManager.decodeSettingsBool(ConnectionAdBlock.UDP443_SETTING, false),
             )
         }
 
@@ -359,17 +361,30 @@ object CoreConfigManager {
         json.add("routing", routing)
     }
 
-    private fun applyAdBlockToBuiltInConfig(config: V2rayConfig) {
+    private fun applyConnectionModulesToBuiltInConfig(config: V2rayConfig) {
         val active = ConnectionAdBlock.plan(
             MmkvManager.decodeSettingsBool(ConnectionAdBlock.SETTING, false),
             ConnectionAdBlock.ProfilePath.BuiltInXray,
+            trackers = MmkvManager.decodeSettingsBool(ConnectionAdBlock.TRACKERS_SETTING, false),
+            udp443 = MmkvManager.decodeSettingsBool(ConnectionAdBlock.UDP443_SETTING, false),
         ) ?: return
         if (config.outbounds.none { it.tag == AppConfig.TAG_BLOCKED && it.protocol == "blackhole" }) return
-        config.dns?.let { dns -> dns.hosts = dns.hosts.orEmpty() + active.dnsHosts }
-        config.routing.rules.add(
-            0,
-            V2rayConfig.RoutingBean.RulesBean(domain = active.domainRules, outboundTag = AppConfig.TAG_BLOCKED),
-        )
+        if (active.domainRules.isNotEmpty()) {
+            config.dns?.let { dns -> dns.hosts = dns.hosts.orEmpty() + active.dnsHosts }
+            config.routing.rules.add(
+                0,
+                V2rayConfig.RoutingBean.RulesBean(domain = active.domainRules, outboundTag = AppConfig.TAG_BLOCKED),
+            )
+        }
+        if (active.blockUdp443 && config.routing.rules.none {
+                it.network == "udp" && it.port == "443" && it.outboundTag == AppConfig.TAG_BLOCKED &&
+                    it.inboundTag.isNullOrEmpty() && it.domain.isNullOrEmpty() && it.ip.isNullOrEmpty()
+            }) {
+            config.routing.rules.add(
+                0,
+                V2rayConfig.RoutingBean.RulesBean(network = "udp", port = "443", outboundTag = AppConfig.TAG_BLOCKED),
+            )
+        }
     }
 
     private fun readDomainFilterEntries(): List<String> =

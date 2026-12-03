@@ -11,6 +11,18 @@ internal static class ManagedConnectionAdBlock
         "googleadservices.com", "googlesyndication.com",
     ];
 
+    private static readonly string[] TrackingDomains =
+    [
+        "app-measurement.com", "browser-intake-datadoghq.com", "google-analytics.com",
+        "hotjar.io", "metrics.icloud.com", "segment.io",
+    ];
+
+    public static List<string> XrayTrackingDomains() =>
+        TrackingDomains.Select(domain => "domain:" + domain).ToList();
+
+    public static List<string> SingboxTrackingDomains() =>
+        TrackingDomains.Select(domain => $@"(?i)(^|\.){Regex.Escape(domain)}\.?$").ToList();
+
     public static List<string> XrayDomains() => Domains.Select(domain => "domain:" + domain).ToList();
 
     public static List<string> SingboxDomains() =>
