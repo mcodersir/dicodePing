@@ -160,6 +160,7 @@ public partial class ThemeSettingViewModel : MyReactiveObject
         app.Resources["DicodeGlassEnabled"] = glass;
         app.Resources["DicodeClassicEnabled"] = !glass;
         SetBrush(app, "DicodeWindowTint", dark ? "#8F242424" : "#96EEEEEE");
+        SetBrush(app, "DicodeConnectedStatus", dark ? "#91DEBC" : "#146545");
         SetBrush(app, "DicodeSkeletonFill", dark ? "#555555" : "#D0D0D0");
         SetBrush(app, "DicodeSkeletonEdge", dark ? "#858585" : "#A7A7A7");
         SetBrush(app, "DicodeSurfaceFinish", glass ? (dark ? "#903A3A3A" : "#A8FAFAFA") : palette.Item2);

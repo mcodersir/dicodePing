@@ -3,16 +3,18 @@ using Avalonia.Controls.Chrome;
 using Path = Avalonia.Controls.Shapes.Path;
 using v2rayN.Desktop.Views;
 using Avalonia.Layout;
+using System.Runtime.InteropServices;
 
 namespace v2rayN.Desktop.Common;
 
-internal static class WindowChrome
+internal static partial class WindowChrome
 {
     internal static void ApplyGlassBackdrop(Window window)
     {
         var appearance = window.GetResourceObservable("DicodeGlassEnabled").Subscribe(enabled =>
         {
             window.Classes.Set("DicodeGlassControls", enabled is true);
+            SetNativeCornerPreference(window, enabled is true);
             if (!OperatingSystem.IsWindows())
                 return;
             window.TransparencyLevelHint = enabled is true
@@ -30,6 +32,23 @@ internal static class WindowChrome
             transparency.Dispose();
         };
     }
+
+    // Windows 11 can round real HWNDs. The shell still owns snap/maximize
+    // policy; the custom client surface also clips independently below.
+    private static void SetNativeCornerPreference(Window window, bool glass)
+    {
+        if (OperatingSystem.IsWindowsVersionAtLeast(10, 0, 22000)
+            && window.TryGetPlatformHandle() is { HandleDescriptor: "HWND" } handle
+            && handle.Handle != IntPtr.Zero)
+        {
+            const uint attribute = 33; // DWMWA_WINDOW_CORNER_PREFERENCE
+            var preference = glass && window.WindowState == WindowState.Normal ? 2 : 0;
+            _ = DwmSetWindowAttribute(handle.Handle, attribute, ref preference, sizeof(int));
+        }
+    }
+
+    [LibraryImport("dwmapi.dll")]
+    private static partial int DwmSetWindowAttribute(IntPtr hwnd, uint attribute, ref int preference, uint size);
 
     internal static void Attach(Window window)
     {
@@ -77,7 +96,34 @@ internal static class WindowChrome
         DockPanel.SetDock(surface, Dock.Top);
         var layout = new DockPanel { Children = { surface, content } };
         var tint = new Border { Classes = { "DicodeWindowTint" } };
-        var wrapper = new Grid { Children = { tint, layout } };
+        var wrapper = new Grid { Name = "DicodeGlassFrame", Children = { tint, layout } };
+        var rounding = new RectangleGeometry();
+        var glassEnabled = false;
+        void UpdateCorners()
+        {
+            var size = wrapper.Bounds.Size;
+            var round = glassEnabled && window.WindowState == WindowState.Normal
+                && size.Width > 0 && size.Height > 0;
+            rounding.Rect = new Rect(size);
+            rounding.RadiusX = rounding.RadiusY = Math.Min(14, Math.Min(size.Width, size.Height) * 0.5);
+            wrapper.Clip = round ? rounding : null;
+        }
+        wrapper.SizeChanged += (_, _) => UpdateCorners();
+        var glassSubscription = window.GetResourceObservable("DicodeGlassEnabled").Subscribe(enabled =>
+        {
+            glassEnabled = enabled is true;
+            UpdateCorners();
+        });
+        var stateSubscription = window.GetObservable(Window.WindowStateProperty).Subscribe(_ =>
+        {
+            UpdateCorners();
+            SetNativeCornerPreference(window, glassEnabled);
+        });
+        window.Closed += (_, _) =>
+        {
+            glassSubscription.Dispose();
+            stateSubscription.Dispose();
+        };
 
         var hasTaskbarEntry = window.GetObservable(Window.ShowInTaskbarProperty);
         minimize.Bind(Button.IsVisibleProperty,

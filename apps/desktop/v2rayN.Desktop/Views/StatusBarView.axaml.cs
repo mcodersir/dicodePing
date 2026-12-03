@@ -40,10 +40,21 @@ public partial class StatusBarView : ReactiveUserControl<StatusBarViewModel>
     private void ApplyMetricWidths(double width)
     {
         var glass = Classes.Contains("DicodeGlassHome");
-        foreach (var child in homeMetrics.Children)
-            child.Width = glass && width >= 24
-                ? Math.Floor(width < 236 ? width - 6 : width / 2 - 6)
-                : double.NaN;
+        const int gap = 10;
+        var stacked = width < Math.Max(292, FontSize * 19);
+        for (var index = 0; index < homeMetrics.Children.Count; index++)
+        {
+            var child = homeMetrics.Children[index];
+            if (!glass || width < 24)
+            {
+                child.ClearValue(WidthProperty);
+                child.ClearValue(MarginProperty);
+                continue;
+            }
+
+            child.Width = Math.Floor(stacked ? width : (width - gap) / 2);
+            child.Margin = new Thickness(0, 0, !stacked && index == 0 ? gap : 0, stacked && index == 0 ? 8 : 0);
+        }
     }
 
     public StatusBarView()

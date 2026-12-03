@@ -19,12 +19,38 @@
       <Setter Property="CornerRadius" Value="12" /><Setter Property="BorderThickness" Value="1" />
       <Setter Property="BorderBrush" Value="{DynamicResource DicodeBorder}" /><Setter Property="Background" Value="Transparent" />
     </Style>
-    <Style Selector="Button.DicodePower"><Setter Property="CornerRadius" Value="40" /></Style>
+    <Style Selector="Button.DicodePower">
+      <Setter Property="CornerRadius" Value="40" />
+      <Setter Property="Background" Value="{DynamicResource DicodeSurfaceElevated}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource DicodeAccentOutline}" />
+      <Setter Property="Foreground" Value="{DynamicResource DicodeTextPrimary}" />
+    </Style>
+    <Style Selector="Path.HomePowerGlyph"><Setter Property="Stroke" Value="{DynamicResource DicodeTextPrimary}" /></Style>
+    <Style Selector=":is(UserControl).DicodeGlassHome Button.DicodePower.Connected">
+      <Setter Property="Background" Value="{DynamicResource DicodeConnectedFill}" />
+      <Setter Property="Foreground" Value="{DynamicResource DicodeConnectedText}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource DicodeConnectedEdge}" />
+    </Style>
+    <Style Selector=":is(UserControl).DicodeGlassHome Button.DicodePower.Connected Path.HomePowerGlyph">
+      <Setter Property="Stroke" Value="{DynamicResource DicodeConnectedText}" />
+    </Style>
+    <Style Selector=":is(UserControl).DicodeGlassHome TextBlock.GlassHomeStatus.Connected">
+      <Setter Property="Foreground" Value="{DynamicResource DicodeConnectedStatus}" />
+    </Style>
+    <Style Selector=":is(UserControl).DicodeGlassHome StackPanel.HomeTraffic">
+      <Setter Property="Spacing" Value="8" />
+    </Style>
+    <Style Selector=":is(UserControl).DicodeGlassHome StackPanel.HomeTrafficMetadata">
+      <Setter Property="Spacing" Value="3" />
+    </Style>
+    <Style Selector=":is(UserControl).DicodeGlassHome TextBlock.HomeMetricLabel">
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="Foreground" Value="{DynamicResource DicodeTextPrimary}" />
+    </Style>
     <Style Selector="Button.HomeSmart"><Setter Property="MinWidth" Value="160" /></Style>
     <Style Selector="TextBlock.HomePowerStatus"><Setter Property="FontSize" Value="12" /></Style>
     <Style Selector="TextBlock.HomeMetricLabel"><Setter Property="Foreground" Value="{DynamicResource DicodeAccent}" /></Style>
-    <Style Selector=":is(UserControl).DicodeGlassHome TextBlock.HomeMetricLabel"><Setter Property="Foreground" Value="{DynamicResource DicodeTextSecondary}" /></Style>
-    <Style Selector="TextBlock.GlassHomeStatus"><Setter Property="IsVisible" Value="False" /></Style>
+    <Style Selector="TextBlock.GlassHomeStatus"><Setter Property="IsVisible" Value="False" /><Setter Property="Foreground" Value="{DynamicResource DicodeTextSecondary}" /></Style>
     <Style Selector=":is(UserControl).DicodeGlassHome TextBlock.GlassHomeStatus"><Setter Property="IsVisible" Value="True" /></Style>
     <Style Selector=":is(UserControl).DicodeGlassHome TextBlock.HomePowerStatus"><Setter Property="IsVisible" Value="False" /></Style>
     <Style Selector=":is(UserControl).DicodeGlassHome Grid.HomeFrame"><Setter Property="MaxWidth" Value="912" /></Style>
@@ -33,8 +59,8 @@
       <Setter Property="Padding" Value="0" /><Setter Property="Background" Value="Transparent" /><Setter Property="BorderThickness" Value="0" />
     </Style>
     <Style Selector=":is(UserControl).DicodeGlassHome Border.HomeMetric">
-      <Setter Property="Margin" Value="0,8,6,0" /><Setter Property="Padding" Value="10,8" /><Setter Property="MinWidth" Value="0" />
-      <Setter Property="Background" Value="{DynamicResource DicodeSelection}" />
+      <Setter Property="Margin" Value="0" /><Setter Property="Padding" Value="14,11" /><Setter Property="MinWidth" Value="0" />
+      <Setter Property="CornerRadius" Value="16" /><Setter Property="Background" Value="{DynamicResource DicodeSurfaceFinish}" />
       <Setter Property="BorderBrush" Value="{DynamicResource DicodeSurfaceEdge}" />
     </Style>
     <Style Selector=":is(UserControl).DicodeGlassHome Button.HomeSmart">
@@ -54,31 +80,30 @@
         <StackPanel x:Name="homeActions" Grid.Row="0" Grid.Column="0" HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="18">
           <Button
               x:Name="btnToggleConnection"
-              Classes.DicodePower="True"
+              Classes="DicodePower DicodeConnectionAction"
               Width="132"
               Height="132"
               HorizontalAlignment="Center"
               VerticalAlignment="Center"
-              Background="{DynamicResource DicodeSurfaceElevated}"
-              BorderBrush="{DynamicResource DicodeAccentOutline}"
               BorderThickness="2"
               Classes.Success="{Binding IsConnected}"
+              Classes.Connected="{Binding IsConnected}"
               AutomationProperties.Name="{Binding ConnectionStatusText}">
             <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="6">
               <Path
                   HorizontalAlignment="Center"
+                  Classes="HomePowerGlyph"
                   Width="40"
                   Height="40"
                   Data="M12,3 V12 M6.2,6.5 A8,8 0 1,0 17.8,6.5"
                   Stretch="Uniform"
-                  Stroke="{DynamicResource DicodeTextPrimary}"
                   StrokeLineCap="Round"
                   StrokeThickness="2" />
               <TextBlock Classes="HomePowerStatus" HorizontalAlignment="Center" Text="{Binding ConnectionStatusText}" TextWrapping="Wrap" TextAlignment="Center" />
             </StackPanel>
           </Button>
-          <TextBlock Classes="GlassHomeStatus" MaxWidth="148" TextAlignment="Center" TextWrapping="Wrap" FontSize="12"
-              Foreground="{DynamicResource DicodeTextSecondary}" Text="{Binding ConnectionStatusText}" />
+          <TextBlock Classes="GlassHomeStatus" Classes.Connected="{Binding IsConnected}" MaxWidth="148"
+              TextAlignment="Center" TextWrapping="Wrap" FontSize="12" Text="{Binding ConnectionStatusText}" />
           <Button
               x:Name="btnSmartConnection"
               Classes="HomeSmart"
@@ -123,12 +148,14 @@
             </StackPanel>
           </Border>
           <Border Classes="HomeSection">
-            <StackPanel Spacing="4">
-              <TextBlock FontSize="13" Opacity="0.68" Text="{x:Static resx:ResUI.DicodeTraffic}" />
-              <TextBlock x:Name="txtInboundDisplay" />
-              <TextBlock x:Name="txtInboundLanDisplay" Opacity="0.72" />
-              <TextBlock x:Name="txtTotalTrafficDisplay" IsVisible="False" />
-              <TextBlock Text="{Binding SessionTrafficStatus}" Foreground="{DynamicResource DicodeTextSecondary}" TextWrapping="Wrap" />
+            <StackPanel Classes="HomeTraffic" Spacing="4">
+              <TextBlock Classes="HomeSectionLabel" FontSize="13" Opacity="0.82" Text="{x:Static resx:ResUI.DicodeTraffic}" />
+              <StackPanel Classes="HomeTrafficMetadata">
+                <TextBlock x:Name="txtInboundDisplay" TextWrapping="Wrap" />
+                <TextBlock x:Name="txtInboundLanDisplay" Opacity="0.72" TextWrapping="Wrap" />
+                <TextBlock x:Name="txtTotalTrafficDisplay" IsVisible="False" />
+                <TextBlock Text="{Binding SessionTrafficStatus}" Foreground="{DynamicResource DicodeTextSecondary}" TextWrapping="Wrap" />
+              </StackPanel>
               <WrapPanel x:Name="homeMetrics" Orientation="Horizontal" SizeChanged="HomeMetricsSizeChanged">
                 <Border Classes="HomeMetric">
                   <StackPanel Spacing="3">

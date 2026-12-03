@@ -139,6 +139,7 @@ jobs:
           fi
       - run: node scripts/verify-download-page.cjs
       - run: node scripts/verify-fox-browser.cjs
+      - run: node --test scripts/test-desktop-location-fixture.mjs
       - uses: actions/upload-artifact@v7
         with:
           name: website-ui-checks

@@ -77,6 +77,7 @@ public sealed class FoxWindow : Window
         connect.MinHeight = 68; connect.CornerRadius = new CornerRadius(20);
         connect.HorizontalContentAlignment = HorizontalAlignment.Center;
         connect.Classes.Add("accent");
+        connect.Classes.Add("DicodeConnectionAction");
         var steps = new TextBlock { TextWrapping = TextWrapping.Wrap, FontSize = 14, FontWeight = FontWeight.SemiBold };
         var browserLogin = new Button { Content = FoxUi.T("ورود امن با مرورگر موزیلا", "Sign in on Mozilla’s page"), MinHeight = 60, HorizontalAlignment = HorizontalAlignment.Stretch };
         var credentialsPanel = new StackPanel { Spacing = 12, Children = {
@@ -127,6 +128,7 @@ public sealed class FoxWindow : Window
             connect.IsVisible = ready;
             allowancePanel.IsVisible = account is { Pending: false } && FoxUi.HasReportedAllowance(account);
             connectLabel.Text = connectPending ? FoxUi.T("در حال اتصال… · لغو", "Connecting… · Cancel") : CurrentFoxConnected() ? FoxUi.T("متصل · قطع اتصال", "Connected · Disconnect") : FoxUi.T("اتصال به روباه", "Connect to Fox");
+            connect.Classes.Set("Connected", !connectPending && CurrentFoxConnected());
             connectSpinner.IsVisible = connectPending;
             connect.IsEnabled = ready && (!busy || connectPending || CurrentFoxConnected());
             refresh.IsEnabled = !busy && ready;
@@ -227,14 +229,15 @@ public sealed class FoxWindow : Window
             foreach (var control in controls) panel.Children.Add(control);
             return new ScrollViewer { HorizontalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Disabled, Content = panel };
         }
+        TextBlock TabHeader(string text) => new() { Text = text, TextWrapping = TextWrapping.Wrap, MaxWidth = 210 };
         tabs.ItemsSource = new[] {
             new TabItem {
-                Header = FoxUi.T("اتصال و موقعیت", "Connection & location"),
+                Header = TabHeader(FoxUi.T("اتصال و موقعیت", "Connection & location")),
                 Content = TabContent(accountPrompt, connect, connectionPanel, allowancePanel, tutorial, new SponsorBanner { Placement = "fox" },
                     new TextBlock { Text = FoxUi.T("TCP و DNS رمزگذاری‌شده پشتیبانی می‌شوند؛ UDP عمومی پشتیبانی نمی‌شود.", "Supports TCP and encrypted DNS, not arbitrary UDP."), TextWrapping = TextWrapping.Wrap })
             },
             new TabItem {
-                Header = FoxUi.T("حساب‌های شما", "Your accounts"),
+                Header = TabHeader(FoxUi.T("حساب‌های شما", "Your accounts")),
                 Content = TabContent(
                     new TextBlock { Text = FoxUi.T("حساب فعال", "Current account"), FontWeight = FontWeight.SemiBold }, accounts, add, back, steps, credentialsPanel, verificationPanel, accountActions,
                     new TextBlock { Text = FoxUi.T("اتصال غیررسمی Firefox VPN با حساب شما. سهمیه و موقعیت‌های مجاز را Mozilla تعیین می‌کند؛ رمز عبور ذخیره نمی‌شود.", "Unofficial Firefox VPN connection using your account. Mozilla controls eligibility, locations and allowance. Passwords are never stored."), TextWrapping = TextWrapping.Wrap })

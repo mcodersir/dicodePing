@@ -479,4 +479,48 @@
         <Setter Property="Fill" Value="{DynamicResource DicodeRadioCheckedDot}" />
         <Setter Property="Stroke" Value="{DynamicResource DicodeRadioCheckedDot}" />
     </Style>
+    <!-- Glass tabs keep the TabControl/TabItem selection and keyboard semantics. -->
+    <Style Selector=":is(Window).DicodeGlassControls TabControl">
+        <Setter Property="Theme" Value="{StaticResource DicodeGlassTabControl}" />
+        <Setter Property="Background" Value="Transparent" />
+    </Style>
+    <Style Selector=":is(Window).DicodeGlassControls TabItem">
+        <Setter Property="Theme" Value="{StaticResource DicodeGlassTabItem}" />
+        <Setter Property="Padding" Value="10,7" />
+        <Setter Property="MinHeight" Value="38" />
+    </Style>
+    <Style Selector=":is(Window).DicodeGlassControls TabItem:selected">
+        <Setter Property="Foreground" Value="{DynamicResource DicodeTextPrimary}" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+    <Style Selector=":is(Window).DicodeGlassControls CheckBox">
+        <Setter Property="Padding" Value="10,7,12,7" />
+        <Setter Property="MinHeight" Value="42" />
+    </Style>
+    <Style Selector=":is(Window).DicodeGlassControls CheckBox /template/ Border#RootBorder">
+        <Setter Property="CornerRadius" Value="12" />
+    </Style>
+    <Style Selector=":is(Window).DicodeGlassControls CheckBox /template/ Border#NormalRectangle">
+        <Setter Property="CornerRadius" Value="6" />
+        <Setter Property="Width" Value="20" />
+        <Setter Property="Height" Value="20" />
+    </Style>
+    <Style Selector=":is(Window).DicodeGlassControls CheckBox:checked /template/ PathIcon#CheckGlyph">
+        <Setter Property="Data" Value="{StaticResource DicodeGlassCheckGlyph}" />
+        <Setter Property="Width" Value="13" />
+        <Setter Property="Height" Value="13" />
+    </Style>
+    <Style Selector=":is(Window).DicodeGlassControls Button.DicodeConnectionAction.Connected">
+        <Setter Property="Background" Value="{DynamicResource DicodeConnectedFill}" />
+        <Setter Property="Foreground" Value="{DynamicResource DicodeConnectedText}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource DicodeConnectedEdge}" />
+    </Style>
+    <Style Selector=":is(Window).DicodeGlassControls Button.DicodeConnectionAction.Connected:pointerover /template/ ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource DicodeConnectedHover}" />
+        <Setter Property="Foreground" Value="{DynamicResource DicodeConnectedText}" />
+    </Style>
+    <Style Selector=":is(Window).DicodeGlassControls Button.DicodeConnectionAction.Connected:pressed /template/ ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource DicodeConnectedFill}" />
+        <Setter Property="Foreground" Value="{DynamicResource DicodeConnectedText}" />
+    </Style>
 </Styles>

@@ -49,6 +49,11 @@ foreach (var dark in new[] { false, true })
     var checkedColor = ((ISolidColorBrush)track.Background!).Color;
     var checkGlyph = check.GetVisualDescendants().OfType<PathIcon>().Single(c => c.Name == "CheckGlyph");
     var radioDot = radio.GetVisualDescendants().OfType<Avalonia.Controls.Shapes.Ellipse>().Single(c => c.Name == "CheckGlyph");
+    var checkFrame = check.GetVisualDescendants().OfType<Border>().Single(c => c.Name == "NormalRectangle");
+    if (check.Padding.Left < 9 || check.MinHeight < 42 || checkFrame.CornerRadius.TopLeft < 6
+        || !Application.Current!.TryFindResource("DicodeGlassCheckGlyph", out var glyphResource)
+        || !ReferenceEquals(checkGlyph.Data, glyphResource))
+        throw new Exception("Glass checkbox did not use padded custom check styling");
     if (uncheckedColor == checkedColor || !checkGlyph.IsVisible || !radioDot.IsVisible)
         throw new Exception($"Glass states not distinct: track {uncheckedColor} -> {checkedColor}; check visible {checkGlyph.IsVisible}; dot visible {radioDot.IsVisible}");
     controlHost.Close();
@@ -237,6 +242,21 @@ foreach (var rtl in new[] { false, true })
         var floatingStatus = home.GetVisualDescendants().OfType<TextBlock>().Single(t => t.Classes.Contains("GlassHomeStatus"));
         if (floatingStatus.IsVisible != glass || (glass && floatingStatus.Bounds.Height <= 0))
             throw new Exception($"Home connection status is clipped or in the wrong appearance at {width}");
+        if (glass)
+        {
+            var connected = power.Background;
+            var hadConnected = power.Classes.Contains("Connected");
+            model.IsConnected = false;
+            Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+            if (!hadConnected || power.Classes.Contains("Connected") || Equals(power.Background, connected))
+                throw new Exception($"Glass Home power lacks a distinct state: class {hadConnected}→{power.Classes.Contains("Connected")}; color {connected}→{power.Background}");
+            model.IsConnected = true;
+            Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+            var metricCards = metrics.Children;
+            var expectedStack = metrics.Bounds.Width < Math.Max(292, home.FontSize * 19);
+            if ((metricCards[1].Bounds.Top > metricCards[0].Bounds.Top) != expectedStack)
+                throw new Exception($"Glass traffic cards have the wrong stack layout at width {width}");
+        }
         if (glass && home.FindControl<TextBlock>("txtRunningServerDisplay")!.Text != model.RunningServerDisplay)
             throw new Exception("Glass Home lost live route data");
         using var bitmap = new RenderTargetBitmap(new PixelSize(width, 470));
@@ -272,9 +292,17 @@ foreach (var dark in new[] { false, true })
         Title = rtl ? "DicodePing | اجرا به‌عنوان مدیر" : "DicodePing | Running as administrator",
         FlowDirection = rtl ? Avalonia.Media.FlowDirection.RightToLeft : Avalonia.Media.FlowDirection.LeftToRight,
     };
+    box.Resources["DicodeGlassEnabled"] = true;
     attachCaption.Invoke(null, new object[] { box });
     box.Show(); Avalonia.Threading.Dispatcher.UIThread.RunJobs();
     var caption = box.GetVisualDescendants().OfType<Border>().Single(c => c.Name == "DicodeWindowCaption");
+    var frame = box.GetVisualDescendants().OfType<Grid>().Single(c => c.Name == "DicodeGlassFrame");
+    if (frame.Clip is not RectangleGeometry { RadiusX: 14, RadiusY: 14 })
+        throw new Exception("Glass client frame has no rounded clip");
+    box.Resources["DicodeGlassEnabled"] = false;
+    Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+    if (frame.Clip is not null) throw new Exception("Classic custom caption unexpectedly clips the window");
+    box.Resources["DicodeGlassEnabled"] = true;
     var buttons = caption.GetVisualDescendants().OfType<Button>().ToDictionary(c => c.Name!);
     var minimize = buttons["DicodeCaptionMinimize"];
     var maximize = buttons["DicodeCaptionMaximize"];
@@ -293,7 +321,8 @@ foreach (var dark in new[] { false, true })
     if (glyph.Bounds.Width < 10 || glyph.Bounds.Height < 1 || glyph.Fill is null)
         throw new Exception("Minimize glyph has no painted area");
     maximize.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
-    if (box.WindowState != WindowState.Maximized) throw new Exception("Caption did not maximize");
+    if (box.WindowState != WindowState.Maximized || frame.Clip is not null)
+        throw new Exception("Caption did not maximize or maximized window kept its rounded client clip");
     maximize.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
     if (box.WindowState != WindowState.Normal) throw new Exception("Caption did not restore");
     minimize.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
@@ -307,7 +336,9 @@ foreach (var dark in new[] { false, true })
 // The new Fox page uses the same theme controls and remains scrollable at narrow sizes.
 foreach (var width in new[] { 320, 580 })
 foreach (var rtl in new[] { false, true })
-foreach (var dark in new[] { false, true }) {
+foreach (var dark in new[] { false, true })
+foreach (var glass in new[] { false, true }) {
+    AppManager.Instance.Config.UiItem.AppearanceStyle = glass ? "glass" : "classic";
     Application.Current!.RequestedThemeVariant = dark ? ThemeVariant.Dark : ThemeVariant.Light;
     ServiceLib.Resx.ResUI.Culture = new CultureInfo(rtl ? "fa-IR" : "en-US");
     var owner = new MainWindow();
@@ -336,6 +367,10 @@ foreach (var dark in new[] { false, true }) {
     var tabs = fox.GetVisualDescendants().OfType<TabControl>().Single();
     if (tabs.Items.Count != 2 || tabs.SelectedIndex != 0 || tabs.SelectedContent is not ScrollViewer)
         throw new Exception("Fox connection tab is missing its scrollable content");
+    var tabStrip = tabs.GetVisualDescendants().OfType<Border>().FirstOrDefault(c => c.Name == "GlassTabStrip");
+    var tabSurface = tabs.GetVisualDescendants().OfType<Border>().FirstOrDefault(c => c.Name == "GlassTabSurface");
+    if (glass != (tabStrip?.CornerRadius.TopLeft >= 14 && tabSurface?.CornerRadius.TopLeft >= 18))
+        throw new Exception("Fox tabs did not respect the selected appearance");
     tabs.SelectedIndex = 1;
     Avalonia.Threading.Dispatcher.UIThread.RunJobs();
     if (tabs.SelectedContent is not ScrollViewer)
@@ -343,8 +378,8 @@ foreach (var dark in new[] { false, true }) {
     foreach (var control in fox.GetVisualDescendants().OfType<TextBox>())
         if (control.Bounds.Width > width) throw new Exception("Fox input overflowed its viewport");
     using var bitmap = new RenderTargetBitmap(new PixelSize(width,500)); bitmap.Render(fox);
-    bitmap.Save($"desktop-qa/fox-{width}-{(rtl ? "rtl" : "ltr")}-{(dark ? "dark" : "light")}.png", PngBitmapEncoderOptions.Default);
-    fox.Close(); owner.Hide(); Console.WriteLine($"Rendered Fox page {width}px / {(rtl ? "rtl" : "ltr")} / {(dark ? "dark" : "light")}");
+    bitmap.Save($"desktop-qa/fox-{width}-{(rtl ? "rtl" : "ltr")}-{(dark ? "dark" : "light")}-{(glass ? "glass" : "classic")}.png", PngBitmapEncoderOptions.Default);
+    fox.Close(); owner.Hide(); Console.WriteLine($"PASS Fox tabs {width}px / RTL={rtl} / dark={dark} / glass={glass}");
 }
 
 foreach (var size in new[] { new Size(320,360), new Size(640,600) }) {
@@ -675,8 +710,13 @@ DicodePoolAndFoxSmoke.VerifyReopenedFox();
     var toggles = page.GetVisualDescendants().OfType<ToggleSwitch>().ToArray();
     var ads = toggles.Single(t => t.Name == "modulesAdBlock");
     var route = toggles.Single(t => t.Name == "modulesRouteCheck");
+    var trackers = toggles.Single(t => t.Name == "modulesTrackerBlock");
+    var udp443 = toggles.Single(t => t.Name == "modulesUdp443");
+    var locationLab = page.GetVisualDescendants().OfType<Button>().Single(t => t.Name == "modulesLocationLab");
+    if (!locationLab.IsEnabled) throw new Exception("Desktop location lab is not available from modules");
     var basic = shell.FindControl<CheckBox>("simpleAutoCheck")!;
-    if (!page.IsVisible || shell.FindControl<Panel>("pageHome")!.IsVisible || toggles.Length != 2 || ads.IsChecked == true)
+    if (!page.IsVisible || shell.FindControl<Panel>("pageHome")!.IsVisible || toggles.Length != 4 ||
+        ads.IsChecked == true || trackers.IsChecked == true || udp443.IsChecked == true)
         throw new Exception("Modules navigation, default or Android-only scope is incorrect");
     void Finish(ToggleSwitch toggle)
     {
@@ -691,9 +731,14 @@ DicodePoolAndFoxSmoke.VerifyReopenedFox();
 
     ads.IsChecked = true;
     Finish(ads);
+    trackers.IsChecked = true;
+    Finish(trackers);
+    udp443.IsChecked = true;
+    Finish(udp443);
     route.IsChecked = false;
     Finish(route);
-    if (!cfg.GuiItem.BlockManagedAdvertisingDomains || cfg.GuiItem.AutoCheckConnectedRoute || basic.IsChecked != false)
+    if (!cfg.GuiItem.BlockManagedAdvertisingDomains || !cfg.GuiItem.BlockManagedTrackingDomains ||
+        !cfg.GuiItem.BlockManagedUdp443 || cfg.GuiItem.AutoCheckConnectedRoute || basic.IsChecked != false)
         throw new Exception("Modules choices were not saved or synchronized");
     basic.IsChecked = true;
     Finish(route);
