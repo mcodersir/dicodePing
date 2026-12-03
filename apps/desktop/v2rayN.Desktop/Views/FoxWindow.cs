@@ -62,7 +62,7 @@ public sealed class FoxWindow : Window
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
         FlowDirection = FoxUi.T("fa", "en") == "fa" ? FlowDirection.RightToLeft : FlowDirection.LeftToRight;
         var accounts = new ComboBox { Name = "FoxAccountSelector", HorizontalAlignment = HorizontalAlignment.Stretch };
-        var status = new TextBlock { TextWrapping = TextWrapping.Wrap }; var quota = new TextBlock { TextWrapping = TextWrapping.Wrap };
+        var status = new TextBlock { Name = "FoxStatus", TextWrapping = TextWrapping.Wrap }; var quota = new TextBlock { TextWrapping = TextWrapping.Wrap };
         var quotaBar = new ProgressBar { Minimum = 0, Maximum = 1, Height = 10, HorizontalAlignment = HorizontalAlignment.Stretch };
         var allowancePanel = new Border { Padding = new Thickness(16), Child = new StackPanel { Spacing = 10, Children = {
             new TextBlock { Text = FoxUi.T("سهمیهٔ روباه", "Fox allowance"), FontWeight = FontWeight.SemiBold }, quotaBar, quota
@@ -80,7 +80,7 @@ public sealed class FoxWindow : Window
         connect.Classes.Add("accent");
         connect.Classes.Add("DicodeConnectionAction");
         var steps = new TextBlock { TextWrapping = TextWrapping.Wrap, FontSize = 14, FontWeight = FontWeight.SemiBold };
-        var browserLogin = new Button { Content = FoxUi.T("ورود امن با مرورگر موزیلا", "Sign in on Mozilla’s page"), MinHeight = 60, HorizontalAlignment = HorizontalAlignment.Stretch };
+        var browserLogin = new Button { Name = "FoxBrowserLogin", Content = FoxUi.T("ورود امن با مرورگر موزیلا", "Sign in on Mozilla’s page"), MinHeight = 60, HorizontalAlignment = HorizontalAlignment.Stretch };
         var credentialsPanel = new StackPanel { Spacing = 12, Children = {
             new TextBlock { Text = FoxUi.T("ورود یا ساخت حساب و کد تأیید را در صفحهٔ رسمی موزیلا کامل کنید.", "Complete sign-in, account creation and verification on Mozilla’s official page."), TextWrapping = TextWrapping.Wrap }, browserLogin } };
         var verificationPanel = new StackPanel { Spacing = 12, Children = { new TextBlock { Text = FoxUi.T("ورود قبلی را در صفحهٔ رسمی موزیلا کامل کنید.", "Complete sign-in on Mozilla’s official page."), TextWrapping = TextWrapping.Wrap } } };
@@ -99,13 +99,20 @@ public sealed class FoxWindow : Window
         accountPrompt.Click += (_, _) => tabs.SelectedIndex = 1;
         var add = new Button { Content = FoxUi.T("افزودن حساب دیگر", "Add another account") };
         var back = new Button { Content = FoxUi.T("بازگشت به حساب‌ها", "Back to accounts") };
-        var repair = new Button { Content = FoxUi.T("بازیابی ورود روباه", "Recover Fox sign-in") };
-        var confirmRepair = new Button { Content = FoxUi.T("نگه‌داشتن نسخهٔ پشتیبان و شروع دوباره", "Keep a backup and start again") };
-        var cancelRepair = new Button { Content = FoxUi.T("انصراف", "Cancel") };
+        var repair = new Button { Name = "FoxVaultRecover", Classes = { "accent" },
+            Content = FoxUi.T("بازیابی ورود روباه", "Recover Fox sign-in") };
+        var confirmRepair = new Button { Name = "FoxVaultConfirm", Classes = { "accent" },
+            Content = FoxUi.T("پشتیبان بگیر و ادامه بده", "Keep a backup and continue") };
+        var cancelRepair = new Button { Name = "FoxVaultCancel", Content = FoxUi.T("انصراف", "Cancel") };
         var repairDetail = new TextBlock { TextWrapping = TextWrapping.Wrap, Text = FoxUi.T(
-            "صندوق فعلی حذف نمی‌شود و به‌صورت رمزگذاری‌شده کنار فایل‌های روباه بایگانی می‌شود. برای ساخت صندوق تازه باید دوباره وارد حساب شوید.",
-            "The current vault will be kept as an encrypted backup beside the Fox files. Sign in again to create a fresh vault.") };
-        var repairPanel = new StackPanel { Spacing = 8, Children = { repair, repairDetail, confirmRepair, cancelRepair } };
+            "اطلاعات ورود قبلی باز نشد. برنامه از فایل قبلی نسخهٔ پشتیبان نگه می‌دارد. بعد فقط یک بار دوباره وارد موزیلا شوید.",
+            "The saved sign-in could not be opened. DicodePing will keep a backup of the old file. Then sign in on Mozilla’s page once.") };
+        var repairPanel = new Border { Name = "FoxVaultRecovery", Classes = { "DicodeCard" }, Padding = new Thickness(14),
+            Child = new StackPanel { Spacing = 8, Children = {
+                new TextBlock { Text = FoxUi.T("ورود روباه نیاز به بازیابی دارد", "Fox sign-in needs recovery"),
+                    FontWeight = FontWeight.SemiBold, TextWrapping = TextWrapping.Wrap },
+                repairDetail, repair, confirmRepair, cancelRepair,
+            }} };
         var vaultUnreadable = false;
         var repairConfirmed = false;
         var adding = false; bool busy = false; bool connectPending = false;
@@ -128,7 +135,7 @@ public sealed class FoxWindow : Window
             credentialsPanel.IsVisible = !vaultUnreadable && (adding || account is null || pending);
             repairPanel.IsVisible = vaultUnreadable;
             repair.IsVisible = !repairConfirmed;
-            confirmRepair.IsVisible = cancelRepair.IsVisible = repairDetail.IsVisible = repairConfirmed;
+            confirmRepair.IsVisible = cancelRepair.IsVisible = repairConfirmed;
             repair.IsEnabled = confirmRepair.IsEnabled = cancelRepair.IsEnabled = !busy;
             browserLogin.IsEnabled = reauthenticate.IsEnabled = !busy && !vaultUnreadable;
             verificationPanel.IsVisible = pending;
@@ -281,8 +288,8 @@ public sealed class FoxWindow : Window
             },
             new TabItem {
                 Header = TabHeader(FoxUi.T("حساب‌های شما", "Your accounts")),
-                Content = TabContent(
-                    new TextBlock { Text = FoxUi.T("حساب فعال", "Current account"), FontWeight = FontWeight.SemiBold }, accounts, add, back, steps, repairPanel, credentialsPanel, verificationPanel, accountActions,
+                Content = TabContent(repairPanel,
+                    new TextBlock { Text = FoxUi.T("حساب فعال", "Current account"), FontWeight = FontWeight.SemiBold }, accounts, add, back, steps, credentialsPanel, verificationPanel, accountActions,
                     new TextBlock { Text = FoxUi.T("اتصال غیررسمی Firefox VPN با حساب شما. سهمیه و موقعیت‌های مجاز را Mozilla تعیین می‌کند؛ رمز عبور ذخیره نمی‌شود.", "Unofficial Firefox VPN connection using your account. Mozilla controls eligibility, locations and allowance. Passwords are never stored."), TextWrapping = TextWrapping.Wrap })
             },
         };

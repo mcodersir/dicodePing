@@ -25,6 +25,11 @@ AppBuilder.Configure<v2rayN.Desktop.App>().WithFontByDefault().UseSkia()
 typeof(AppManager).GetField("_config", BindingFlags.Instance | BindingFlags.NonPublic)!
     .SetValue(AppManager.Instance, new Config { UiItem = new UIItem(), MsgUIItem = new MsgUIItem { AutoRefresh = false } });
 Directory.CreateDirectory("desktop-qa");
+if (args.Contains("--fox-vault"))
+{
+    DicodePoolAndFoxSmoke.VerifyVaultRecovery();
+    return;
+}
 // The stock Glass control states need shape/position as well as color.
 foreach (var dark in new[] { false, true })
 {
@@ -540,6 +545,7 @@ foreach (var windowSize in new[] { new Size(320, 360), new Size(640, 480) })
 
 DicodePoolAndFoxSmoke.VerifyPoolLayout();
 DicodePoolAndFoxSmoke.VerifyReopenedFox();
+DicodePoolAndFoxSmoke.VerifyVaultRecovery();
 
 // Both placements bind to the same updater state; no requests or downloads in this fixture.
 {

@@ -95,6 +95,67 @@ internal static class DicodePoolAndFoxSmoke
 
     }
 
+    internal static void VerifyVaultRecovery()
+    {
+        var oldData = Environment.GetEnvironmentVariable("DICODE_DATA_DIR");
+        var oldCulture = ServiceLib.Resx.ResUI.Culture;
+        var folder = Path.Combine(Path.GetTempPath(), "dicode-fox-recovery-ui-" + Guid.NewGuid().ToString("N"));
+        MainWindow? owner = null;
+        FoxWindow? fox = null;
+        try
+        {
+            Environment.SetEnvironmentVariable("DICODE_DATA_DIR", folder);
+            ServiceLib.Resx.ResUI.Culture = new CultureInfo("fa-IR");
+            Directory.CreateDirectory(FoxAccounts.Folder);
+            var active = Path.Combine(FoxAccounts.Folder, "accounts.enc");
+            byte[] original = [0x7f, 0x11, 0x22];
+            File.WriteAllBytes(active, original);
+            owner = new MainWindow();
+            fox = new FoxWindow(owner.ViewModel!) { Width = 320, Height = 460 };
+            fox.Show();
+            Dispatcher.UIThread.RunJobs();
+            var tabs = fox.GetVisualDescendants().OfType<TabControl>().Single();
+            Button Find(string name) => fox.GetVisualDescendants().OfType<Button>().Single(x => x.Name == name);
+            void Click(string name)
+            {
+                Find(name).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                Dispatcher.UIThread.RunJobs();
+            }
+            if (tabs.SelectedIndex != 1 || !Find("FoxVaultRecover").IsEffectivelyVisible ||
+                Find("FoxVaultConfirm").IsEffectivelyVisible || Find("FoxBrowserLogin").IsEffectivelyVisible)
+                throw new Exception("Recovery not shown as the first available account action");
+            Click("FoxVaultRecover");
+            if (!Find("FoxVaultConfirm").IsEffectivelyVisible || !File.ReadAllBytes(active).SequenceEqual(original))
+                throw new Exception("An unconfirmed recovery touched the existing file");
+            Click("FoxVaultCancel");
+            if (!Find("FoxVaultRecover").IsEffectivelyVisible ||
+                Directory.EnumerateFiles(FoxAccounts.Folder, "accounts.unreadable-*.enc").Any())
+                throw new Exception("Cancellation archived the existing file");
+            Click("FoxVaultRecover");
+            Click("FoxVaultConfirm");
+            var deadline = DateTime.UtcNow.AddSeconds(3);
+            while (!Find("FoxBrowserLogin").IsEffectivelyVisible && DateTime.UtcNow < deadline)
+            {
+                Dispatcher.UIThread.RunJobs();
+                Thread.Sleep(20);
+            }
+            var backup = Directory.EnumerateFiles(FoxAccounts.Folder, "accounts.unreadable-*.enc").Single();
+            if (File.Exists(active) || !File.ReadAllBytes(backup).SequenceEqual(original) ||
+                !Find("FoxBrowserLogin").IsEffectivelyVisible || Find("FoxVaultRecover").IsEffectivelyVisible)
+                throw new Exception("Confirmed recovery did not preserve the old bytes and restore sign-in");
+            Console.WriteLine("PASS Fox vault recovery 320px RTL: visible repair, confirmation, cancel, preserved bytes, restored sign-in");
+        }
+        finally
+        {
+            fox?.Close();
+            owner?.Hide();
+            Dispatcher.UIThread.RunJobs();
+            ServiceLib.Resx.ResUI.Culture = oldCulture;
+            Environment.SetEnvironmentVariable("DICODE_DATA_DIR", oldData);
+            if (Directory.Exists(folder)) Directory.Delete(folder, recursive: true);
+        }
+    }
+
     internal static void VerifyReopenedFox()
     {
         AppManager.Instance.Config.UiItem.CurrentLanguage = "en";
