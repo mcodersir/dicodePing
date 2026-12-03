@@ -2,6 +2,8 @@ package controlplane
 
 import (
 	"context"
+	"crypto/tls"
+	"crypto/x509"
 	_ "embed"
 	"encoding/json"
 	"errors"
@@ -29,7 +31,6 @@ type remoteConfig struct {
 	} `json:"endpoints"`
 	Relayers     map[string]string `json:"relayers"`
 	Routes       []string          `json:"relayerRoutes"`
-	Failover     []int             `json:"failoverCodes"`
 	ControlPlane struct {
 		Headers map[string]string `json:"headers"`
 	} `json:"controlPlane"`
@@ -39,10 +40,10 @@ type remoteConfig struct {
 }
 
 var activeRemote atomic.Pointer[remoteConfig]
-var localRelayAllowed atomic.Bool
+var localDirectOnly atomic.Bool
 
-// SetRelayAllowed must be called only from local launch configuration.
-func SetRelayAllowed(allowed bool) { localRelayAllowed.Store(allowed) }
+// SetDirectOnly must be called only from local launch configuration.
+func SetDirectOnly(directOnly bool) { localDirectOnly.Store(directOnly) }
 
 // Only the original built-in Mozilla origin may handle an endpoint. This is
 // deliberately narrower than trusting every subdomain of a Mozilla domain.
@@ -185,15 +186,24 @@ type cancelBody struct {
 
 func (b *cancelBody) Close() error { defer b.cancel(); return b.ReadCloser.Close() }
 
-// remoteDo keeps Mozilla requests direct unless the local launcher expressly
-// permits third-party relays. A remote config cannot grant that permission.
+func certificateFailure(err error) bool {
+	var verification *tls.CertificateVerificationError
+	var authority x509.UnknownAuthorityError
+	var hostname x509.HostnameError
+	var invalid x509.CertificateInvalidError
+	return errors.As(err, &verification) || errors.As(err, &authority) ||
+		errors.As(err, &hostname) || errors.As(err, &invalid)
+}
+
+// remoteDo always tries Mozilla directly first. Only the two pinned relay
+// providers can serve as fallbacks, and remote config cannot override direct-only.
 func remoteDo(req *http.Request) (*http.Response, error) {
 	if err := req.Context().Err(); err != nil {
 		return nil, err
 	}
 	c := activeRemote.Load()
-	req = applyRemoteEndpoint(req, c)
 	category := remoteCategory(req)
+	req = applyRemoteEndpoint(req, c)
 	enabled := false
 	if c != nil {
 		for _, r := range c.Routes {
@@ -217,18 +227,15 @@ func remoteDo(req *http.Request) (*http.Response, error) {
 			}
 		}
 	}
-	if !localRelayAllowed.Load() {
+	if localDirectOnly.Load() {
 		direct := req.Clone(req.Context())
 		apply(direct)
 		return client.Do(direct)
 	}
 	blocked := func(status int) bool {
-		for _, v := range c.Failover {
-			if v == status {
-				return true
-			}
-		}
-		return status == 406 || status == 451
+		// In particular, remote configuration cannot cause rejected logins
+		// or a rate limit to be replayed through another operator.
+		return status == http.StatusNotAcceptable || status == http.StatusUnavailableForLegalReasons
 	}
 	ctx, cancel := context.WithTimeout(req.Context(), 5*time.Second)
 	direct, e := cloneRequest(req, ctx)
@@ -245,6 +252,9 @@ func remoteDo(req *http.Request) (*http.Response, error) {
 	cancel()
 	if resp != nil {
 		resp.Body.Close()
+	}
+	if certificateFailure(err) {
+		return nil, err
 	}
 	if req.Context().Err() != nil {
 		return nil, req.Context().Err()

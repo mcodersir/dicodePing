@@ -203,7 +203,7 @@
     "privacy_hardening_reference": {
       "pull_request": "https://github.com/Vauth/FoxyVPN/pull/106",
       "reviewed_head": "e290b766abdae1317b4086a536ef2cfc4fbb9290",
-      "implementation": "Independent Go adaptation: same-origin endpoint and redirect policy, direct by default, Quad9 DoH."
+      "implementation": "Independent Go adaptation: same-origin endpoint and redirect policy, direct-first pinned relay fallback, and Quad9 DoH."
     }
   },
   "backports": {

@@ -2,7 +2,10 @@ package controlplane
 
 import (
 	"context"
+	"crypto/tls"
+	"crypto/x509"
 	"io"
+	"net"
 	"net/http"
 	"strings"
 	"testing"
@@ -14,8 +17,8 @@ func (f remoteRoundTrip) RoundTrip(r *http.Request) (*http.Response, error) { re
 func remoteFixture(t *testing.T, f remoteRoundTrip) {
 	t.Helper()
 	previous := activeRemote.Load()
-	previousRelay := localRelayAllowed.Load()
-	SetRelayAllowed(false)
+	previousDirectOnly := localDirectOnly.Load()
+	SetDirectOnly(false)
 	transport := client.Transport
 	c, e := parseRemote(defaultConfig)
 	if e != nil {
@@ -23,7 +26,7 @@ func remoteFixture(t *testing.T, f remoteRoundTrip) {
 	}
 	activeRemote.Store(c)
 	client.Transport = f
-	t.Cleanup(func() { activeRemote.Store(previous); client.Transport = transport; SetRelayAllowed(previousRelay) })
+	t.Cleanup(func() { activeRemote.Store(previous); client.Transport = transport; SetDirectOnly(previousDirectOnly) })
 }
 func TestRemoteRetriesBlockedControlPlaneWithReplayableBody(t *testing.T) {
 	calls := 0
@@ -45,7 +48,6 @@ func TestRemoteRetriesBlockedControlPlaneWithReplayableBody(t *testing.T) {
 		}
 		return &http.Response{StatusCode: status, Body: io.NopCloser(strings.NewReader("{}")), Header: make(http.Header), Request: r}, nil
 	})
-	SetRelayAllowed(true)
 	req, _ := http.NewRequest("POST", "https://api.accounts.firefox.com/v1/oauth/token", strings.NewReader("grant=private"))
 	req.Header.Set("Authorization", "secret")
 	resp, e := remoteDo(req)
@@ -58,7 +60,7 @@ func TestRemoteRetriesBlockedControlPlaneWithReplayableBody(t *testing.T) {
 	}
 }
 func TestRemoteDoesNotReplayAcceptedOrAuthenticationFailure(t *testing.T) {
-	for _, status := range []int{200, 401, 429} {
+	for _, status := range []int{200, 401, 403, 429, 500} {
 		t.Run(http.StatusText(status), func(t *testing.T) {
 			calls := 0
 			remoteFixture(t, func(r *http.Request) (*http.Response, error) {
@@ -96,7 +98,7 @@ func TestRemoteRejectsUnexpectedRelayAndMalformedCache(t *testing.T) {
 	}
 }
 
-func TestRemoteDefaultUsesDirectMozillaOnly(t *testing.T) {
+func TestRemoteDirectOnlySkipsRelays(t *testing.T) {
 	calls := 0
 	remoteFixture(t, func(r *http.Request) (*http.Response, error) {
 		calls++
@@ -105,6 +107,7 @@ func TestRemoteDefaultUsesDirectMozillaOnly(t *testing.T) {
 		}
 		return &http.Response{StatusCode: 406, Body: io.NopCloser(strings.NewReader("")), Header: make(http.Header), Request: r}, nil
 	})
+	SetDirectOnly(true)
 	req, _ := http.NewRequest("GET", "https://vpn.mozilla.org/api/v1/fpn/token", nil)
 	resp, err := remoteDo(req)
 	if err != nil {
@@ -149,5 +152,44 @@ func TestControlRedirectKeepsMozillaOrigin(t *testing.T) {
 	}
 	if err := checkControlRedirect(other, []*http.Request{req}); err != http.ErrUseLastResponse {
 		t.Fatal("external redirect should not be followed")
+	}
+}
+
+func TestRemoteNetworkFailureUsesPinnedRelay(t *testing.T) {
+	calls := 0
+	remoteFixture(t, func(r *http.Request) (*http.Response, error) {
+		calls++
+		if calls == 1 {
+			if r.URL.Host != "vpn.mozilla.org" {
+				t.Fatal("Mozilla should be tried first")
+			}
+			return nil, &net.DNSError{Err: "timed out", IsTimeout: true}
+		}
+		if r.URL.Host != "relayer.foxyvpn.workers.dev" {
+			t.Fatal("fallback should use the pinned provider")
+		}
+		return &http.Response{StatusCode: 200, Body: io.NopCloser(strings.NewReader("{}")), Header: make(http.Header), Request: r}, nil
+	})
+	req, _ := http.NewRequest("GET", "https://vpn.mozilla.org/api/v1/fpn/token", nil)
+	resp, err := remoteDo(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer resp.Body.Close()
+	if calls != 2 || resp.StatusCode != 200 {
+		t.Fatalf("fallback calls=%d status=%d", calls, resp.StatusCode)
+	}
+}
+
+func TestRemoteCertificateFailureNeverUsesRelay(t *testing.T) {
+	calls := 0
+	remoteFixture(t, func(r *http.Request) (*http.Response, error) {
+		calls++
+		return nil, &tls.CertificateVerificationError{Err: x509.UnknownAuthorityError{}}
+	})
+	req, _ := http.NewRequest("GET", "https://vpn.mozilla.org/api/v1/fpn/token", nil)
+	_, err := remoteDo(req)
+	if !certificateFailure(err) || calls != 1 {
+		t.Fatal("certificate failure must not be relayed")
 	}
 }

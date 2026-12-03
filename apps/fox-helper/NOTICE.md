@@ -4,4 +4,4 @@ Control-plane fetch metadata follows PR #79 (head b1168ff72f654c4733c692c111fdc6
 
 Control-plane remote configuration formats follow Vauth/FoxyVPN v2.0.4 (48ffd4693de9071eb3e313c002f2048521c4a75b, MIT) and Vauth/FoxyConfig. The existing Arman-derived data-plane implementation is retained.
 
-Privacy hardening in 5.1.1 is an independent Go adaptation of Vauth/FoxyVPN PR #106: remote settings cannot change a built-in endpoint’s Mozilla origin or enable third-party relays, and the core uses Quad9 DoH by default.
+Privacy hardening in 5.1.1 is an independent Go adaptation of Vauth/FoxyVPN PR #106: remote settings cannot change a built-in endpoint’s Mozilla origin; eligible network failures can fall back to the existing pinned third-party relays. Authentication, rate-limit and certificate failures do not use that fallback. The core uses Quad9 DoH by default.

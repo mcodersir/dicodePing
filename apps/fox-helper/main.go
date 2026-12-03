@@ -40,19 +40,19 @@ type State struct {
 	VerificationMethod string `json:"verification_method,omitempty"`
 }
 type Request struct {
-	TLSFragmentation     string `json:"tls_fragmentation,omitempty"`
-	BindInterface        string `json:"bind_interface,omitempty"`
-	Roots                string `json:"ca_bundle,omitempty"`
-	ConfigCache          string `json:"config_cache,omitempty"`
-	AllowThirdPartyRelay bool   `json:"allow_third_party_relay,omitempty"`
-	Operation            string `json:"operation"`
-	Email                string `json:"email,omitempty"`
-	Password             string `json:"password,omitempty"`
-	Code                 string `json:"code,omitempty"`
-	SessionToken         string `json:"session_token,omitempty"`
-	Country              string `json:"country,omitempty"`
-	Listen               string `json:"listen,omitempty"`
-	State                State  `json:"state"`
+	TLSFragmentation string `json:"tls_fragmentation,omitempty"`
+	BindInterface    string `json:"bind_interface,omitempty"`
+	Roots            string `json:"ca_bundle,omitempty"`
+	ConfigCache      string `json:"config_cache,omitempty"`
+	DirectOnly       bool   `json:"direct_only,omitempty"`
+	Operation        string `json:"operation"`
+	Email            string `json:"email,omitempty"`
+	Password         string `json:"password,omitempty"`
+	Code             string `json:"code,omitempty"`
+	SessionToken     string `json:"session_token,omitempty"`
+	Country          string `json:"country,omitempty"`
+	Listen           string `json:"listen,omitempty"`
+	State            State  `json:"state"`
 }
 type Response struct {
 	OK                bool         `json:"ok"`
@@ -255,7 +255,7 @@ func configure(req Request) error {
 		return err
 	}
 	resolver.Set(r)
-	controlplane.SetRelayAllowed(req.AllowThirdPartyRelay)
+	controlplane.SetDirectOnly(req.DirectOnly)
 	controlplane.ConfigureRemote(req.ConfigCache)
 	proxy.SetUpstreamIPVersion("auto")
 	return nil
