@@ -251,6 +251,29 @@ public partial class CoreConfigV2rayService
         }
     }
 
+    private static string? GetSecureTransportServerName(string? explicitSni, string? transportHost, string? endpoint)
+    {
+        if (!string.IsNullOrWhiteSpace(explicitSni))
+            return explicitSni;
+
+        var authority = transportHost?.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).FirstOrDefault();
+        if (Uri.CheckHostName(authority) == UriHostNameType.Dns)
+            return authority;
+        // Match Android's domain endpoint fallback when the transport Host is
+        // not itself a DNS name. Host/authority still goes to HTTP unchanged.
+        if (Uri.CheckHostName(endpoint) == UriHostNameType.Dns)
+            return endpoint;
+        // An IP endpoint may still carry a DNS name in a valid host:port
+        // authority. The port is not part of the certificate identity or SNI.
+        var separator = authority?.LastIndexOf(':') ?? -1;
+        if (separator <= 0 ||
+            !int.TryParse(authority.AsSpan(separator + 1), System.Globalization.NumberStyles.None,
+                System.Globalization.CultureInfo.InvariantCulture, out var port) || port is < 1 or > 65535)
+            return null;
+        var dnsName = authority![..separator];
+        return Uri.CheckHostName(dnsName) == UriHostNameType.Dns ? dnsName : null;
+    }
+
     private void FillBoundStreamSettings(Outbounds4Ray outbound)
     {
         try
@@ -319,7 +342,7 @@ public partial class CoreConfigV2rayService
                     break;
             }
 
-            var sni = _node.Sni.TrimEx();
+            var sni = GetSecureTransportServerName(_node.Sni.TrimEx(), host, _node.Address);
             var useragent = _config.CoreBasicItem.DefUserAgent ?? string.Empty;
 
             //if tls
@@ -329,20 +352,13 @@ public partial class CoreConfigV2rayService
 
                 TlsSettings4Ray tlsSettings = new()
                 {
+                    serverName = sni,
                     alpn = _node.GetAlpn(),
                     cipherSuites = _node.CipherSuites.IsNullOrEmpty() ? null : _node.CipherSuites,
                     fingerprint = _node.Fingerprint.IsNullOrEmpty() ? _config.CoreBasicItem.DefFingerprint : _node.Fingerprint,
                     echConfigList = _node.EchConfigList.NullIfEmpty(),
                     verifyPeerCertByName = _node.VerifyPeerCertByName.NullIfEmpty(),
                 };
-                if (sni.IsNotEmpty())
-                {
-                    tlsSettings.serverName = sni;
-                }
-                else if (host.IsNotEmpty())
-                {
-                    tlsSettings.serverName = Utils.String2List(host)?.First();
-                }
                 if (!tlsSettings.echConfigList.IsNullOrEmpty())
                 {
                     // For legacy xray compatibility, remove this in the future

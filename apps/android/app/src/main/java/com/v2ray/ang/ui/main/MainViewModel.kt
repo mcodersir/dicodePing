@@ -178,7 +178,8 @@ class MainViewModel(
     private val testRequests = MainTestRequests()
     private var bulkTestJob: Job? = null
     private var speedTestJob: Job? = null
-    private val speedResults = ConcurrentHashMap<String, String>()
+    private data class ProfileSpeed(val text: String, val downloadMbps: Double?)
+    private val speedResults = ConcurrentHashMap<String, ProfileSpeed>()
     private var startupLocationGroup: String? = null
     private var startupTestTargets: Set<String> = emptySet()
     private var startupRequestVersion: String? = null
@@ -679,16 +680,22 @@ class MainViewModel(
             emptyMap()
         }
         return servers.map { server ->
+            val currentSpeed = speedResults[server.guid]
+            val savedSpeed = if (currentSpeed == null) dataSource.decodeAffiliationInfo(server.guid) else null
+            val quota = dataSource.getSubscriptionItem(server.profile.subscriptionId)?.let { sub ->
+                profileQuota(sub.totalBytes, sub.uploadBytes, sub.downloadBytes)
+            }
             buildServerRowUiModel(
                 server = server,
                 subscriptionRemarks = subscriptionRemarks[server.profile.subscriptionId].orEmpty(),
                 aetherProtocolLabel = aetherProtocolLabel,
-            ).copy(speedText = speedResults[server.guid] ?: dataSource.decodeAffiliationInfo(server.guid)?.speedText.orEmpty(), subscriptionUsage = dataSource.getSubscriptionItem(server.profile.subscriptionId)?.let { sub ->
-                if (sub.totalBytes <= 0) ""
-                else dataSource.getString(R.string.fox_subscription_usage,
-                    (sub.uploadBytes + sub.downloadBytes).coerceAtLeast(0) / 1e9,
-                    (sub.totalBytes - sub.uploadBytes - sub.downloadBytes).coerceAtLeast(0) / 1e9)
-            }.orEmpty())
+            ).copy(
+                speedText = currentSpeed?.text ?: savedSpeed?.speedText.orEmpty(),
+                downloadMbps = (currentSpeed?.downloadMbps ?: savedSpeed?.downloadMbps).validDownloadSpeed(),
+                subscriptionUsage = quota?.let {
+                    dataSource.getString(R.string.fox_subscription_usage, it.usedGigabytes, it.remainingGigabytes)
+                }.orEmpty(),
+            )
         }
     }
 
@@ -1223,13 +1230,14 @@ class MainViewModel(
                 val result = com.v2ray.ang.core.ProxyThroughputProbe.measure(if (!com.v2ray.ang.handler.SettingsManager.getSocksUsername().isNullOrBlank()) com.v2ray.ang.handler.SettingsManager.getHttpPort() else com.v2ray.ang.handler.SettingsManager.getSocksPort(),
                     com.v2ray.ang.handler.SettingsManager.getSocksUsername(), com.v2ray.ang.handler.SettingsManager.getSocksPassword())
                 if (uiState.value.isRunning && uiState.value.selectedGuid == guid && guid != null) {
+                    val downloadMbps = result.downloadMbps.validDownloadSpeed()
                     val text = dataSource.getString(R.string.connection_speed_result,
-                        result.downloadMbps?.let { String.format(java.util.Locale.ROOT, "%.2f", it) } ?: "—",
+                        downloadMbps?.let { String.format(java.util.Locale.ROOT, "%.2f", it) } ?: "—",
                         result.uploadMbps?.let { String.format(java.util.Locale.ROOT, "%.2f", it) } ?: "—")
-                    speedResults[guid] = text
-                    com.v2ray.ang.handler.MmkvManager.encodeServerSpeed(guid, text)
+                    speedResults[guid] = ProfileSpeed(text, downloadMbps)
+                    com.v2ray.ang.handler.MmkvManager.encodeServerSpeed(guid, text, downloadMbps)
                     groupUiFlows.values.forEach { flow -> flow.update { state -> state.copy(rows = state.rows.map { row ->
-                        if (row.guid == guid) row.copy(speedText = text) else row
+                        if (row.guid == guid) row.copy(speedText = text, downloadMbps = downloadMbps) else row
                     }) } }
                 }
             } finally { _uiState.update { it.copy(isTesting = testRequests.isTesting) } }

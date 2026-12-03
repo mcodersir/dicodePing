@@ -8,6 +8,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -29,6 +31,8 @@ import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -40,6 +44,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -67,6 +73,7 @@ import com.v2ray.ang.ui.compose.verticalScrollbar
 import sh.calvin.reorderable.ReorderableItem
 import sh.calvin.reorderable.rememberReorderableLazyGridState
 import sh.calvin.reorderable.rememberReorderableLazyListState
+import kotlinx.coroutines.launch
 import kotlin.math.abs
 
 @Composable
@@ -91,7 +98,12 @@ fun GroupPagerPage(
     }
     val groupState by groupStateFlow.collectAsStateWithLifecycle()
     val mainState by mainViewModel.uiState.collectAsStateWithLifecycle()
-    val canReorder = groupId.isNotEmpty() && searchQuery.isEmpty()
+    var ranking by rememberSaveable(groupId) { mutableStateOf(ProfileRanking.Default) }
+    val scope = rememberCoroutineScope()
+    val ranked = remember(groupState.rows, ranking) {
+        rankProfiles(groupState.rows, ranking, ServerRowUiModel::testDelayMillis, ServerRowUiModel::downloadMbps)
+    }
+    val canReorder = ranking == ProfileRanking.Default && groupId.isNotEmpty() && searchQuery.isEmpty()
     val actions = remember(
         onSelectServer,
         onEditServer,
@@ -108,19 +120,24 @@ fun GroupPagerPage(
         )
     }
     val subscription = mainViewModel.getSubscriptions().firstOrNull { it.guid == groupId }?.subscription
+    val quota = subscription?.let { profileQuota(it.totalBytes, it.uploadBytes, it.downloadBytes) }
     val glass = LocalGlassAppearance.current
     val colors = MaterialTheme.colorScheme
     Column(Modifier.fillMaxSize()) {
-        subscription?.let { sub ->
+        if (subscription != null && quota != null) {
             val summary = Modifier.fillMaxWidth().padding(horizontal = if (glass) 8.dp else 12.dp, vertical = 6.dp)
             val summaryContent: @Composable () -> Unit = {
                 Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text(sub.remarks, style = MaterialTheme.typography.titleSmall)
-                    if (sub.totalBytes > 0) {
-                        val used = sub.uploadBytes.coerceAtLeast(0).toDouble() + sub.downloadBytes.coerceAtLeast(0).toDouble()
-                        Text(stringResource(com.v2ray.ang.R.string.fox_subscription_usage, used / 1e9, (sub.totalBytes - used).coerceAtLeast(0.0) / 1e9), style = MaterialTheme.typography.bodyMedium)
-                        androidx.compose.material3.LinearProgressIndicator(progress = { (used / sub.totalBytes).toFloat().coerceIn(0f, 1f) }, modifier = Modifier.fillMaxWidth())
-                    } else Text(stringResource(com.v2ray.ang.R.string.fox_quota_unknown), style = MaterialTheme.typography.bodySmall)
+                    Text(subscription.remarks, style = MaterialTheme.typography.titleSmall)
+                    Text(
+                        stringResource(R.string.fox_subscription_usage, quota.usedGigabytes, quota.remainingGigabytes),
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                    androidx.compose.material3.LinearProgressIndicator(
+                        progress = { quota.fraction },
+                        modifier = Modifier.fillMaxWidth(),
+                        strokeCap = androidx.compose.ui.graphics.StrokeCap.Round,
+                    )
                 }
             }
             if (glass) {
@@ -128,28 +145,81 @@ fun GroupPagerPage(
                     CompositionLocalProvider(LocalContentColor provides colors.onSurface, content = summaryContent)
                 }
             } else {
-                androidx.compose.material3.OutlinedCard(summary) { summaryContent() }
+                androidx.compose.material3.OutlinedCard(summary, shape = MaterialTheme.shapes.large) { summaryContent() }
             }
         }
-        Box(Modifier.weight(1f)) {
-    ServerListPage(
-        rows = groupState.rows,
-        selectedGuid = selectedGuid,
-        locateTarget = locateTarget?.takeIf { it.groupId == groupId },
-        canReorder = canReorder,
-        doubleColumnDisplay = doubleColumnDisplay && androidx.compose.ui.platform.LocalDensity.current.fontScale < 1.3f,
-        groupId = groupId,
-        lazyListStates = lazyListStates,
-        lazyGridStates = lazyGridStates,
-        actions = actions,
-        onLocateHandled = { mainViewModel.onAction(MainAction.LocateHandled) },
-        onMoveServer = { fromGuid, toGuid ->
-            mainViewModel.onAction(MainAction.MoveServer(groupId, fromGuid, toGuid))
-        },
-        contentPadding = contentPadding,
-        followPingResults = mainState.isTesting && locateTarget == null
-    )
+        if (groupState.rows.isNotEmpty()) {
+            ProfileRankingControls(
+                ranking = ranking,
+                hasLatency = groupState.rows.any { it.testDelayMillis > 0L },
+                hasSpeed = groupState.rows.any { it.downloadMbps.validDownloadSpeed() != null },
+                onChange = { next ->
+                    ranking = if (ranking == next) ProfileRanking.Default else next
+                    scope.launch {
+                        lazyListStates[groupId]?.scrollToItem(0)
+                        lazyGridStates[groupId]?.scrollToItem(0)
+                    }
+                },
+            )
         }
+        Box(Modifier.weight(1f)) {
+            ServerListPage(
+                rows = ranked,
+                selectedGuid = selectedGuid,
+                locateTarget = locateTarget?.takeIf { it.groupId == groupId },
+                canReorder = canReorder,
+                doubleColumnDisplay = doubleColumnDisplay && androidx.compose.ui.platform.LocalDensity.current.fontScale < 1.3f,
+                groupId = groupId,
+                lazyListStates = lazyListStates,
+                lazyGridStates = lazyGridStates,
+                actions = actions,
+                onLocateHandled = { mainViewModel.onAction(MainAction.LocateHandled) },
+                onMoveServer = { fromGuid, toGuid ->
+                    mainViewModel.onAction(MainAction.MoveServer(groupId, fromGuid, toGuid))
+                },
+                contentPadding = contentPadding,
+                followPingResults = mainState.isTesting && locateTarget == null && ranking != ProfileRanking.HighestSpeed,
+            )
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun ProfileRankingControls(
+    ranking: ProfileRanking,
+    hasLatency: Boolean,
+    hasSpeed: Boolean,
+    onChange: (ProfileRanking) -> Unit,
+) {
+    val colors = MaterialTheme.colorScheme
+    val chipColors = FilterChipDefaults.filterChipColors(
+        labelColor = colors.onSurface,
+        selectedContainerColor = colors.primaryContainer,
+        selectedLabelColor = colors.onPrimaryContainer,
+    )
+    FlowRow(
+        Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 2.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        FilterChip(
+            selected = ranking == ProfileRanking.LowestLatency,
+            enabled = hasLatency || ranking == ProfileRanking.LowestLatency,
+            onClick = { onChange(ProfileRanking.LowestLatency) },
+            label = { Text(stringResource(R.string.profile_sort_lowest_latency)) },
+            modifier = Modifier.remoteFocus(),
+            shape = CircleShape,
+            colors = chipColors,
+        )
+        FilterChip(
+            selected = ranking == ProfileRanking.HighestSpeed,
+            enabled = hasSpeed || ranking == ProfileRanking.HighestSpeed,
+            onClick = { onChange(ProfileRanking.HighestSpeed) },
+            label = { Text(stringResource(R.string.profile_sort_highest_speed)) },
+            modifier = Modifier.remoteFocus(),
+            shape = CircleShape,
+            colors = chipColors,
+        )
     }
 }
 

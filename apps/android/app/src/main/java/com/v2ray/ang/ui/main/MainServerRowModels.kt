@@ -19,6 +19,7 @@ internal data class ServerRowUiModel(
     val subscriptionBadge: String,
     val subscriptionUsage: String = "",
     val speedText: String = "",
+    val downloadMbps: Double? = null,
 )
 
 internal data class ServerGroupUiState(

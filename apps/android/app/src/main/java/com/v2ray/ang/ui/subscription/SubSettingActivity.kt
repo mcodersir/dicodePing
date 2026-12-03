@@ -53,6 +53,8 @@ import com.v2ray.ang.ui.base.BaseComponentActivity
 import com.v2ray.ang.ui.compose.AppTopBar
 import com.v2ray.ang.ui.compose.DeleteConfirmDialog
 import com.v2ray.ang.ui.compose.ItemDivider
+import com.v2ray.ang.ui.compose.LocalGlassAppearance
+import com.v2ray.ang.ui.compose.glassPanel
 import com.v2ray.ang.ui.compose.NavigationBarsBottomPadding
 import com.v2ray.ang.ui.compose.QRCodeDialog
 import com.v2ray.ang.ui.compose.ReorderableListItem
@@ -147,6 +149,7 @@ fun SubSettingScreen(
     onShareClipboard: (String) -> Unit
 ) {
     val subscriptions by viewModel.subsFlow.collectAsStateWithLifecycle()
+    val glass = LocalGlassAppearance.current
     var showUpdateDialog by remember { mutableStateOf(false) }
     // PattNG: read off the main thread when the dialog opens, see SubscriptionsViewModel.loadUpdateOptions.
     val updateOptions by viewModel.updateOptions.collectAsStateWithLifecycle()
@@ -211,13 +214,16 @@ fun SubSettingScreen(
                         scope = this,
                         isDragging = isDragging
                     ) {
+                        val shape = if (glass) MaterialTheme.shapes.large else RoundedCornerShape(18.dp)
+                        val panel = if (glass) Modifier.glassPanel(shape = shape) else Modifier
+                            .clip(shape)
+                            .background(MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.88f), shape)
+                            .border(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f), shape)
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .padding(horizontal = 12.dp, vertical = 5.dp)
-                                .clip(RoundedCornerShape(18.dp))
-                                .background(MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.88f))
-                                .border(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f), RoundedCornerShape(18.dp))
+                                .then(panel)
                                 .padding(horizontal = 14.dp, vertical = 10.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
@@ -296,7 +302,7 @@ fun SubSettingScreen(
                             }
                         }
                     }
-                    ItemDivider()
+                    if (!glass) ItemDivider()
                 }
             }
         }

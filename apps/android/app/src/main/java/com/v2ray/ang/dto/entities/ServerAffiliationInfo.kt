@@ -7,5 +7,6 @@ data class ServerAffiliationInfo(
     var ipAddress: String? = null,
     var sanctionsAccessible: Boolean? = null,
     var sanctionsPassed: Int = 0,
-    var sanctionsTotal: Int = 0
+    var sanctionsTotal: Int = 0,
+    var downloadMbps: Double? = null
 )

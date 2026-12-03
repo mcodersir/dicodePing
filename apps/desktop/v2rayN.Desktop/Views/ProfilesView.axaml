@@ -15,7 +15,7 @@
     d:DesignWidth="800"
     x:DataType="vms:ProfilesViewModel"
     Design.DataContext="{x:Static dd:DesignData.Profiles}"
-    Background="{DynamicResource DicodePageBackground}"
+    Background="Transparent"
     mc:Ignorable="d">
     <UserControl.Resources>
 <StreamGeometry x:Key="DicodeProbeBolt">M13,3 L6,13 H11 L10,21 L18,10 H13 Z</StreamGeometry>
@@ -29,10 +29,24 @@
         <conv:DelayColorConverter x:Key="DelayColorConverter" />
         <conv:SanctionsStatusBrushConverter x:Key="SanctionsStatusBrushConverter" />
     </UserControl.Resources>
-    <Grid Background="{DynamicResource DicodePageBackground}" MaxWidth="1040" HorizontalAlignment="Stretch">
+    <UserControl.Styles>
+        <Style Selector="Button.ProfileRankAction">
+            <Setter Property="Background" Value="{DynamicResource DicodeSurfaceFinish}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource DicodeSurfaceEdge}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="16" />
+            <Setter Property="Padding" Value="13,8" />
+            <Setter Property="MinHeight" Value="42" />
+            <Setter Property="MaxWidth" Value="208" />
+        </Style>
+        <Style Selector="Button.ProfileRankAction:pointerover /template/ ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource DicodeSelection}" />
+        </Style>
+    </UserControl.Styles>
+    <Grid Background="Transparent" MaxWidth="1040" HorizontalAlignment="Stretch">
         <DockPanel>
             <Border Margin="0,0,0,12" Padding="12" Classes="DicodeCard" DockPanel.Dock="Top">
-            <ScrollViewer x:Name="profileToolsScroller" MaxHeight="190" HorizontalScrollBarVisibility="Disabled"><WrapPanel Background="{DynamicResource DicodeSurface}" Orientation="Horizontal" IsEnabled="{Binding !IsRefreshing}">
+            <ScrollViewer x:Name="profileToolsScroller" MaxHeight="190" HorizontalScrollBarVisibility="Disabled"><WrapPanel Orientation="Horizontal" IsEnabled="{Binding !IsRefreshing}">
 <StackPanel Margin="4" Spacing="4">
     <TextBlock Text="{x:Static resx:ResUI.DicodeSources}" FontSize="11" Opacity="0.65" />
     <ComboBox x:Name="lstGroup" Width="260" MaxWidth="280" DisplayMemberBinding="{ReflectionBinding Remarks}">
@@ -121,12 +135,48 @@
             </WrapPanel></ScrollViewer>
             </Border>
 <Grid RowDefinitions="Auto,Auto,*,Auto" RowSpacing="10">
- <WrapPanel>
- <Button Click="SortByLatency" Classes="DicodeQuietButton" Content="{x:Static resx:ResUI.DicodeSortLatency}" Margin="0,0,8,0" />
- <Button Click="SortBySpeed" Classes="DicodeQuietButton" Content="{x:Static resx:ResUI.DicodeSortSpeed}" />
- <TextBlock x:Name="listHint" Text="{x:Static resx:ResUI.DicodeListHint}" TextWrapping="Wrap" VerticalAlignment="Center" Margin="16,0" Opacity="0.65" />
+ <WrapPanel x:Name="profileRanking" IsEnabled="{Binding !IsRefreshing}">
+    <Button x:Name="btnLowestLatency" Classes="ProfileRankAction" Margin="4"
+            Click="SortByLatency" AutomationProperties.Name="{x:Static resx:ResUI.DicodeSortLatency}">
+        <Grid ColumnDefinitions="16,*" ColumnSpacing="8">
+            <Path Width="16" Height="16" Stretch="Uniform" Data="{StaticResource DicodeProbeBolt}"
+                  Stroke="{DynamicResource DicodeTextSecondary}" StrokeThickness="1.6" StrokeLineCap="Round" StrokeJoin="Round" />
+            <TextBlock Grid.Column="1" TextWrapping="Wrap" FontWeight="SemiBold" Text="{x:Static resx:ResUI.DicodeSortLatency}" />
+        </Grid>
+    </Button>
+    <Button x:Name="btnHighestSpeed" Classes="ProfileRankAction" Margin="4"
+            Click="SortBySpeed" AutomationProperties.Name="{x:Static resx:ResUI.DicodeSortSpeed}">
+        <Grid ColumnDefinitions="16,*" ColumnSpacing="8">
+            <Path Width="16" Height="16" Stretch="Uniform" Data="{StaticResource DicodeProbeSpeed}"
+                  Stroke="{DynamicResource DicodeTextSecondary}" StrokeThickness="1.6" StrokeLineCap="Round" StrokeJoin="Round" />
+            <TextBlock Grid.Column="1" TextWrapping="Wrap" FontWeight="SemiBold" Text="{x:Static resx:ResUI.DicodeSortSpeed}" />
+        </Grid>
+    </Button>
+    <TextBlock x:Name="listHint" Text="{x:Static resx:ResUI.DicodeListHint}" TextWrapping="Wrap"
+               VerticalAlignment="Center" Margin="12,4" Foreground="{DynamicResource DicodeTextSecondary}" />
  </WrapPanel>
- <StackPanel Grid.Row="1" Spacing="6"><Border Classes="DicodeCard" Padding="14,12"><TextBlock Text="{Binding SubscriptionQuota}" TextWrapping="Wrap" /></Border><TextBlock Text="{x:Static resx:ResUI.DicodeTestScope}" FontSize="11" Opacity="0.65" TextWrapping="Wrap" /><ItemsControl x:Name="diagnosticRuns" ItemsSource="{Binding ProbeRuns}"><ItemsControl.ItemTemplate><DataTemplate x:DataType="dto:ProbeRunModel"><Border IsVisible="{Binding IsRunning}" Padding="14,10" Margin="0,0,0,5" CornerRadius="12" Background="{DynamicResource DicodeSurfaceElevated}"><StackPanel Spacing="8"><WrapPanel><TextBlock Text="{Binding Summary}" TextWrapping="Wrap" FontSize="12" Margin="0,0,12,0" /><TextBlock Text="{Binding Counter}" FlowDirection="LeftToRight" FontSize="12" FontWeight="SemiBold" /></WrapPanel><ProgressBar Minimum="0" Maximum="100" Value="{Binding Percent}" Height="6" CornerRadius="3" /></StackPanel></Border></DataTemplate></ItemsControl.ItemTemplate></ItemsControl></StackPanel>
+ <StackPanel Grid.Row="1" Spacing="6">
+    <Border x:Name="subscriptionQuotaCard" IsVisible="{Binding HasSubscriptionQuota, FallbackValue=False}"
+            Classes="DicodeCard" Padding="14,12">
+        <TextBlock Text="{Binding SubscriptionQuota}" TextWrapping="Wrap" />
+    </Border>
+    <TextBlock Text="{x:Static resx:ResUI.DicodeTestScope}" FontSize="11" Foreground="{DynamicResource DicodeTextSecondary}" TextWrapping="Wrap" />
+    <ItemsControl x:Name="diagnosticRuns" ItemsSource="{Binding ProbeRuns}">
+        <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="dto:ProbeRunModel">
+                <Border IsVisible="{Binding IsRunning}" Classes="DicodeCard" Padding="10" Margin="0,0,0,5">
+                    <StackPanel Spacing="8">
+                        <WrapPanel>
+                            <TextBlock Text="{Binding Summary}" TextWrapping="Wrap" FontSize="12" Margin="0,0,12,0" />
+                            <TextBlock Text="{Binding Counter}" FlowDirection="LeftToRight" FontSize="12" FontWeight="SemiBold" />
+                        </WrapPanel>
+                        <ProgressBar Minimum="0" Maximum="100" Value="{Binding Percent}" Height="6" />
+                    </StackPanel>
+                </Border>
+            </DataTemplate>
+        </ItemsControl.ItemTemplate>
+    </ItemsControl>
+ </StackPanel>
  <local:ProfileSelectionList x:Name="lstProfiles" Grid.Row="2" SelectionMode="Multiple" ItemsSource="{Binding ProfileItems}" Background="Transparent" BorderThickness="0" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
                  <ListBox.KeyBindings>
                     <KeyBinding Command="{Binding Export2ShareUrlCmd}" Gesture="Ctrl+C" />

@@ -475,8 +475,15 @@ public partial class ProfilesView : ReactiveUserControl<ProfilesViewModel>
         try { await ViewModel.EditServerAsync(); } catch (Exception ex) { Logging.SaveLog(_tag, ex); }
         e.Handled = true;
     }
-    private async void SortByLatency(object? sender, RoutedEventArgs e) { if (ViewModel != null) await ViewModel.SortServer("DelayVal"); }
-    private async void SortBySpeed(object? sender, RoutedEventArgs e) { if (ViewModel != null) await ViewModel.SortServer("SpeedVal"); }
+    private async void SortByLatency(object? sender, RoutedEventArgs e)
+    {
+        if (ViewModel != null) await ViewModel.SortServer(nameof(EServerColName.DelayVal), fixedAscending: true);
+    }
+
+    private async void SortBySpeed(object? sender, RoutedEventArgs e)
+    {
+        if (ViewModel != null) await ViewModel.SortServer(nameof(EServerColName.SpeedVal), fixedAscending: false);
+    }
     private void StopDiagnostics(object? sender, RoutedEventArgs e) => ViewModel?.ServerSpeedtestStop();
 
     private void TxtServerFilter_KeyDown(object? sender, KeyEventArgs e)

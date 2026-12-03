@@ -47,6 +47,7 @@ public partial class ProfilesViewModel : MyReactiveObject
 
     public BulkObservableCollection<SubItem> SubItems { get; } = [];
     [Reactive] public partial string SubscriptionQuota { get; set; }
+    [Reactive] public partial bool HasSubscriptionQuota { get; set; }
 
     public ObservableCollection<ProbeRunModel> ProbeRuns { get; } = [];
     [Reactive] public partial bool IsRefreshing { get; set; }
@@ -141,10 +142,11 @@ public partial class ProfilesViewModel : MyReactiveObject
            x => x.SelectedProfile,
            selectedSource => selectedSource != null && !selectedSource.IndexId.IsNullOrEmpty());
 
-        this.WhenAnyValue(x => x.SelectedSub).Subscribe(sub => {
-            SubscriptionQuota = sub is null || sub.Id.IsNullOrEmpty() ? "" : sub.Remarks + "\n" +
-                (sub.TotalBytes > 0 ? FormatSubscriptionUsage(sub) :
-                ((ResUI.Culture ?? System.Globalization.CultureInfo.CurrentUICulture).TwoLetterISOLanguageName == "fa" ? "سرویس سهمیه‌ای گزارش نکرده است." : "The provider has not reported an allowance."));
+        this.WhenAnyValue(x => x.SelectedSub).Subscribe(sub =>
+        {
+            var usage = sub is not null && !sub.Id.IsNullOrEmpty() ? FormatSubscriptionUsage(sub) : string.Empty;
+            SubscriptionQuota = usage.IsNotEmpty() ? sub!.Remarks + "\n" + usage : string.Empty;
+            HasSubscriptionQuota = usage.IsNotEmpty();
         });
         this.WhenAnyValue(x => x.SelectedSub)
             .Where(y => y != null && !y.Remarks.IsNullOrEmpty() && _config.SubIndexId != y.Id)
@@ -613,7 +615,9 @@ public partial class ProfilesViewModel : MyReactiveObject
     private static string FormatSubscriptionUsage(SubItem? sub)
     {
         if (sub is null || sub.TotalBytes <= 0) return string.Empty;
-        var used = Math.Max(0, sub.UploadBytes + sub.DownloadBytes);
+        var upload = Math.Max(0, sub.UploadBytes);
+        var download = Math.Max(0, sub.DownloadBytes);
+        var used = upload > long.MaxValue - download ? long.MaxValue : upload + download;
         var remaining = Math.Max(0, sub.TotalBytes - used);
         return $"{Utils.HumanFy(used / 1024)} / {Utils.HumanFy(sub.TotalBytes / 1024)} · {Utils.HumanFy(remaining / 1024)} "
             + ((ResUI.Culture ?? System.Globalization.CultureInfo.CurrentUICulture).TwoLetterISOLanguageName == "fa" ? "باقی‌مانده" : "remaining");
@@ -916,7 +920,7 @@ public partial class ProfilesViewModel : MyReactiveObject
         await RefreshServers();
     }
 
-    public async Task SortServer(string colName)
+    public async Task SortServer(string colName, bool? fixedAscending = null)
     {
         if (colName.IsNullOrEmpty())
         {
@@ -924,12 +928,13 @@ public partial class ProfilesViewModel : MyReactiveObject
         }
 
         _dicHeaderSort.TryAdd(colName, colName != nameof(EServerColName.SpeedVal));
-        _dicHeaderSort.TryGetValue(colName, out var asc);
-        if (await ConfigHandler.SortServers(_config, _config.SubIndexId, colName, asc) != 0)
+        _dicHeaderSort.TryGetValue(colName, out var nextDirection);
+        var ascending = fixedAscending ?? nextDirection;
+        if (await ConfigHandler.SortServers(_config, _config.SubIndexId, colName, ascending) != 0)
         {
             return;
         }
-        _dicHeaderSort[colName] = !asc;
+        if (fixedAscending is null) _dicHeaderSort[colName] = !ascending;
         await RefreshServers();
     }
 

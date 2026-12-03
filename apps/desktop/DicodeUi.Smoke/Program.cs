@@ -549,3 +549,111 @@ DicodePoolAndFoxSmoke.VerifyReopenedFox();
     window.Close();
     Console.WriteLine("PASS shared tab and modal updater state, responsive RTL and no-op core reload guard at 320×360");
 }
+
+// Real Profiles screen: only reported quota is shown, and named ranking actions keep their direction.
+{
+    var config = AppManager.Instance.Config;
+    var previousSub = config.SubIndexId;
+    var subId = "profile-ranking-smoke-" + Guid.NewGuid().ToString("N");
+    void PumpUntil(Func<bool> ready)
+    {
+        var deadline = DateTime.UtcNow.AddSeconds(5);
+        while (!ready() && DateTime.UtcNow < deadline)
+        {
+            Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+            Thread.Sleep(10);
+        }
+        if (!ready()) throw new Exception("Profiles quota/ranking smoke timed out");
+        Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+    }
+
+    void Complete(Task task)
+    {
+        PumpUntil(() => task.IsCompleted);
+        task.GetAwaiter().GetResult();
+    }
+
+    config.SubIndexId = subId;
+    var model = new ServiceLib.ViewModels.ProfilesViewModel();
+    var profiles = new ProfilesView
+    {
+        ViewModel = model, DataContext = model, FlowDirection = FlowDirection.RightToLeft,
+    };
+    var host = new Window { Width = 320, Height = 520, Content = profiles };
+    host.Show();
+    Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+    var quota = profiles.FindControl<Border>("subscriptionQuotaCard")!;
+    var low = profiles.FindControl<Button>("btnLowestLatency")!;
+    var high = profiles.FindControl<Button>("btnHighestSpeed")!;
+    try
+    {
+        Complete(model.RefreshSubscriptions());
+        var all = model.SubItems.FirstOrDefault(item => string.IsNullOrEmpty(item.Id))
+            ?? new ServiceLib.Models.Entities.SubItem { Remarks = "All servers" };
+        void SelectAllowance(string name, long total)
+        {
+            var subscription = new ServiceLib.Models.Entities.SubItem
+                { Id = subId, Remarks = name, TotalBytes = total, DownloadBytes = 1024 };
+            config.SubIndexId = subId;
+            model.SubItems.ReplaceRange(new[] { all, subscription });
+            config.SubIndexId = subId;
+            profiles.FindControl<ComboBox>("lstGroup")!.SelectedItem = subscription;
+            Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+        }
+        SelectAllowance("No allowance", 0);
+        if (quota.IsVisible || model.HasSubscriptionQuota)
+            throw new Exception("Quota card rendered without a reported allowance");
+
+        SelectAllowance("Provider allowance", 1024 * 1024);
+        if (!quota.IsVisible || !model.SubscriptionQuota.Contains("Provider allowance", StringComparison.Ordinal))
+            throw new Exception("Quota card failed to show a reported allowance");
+        SelectAllowance("No allowance again", 0);
+        if (quota.IsVisible) throw new Exception("Stale quota remained after changing subscription data");
+
+        foreach (var button in new[] { low, high })
+            if (button.Bounds.Width is <= 0 or > 208 || button.CornerRadius.TopLeft < 12)
+                throw new Exception("Profile ranking button failed compact rounded layout");
+        if (low.Bounds.Intersects(high.Bounds))
+            throw new Exception("Profile ranking buttons overlapped at 320px");
+
+        var profilesForTest = new[] { (Id: subId + "-slow", Latency: 130, Speed: 90),
+            (Id: subId + "-fast", Latency: 10, Speed: 20), (Id: subId + "-unknown", Latency: -1, Speed: 0) };
+        foreach (var item in profilesForTest)
+        {
+            Complete(ServiceLib.Helper.SQLiteHelper.Instance.ReplaceAsync(new ServiceLib.Models.Entities.ProfileItem
+            {
+                IndexId = item.Id, Subid = subId, ConfigType = EConfigType.SOCKS,
+                Remarks = item.Id, Address = "example.invalid", Port = 1080,
+            }));
+            ProfileExManager.Instance.SetTestDelay(item.Id, item.Latency);
+            ProfileExManager.Instance.SetTestSpeed(item.Id, item.Speed);
+        }
+
+        var refreshCount = 0;
+        using var refreshed = model.RefreshServersRequested.AsObservable().Subscribe(_ => Interlocked.Increment(ref refreshCount));
+        void AssertRanking(Button action, string expected)
+        {
+            var before = Volatile.Read(ref refreshCount);
+            action.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
+            PumpUntil(() => Volatile.Read(ref refreshCount) > before);
+            var results = ProfileExManager.Instance.GetProfileExs();
+            Complete(results);
+            var first = results.Result.Where(row => profilesForTest.Any(item => item.Id == row.IndexId)).MinBy(row => row.Sort);
+            if (first?.IndexId != expected) throw new Exception("Named ranking action changed direction or did not sort real rows");
+        }
+
+        AssertRanking(low, subId + "-fast");
+        AssertRanking(low, subId + "-fast");
+        AssertRanking(high, subId + "-slow");
+        AssertRanking(high, subId + "-slow");
+        Console.WriteLine("PASS Profiles quota visibility and repeated lowest-latency/highest-speed actions at compact RTL width");
+    }
+    finally
+    {
+        config.SubIndexId = previousSub;
+        host.Close();
+        Complete(ServiceLib.Helper.SQLiteHelper.Instance.ExecuteAsync($"DELETE FROM ProfileItem WHERE Subid = '{subId}'"));
+        Complete(ServiceLib.Helper.SQLiteHelper.Instance.ExecuteAsync(
+            $"DELETE FROM ProfileExItem WHERE IndexId IN ('{subId}-slow', '{subId}-fast', '{subId}-unknown')"));
+    }
+}

@@ -1,0 +1,22 @@
+# تطبیق گزارش‌های PattN و PattNG با دیکد پینگ 5.1.1
+
+«اصلاح» در این جدول یعنی تغییر در مسیر مشخص، نه تضمین عملکرد هر کانفیگ، شبکه یا دستگاه. دادهٔ اشتراک گزارش‌دهنده، اطلاعات ورود و دستگاه کاربران در آزمون‌ها استفاده نشده است. منبع: [PattN](https://github.com/patterniha/PattN/issues) و [PattNG](https://github.com/patterniha/PattNG/issues).
+
+| گزارش | اندروید | دسکتاپ |
+| --- | --- | --- |
+| [PattNG #71](https://github.com/patterniha/PattNG/issues/71) — پینگ گروهی | مسیر DNS آزمون جداگانهٔ Xray برای کانفیگ دامنه‌ای اصلاح شد. | مهلت آزمون مسیر اصلاح شد؛ ۱۰ آزمون تنظیمات ساختگی برای اتصال و پینگ تکی و گروهی، از جمله نام TLS و Host در پروفایل‌های شبیه Community Configs، پاس شدند. |
+| [PattNG #54](https://github.com/patterniha/PattNG/issues/54) — اشتراک | خطای TLS از خطاهای دیگر جدا می‌شود. اتصال به اشتراک گزارش‌شده بررسی نشده. | خطای TLS مشخص است و صحت گواهی اجباری است. اشتراک گزارش‌شده بررسی نشده. |
+| [PattNG #69](https://github.com/patterniha/PattNG/issues/69) — مصرف نشست | مصرف نشست از مصرف ثبت‌شده جدا شده است. | مصرف نشست مستقل نمایش داده می‌شود. |
+| [PattNG #68](https://github.com/patterniha/PattNG/issues/68) — آپدیت | دانلود رسمی گوشی و TV، بررسی نام بسته، نسخه و امضا قبل از نصب. | پنجره و تب آپدیت، مدیریت هسته‌های اختیاری و مسیر نصب مناسب هر بسته. |
+| [PattNG #62](https://github.com/patterniha/PattNG/issues/62) — مخفی‌کردن اشتراک | مخفی‌کردن و بازگرداندن بدون حذف داده یا توقف به‌روزرسانی. | مخفی‌کردن و بازگرداندن بدون حذف داده یا توقف به‌روزرسانی. |
+| [PattNG #51](https://github.com/patterniha/PattNG/issues/51) — آزمون پس از اتصال | گزینهٔ اختیاری و آزمون منطق. | هم‌ارزی این گزینه در دسکتاپ تأیید نشده است. |
+| [PattNG #46](https://github.com/patterniha/PattNG/issues/46)، [PattN #37](https://github.com/patterniha/PattN/issues/37) — XDrive | پشتیبانی پایهٔ هسته؛ فرم و لینک اشتراک‌گذاری عرضه نشده. | پشتیبانی پایهٔ هسته؛ فرم و لینک اشتراک‌گذاری عرضه نشده. |
+| [PattNG #60](https://github.com/patterniha/PattNG/issues/60)، [#57](https://github.com/patterniha/PattNG/issues/57)، [#52](https://github.com/patterniha/PattNG/issues/52)، [#43](https://github.com/patterniha/PattNG/issues/43) — نصب | نسخه‌های امضاشده در ماتریس شبیه‌ساز بررسی می‌شوند؛ Samsung و HyperOS واقعی تأیید نشده‌اند. حداقل Android 10 است. | نامرتبط. |
+| [PattNG #59](https://github.com/patterniha/PattNG/issues/59)، [#21](https://github.com/patterniha/PattNG/issues/21) — Serverless و کانفیگ سفارشی | پینگ JSON سفارشی مسیر ایزوله دارد؛ JSON کامل در انتخاب‌گر گام زنجیره ارائه نمی‌شود. | JSON کامل الزاماً به‌عنوان گام زنجیره سازگار نیست. |
+| [PattNG #48](https://github.com/patterniha/PattNG/issues/48)، [#47](https://github.com/patterniha/PattNG/issues/47)، [#31](https://github.com/patterniha/PattNG/issues/31) — آیکون و کنترل TV | لایهٔ آیکون تک‌رنگ و مسیر فوکوس نسخهٔ TV؛ همهٔ لانچرها و ریموت فیزیکی تأیید نشده‌اند. | نامرتبط. |
+| [PattNG #22](https://github.com/patterniha/PattNG/issues/22)، [#12](https://github.com/patterniha/PattNG/issues/12) — خروجی و بازیابی | آزمون سرتاسری رفت‌وبرگشت روی همهٔ نسخه‌ها و فورک‌ها تأیید نشده است. | سازگاری بکاپ بین کلاینت‌ها وعده داده نمی‌شود. |
+| [PattN #54](https://github.com/patterniha/PattN/issues/54)، [#52](https://github.com/patterniha/PattN/issues/52)، [#47](https://github.com/patterniha/PattN/issues/47)، [#39](https://github.com/patterniha/PattN/issues/39)، [#30](https://github.com/patterniha/PattN/issues/30)، [#21](https://github.com/patterniha/PattN/issues/21) — ظاهر و پنجره | تغییرات شیشهٔ مایع جداست. | فونتِ نوع‌دار، پرچم‌های داخلی در بخش‌های مشخص، محدودسازی ابعاد و متن پیش‌فرض سینی. ایموجی دلخواه و رفتار بستن روی Hyprland عمومی تأیید نشده‌اند. |
+| [PattN #41](https://github.com/patterniha/PattN/issues/41) — ماندگاری تأخیر | نامرتبط به گزارش دسکتاپ. | چهار آزمون ذخیره و هم‌زمانی پاس شدند؛ بازتولید روی دستگاه گزارش‌دهنده انجام نشد. |
+| [PattN #45](https://github.com/patterniha/PattN/issues/45)، [#19](https://github.com/patterniha/PattN/issues/19)، [#17](https://github.com/patterniha/PattN/issues/17)، [#8](https://github.com/patterniha/PattN/issues/8)، [#40](https://github.com/patterniha/PattN/issues/40) — TUN، مسیریابی و لینوکس | خط لولهٔ ساخت/نصب جدا دارد. | آزمون واقعی محلی TUN در خط لوله، آزمون پورت اشغال‌شده و اصلاح نگاشت قدیمی ایران؛ سازگاری GLIBC قدیمی و بازگشت اتمیک فایل‌های Geo تأیید نشده‌اند. |
+
+درخواست‌های مختص محصول بالادست (برای نمونه نسخهٔ iOS، قابلیت‌های اختصاصی هسته‌های دیگر یا ابزار مدیریت OpenWRT) نتیجهٔ آزمون دیکد پینگ محسوب نمی‌شوند. این جدول موارد دارای تطبیق مستقیم را ثبت می‌کند و فهرست کامل پشتیبانی همهٔ درخواست‌های بالادست نیست.

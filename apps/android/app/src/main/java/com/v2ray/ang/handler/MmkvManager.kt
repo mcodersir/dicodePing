@@ -587,9 +587,10 @@ object MmkvManager {
         serverAffStorage.encode(guid, JsonUtil.toJson(aff))
     }
 
-    fun encodeServerSpeed(guid: String, text: String) = withTestResultLock {
+    fun encodeServerSpeed(guid: String, text: String, downloadMbps: Double? = null) = withTestResultLock {
         val aff = decodeServerAffiliationInfo(guid) ?: ServerAffiliationInfo()
         aff.speedText = text
+        aff.downloadMbps = downloadMbps?.takeIf { it.isFinite() && it >= 0.0 }
         check(serverAffStorage.encode(guid, JsonUtil.toJson(aff))) { "Could not save speed result" }
     }
 
