@@ -8,6 +8,7 @@ import androidx.compose.material3.Shapes
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.dynamicDarkColorScheme
@@ -278,7 +279,11 @@ fun AppTheme(
             Box(modifier = Modifier.fillMaxSize()) {
                 if (useGlass) GlassBackdrop()
                 AppSnackbarBridge(controller = snackbarController)
-                content()
+                if (useGlass) {
+                    CompositionLocalProvider(LocalContentColor provides colorScheme.onBackground, content = content)
+                } else {
+                    content()
+                }
                 AppSnackbarHost(hostState = snackbarController.hostState)
             }
         }

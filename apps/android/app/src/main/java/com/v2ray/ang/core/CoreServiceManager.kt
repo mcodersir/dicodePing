@@ -287,7 +287,7 @@ object CoreServiceManager {
                 result.content = bridge.toString()
             }
 
-            launchNativeCore(service, guid, config, aether, result.content, vpnInterface, isReload)
+            launchNativeCore(service, guid, config, aether, result.content, vpnInterface, isReload, startVersion)
             if (result.foxAccountId != null && foxProcess?.isAlive != true) throw StartFailure("Fox helper stopped during connection startup")
             if (result.singBoxConfig != null && singBoxProcess?.isAlive != true) throw StartFailure("sing-box stopped during connection startup")
         } catch (e: Exception) {
@@ -308,6 +308,7 @@ object CoreServiceManager {
         content: String,
         vpnInterface: ParcelFileDescriptor?,
         isReload: Boolean,
+        startVersion: String,
     ) {
         currentConfig = config
         currentAether = aether

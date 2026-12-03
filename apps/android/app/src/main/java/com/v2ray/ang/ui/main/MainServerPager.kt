@@ -32,6 +32,9 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.graphics.Color
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -105,9 +108,12 @@ fun GroupPagerPage(
         )
     }
     val subscription = mainViewModel.getSubscriptions().firstOrNull { it.guid == groupId }?.subscription
+    val glass = LocalGlassAppearance.current
+    val colors = MaterialTheme.colorScheme
     Column(Modifier.fillMaxSize()) {
         subscription?.let { sub ->
-            androidx.compose.material3.OutlinedCard(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp)) {
+            val summary = Modifier.fillMaxWidth().padding(horizontal = if (glass) 8.dp else 12.dp, vertical = 6.dp)
+            val summaryContent: @Composable () -> Unit = {
                 Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text(sub.remarks, style = MaterialTheme.typography.titleSmall)
                     if (sub.totalBytes > 0) {
@@ -116,6 +122,13 @@ fun GroupPagerPage(
                         androidx.compose.material3.LinearProgressIndicator(progress = { (used / sub.totalBytes).toFloat().coerceIn(0f, 1f) }, modifier = Modifier.fillMaxWidth())
                     } else Text(stringResource(com.v2ray.ang.R.string.fox_quota_unknown), style = MaterialTheme.typography.bodySmall)
                 }
+            }
+            if (glass) {
+                Box(summary.glassPanel()) {
+                    CompositionLocalProvider(LocalContentColor provides colors.onSurface, content = summaryContent)
+                }
+            } else {
+                androidx.compose.material3.OutlinedCard(summary) { summaryContent() }
             }
         }
         Box(Modifier.weight(1f)) {
@@ -164,6 +177,7 @@ private fun ServerListPage(
     contentPadding: PaddingValues,
     followPingResults: Boolean = false,
 ) {
+    val glass = LocalGlassAppearance.current
     if (doubleColumnDisplay) {
         val gridState = remember(groupId) {
             lazyGridStates.getOrPut(groupId) { LazyGridState() }
@@ -247,7 +261,7 @@ private fun ServerListPage(
                                 actions = actions
                             )
                         }
-                        ItemDivider()
+                        if (!glass) ItemDivider()
                     }
                 } else {
                     ServerItemRow(
@@ -255,7 +269,7 @@ private fun ServerListPage(
                         isSelected = row.guid == selectedGuid,
                         actions = actions
                     )
-                    ItemDivider()
+                    if (!glass) ItemDivider()
                 }
             }
         }
@@ -322,7 +336,7 @@ private fun ServerItemColumn(
             doubleColumnDisplay = doubleColumnDisplay,
             actions = actions
         )
-        ItemDivider()
+        if (!LocalGlassAppearance.current) ItemDivider()
     }
 }
 
@@ -339,7 +353,9 @@ private fun ServerListItem(
         stringResource(R.string.server_test_delay_value, row.testDelayMillis)
     }
     val glass = LocalGlassAppearance.current
-    val panel = if (glass) Modifier.padding(horizontal = 6.dp, vertical = 4.dp).glassPanel(isSelected)
+    val colors = MaterialTheme.colorScheme
+    val rowForeground = if (glass && isSelected) colors.onPrimaryContainer else colors.onSurface
+    val panel = if (glass) Modifier.padding(horizontal = 8.dp, vertical = 4.dp).glassPanel(isSelected)
         else Modifier
     val selectedStateDescription = if (isSelected) {
         stringResource(R.string.acc_selected_server)
@@ -384,13 +400,14 @@ private fun ServerListItem(
                 .padding(start = 12.dp, end = 12.dp, top = 12.dp, bottom = 12.dp)
         ) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Text(row.remarks, Modifier.weight(1f), color = MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.bodyLarge.copy(lineBreak = LineBreak.Paragraph), maxLines = if (androidx.compose.ui.platform.LocalDensity.current.fontScale >= 1.3f) 3 else 2, overflow = TextOverflow.Ellipsis)
+                Text(row.remarks, Modifier.weight(1f), color = rowForeground, style = MaterialTheme.typography.bodyLarge.copy(lineBreak = LineBreak.Paragraph), maxLines = if (androidx.compose.ui.platform.LocalDensity.current.fontScale >= 1.3f) 3 else 2, overflow = TextOverflow.Ellipsis)
                 if (doubleColumnDisplay) {
                     IconButton(onClick = { actions.more(row.guid, row.profile) }, Modifier.remoteFocus().size(48.dp)) {
                         Icon(
                             painterResource(R.drawable.ic_more_vert_24dp),
                             stringResource(R.string.acc_more),
-                            Modifier.size(24.dp)
+                            Modifier.size(24.dp),
+                            tint = if (glass) rowForeground else LocalContentColor.current,
                         )
                     }
                 } else {
@@ -398,21 +415,24 @@ private fun ServerListItem(
                         Icon(
                             painterResource(R.drawable.ic_share_24dp),
                             stringResource(R.string.title_configuration_share),
-                            Modifier.size(24.dp)
+                            Modifier.size(24.dp),
+                            tint = if (glass) rowForeground else LocalContentColor.current,
                         )
                     }
                     IconButton(onClick = { actions.edit(row.guid, row.profile) }, Modifier.remoteFocus().size(48.dp)) {
                         Icon(
                             painterResource(R.drawable.ic_edit_24dp),
                             stringResource(R.string.acc_edit),
-                            Modifier.size(24.dp)
+                            Modifier.size(24.dp),
+                            tint = if (glass) rowForeground else LocalContentColor.current,
                         )
                     }
                     IconButton(onClick = { actions.remove(row.guid, row.remarks) }, Modifier.remoteFocus().size(48.dp)) {
                         Icon(
                             painterResource(R.drawable.ic_delete_24dp),
                             stringResource(R.string.acc_delete),
-                            Modifier.size(24.dp)
+                            Modifier.size(24.dp),
+                            tint = if (glass) rowForeground else LocalContentColor.current,
                         )
                     }
                 }
@@ -441,7 +461,8 @@ private fun ServerListItem(
             }
             if (row.subscriptionUsage.isNotBlank()) Text(row.subscriptionUsage,
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
-            if (row.speedText.isNotBlank()) Text(row.speedText, style = MaterialTheme.typography.bodySmall)
+            if (row.speedText.isNotBlank()) Text(row.speedText, style = MaterialTheme.typography.bodySmall,
+                color = if (glass) colors.onSurfaceVariant else Color.Unspecified)
             Spacer(modifier = Modifier.height(6.dp))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 Text(

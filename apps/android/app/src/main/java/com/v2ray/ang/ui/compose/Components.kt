@@ -77,7 +77,7 @@ fun AppTopBar(
 ) {
     val glass = LocalGlassAppearance.current
     val chrome = if (glass) Modifier.statusBarsPadding().padding(horizontal = 8.dp, vertical = 4.dp).glassPanel(blurBackdrop = true) else Modifier
-    Column(modifier = chrome) {
+    Column(modifier = Modifier.then(if (glass) Modifier.fillMaxWidth() else Modifier).then(chrome)) {
         TopAppBar(
             title = {
                 if (isSearchActive) {
@@ -289,8 +289,13 @@ fun ReorderableListItem(
     content: @Composable RowScope.() -> Unit
 ) {
     val elevation by reorderableElevation(isDragging)
+    val glass = LocalGlassAppearance.current
     Surface(
         modifier = Modifier.fillMaxWidth(),
+        // The item already paints its rounded Glass panel. Do not add a flat surface behind it.
+        shape = if (glass) MaterialTheme.shapes.large else androidx.compose.ui.graphics.RectangleShape,
+        color = if (glass) Color.Transparent else MaterialTheme.colorScheme.surface,
+        contentColor = MaterialTheme.colorScheme.onSurface,
         shadowElevation = elevation
     ) {
         Row(
@@ -310,10 +315,15 @@ fun ReorderableGridItem(
     content: @Composable () -> Unit
 ) {
     val elevation by reorderableElevation(isDragging)
+    val glass = LocalGlassAppearance.current
     Surface(
         modifier = Modifier
             .fillMaxWidth()
             .then(with(scope) { reorderableDragHandle() }),
+        // The item already paints its rounded Glass panel. Do not add a flat surface behind it.
+        shape = if (glass) MaterialTheme.shapes.large else androidx.compose.ui.graphics.RectangleShape,
+        color = if (glass) Color.Transparent else MaterialTheme.colorScheme.surface,
+        contentColor = MaterialTheme.colorScheme.onSurface,
         shadowElevation = elevation
     ) {
         content()
