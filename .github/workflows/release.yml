@@ -659,6 +659,28 @@ jobs:
       release_tag: v5.1.0
       source_sha: ${{ github.sha }}
 
+  close-completed-reports:
+    needs: [publish, website]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      issues: write
+      pull-requests: write
+    steps:
+    - name: Close the AppImage report and included dependency pull requests
+      env:
+        GH_TOKEN: ${{ github.token }}
+      run: |
+        release="https://github.com/$GITHUB_REPOSITORY/releases/tag/v5.1.0"
+        if [ "$(gh issue view 131 --repo "$GITHUB_REPOSITORY" --json state --jq .state)" = OPEN ]; then
+          gh issue close 131 --repo "$GITHUB_REPOSITORY" --reason completed --comment "DicodePing 5.1.0 publishes the Linux AppImage with embedded update information and a verified matching .zsync file. $release"
+        fi
+        for pull in 126 127 128 129 130 132 133 134; do
+          if [ "$(gh pr view "$pull" --repo "$GITHUB_REPOSITORY" --json state --jq .state)" = OPEN ]; then
+            gh pr close "$pull" --repo "$GITHUB_REPOSITORY" --comment "The requested dependency update is included in the tested DicodePing 5.1.0 release. $release"
+          fi
+        done
+
 on:
   push:
     branches: [codex/release-5.1.0]
