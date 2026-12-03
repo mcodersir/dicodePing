@@ -172,6 +172,18 @@
                             </Grid>
                         </RadioButton>
                         <RadioButton
+                            x:Name="navModules"
+                            Classes="DicodeNav"
+                            GroupName="DicodeNav"
+                            Tag="modules">
+                            <Grid ColumnDefinitions="24,*" ColumnSpacing="12">
+                                <Path Width="20" Height="20" Stretch="Uniform"
+                                      Data="M 1,1 L 7,1 7,7 1,7 Z M 11,1 L 17,1 17,7 11,7 Z M 1,11 L 7,11 7,17 1,17 Z M 11,11 L 17,11 17,17 11,17 Z"
+                                      Stroke="{DynamicResource DicodeTextSecondary}" StrokeThickness="1.5" />
+                                <TextBlock x:Name="navModulesLabel" Grid.Column="1" VerticalAlignment="Center" TextWrapping="Wrap" />
+                            </Grid>
+                        </RadioButton>
+                        <RadioButton
                             x:Name="navSettings"
                             Classes="DicodeNav"
                             GroupName="DicodeNav"
@@ -265,6 +277,10 @@
                                 </Border>
                             </ScrollViewer>
                         </Grid>
+                    </Panel>
+
+                    <Panel x:Name="pageModules" Classes="DicodePage" IsVisible="False">
+                        <ContentControl x:Name="modulesHost" />
                     </Panel>
 
                     <Panel x:Name="pageSettings" Classes="DicodePage" IsVisible="False">
@@ -362,6 +378,7 @@
                     <Separator />
                     <MenuItem x:Name="menuAddVmessServer" Header="{x:Static resx:ResUI.menuAddVmessServer}" />
                     <MenuItem x:Name="menuAddVlessServer" Header="{x:Static resx:ResUI.menuAddVlessServer}" />
+                    <MenuItem Header="XDrive · Google Drive" Click="OpenXDriveEditor" />
                     <MenuItem x:Name="menuAddShadowsocksServer" Header="{x:Static resx:ResUI.menuAddShadowsocksServer}" />
                     <MenuItem x:Name="menuAddTrojanServer" Header="{x:Static resx:ResUI.menuAddTrojanServer}" />
                     <MenuItem x:Name="menuAddHysteria2Server" Header="{x:Static resx:ResUI.menuAddHysteria2Server}" />

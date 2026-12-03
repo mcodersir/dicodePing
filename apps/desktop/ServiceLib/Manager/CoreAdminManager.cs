@@ -55,7 +55,8 @@ public class CoreAdminManager
             displayLog: true,
             redirectInput: true,
             environmentVars: null,
-            updateFunc: _updateFunc
+            updateFunc: _updateFunc,
+            privateDiagnosticOutput: XDriveProfileConfig.ContainsPrivateTransport(Utils.GetBinConfigPath(configPath))
         );
 
         await procService.StartAsync(AppManager.Instance.LinuxSudoPwd);

@@ -299,6 +299,14 @@ public partial class CoreConfigSingboxService
                     }
                 }
             }
+            if (_config.GuiItem.BlockManagedAdvertisingDomains)
+            {
+                _coreConfig.route.rules.Add(new()
+                {
+                    domain_regex = ManagedConnectionAdBlock.SingboxDomains(),
+                    action = "reject",
+                });
+            }
             var filterDomains = _config.RoutingBasicItem.DomainFilterList;
             if (filterDomains is { Count: > 0 } && domainFilterMode != "off")
             {
