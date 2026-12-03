@@ -19,7 +19,8 @@ Object.assign(dictionary, {
  own507: 'Your own subscriptions and profiles', ownMethod507: 'Import a subscription or profile. Choose system proxy or TUN on desktop.'
 });
 Object.assign(dictionary, {
- optimizedTab: 'Optimized desktop', optionalCores: 'Optional core pack',
+ optimizedTab: 'Optimized editions', optimizedDesktop: 'Optimized desktop',
+ optimizedAndroid: 'Optimized Android', optimizedAndroidIntro: 'Includes Fox and Xray. Install the full signed package from Settings to add other cores and keep your data.', optionalCores: 'Optional core pack',
  optimizedIntro: 'Includes Fox and Xray. Download Aether, mihomo and sing-box in the app’s update panel or from the optional core pack.',
  routerBeta: 'Beta' , routerTitle: 'Fox on your router', routerGuide: 'RouterOS installation guide ↗',
  routerDescription: 'Beta Fox container for an authenticated HTTP and SOCKS5 proxy on your LAN. Requires the RouterOS Container package.',

@@ -142,7 +142,7 @@ public partial class CoreConfigV2rayService
         var proxyGeositeList = new HashSet<string>();
         var expectedDomainList = new HashSet<string>();
         var expectedIPs = new HashSet<string>();
-        var regionName = string.Empty;
+        var expectedRegions = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
         var bootstrapDNSAddress = ParseDnsAddresses(simpleDNSItem?.BootstrapDNS, Global.DomainPureIPDNSAddress.First());
         var dnsServerDomains = new HashSet<string>();
@@ -186,13 +186,13 @@ public partial class CoreConfigV2rayService
                                    where !string.IsNullOrEmpty(region)
                                    select region)
             {
-                regionName = region;
+                expectedRegions.Add(region);
             }
         }
 
         var routing = context.RoutingItem;
-        List<RulesItem>? rules = null;
-        rules = JsonUtils.Deserialize<List<RulesItem>>(routing?.RuleSet) ?? [];
+        var rules = JsonUtils.Deserialize<List<RulesItem>>(routing?.RuleSet) ?? [];
+        var classifiedDomains = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         foreach (var item in rules)
         {
             if (!item.Enabled || item.Domain is null || item.Domain.Count == 0)
@@ -200,7 +200,7 @@ public partial class CoreConfigV2rayService
                 continue;
             }
 
-            if (item.RuleType == ERuleType.Routing)
+            if (item.RuleType == ERuleType.Routing || item.OutboundTag == Global.BlockTag)
             {
                 continue;
             }
@@ -213,15 +213,19 @@ public partial class CoreConfigV2rayService
                 }
 
                 var normalizedDomain = domain.Replace(Global.RoutingRuleComma, ",");
+                if (!classifiedDomains.Add(normalizedDomain))
+                {
+                    continue;
+                }
 
                 if (item.OutboundTag == Global.DirectTag)
                 {
                     if (normalizedDomain.StartsWith(Global.GeoSitePrefix) || normalizedDomain.StartsWith("ext:"))
                     {
-                        var isExpectedDomain = !regionName.IsNullOrEmpty()
-                            && (normalizedDomain.EndsWith($"-{regionName}")
-                            || normalizedDomain.EndsWith($"@{regionName}")
-                            || normalizedDomain == Global.GeoSitePrefix + regionName);
+                        var isExpectedDomain = expectedRegions.Any(region =>
+                            normalizedDomain.EndsWith($"-{region}", StringComparison.OrdinalIgnoreCase)
+                            || normalizedDomain.EndsWith($"@{region}", StringComparison.OrdinalIgnoreCase)
+                            || normalizedDomain.Equals(Global.GeoSitePrefix + region, StringComparison.OrdinalIgnoreCase));
                         var targetList = isExpectedDomain ? expectedDomainList : directGeositeList;
                         targetList.Add(normalizedDomain);
                     }
@@ -230,7 +234,7 @@ public partial class CoreConfigV2rayService
                         directDomainList.Add(normalizedDomain);
                     }
                 }
-                else if (item.OutboundTag != Global.BlockTag)
+                else
                 {
                     if (normalizedDomain.StartsWith(Global.GeoSitePrefix) || normalizedDomain.StartsWith("ext:"))
                     {
@@ -328,7 +332,11 @@ public partial class CoreConfigV2rayService
             var (domain, scheme, port, path) = Utils.ParseUrl(dnsAddress);
             var domainFinal = dnsAddress;
             int? portFinal = null;
-            if (scheme.IsNullOrEmpty() || scheme.StartsWith("udp", StringComparison.OrdinalIgnoreCase))
+            if (IPAddress.TryParse(dnsAddress, out _))
+            {
+                domainFinal = dnsAddress;
+            }
+            else if (scheme.IsNullOrEmpty() || scheme.StartsWith("udp", StringComparison.OrdinalIgnoreCase))
             {
                 domainFinal = domain;
                 portFinal = port > 0 ? port : null;

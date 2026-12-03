@@ -895,4 +895,9 @@
     <string name="dicode_update_available">نسخهٔ جدید موجود است</string>
     <string name="dicode_update_version">نسخهٔ %1$s آمادهٔ دریافت است.</string>
     <string name="dicode_update_open">بروزرسانی</string>
+    <string name="optional_cores_android">دریافت هسته‌های اختیاری</string>
+    <string name="optional_cores_install">نصب بستهٔ امضاشده</string>
+    <string name="optional_cores_downloading">در حال دریافت بستهٔ کامل امضاشده…</string>
+    <string name="optional_cores_download_failed">دریافت یا باز کردن بسته ناموفق بود. برای تلاش دوباره لمس کنید.</string>
+    <string name="optional_cores_android_summary">با نصب نسخهٔ کامل روی همین نسخه، sing-box و Aether به برنامه اضافه می‌شوند و داده‌ها باقی می‌مانند.</string>
 </resources>

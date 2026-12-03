@@ -166,6 +166,11 @@ public class WireguardFmt : BaseFmt
                     value = value[..commentPos].TrimEnd();
                 }
 
+                if ((key.Equals("Address", StringComparison.OrdinalIgnoreCase) || key.Equals("DNS", StringComparison.OrdinalIgnoreCase))
+                    && currentDicRef.TryGetValue(key, out var previous) && previous.IsNotEmpty())
+                {
+                    value = value.IsNullOrEmpty() ? previous : $"{previous}, {value}";
+                }
                 currentDicRef[key] = value;
             }
         }

@@ -428,9 +428,9 @@ jobs:
         DICODE_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
         DICODE_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
         DICODE_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
-      run: python scripts/canonicalize-apks.py --version 5.1.0 --code 55100000 --count 8
+      run: python scripts/canonicalize-apks.py --version 5.1.0 --code 55100000 --count 8 --optimized
     - name: Validate APK identity, signature and bundled native cores
-      run: python scripts/verify-release-apks.py --version 5.1.0 --code 55100000 --tv-splits
+      run: python scripts/verify-release-apks.py --version 5.1.0 --code 55100000 --tv-splits --optimized
     - uses: actions/upload-artifact@v7
       with:
         name: android
@@ -487,6 +487,10 @@ jobs:
           disable-animations: true
           script: |
             python3 scripts/verify-android-installation.py --version 5.1.0 --code 55100000 --baselines ${{ matrix.baseline }} --candidate dist-android/DicodePing-5.1.0-${{ matrix.apkAbi }}.apk --alternate dist-android/DicodePing-5.1.0-${{ matrix.alternate }}.apk
+            if [ "${{ matrix.apkAbi }}" = universal ]; then
+              mv install-check/installation-results.json install-check/full-installation-results.json
+              python3 scripts/verify-android-installation.py --version 5.1.0 --code 55100000 --baselines 5.0.9 --candidate dist-android/DicodePing-5.1.0-android-optimized-universal.apk --alternate dist-android/DicodePing-5.1.0-universal.apk
+            fi
             if [ "${{ matrix.api }}" = 36 ]; then for baseline in ${{ matrix.baseline }}; do python3 scripts/verify-apk-installer-ui.py --abi ${{ matrix.apkAbi }} --version 5.1.0 --baseline "install-check/$baseline.apk" && mv installer-ui-evidence "installer-ui-evidence-$baseline" || exit 1; done; fi
       - name: Preserve installation evidence
         if: always()
@@ -494,7 +498,7 @@ jobs:
         with:
           name: package-installation-${{ matrix.api }}-${{ matrix.apkAbi }}-${{ matrix.target }}
           path: |
-            install-check/installation-results.json
+            install-check/*installation-results.json
             install-check/package-manager-logcat.txt
             installer-ui-evidence*/
   tv-install:
@@ -635,7 +639,7 @@ jobs:
         release = json.loads(pathlib.Path('release-metadata.json').read_text())
         assets = {a['name']: a for a in release['assets']}
         expected = {'DicodePing-5.1.0-' + suffix for suffix in re.findall('data-asset="([^"]+)"', pathlib.Path('web/index.html').read_text())}
-        assert len(expected) == 32 and len(assets) == 43 and expected <= assets.keys()
+        assert len(expected) == 33 and len(assets) == 44 and expected <= assets.keys()
         checks = {}
         for file in pathlib.Path('release-checksums').glob('SHA256SUMS-*.txt'):
             for line in file.read_text(encoding='utf-8-sig').splitlines():
@@ -645,7 +649,7 @@ jobs:
         assert set(checks) == expected
         for name in expected:
             assert assets[name]['size'] > 0 and assets[name]['digest'] == 'sha256:' + checks[name], name
-        print('All 32 packages and 11 checksum files verified; safe to publish.')
+        print('All 33 packages and 11 checksum files verified; safe to publish.')
         PYVERIFY
         gh api --method PATCH repos/${{ github.repository }}/releases/${{ steps.draft_release.outputs.id }} -F draft=false -f make_latest=true > /dev/null
   website:

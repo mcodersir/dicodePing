@@ -8,13 +8,20 @@ def sha(path):
  with open(path,'rb') as f:
   for b in iter(lambda:f.read(1024*1024),b''):h.update(b)
  return h.hexdigest()
-def rebuild(item, version, code):
+OPTIONAL_NATIVE = {'libaether.so', 'libsingbox.so', 'liblyrebird.so', 'libpsiphon-tunnel-core.so'}
+def optional_entry(name):
+ parts=name.split('/')
+ return (len(parts)==3 and parts[0]=='lib' and parts[2] in OPTIONAL_NATIVE) or name.startswith('assets/psiphon_servers.')
+
+def rebuild(item, version, code, optimized=False):
  name,expected=item;original=INPUT/name
+ if optimized:
+  name=name.replace('-universal.apk','-android-optimized-universal.apk')
  assert sha(original)==expected,'Published input changed'
  unsigned=INPUT/(name+'.unsigned');aligned=INPUT/(name+'.aligned');target=OUT/name
  with zipfile.ZipFile(original) as before,zipfile.ZipFile(unsigned,'w',allowZip64=False) as after:
   assert before.testzip() is None
-  entries=[i for i in before.infolist() if not i.is_dir() and not SIG.fullmatch(i.filename)]
+  entries=[i for i in before.infolist() if not i.is_dir() and not SIG.fullmatch(i.filename) and not (optimized and optional_entry(i.filename))]
   assert len(entries)==len({i.filename for i in entries})
   entries.sort(key=lambda i:(0 if i.filename=='AndroidManifest.xml' else 1 if i.filename=='resources.arsc' else 2,i.filename))
   for old in entries:
@@ -28,14 +35,14 @@ def rebuild(item, version, code):
  assert PIN['certificate_sha256'] in verify
  subprocess.run([str(TOOLS/'zipalign'),'-c','-P','16','4',str(target)],check=True)
  with zipfile.ZipFile(original) as before,zipfile.ZipFile(target) as after:
-  names={i.filename for i in before.infolist() if not i.is_dir() and not SIG.fullmatch(i.filename)}
+  names={i.filename for i in before.infolist() if not i.is_dir() and not SIG.fullmatch(i.filename) and not (optimized and optional_entry(i.filename))}
   assert names=={i.filename for i in after.infolist() if not i.is_dir() and not SIG.fullmatch(i.filename)}
   for n in names:assert hashlib.sha256(before.read(n)).digest()==hashlib.sha256(after.read(n)).digest(),n
   assert after.infolist()[0].filename=='AndroidManifest.xml'
   assert after.getinfo('AndroidManifest.xml').compress_type==0 and after.getinfo('resources.arsc').compress_type==0
  badging=subprocess.run([str(TOOLS/'aapt2'),'dump','badging',str(target)],check=True,capture_output=True,text=True).stdout
  assert f"versionName='{version}'" in badging and f"versionCode='{code}'" in badging
- print('PASS canonical ZIP, identical application payload, same signing key and V1/V2/V3:',name,flush=True)
+ print('PASS canonical ZIP, retained application payload verified, same signing key and V1/V2/V3:',name,flush=True)
  unsigned.unlink();aligned.unlink()
  return {'name':name,'original_sha256':expected,'sha256':sha(target),'size':target.stat().st_size}
 def main():
@@ -43,6 +50,7 @@ def main():
  parser.add_argument('--version', default='5.0.5')
  parser.add_argument('--code', type=int, default=55000500)
  parser.add_argument('--count', type=int, default=6)
+ parser.add_argument('--optimized', action='store_true')
  args = parser.parse_args()
  INPUT.mkdir(exist_ok=True);OUT.mkdir(exist_ok=True)
  inputs={}
@@ -51,5 +59,8 @@ def main():
   shutil.copy2(file,INPUT/file.name)
  assert len(inputs)==args.count,'Unexpected number of final APKs'
  with concurrent.futures.ThreadPoolExecutor(max_workers=2) as pool:records=list(pool.map(lambda item: rebuild(item, args.version, args.code), inputs.items()))
+ if args.optimized:
+  source=f'DicodePing-{args.version}-universal.apk'
+  records.append(rebuild((source,inputs[source]),args.version,args.code,optimized=True))
  (OUT/'SHA256SUMS-android.txt').write_text(''.join(r['sha256']+'  '+r['name']+'\n' for r in sorted(records,key=lambda r:r['name'])))
 if __name__=='__main__':main()

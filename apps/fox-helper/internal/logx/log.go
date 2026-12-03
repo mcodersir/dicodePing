@@ -29,7 +29,7 @@ func SetOutput(w io.Writer) {
 }
 
 func logEvent(level, format string, args ...any) {
-	message := fmt.Sprintf(format, args...)
+	message := hideUserName(fmt.Sprintf(format, args...))
 	now := time.Now()
 	logMu.Lock()
 	fmt.Fprintf(logOutput, "%s %-5s %s\n", now.Format(time.RFC3339), level, message)

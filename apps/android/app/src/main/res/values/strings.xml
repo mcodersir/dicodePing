@@ -898,4 +898,9 @@
     <string name="dicode_update_available">Update available</string>
     <string name="dicode_update_version">Version %1$s is ready to download.</string>
     <string name="dicode_update_open">Update</string>
+    <string name="optional_cores_android">Get optional cores</string>
+    <string name="optional_cores_install">Install the signed package</string>
+    <string name="optional_cores_downloading">Downloading the full signed package…</string>
+    <string name="optional_cores_download_failed">Could not download or open the package. Tap to retry.</string>
+    <string name="optional_cores_android_summary">Install the full build over this one to add sing-box and Aether without deleting your data.</string>
 </resources>

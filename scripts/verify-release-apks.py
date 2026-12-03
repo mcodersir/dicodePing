@@ -6,13 +6,14 @@ parser = argparse.ArgumentParser()
 parser.add_argument("--version", default="5.0.5")
 parser.add_argument("--code", type=int, default=55000500)
 parser.add_argument("--tv-splits", action="store_true")
+parser.add_argument("--optimized", action="store_true")
 args = parser.parse_args()
 root = pathlib.Path("dist-android")
 tools = pathlib.Path(os.environ["ANDROID_HOME"]) / "build-tools" / "37.0.0"
 expected_cert = "0a483317ee0bd0e2aea48d2be72c30f206d3cceb3f178ea18ca22a17d6cdfcc0"
 abis = {"universal": 0, "arm64-v8a": 1, "armeabi-v7a": 2, "x86_64": 3, "x86": 4}
 tv_abis = ["tv-universal"] + (["tv-arm64-v8a", "tv-armeabi-v7a"] if args.tv_splits else [])
-for abi in [*abis, *tv_abis]:
+for abi in [*abis, *tv_abis, *(["android-optimized-universal"] if args.optimized else [])]:
     apk = root / f"DicodePing-{args.version}-{abi}.apk"
     signer = subprocess.run([str(tools / "apksigner"), "verify", "--print-certs", str(apk)], check=True, capture_output=True, text=True).stdout
     certs = re.findall(r"certificate SHA-256 digest: ([0-9a-fA-F]+)", signer)
@@ -41,8 +42,14 @@ for abi in [*abis, *tv_abis]:
         for architecture in packaged:
             storage = archive.read(f"lib/{architecture}/libmmkv.so")
             assert storage[:4] == b"\x7fELF" and storage[4] == (2 if architecture in ("arm64-v8a", "x86_64") else 1), "Storage native library missing or architecture mismatch"
-            singbox = archive.read(f"lib/{architecture}/libsingbox.so")
-            assert singbox[:4] == b"\x7fELF" and singbox[4] == (2 if architecture in ("arm64-v8a", "x86_64") else 1), "sing-box missing or wrong architecture"
+            if abi == "android-optimized-universal":
+                for optional in ("libaether.so", "libsingbox.so", "liblyrebird.so", "libpsiphon-tunnel-core.so"):
+                    assert f"lib/{architecture}/{optional}" not in archive.namelist()
+                for required in ("libgojni.so", "libhev-socks5-tunnel.so"):
+                    assert f"lib/{architecture}/{required}" in archive.namelist()
+            else:
+                singbox = archive.read(f"lib/{architecture}/libsingbox.so")
+                assert singbox[:4] == b"\x7fELF" and singbox[4] == (2 if architecture in ("arm64-v8a", "x86_64") else 1), "sing-box missing or wrong architecture"
             fox = archive.read(f"lib/{architecture}/libdicodefox.so")
             assert fox[:4] == b"\x7fELF" and fox[4] == (2 if architecture in ("arm64-v8a", "x86_64") else 1), "Fox helper architecture mismatch"
         assert b"-----BEGIN CERTIFICATE-----" in archive.read("assets/mozilla_roots.pem"), "Fox trust bundle missing"

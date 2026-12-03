@@ -11,6 +11,9 @@ for name,digest in pin['files'].items():
     else:
         data=data.replace(b'dicodeping/fox/internal/',b'github.com/armanlife/arman-vpn-client/core/internal/')
         assert hashlib.sha256(data).hexdigest()==digest,name
+backports = pin.get('selective_backports', {})
+for name, digest in backports.get('files', {}).items():
+    assert hashlib.sha256((root / 'internal' / name).read_bytes()).hexdigest() == digest, name
 assert (root/'LICENSE-ArmanVPN.txt').read_text().startswith('                    GNU GENERAL PUBLIC LICENSE')
 assert 'fxa.OAuthTokenDirect' in (root/'main.go').read_text() and 'proxy.NewController' in (root/'main.go').read_text()
 print('PASS pinned Arman v1.0.18 source, OAuth recovery, transport integration and attribution:',len(pin['files']),'files')
