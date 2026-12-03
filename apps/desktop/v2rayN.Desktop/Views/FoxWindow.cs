@@ -262,6 +262,7 @@ public sealed class FoxWindow : Window
         Opened += async (_, _) => {
             try {
                 await Load();
+                if (vaultUnreadable) return;
                 var cached = FoxLocationCache.Read();
                 if (cached.Length > 0) country.ItemsSource = cached;
                 var locations = await FoxAccounts.RequestAsync(new JsonObject { ["operation"] = "locations" }, cts.Token);

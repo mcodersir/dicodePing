@@ -27,6 +27,8 @@ typeof(AppManager).GetField("_config", BindingFlags.Instance | BindingFlags.NonP
 Directory.CreateDirectory("desktop-qa");
 if (args.Contains("--fox-vault"))
 {
+    Environment.SetEnvironmentVariable("DICODE_DATA_DIR", Path.Combine(Path.GetTempPath(), "dicode-vault-ui-app-" + Guid.NewGuid()));
+    if (!AppManager.Instance.InitApp()) throw new Exception("Could not initialize vault layout fixture");
     DicodePoolAndFoxSmoke.VerifyVaultRecovery();
     return;
 }
