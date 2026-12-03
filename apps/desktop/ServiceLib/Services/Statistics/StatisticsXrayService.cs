@@ -57,6 +57,7 @@ public class StatisticsXrayService
                 {
                     var server = ParseOutput(result) ?? new ServerSpeedItem();
                     server.IndexId = profileId;
+                    server.RuntimeSessionId = session;
                     await _updateFunc!.Invoke(server);
                 }
             }

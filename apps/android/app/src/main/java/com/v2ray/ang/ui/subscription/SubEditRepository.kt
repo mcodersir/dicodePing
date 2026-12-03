@@ -102,6 +102,9 @@ interface SubscriptionListSource {
      */
     suspend fun setSubscriptionEnabled(subId: String, enabled: Boolean): Boolean
 
+    /** Changes profile-tab visibility only. */
+    suspend fun setSubscriptionTabHidden(subId: String, hidden: Boolean): Boolean
+
     /**
      * Moves the subscription [fromId] names to where the one [toId] names stands, in the list as stored then; nothing
      * when either is gone. False, with nothing moved, when the storage refused it.
@@ -169,6 +172,13 @@ class SubEditRepository : SubEditSource, SubscriptionListSource {
     // A refusal is logged by MmkvManager.trySetSubscriptionEnabled.
     override suspend fun setSubscriptionEnabled(subId: String, enabled: Boolean): Boolean =
         withContext(Dispatchers.IO) { MmkvManager.trySetSubscriptionEnabled(subId, enabled) }
+
+    override suspend fun setSubscriptionTabHidden(subId: String, hidden: Boolean): Boolean =
+        withContext(Dispatchers.IO) {
+            MmkvManager.trySetSubscriptionTabHidden(subId, hidden).also { stored ->
+                if (stored) SettingsChangeManager.makeSetupGroupTab()
+            }
+        }
 
     // A refusal is logged by MmkvManager.tryMoveSubscription.
     override suspend fun moveSubscription(fromId: String, toId: String): Boolean =

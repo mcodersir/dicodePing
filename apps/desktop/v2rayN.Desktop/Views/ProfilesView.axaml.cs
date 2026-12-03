@@ -1,4 +1,6 @@
 using Avalonia.VisualTree;
+using System.Collections.Specialized;
+using System.Text.Json;
 using DialogHostAvalonia;
 using v2rayN.Desktop.Common;
 
@@ -8,6 +10,133 @@ public partial class ProfilesView : ReactiveUserControl<ProfilesViewModel>
 {
     private static Config _config;
     private static readonly string _tag = "ProfilesView";
+
+    // Appearance preference only: never mutate SubItem.Enabled or any stored
+    // profile, nor stop a connection when its subscription is hidden.
+    private const string HiddenSubscriptionsFile = "desktop-hidden-subscriptions.json";
+    private readonly HashSet<string> _hiddenSubscriptionIds = new(StringComparer.Ordinal);
+    private bool _showHiddenSubscriptions;
+    private bool _syncingSubscriptionPicker;
+
+    private sealed class VisibilitySubscription(Action unsubscribe) : IDisposable
+    {
+        private Action? _unsubscribe = unsubscribe;
+        public void Dispose() => Interlocked.Exchange(ref _unsubscribe, null)?.Invoke();
+    }
+
+    private static string VisibilityText(string fa, string en) =>
+        (ResUI.Culture ?? System.Globalization.CultureInfo.CurrentUICulture).TwoLetterISOLanguageName == "fa" ? fa : en;
+
+    private void ReadHiddenSubscriptionIds()
+    {
+        try
+        {
+            var file = Utils.GetConfigPath(HiddenSubscriptionsFile);
+            if (File.Exists(file) && new FileInfo(file).Length <= 1024 * 1024)
+                _hiddenSubscriptionIds.UnionWith(JsonSerializer.Deserialize<string[]>(File.ReadAllText(file)) ?? []);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException)
+        {
+            // An unreadable preference must not prevent opening Profiles.
+        }
+    }
+
+    private static void SaveHiddenSubscriptionIds(HashSet<string> ids)
+    {
+        var file = Utils.GetConfigPath(HiddenSubscriptionsFile);
+        var temporary = file + "." + Guid.NewGuid().ToString("N") + ".tmp";
+        try
+        {
+            File.WriteAllText(temporary, JsonSerializer.Serialize(ids.Order().ToArray()));
+            File.Move(temporary, file, overwrite: true);
+        }
+        finally
+        {
+            if (File.Exists(temporary))
+                try { File.Delete(temporary); } catch (IOException) { } catch (UnauthorizedAccessException) { }
+        }
+    }
+
+    private void ToggleSelectedSubscriptionVisibility()
+    {
+        if (ViewModel?.SelectedSub?.Id is not { Length: > 0 } id)
+            return;
+        var updated = new HashSet<string>(_hiddenSubscriptionIds, StringComparer.Ordinal);
+        if (!updated.Remove(id))
+            updated.Add(id);
+        try { SaveHiddenSubscriptionIds(updated); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            NoticeManager.Instance.Enqueue(VisibilityText("ذخیرهٔ وضعیت نمایش اشتراک ممکن نشد.", "Could not save subscription visibility."));
+            return;
+        }
+        _hiddenSubscriptionIds.Clear();
+        _hiddenSubscriptionIds.UnionWith(updated);
+        RefreshSubscriptionPicker();
+        RefreshVisibleProfiles();
+    }
+
+    private void ToggleShowHiddenSubscriptions()
+    {
+        _showHiddenSubscriptions = !_showHiddenSubscriptions;
+        RefreshSubscriptionPicker();
+        RefreshVisibleProfiles();
+    }
+
+    private void UpdateSubscriptionVisibilityLabels()
+    {
+        var selectedId = ViewModel?.SelectedSub?.Id;
+        menuToggleSubVisibility.IsEnabled = !string.IsNullOrEmpty(selectedId);
+        menuToggleSubVisibility.Header = selectedId is not null && _hiddenSubscriptionIds.Contains(selectedId)
+            ? VisibilityText("بازگرداندن این اشتراک", "Restore this subscription")
+            : VisibilityText("پنهان‌کردن این اشتراک", "Hide this subscription");
+        var hiddenCount = ViewModel?.SubItems.Count(item => item.Id is not null && _hiddenSubscriptionIds.Contains(item.Id)) ?? 0;
+        var toggleText = _showHiddenSubscriptions
+            ? VisibilityText("پنهان‌کردن اشتراک‌های مخفی", "Hide hidden subscriptions")
+            : VisibilityText($"نمایش اشتراک‌های مخفی ({hiddenCount})", $"Show hidden subscriptions ({hiddenCount})");
+        menuShowHiddenSubs.IsVisible = btnShowHiddenSubs.IsVisible = hiddenCount > 0;
+        menuShowHiddenSubs.Header = btnShowHiddenSubs.Content = toggleText;
+    }
+
+    private void RefreshSubscriptionPicker()
+    {
+        if (ViewModel is not { } model || _syncingSubscriptionPicker)
+            return;
+        _syncingSubscriptionPicker = true;
+        try
+        {
+            var groups = _showHiddenSubscriptions || _hiddenSubscriptionIds.Count == 0
+                ? model.SubItems.ToArray()
+                : model.SubItems.Where(item => item.Id is null || !_hiddenSubscriptionIds.Contains(item.Id)).ToArray();
+            if (lstGroup.ItemsSource is not SubItem[] old || !old.SequenceEqual(groups))
+                lstGroup.ItemsSource = groups;
+            var selected = groups.FirstOrDefault(item => item.Id == model.SelectedSub?.Id) ?? groups.FirstOrDefault();
+            if (selected is not null && model.SelectedSub != selected)
+                model.SelectedSub = selected;
+            if (lstGroup.SelectedItem != selected)
+                lstGroup.SelectedItem = selected;
+            UpdateSubscriptionVisibilityLabels();
+        }
+        finally { _syncingSubscriptionPicker = false; }
+    }
+
+    private void RefreshVisibleProfiles()
+    {
+        if (ViewModel is not { } model)
+            return;
+        if (_showHiddenSubscriptions || _hiddenSubscriptionIds.Count == 0)
+        {
+            if (!ReferenceEquals(lstProfiles.ItemsSource, model.ProfileItems))
+                lstProfiles.ItemsSource = model.ProfileItems;
+            return;
+        }
+        var previous = lstProfiles.SelectedItem as ProfileItemModel;
+        var visible = model.ProfileItems
+            .Where(item => item.Subid is null || !_hiddenSubscriptionIds.Contains(item.Subid)).ToArray();
+        lstProfiles.ItemsSource = visible;
+        if (previous is not null)
+            lstProfiles.SelectedItem = visible.FirstOrDefault(item => item.IndexId == previous.IndexId);
+    }
 
     private void ProfileRowSizeChanged(object? sender, SizeChangedEventArgs e)
     {
@@ -40,6 +169,16 @@ public partial class ProfilesView : ReactiveUserControl<ProfilesViewModel>
         lstProfiles.SizeChanged += (_, _) => lstProfiles.Classes.Set("narrow", lstProfiles.Bounds.Width < 660);
 
         _config = AppManager.Instance.Config;
+        if (!Design.IsDesignMode)
+            ReadHiddenSubscriptionIds();
+        menuToggleSubVisibility.Click += (_, _) => ToggleSelectedSubscriptionVisibility();
+        menuShowHiddenSubs.Click += (_, _) => ToggleShowHiddenSubscriptions();
+        btnShowHiddenSubs.Click += (_, _) => ToggleShowHiddenSubscriptions();
+        lstGroup.SelectionChanged += (_, _) =>
+        {
+            if (!_syncingSubscriptionPicker && ViewModel is { } model && lstGroup.SelectedItem is SubItem selected)
+                model.SelectedSub = selected;
+        };
 
         menuSelectAll.Click += menuSelectAll_Click;
         btnAutofitColumnWidth.Click += BtnAutofitColumnWidth_Click;
@@ -51,11 +190,20 @@ public partial class ProfilesView : ReactiveUserControl<ProfilesViewModel>
         this.WhenActivated(disposables =>
         {
             if (ViewModel is null) return;
-            this.OneWayBind(ViewModel, vm => vm.ProfileItems, v => v.lstProfiles.ItemsSource).DisposeWith(disposables);
+            var model = ViewModel;
+            NotifyCollectionChangedEventHandler updateGroups = (_, _) => RefreshSubscriptionPicker();
+            NotifyCollectionChangedEventHandler updateProfiles = (_, _) => RefreshVisibleProfiles();
+            model.SubItems.CollectionChanged += updateGroups;
+            model.ProfileItems.CollectionChanged += updateProfiles;
+            new VisibilitySubscription(() =>
+            {
+                model.SubItems.CollectionChanged -= updateGroups;
+                model.ProfileItems.CollectionChanged -= updateProfiles;
+            }).DisposeWith(disposables);
+            RefreshSubscriptionPicker();
+            RefreshVisibleProfiles();
             this.Bind(ViewModel, vm => vm.SelectedProfile, v => v.lstProfiles.SelectedItem).DisposeWith(disposables);
-
-            // this.OneWayBind(ViewModel, vm => vm.SubItems, v => v.lstGroup.ItemsSource).DisposeWith(disposables);
-            this.Bind(ViewModel, vm => vm.SelectedSub, v => v.lstGroup.SelectedItem).DisposeWith(disposables);
+            this.WhenAnyValue(v => v.ViewModel!.SelectedSub).Subscribe(_ => RefreshSubscriptionPicker()).DisposeWith(disposables);
             this.Bind(ViewModel, vm => vm.ServerFilter, v => v.txtServerFilter.Text).DisposeWith(disposables);
             this.BindCommand(ViewModel, vm => vm.AddSubCmd, v => v.btnAddSub).DisposeWith(disposables);
             this.BindCommand(ViewModel, vm => vm.EditSubCmd, v => v.btnEditSub).DisposeWith(disposables);

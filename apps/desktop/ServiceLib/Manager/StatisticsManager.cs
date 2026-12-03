@@ -7,6 +7,7 @@ public class StatisticsManager
 
     private Config _config;
     private ServerStatItem? _serverStatItem;
+    private readonly SessionTrafficTotals _sessionTraffic = new();
     private List<ServerStatItem> _lstServerStat = [];
     private Func<ServerSpeedItem, Task>? _updateFunc;
 
@@ -105,8 +106,11 @@ public class StatisticsManager
     private async Task UpdateServerStat(ServerSpeedItem server)
     {
         var profileId = server.IndexId;
-        if (profileId.IsNullOrEmpty()) return;
+        // Accumulate before the desktop UI visibility filter, so a hidden window does not lose usage.
+        if (profileId.IsNullOrEmpty() || server.RuntimeSessionId != CoreManager.Instance.SessionId ||
+            !_sessionTraffic.TryAdd(server)) return;
         await GetServerStatItem(profileId);
+        if (server.RuntimeSessionId != CoreManager.Instance.SessionId) return;
 
         if (_serverStatItem is null)
         {

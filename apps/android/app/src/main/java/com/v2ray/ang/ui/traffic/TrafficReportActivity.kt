@@ -32,6 +32,14 @@ class TrafficReportActivity : HelperBaseComponentActivity() {
         val reports = TrafficStatsManager.todayAll()
         Scaffold(topBar = { AppTopBar(stringResource(R.string.title_traffic_report), { finish() }) }) { padding ->
             LazyColumn(Modifier.fillMaxSize().padding(padding).padding(horizontal = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                item(key = "daily_traffic_explainer") {
+                    Text(
+                        stringResource(R.string.traffic_daily_per_profile_label),
+                        Modifier.padding(horizontal = 8.dp, vertical = 8.dp),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        style = MaterialTheme.typography.bodyMedium
+                    )
+                }
                 items(reports, key = { it.first }) { (guid, traffic) ->
                     val name = MmkvManager.decodeServerConfig(guid)?.remarks ?: guid.take(8)
                     Card(Modifier.fillMaxWidth()) {

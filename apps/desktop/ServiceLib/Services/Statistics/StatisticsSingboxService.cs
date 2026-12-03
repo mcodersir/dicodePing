@@ -86,6 +86,7 @@ public class StatisticsSingboxService
                         await _updateFunc.Invoke(new ServerSpeedItem
                         {
                             IndexId = profileId,
+                            RuntimeSessionId = session,
                             ProxyUp = sample.Up,
                             ProxyDown = sample.Down,
                         }).ConfigureAwait(false);

@@ -101,7 +101,7 @@ object CoreConfigManager {
             aetherFailure(context, guid, dependency)?.let { return it }
             speedtestCoresRefusal(configContext.resolvedOutbounds)?.let { refusal -> aetherFailure(context, guid, refusal)?.let { return it } }
             if (takesExitNodeName(dependency, configContext.resolvedOutbounds)) return exitNodeNameFailure(context, guid)
-            val v2rayConfig = buildUnifiedConfig(configContext)
+            val v2rayConfig = buildUnifiedConfig(configContext, resolveOutboundHosts = false)
             // A test would measure the direct way out in place of the profile.
             if (lacksMainOutbound(v2rayConfig)) return mainOutboundFailure(context, guid)
             postProcessForSpeedtest(v2rayConfig)
@@ -370,7 +370,7 @@ object CoreConfigManager {
      * The analyzed outbound plan is consumed in order and converted to concrete
      * outbounds before routing, DNS, and runtime extras are assembled.
      */
-    private fun buildUnifiedConfig(configContext: CoreConfigContext): V2rayConfig {
+    private fun buildUnifiedConfig(configContext: CoreConfigContext, resolveOutboundHosts: Boolean = true): V2rayConfig {
         require(configContext.resolvedOutbounds.isNotEmpty()) { "resolvedOutbounds must not be empty for a non-CUSTOM context" }
         val primaryResolvedOutbound = configContext.resolvedOutbounds.first()
 
@@ -428,7 +428,9 @@ object CoreConfigManager {
 
         applyObservability(v2rayConfig, balancerStrategies)
         applySpeedDisabled(v2rayConfig)
-        resolveOutboundDomainsToHosts(v2rayConfig)
+        // The lite probe drops DNS. Do not look up endpoint names outside the
+        // probe or attach socket UseIP options whose host map will not exist.
+        if (resolveOutboundHosts) resolveOutboundDomainsToHosts(v2rayConfig)
 
         return v2rayConfig
     }
@@ -676,8 +678,15 @@ object CoreConfigManager {
      */
     private fun postProcessForSpeedtest(v2rayConfig: V2rayConfig) {
         v2rayConfig.log.loglevel = MmkvManager.decodeSettingsString(AppConfig.PREF_LOGLEVEL) ?: "warning"
+        trimLiteSpeedtestConfig(v2rayConfig)
+    }
+
+    internal fun trimLiteSpeedtestConfig(v2rayConfig: V2rayConfig) {
         v2rayConfig.inbounds.clear()
         v2rayConfig.routing.rules.clear()
+        // The wrapper forces the selected outbound and there are no routing
+        // rules left to warrant resolver-driven route lookups.
+        v2rayConfig.routing.domainStrategy = "AsIs"
         v2rayConfig.dns = null
         v2rayConfig.fakedns = null
         v2rayConfig.stats = null

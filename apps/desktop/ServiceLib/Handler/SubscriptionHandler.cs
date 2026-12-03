@@ -41,7 +41,7 @@ public static class SubscriptionHandler
                     successCount++; continue;
                 }
                 // Create download handler
-                var downloadHandle = CreateDownloadHandler(item, hashCode, updateFunc);
+                var downloadHandle = CreateDownloadHandler(item);
                 await (updateFunc?.Invoke(false, $"{hashCode}{ResUI.MsgStartGettingSubscriptions}") ?? Task.CompletedTask);
 
                 // Get all subscription content (main subscription + additional subscriptions)
@@ -60,8 +60,9 @@ public static class SubscriptionHandler
             catch (Exception ex)
             {
                 var hashCode = $"{item.Remarks}->";
-                Logging.SaveLog("UpdateSubscription", ex);
-                await (updateFunc?.Invoke(false, $"{hashCode}{ResUI.MsgFailedImportSubscription}: {ex.Message}") ?? Task.CompletedTask);
+                Logging.SaveLog($"Subscription update failed: {ex.GetType().Name}");
+                var detail = ex is SubscriptionDownloadException ? $": {ex.Message}" : "";
+                await (updateFunc?.Invoke(false, $"{hashCode}{ResUI.MsgFailedImportSubscription}{detail}") ?? Task.CompletedTask);
                 await (updateFunc?.Invoke(false, "-------------------------------------------------------") ?? Task.CompletedTask);
             }
         }
@@ -97,31 +98,56 @@ public static class SubscriptionHandler
         return true;
     }
 
-    private static DownloadService CreateDownloadHandler(SubItem item, string hashCode, Func<bool, string, Task> updateFunc)
+    private static DownloadService CreateDownloadHandler(SubItem item)
     {
         if (!HttpRequestHeadersHelper.TryParse(item.RequestHeaders, out var requestHeaders))
         {
             throw new FormatException(ResUI.SubRequestHeadersInvalid);
         }
 
-        var downloadHandle = new DownloadService
+        return new DownloadService
         {
             AcceptHeader = "*/*",
+            RedactStringDownloadErrors = true,
             RequestHeaders = requestHeaders
         };
-        downloadHandle.Error += (sender2, args) =>
+    }
+
+    private sealed class SubscriptionDownloadException(string message) : IOException(message);
+
+    public static bool IsSecureConnectionFailure(Exception? failure)
+    {
+        for (var error = failure; error != null; error = error.InnerException)
         {
-            updateFunc?.Invoke(false, $"{hashCode}{args.GetException().Message}");
-        };
-        return downloadHandle;
+            if (error is System.Security.Authentication.AuthenticationException ||
+                error is HttpRequestException { HttpRequestError: HttpRequestError.SecureConnectionError })
+                return true;
+        }
+        return false;
     }
 
     private static async Task<string> DownloadSubscriptionContent(DownloadService downloadHandle, string url, bool blProxy, string userAgent, CancellationToken cancellationToken)
     {
-        var result = await downloadHandle.TryDownloadString(url, blProxy, userAgent, cancellationToken);
-        if (result.IsNullOrEmpty())
-            throw new IOException("دریافت اشتراک انجام نشد؛ خطای شبکه یا پایان مهلت اتصال. کانفیگ‌های قبلی حفظ شدند.");
-        return result!;
+        var tlsFailed = false;
+        ErrorEventHandler onFailure = (_, args) => tlsFailed |= IsSecureConnectionFailure(args.GetException());
+        downloadHandle.Error += onFailure;
+        try
+        {
+            var result = await downloadHandle.TryDownloadString(url, blProxy, userAgent, cancellationToken);
+            if (result.IsNotEmpty()) return result!;
+            var fa = (ResUI.Culture ?? System.Globalization.CultureInfo.CurrentUICulture).TwoLetterISOLanguageName == "fa";
+            throw new SubscriptionDownloadException((fa, tlsFailed) switch
+            {
+                (true, true) => "اتصال امن TLS به سرور اشتراک تأیید نشد. تاریخ دستگاه و زنجیرهٔ گواهی سرور را بررسی کنید. کانفیگ‌های قبلی حفظ شدند.",
+                (true, false) => "دریافت اشتراک انجام نشد. اتصال شبکه یا آدرس اشتراک را بررسی کنید. کانفیگ‌های قبلی حفظ شدند.",
+                (false, true) => "The subscription server’s TLS connection could not be verified. Check the device clock and server certificate chain. Existing profiles were kept.",
+                _ => "The subscription could not be downloaded. Check the connection or subscription address. Existing profiles were kept.",
+            });
+        }
+        finally
+        {
+            downloadHandle.Error -= onFailure;
+        }
     }
 
     private static async Task<string> DownloadAllSubscriptions(Config config, SubItem item, bool blProxy, DownloadService downloadHandle, CancellationToken cancellationToken)
@@ -235,12 +261,6 @@ public static class SubscriptionHandler
 
         await (updateFunc?.Invoke(false, $"{hashCode}{ResUI.MsgGetSubscriptionSuccessfully}") ?? Task.CompletedTask);
 
-        // If result is too short, display content directly
-        if (result.Length < 99)
-        {
-            await (updateFunc?.Invoke(false, $"{hashCode}{result}") ?? Task.CompletedTask);
-        }
-
         await (updateFunc?.Invoke(false, $"{hashCode}{ResUI.MsgStartParsingSubscription}") ?? Task.CompletedTask);
 
         // Add servers to configuration
@@ -249,7 +269,7 @@ public static class SubscriptionHandler
         if (ret <= 0)
         {
             Logging.SaveLog("FailedImportSubscription");
-            Logging.SaveLog(result);
+            // The payload can contain private subscription or proxy credentials.
         }
 
         // Update completion message

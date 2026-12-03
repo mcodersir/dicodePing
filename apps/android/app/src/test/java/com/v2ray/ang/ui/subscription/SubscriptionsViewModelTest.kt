@@ -98,6 +98,10 @@ class SubscriptionsViewModelTest {
             stored = stored.map { if (it.guid == subId) it.copy(subscription = it.subscription.copy(enabled = enabled)) else it }
         }
 
+        override suspend fun setSubscriptionTabHidden(subId: String, hidden: Boolean): Boolean = write("visibility $subId $hidden") {
+            stored = stored.map { if (it.guid == subId) it.copy(subscription = it.subscription.copy(hiddenFromTabs = hidden)) else it }
+        }
+
         override suspend fun moveSubscription(fromId: String, toId: String): Boolean = write("move $fromId $toId") {
             val ids = stored.map { it.guid }
             val moved = stored.toMutableList().apply { add(ids.indexOf(toId), removeAt(ids.indexOf(fromId))) }

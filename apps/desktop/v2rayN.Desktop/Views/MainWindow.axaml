@@ -284,6 +284,7 @@
                                         <Button Tag="5" Click="OpenSettingsLink" Content="{x:Static resx:ResUI.DicodeCheckUpdates}" />
                                         <Button Tag="6" Click="OpenSettingsLink" Content="{x:Static resx:ResUI.menuBackupAndRestore}" />
                                     </WrapPanel>
+                                    <CheckBox x:Name="simpleAutoCheck" />
                                     <WrapPanel x:Name="advancedSettingsLinks" Orientation="Horizontal" ItemSpacing="6" LineSpacing="6">
                                         <Button Tag="0" Click="OpenSettingsLink" Content="{x:Static resx:ResUI.menuOptionSetting}" />
                                         <Button Tag="2" Click="OpenSettingsLink" Content="{x:Static resx:ResUI.menuRoutingSetting}" />

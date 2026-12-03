@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.Text
 import androidx.compose.ui.res.stringResource
 import com.v2ray.ang.R
@@ -61,8 +60,17 @@ fun MainBottomBar(
                     modifier = Modifier.semantics { contentDescription = pingText })
                 if (locationText.isNotBlank()) Text(text = locationText, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
             }
-            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-                Text(text = trafficText, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+            if (trafficText.isNotEmpty()) {
+                Column(horizontalAlignment = Alignment.End, modifier = Modifier.padding(vertical = 6.dp)) {
+                    Text(
+                        text = stringResource(R.string.traffic_current_session_label),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        style = MaterialTheme.typography.labelSmall,
+                    )
+                    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+                        Text(text = trafficText, color = MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.bodySmall)
+                    }
+                }
             }
         }
     }

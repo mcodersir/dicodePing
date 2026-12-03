@@ -586,7 +586,16 @@ object AngConfigManager {
                 return SubscriptionUpdateResult(failureCount = 1)
             }
         } catch (e: Exception) {
-            LogUtil.e(AppConfig.TAG, "Failed to update config via subscription", e)
+            val tls = SubscriptionTlsFailure.from(e)
+            if (tls != null) {
+                LogUtil.w(AppConfig.TAG, "Subscription TLS validation failed: ${tls.name}")
+                return SubscriptionUpdateResult(
+                    failureCount = 1,
+                    tlsFailureCount = 1,
+                    certificateFailureCount = if (tls == SubscriptionTlsFailure.CERTIFICATE) 1 else 0
+                )
+            }
+            LogUtil.w(AppConfig.TAG, "Failed to update subscription: ${e.javaClass.simpleName}")
             return SubscriptionUpdateResult(failureCount = 1)
         }
     }

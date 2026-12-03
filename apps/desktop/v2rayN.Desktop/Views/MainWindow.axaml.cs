@@ -86,6 +86,13 @@ public partial class MainWindow : WindowBase<MainWindowViewModel>
         settingsSimpleMode.Content = FoxUi.T("تنظیمات ساده", "Basic settings");
         settingsAdvancedMode.Content = FoxUi.T("تنظیمات پیشرفته", "Advanced settings");
         settingsBack.Content = FoxUi.T("بازگشت به دسته‌ها", "Back to categories");
+        simpleAutoCheck.Content = new TextBlock
+        {
+            Text = FoxUi.T("بررسی خودکار مسیر بعد از اتصال", "Automatically check the route after connecting"),
+            TextWrapping = TextWrapping.Wrap,
+        };
+        ToolTip.SetTip(simpleAutoCheck, FoxUi.T("بعد از اتصال، پینگ واقعی و موقعیت مسیر را بررسی می‌کند.",
+            "Measures real latency and route location after a connection starts."));
         proxyUnavailableTitle.Text = FoxUi.T("گروه‌های پروکسی در این اتصال در دسترس نیستند", "Proxy groups are not available for this connection");
         proxyUnavailableDetails.Text = FoxUi.T("برای انتخاب پروکسی داخل یک گروه، با هستهٔ sing-box یا Mihomo متصل شوید. مسیر اتصال فعلی را می‌توانید از پروفایل‌ها مدیریت کنید.",
             "Connect through sing-box or Mihomo to select proxies in a group. Use Profiles to manage your current route.");
@@ -93,6 +100,12 @@ public partial class MainWindow : WindowBase<MainWindowViewModel>
         menuRoutingSetting.Click += (_, _) => OpenSettingsTab(2);
         menuDNSSetting.Click += (_, _) => OpenSettingsTab(4);
         _config = AppManager.Instance.Config;
+        simpleAutoCheck.IsChecked = _config.GuiItem.AutoCheckConnectedRoute;
+        simpleAutoCheck.IsCheckedChanged += (_, _) =>
+        {
+            _config.GuiItem.AutoCheckConnectedRoute = simpleAutoCheck.IsChecked == true;
+            _ = ConfigHandler.SaveConfig(_config);
+        };
         _manager = new WindowNotificationManager(TopLevel.GetTopLevel(this)) { MaxItems = 3, Position = NotificationPosition.TopRight };
 
         KeyDown += MainWindow_KeyDown;
@@ -646,7 +659,7 @@ public partial class MainWindow : WindowBase<MainWindowViewModel>
         settingsModeNav.IsVisible = settingsTabs.IsVisible = true;
         settingsModeMenu.IsVisible = false;
         var simple = index is 1 or 5 or 6;
-        simpleSettingsLinks.IsVisible = simple;
+        simpleSettingsLinks.IsVisible = simpleAutoCheck.IsVisible = simple;
         advancedSettingsLinks.IsVisible = !simple;
         for (var i = 0; i < settingsTabs.Children.Count; i++)
             settingsTabs.Children[i].IsVisible = i == index;

@@ -18,6 +18,9 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
@@ -62,6 +65,8 @@ fun CheckUpdateScreen(
     onBackClick: () -> Unit
 ) {
     val context = LocalContext.current
+    val directUpgrade = supportsDirectUpgrade(context.packageName)
+    var upgradeRequest by remember { mutableStateOf<AndroidUpgradeRequest?>(null) }
 
     val isLoading by viewModel.isLoading.collectAsStateWithLifecycle()
     val checkPreRelease by viewModel.checkPreRelease.collectAsStateWithLifecycle()
@@ -115,6 +120,7 @@ fun CheckUpdateScreen(
                 onClick = { viewModel.checkForUpdates() }
             )
             Spacer(Modifier.height(8.dp))
+            AndroidUpgradePanel(upgradeRequest)
             OptionalAndroidCores(showInstalledPackage = true)
             NavigationBarsSpacer()
         }
@@ -136,11 +142,20 @@ fun CheckUpdateScreen(
                 )
             },
             confirmButton = {
-                TextButton(onClick = {
-                    viewModel.dismissUpdateDialog()
-                    result.downloadUrl?.let { Utils.openUri(context, it) }
-                }) {
-                    Text(stringResource(R.string.update_now))
+                TextButton(
+                    enabled = result.downloadUrl != null && (!directUpgrade || result.latestVersion != null),
+                    onClick = {
+                        viewModel.dismissUpdateDialog()
+                        val url = result.downloadUrl ?: return@TextButton
+                        if (directUpgrade) {
+                            val version = result.latestVersion ?: return@TextButton
+                            upgradeRequest = AndroidUpgradeRequest(url, version)
+                        } else {
+                            Utils.openUri(context, url)
+                        }
+                    },
+                ) {
+                    Text(stringResource(if (directUpgrade) R.string.dicode_upgrade_download_action else R.string.update_now))
                 }
             },
             dismissButton = {

@@ -313,6 +313,31 @@ class CoreConfigManagerTest {
     }
 
     @Test
+    fun liteProbeStripsResolverRoutingWithoutRewritingEndpointOrTls() {
+        val outbound = socks("endpoint.example", 1080).apply {
+            streamSettings = V2rayConfig.OutboundBean.StreamSettingsBean(
+                security = "tls",
+                tlsSettings = V2rayConfig.OutboundBean.StreamSettingsBean.TlsSettingsBean(
+                    serverName = "certificate.example", allowInsecure = false
+                )
+            )
+        }
+        val config = V2rayConfig(
+            log = V2rayConfig.LogBean(),
+            inbounds = arrayListOf(),
+            outbounds = arrayListOf(outbound),
+            dns = V2rayConfig.DnsBean(hosts = mapOf("endpoint.example" to "192.0.2.1")),
+            routing = V2rayConfig.RoutingBean(domainStrategy = "IPOnDemand", rules = arrayListOf()),
+        )
+        CoreConfigManager.trimLiteSpeedtestConfig(config)
+        assertEquals("AsIs", config.routing.domainStrategy)
+        assertNull(config.dns)
+        assertEquals("endpoint.example", outbound.getServerAddress())
+        assertEquals("certificate.example", outbound.streamSettings?.tlsSettings?.serverName)
+        assertEquals(false, outbound.streamSettings?.tlsSettings?.allowInsecure)
+    }
+
+    @Test
     fun aLatencyTestsOutboundsCarryNoMuxAndPassEveryNameOn() {
         // A test has no DNS: a name looked up by Xray would be asked of the phone's own resolver, outside the tunnel.
         val outbounds = listOf(

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dicode_upgrade_for_version">نسخهٔ %1$s برنامه</string>
+    <string name="dicode_upgrade_rejected">بسته با شناسهٔ برنامه، نسخهٔ مورد انتظار یا امضای نسخهٔ نصب‌شده مطابقت نداشت و باز نشد.</string>
+    <string name="dicode_upgrade_download_failed">دانلود به‌روزرسانی برنامه ناموفق بود.</string>
+    <string name="dicode_upgrade_checking_package">در حال بررسی بستهٔ برنامه…</string>
+    <string name="dicode_upgrade_retry">تلاش دوباره برای دانلود به‌روزرسانی</string>
+    <string name="dicode_upgrade_downloading">در حال دانلود به‌روزرسانی برنامه…</string>
+    <string name="dicode_upgrade_installer_failed">باز کردن نصب‌کنندهٔ سیستم روی این دستگاه ممکن نبود.</string>
+    <string name="dicode_upgrade_download_action">دانلود به‌روزرسانی</string>
+</resources>

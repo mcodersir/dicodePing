@@ -56,6 +56,7 @@ import com.v2ray.ang.ui.compose.SettingsListItem
 import com.v2ray.ang.ui.compose.SettingsMenuItem
 import com.v2ray.ang.ui.compose.SettingsSwitchItem
 import com.v2ray.ang.ui.compose.ThemeManager
+import com.v2ray.ang.ui.main.AutoConnectionCheckSettings
 import com.v2ray.ang.ui.compose.verticalScrollbar
 import com.v2ray.ang.util.LogUtil
 import com.v2ray.ang.util.Utils
@@ -175,6 +176,7 @@ fun SettingsScreen(
     var aetherAuto by rememberMmkvBool(AppConfig.PREF_DICODE_AETHER_AUTO, false)
     var aetherBest by rememberMmkvBool(AppConfig.PREF_DICODE_AETHER_BEST, false)
     var defaultAutoTest by rememberMmkvBool(AppConfig.PREF_DICODE_AUTO_TEST, true)
+    var autoCheckConnection by rememberMmkvBool(AutoConnectionCheckSettings.KEY, false)
     var sniBypass by rememberMmkvBool(AppConfig.PREF_DICODE_SNI_BYPASS, false)
     var confirmRemove by rememberMmkvBool(AppConfig.PREF_CONFIRM_REMOVE, false)
     var doubleColumnDisplay by rememberMmkvBool(AppConfig.PREF_DOUBLE_COLUMN_DISPLAY, false)
@@ -284,6 +286,12 @@ fun SettingsScreen(
                 }
                 SettingsCategory.Basic -> {
                     MockLocationPreference()
+                    SettingsSwitchItem(
+                        title = stringResource(R.string.dicode_auto_connection_check),
+                        summary = stringResource(R.string.dicode_auto_connection_check_summary),
+                        checked = autoCheckConnection,
+                        onCheckedChange = { autoCheckConnection = it },
+                    )
                     CollapsiblePreferenceGroupHeader(
                         title = stringResource(R.string.title_ui_settings),
                         expanded = uiSettingsExpanded,

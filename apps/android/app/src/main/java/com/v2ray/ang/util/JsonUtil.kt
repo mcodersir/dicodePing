@@ -99,7 +99,15 @@ object JsonUtil {
 
     fun parseHeadersToMap(headersJson: String?): Map<String, String> {
         val headerMap = mutableMapOf<String, String>()
-        val jsonObject = parseString(headersJson) ?: return headerMap
+        if (headersJson.isNullOrBlank()) return headerMap
+        val root = try {
+            JsonParser.parseString(headersJson)
+        } catch (_: com.google.gson.JsonParseException) {
+            LogUtil.w(AppConfig.TAG, "Ignoring malformed custom subscription headers")
+            return headerMap
+        }
+        if (!root.isJsonObject) return headerMap
+        val jsonObject = root.asJsonObject
         try {
             for ((key, jsonElement) in jsonObject.entrySet()) {
                 if (key.isNullOrBlank() || jsonElement == null || jsonElement.isJsonNull) {
@@ -110,8 +118,8 @@ object JsonUtil {
                     headerMap[key] = value
                 }
             }
-        } catch (e: Exception) {
-            LogUtil.e(AppConfig.TAG, "Failed to parse headers JSON", e)
+        } catch (_: Exception) {
+            LogUtil.w(AppConfig.TAG, "Ignoring invalid custom subscription header")
         }
         return headerMap
     }

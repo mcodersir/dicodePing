@@ -116,7 +116,7 @@ internal static class DicodePoolAndFoxSmoke
         using var fixtureProcess = new ProcessService(OperatingSystem.IsWindows() ? "ping.exe" : "/bin/sleep",
             OperatingSystem.IsWindows() ? "-n 60 127.0.0.1" : "60",
             Path.GetTempPath(), false, false, null, null);
-        fixtureProcess.StartAsync().GetAwaiter().GetResult();
+        Task.Run(() => fixtureProcess.StartAsync()).WaitAsync(TimeSpan.FromSeconds(8)).GetAwaiter().GetResult();
         CoreField("_processService").SetValue(core, fixtureProcess);
         CoreField("_chainReady").SetValue(core, true);
         CoreField("_activeFoxAccountId").SetValue(core, connected.Id);
@@ -125,8 +125,8 @@ internal static class DicodePoolAndFoxSmoke
                 var fox = new FoxWindow(runtimeOwner.ViewModel!) { Width = 430, Height = 470 };
                 fox.Show(); Dispatcher.UIThread.RunJobs();
                 var foxTabs = fox.GetVisualDescendants().OfType<TabControl>().Single();
-        var accountTabScroll = (ScrollViewer)((TabItem)foxTabs.Items[1]!).Content!;
-        var selector = ((StackPanel)accountTabScroll.Content!).Children.OfType<ComboBox>().Single(x => x.Name == "FoxAccountSelector");
+                var accountTabScroll = (ScrollViewer)((TabItem)foxTabs.Items[1]!).Content!;
+                var selector = ((StackPanel)accountTabScroll.Content!).Children.OfType<ComboBox>().Single(x => x.Name == "FoxAccountSelector");
                 var label = fox.GetVisualDescendants().OfType<TextBlock>().Single(x => x.Name == "FoxConnectionLabel");
                 if ((selector.SelectedItem as FoxAccount)?.Id != connected.Id ||
                     label.Text != "Connected · Disconnect" || !label.IsEffectivelyVisible)
@@ -149,7 +149,7 @@ internal static class DicodePoolAndFoxSmoke
             CoreField("_chainReady").SetValue(core, false);
             CoreField("_processService").SetValue(core, null);
             CoreField("_activeFoxAccountId").SetValue(core, null);
-            fixtureProcess.StopAsync().GetAwaiter().GetResult();
+            Task.Run(() => fixtureProcess.StopAsync()).WaitAsync(TimeSpan.FromSeconds(8)).GetAwaiter().GetResult();
             runtimeOwner.Hide();
         }
     }

@@ -33,7 +33,21 @@
         <DockPanel>
             <Border Margin="0,0,0,12" Padding="12" Classes="DicodeCard" DockPanel.Dock="Top">
             <ScrollViewer x:Name="profileToolsScroller" MaxHeight="190" HorizontalScrollBarVisibility="Disabled"><WrapPanel Background="{DynamicResource DicodeSurface}" Orientation="Horizontal" IsEnabled="{Binding !IsRefreshing}">
-<StackPanel Margin="4" Spacing="4"><TextBlock Text="{x:Static resx:ResUI.DicodeSources}" FontSize="11" Opacity="0.65" /><ComboBox x:Name="lstGroup" Width="260" MaxWidth="280" ItemsSource="{Binding SubItems}" DisplayMemberBinding="{Binding Remarks}"><ComboBox.ContextMenu><ContextMenu><MenuItem x:Name="menuSubEdit" Header="{x:Static resx:ResUI.menuSubEdit}" /><MenuItem x:Name="menuSubAdd" Header="{x:Static resx:ResUI.menuSubAdd}" /><MenuItem x:Name="menuSubDelete" Header="{x:Static resx:ResUI.menuSubDelete}" /></ContextMenu></ComboBox.ContextMenu></ComboBox></StackPanel>
+<StackPanel Margin="4" Spacing="4">
+    <TextBlock Text="{x:Static resx:ResUI.DicodeSources}" FontSize="11" Opacity="0.65" />
+    <ComboBox x:Name="lstGroup" Width="260" MaxWidth="280" DisplayMemberBinding="{ReflectionBinding Remarks}">
+        <ComboBox.ContextMenu>
+            <ContextMenu>
+                <MenuItem x:Name="menuSubEdit" Header="{x:Static resx:ResUI.menuSubEdit}" />
+                <MenuItem x:Name="menuSubAdd" Header="{x:Static resx:ResUI.menuSubAdd}" />
+                <MenuItem x:Name="menuToggleSubVisibility" />
+                <MenuItem x:Name="menuShowHiddenSubs" IsVisible="False" />
+                <MenuItem x:Name="menuSubDelete" Header="{x:Static resx:ResUI.menuSubDelete}" />
+            </ContextMenu>
+        </ComboBox.ContextMenu>
+    </ComboBox>
+    <Button x:Name="btnShowHiddenSubs" IsVisible="False" HorizontalAlignment="Left" />
+</StackPanel>
 
                 <WrapPanel Orientation="Horizontal" VerticalAlignment="Bottom">
                     <Button

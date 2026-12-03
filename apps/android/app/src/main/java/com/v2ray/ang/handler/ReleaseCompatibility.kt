@@ -15,7 +15,12 @@ internal object ReleaseCompatibility {
         return 0
     }
     fun selectApk(names: List<String>, abi: String, television: Boolean): String? {
-        val edition = names.filter { it.endsWith(".apk",true) && it.contains("-tv-",true) == television }
+        // An update must not silently replace a full install with the lightweight APK.
+        val edition = names.filter {
+            it.endsWith(".apk", true) &&
+                it.contains("-tv-", true) == television &&
+                !it.contains("-optimized-", true)
+        }
         return edition.firstOrNull { it.endsWith("-$abi.apk",true) }
             ?: edition.firstOrNull { it.endsWith("-universal.apk",true) }
     }

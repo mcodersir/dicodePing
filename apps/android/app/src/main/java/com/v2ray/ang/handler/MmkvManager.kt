@@ -939,6 +939,13 @@ object MmkvManager {
         } ?: true
     }
 
+    /** UI-only preference; never changes refresh, profile storage or the active connection. */
+    fun trySetSubscriptionTabHidden(subId: String, hidden: Boolean): Boolean = withProfileIndexLock {
+        changeStoredSubscription(subId, "with its tab visibility", newIfUnreadable = false) { item ->
+            (item.hiddenFromTabs != hidden).also { changed -> if (changed) item.hiddenFromTabs = hidden }
+        } ?: true
+    }
+
     /**
      * PattNG: sets [time] as when the subscription [subId] names was updated, on it as stored then, under the profile
      * index lock, see [changeStoredSubscription]: one removed meanwhile is not listed again, and a payload that cannot

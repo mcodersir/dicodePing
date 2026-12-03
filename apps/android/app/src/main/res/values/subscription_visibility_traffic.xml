@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="subscription_hide_tab">Hide tab</string>
+    <string name="subscription_show_tab">Show tab</string>
+    <string name="subscription_tab_visibility_explainer">Hide an individual tab without deleting its profiles or changing updates. Profiles remain in All. Use Show tab here to restore it.</string>
+    <string name="traffic_current_session_label">This connection</string>
+    <string name="traffic_daily_per_profile_label">Today’s totals by profile, including prior connections.</string>
+</resources>

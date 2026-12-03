@@ -45,6 +45,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.v2ray.ang.ui.compose.appSwitchColors
+import com.v2ray.ang.AppConfig
 import com.v2ray.ang.R
 import com.v2ray.ang.extension.toast
 import com.v2ray.ang.extension.toastError
@@ -191,6 +192,16 @@ fun SubSettingScreen(
                 .verticalScrollbar(lazyListState),
             contentPadding = NavigationBarsBottomPadding()
         ) {
+            if (subscriptions.any { it.guid != AppConfig.DEFAULT_SUBSCRIPTION_ID }) {
+                item(key = "tab_visibility_explainer") {
+                    Text(
+                        text = stringResource(R.string.subscription_tab_visibility_explainer),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
+                    )
+                }
+            }
             itemsIndexed(
                 items = subscriptions,
                 key = { _, item -> item.guid }
@@ -264,6 +275,12 @@ fun SubSettingScreen(
                                             painter = painterResource(R.drawable.ic_delete_24dp),
                                             contentDescription = stringResource(R.string.acc_delete)
                                         )
+                                    }
+                                }
+                                if (subCache.guid != AppConfig.DEFAULT_SUBSCRIPTION_ID) {
+                                    val hidden = subCache.subscription.hiddenFromTabs
+                                    TextButton(onClick = { viewModel.setTabHidden(subCache.guid, !hidden) }) {
+                                        Text(stringResource(if (hidden) R.string.subscription_show_tab else R.string.subscription_hide_tab))
                                     }
                                 }
                                 Spacer(modifier = Modifier.height(4.dp))

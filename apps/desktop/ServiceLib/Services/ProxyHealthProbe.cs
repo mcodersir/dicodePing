@@ -63,7 +63,7 @@ public static class ProxyHealthProbe
         {
             var remaining = timeout - timer.Elapsed;
             if (remaining <= TimeSpan.Zero) break;
-            var budget = TimeSpan.FromTicks(remaining.Ticks / (targets.Count - i));
+            var budget = TargetBudget(remaining, targets.Count - i, i == 0);
             try
             {
                 var result = await MeasureAsync(targets[i], proxy, budget, stop.Token);
@@ -73,6 +73,15 @@ public static class ProxyHealthProbe
         }
         token.ThrowIfCancellationRequested();
         return -1;
+    }
+
+    // Give the preferred real probe a useful DNS/TLS window, but reserve time
+    // for the other approved targets. The outer deadline still bounds the scan.
+    public static TimeSpan TargetBudget(TimeSpan remaining, int candidates, bool preferred)
+    {
+        if (remaining <= TimeSpan.Zero || candidates <= 0) return TimeSpan.Zero;
+        if (candidates == 1) return remaining;
+        return TimeSpan.FromTicks(remaining.Ticks / (preferred ? 2 : candidates));
     }
 
     public static bool IsExpectedResponse(Uri uri, int status, string body)

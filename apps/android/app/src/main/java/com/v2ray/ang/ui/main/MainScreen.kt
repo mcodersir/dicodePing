@@ -258,7 +258,7 @@ fun MainScreen(
                 MainBottomBar(
                     pingText = displayText,
                     locationText = "",
-                    trafficText = "↑ ${uiState.trafficUplink.toTrafficString()}  ↓ ${uiState.trafficDownlink.toTrafficString()}",
+                    trafficText = if (isRunning) "↑ ${uiState.trafficUplink.toTrafficString()}  ↓ ${uiState.trafficDownlink.toTrafficString()}" else "",
                     onClick = { dispatchAction(MainAction.TestCurrentServer) }
                 )
             },

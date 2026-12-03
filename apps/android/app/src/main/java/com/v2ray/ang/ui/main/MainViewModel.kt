@@ -6,6 +6,8 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.v2ray.ang.AppConfig
 import com.v2ray.ang.R
+import com.v2ray.ang.core.AutomaticConnectionCheck
+import com.v2ray.ang.handler.MmkvManager
 import com.v2ray.ang.dto.ConnectionTestResult
 import com.v2ray.ang.dto.GroupMapItem
 import com.v2ray.ang.dto.LocateTarget
@@ -28,6 +30,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -198,6 +201,9 @@ class MainViewModel(
         )
     }
 
+    private val automaticConnectionCheck = AutomaticConnectionCheck()
+    private var automaticConnectionCheckJob: Job? = null
+
     // ---------- Service events ----------
     init {
         collectServiceEvents()
@@ -216,9 +222,19 @@ class MainViewModel(
         when (event) {
             MainServiceEvent.StateRunning -> updateRunningState(true, clearTestingText = false)
             MainServiceEvent.StateNotRunning -> updateRunningState(false, clearTestingText = false)
-            MainServiceEvent.StateStartSuccess -> {
+            is MainServiceEvent.StateStartSuccess -> {
+                if (event.version.isNotEmpty() && !dataSource.isConnectionRequestCurrent(event.version)) return
                 toastSuccess(R.string.toast_services_success)
-                updateRunningState(true)
+                val version = event.version
+                val shouldCheck = automaticConnectionCheck.claimReady(
+                    version,
+                    MmkvManager.decodeSettingsBool(AutoConnectionCheckSettings.KEY, false),
+                    dataSource.isConnectionRequestCurrent(version),
+                )
+                // An in-flight manual probe owns its result; a ready broadcast must not
+                // invalidate it just to make room for an automatic one.
+                updateRunningState(true, clearTestingText = !testRequests.isTesting)
+                if (shouldCheck) scheduleAutomaticConnectionCheck(version)
             }
 
             is MainServiceEvent.StateStartFailure -> {
@@ -233,6 +249,7 @@ class MainViewModel(
             }
 
             is MainServiceEvent.StateConnecting -> {
+                automaticConnectionCheckJob?.cancel()
                 _uiState.update { it.copy(isRunning = true, status = MainStatus.Connecting(event.message)) }
             }
 
@@ -240,6 +257,12 @@ class MainViewModel(
             MainServiceEvent.StateStopSuccess -> updateRunningState(false)
             is MainServiceEvent.MeasureDelayResult -> {
                 if (!uiState.value.isRunning || !testRequests.completeCurrent(event.requestId)) return
+                if (AutomaticConnectionCheck.requestVersion(event.requestId)?.let {
+                        !dataSource.isConnectionRequestCurrent(it)
+                    } == true) {
+                    resetTestStatus()
+                    return
+                }
                 _uiState.update { it.copy(isTesting = testRequests.isTesting, status = MainStatus.ConnectionTest(event.result)) }
             }
 
@@ -707,7 +730,7 @@ class MainViewModel(
                 if (forceRefresh) {
                     cacheMutex.withLock { groupDataCache.clear() }
                 }
-                val groups = dataSource.getSubscriptions().map {
+                val groups = dataSource.getSubscriptions().filterNot { it.subscription.hiddenFromTabs }.map {
                     GroupMapItem(id = it.guid, remarks = it.subscription.remarks)
                 }
                 val selectedGroup = resolveSelectedGroup(groups)
@@ -857,8 +880,18 @@ class MainViewModel(
                                 )
                             )
 
-                        else ->
-                            toast(dataSource.getString(R.string.title_update_subscription_result, result.configCount, result.successCount, result.failureCount, result.skipCount))
+                        else -> {
+                            val summary = dataSource.getString(
+                                R.string.title_update_subscription_result,
+                                result.configCount, result.successCount, result.failureCount, result.skipCount
+                            )
+                            val hint = when {
+                                result.certificateFailureCount > 0 -> dataSource.getString(R.string.subscription_certificate_failure)
+                                result.tlsFailureCount > 0 -> dataSource.getString(R.string.subscription_tls_failure)
+                                else -> ""
+                            }
+                            toast(if (hint.isEmpty()) summary else "$summary\n$hint")
+                        }
                     }
                     if (result.configCount > 0) {
                         setupGroupTab(forceRefresh = true).join()
@@ -1205,6 +1238,7 @@ class MainViewModel(
     }
 
     fun cancelAllPing() {
+        automaticConnectionCheckJob?.cancel()
         smartSession = null
         smartDeadline?.cancel()
         smartDeadline = null
@@ -1270,11 +1304,29 @@ class MainViewModel(
         pendingTestResults.clear()
     }
 
+    private fun scheduleAutomaticConnectionCheck(version: String) {
+        automaticConnectionCheckJob?.cancel()
+        automaticConnectionCheckJob = viewModelScope.launch {
+            // Let explicit tests triggered from the same Connect action take precedence.
+            delay(300)
+            val state = uiState.value
+            if (!state.isRunning || state.status is MainStatus.Connecting || testRequests.isTesting ||
+                speedTestJob?.isActive == true || !dataSource.isConnectionRequestCurrent(version) ||
+                !MmkvManager.decodeSettingsBool(AutoConnectionCheckSettings.KEY, false)) return@launch
+            runCurrentServerRealPing(AutomaticConnectionCheck.requestId(version))
+        }
+    }
+
     fun testCurrentServerRealPing() {
+        automaticConnectionCheckJob?.cancel()
+        runCurrentServerRealPing()
+    }
+
+    private fun runCurrentServerRealPing(automaticRequestId: String? = null) {
         if (!uiState.value.isRunning) return
         speedTestJob?.cancel()
         speedTestJob = null
-        val requestId = testRequests.beginCurrent()
+        val requestId = automaticRequestId?.let { testRequests.beginCurrent(it) } ?: testRequests.beginCurrent()
         _uiState.update { it.copy(isTesting = true, status = MainStatus.Testing) }
         dataSource.testCurrentServerRealPing(requestId)
     }
@@ -1356,7 +1408,11 @@ class MainViewModel(
 
     // ---------- Running state ----------
     private fun updateRunningState(running: Boolean, clearTestingText: Boolean = true) {
-        if (!running) { speedTestJob?.cancel(); speedTestJob = null }
+        if (!running) {
+            automaticConnectionCheckJob?.cancel()
+            speedTestJob?.cancel()
+            speedTestJob = null
+        }
         if (!running || clearTestingText) testRequests.invalidateCurrent()
         _uiState.update { state ->
             state.copy(

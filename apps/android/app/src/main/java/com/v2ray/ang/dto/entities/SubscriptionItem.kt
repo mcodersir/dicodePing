@@ -20,5 +20,6 @@ data class SubscriptionItem(
     var expireUnix: Long = 0,
     var overrideAddress: String? = null,
     var overridePort: Int? = null,
+    var hiddenFromTabs: Boolean = false,
 )
 

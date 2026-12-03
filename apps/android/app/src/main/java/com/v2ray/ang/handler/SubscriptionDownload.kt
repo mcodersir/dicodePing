@@ -29,6 +29,7 @@ internal object SubscriptionDownload {
             if (directFirst) listOf(0, request.httpPort) else listOf(request.httpPort, 0)
         } else listOf(0)
         var failure: IOException? = null
+        var tlsFailure: IOException? = null
         for (port in ports) {
             if (Thread.currentThread().isInterrupted) throw InterruptedException("Subscription download interrupted")
             try {
@@ -42,8 +43,14 @@ internal object SubscriptionDownload {
             } catch (error: IOException) {
                 if (Thread.currentThread().isInterrupted) throw InterruptedException("Subscription download interrupted")
                 failure = error
+                val category = SubscriptionTlsFailure.from(error)
+                if (category != null && (tlsFailure == null || category == SubscriptionTlsFailure.CERTIFICATE)) {
+                    // A generic network failure on the alternate route must not
+                    // hide a prior verifiable TLS diagnosis.
+                    tlsFailure = error
+                }
             }
         }
-        throw failure ?: IOException("Subscription download failed")
+        throw tlsFailure ?: failure ?: IOException("Subscription download failed")
     }
 }

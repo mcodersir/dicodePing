@@ -10,6 +10,7 @@ public class DownloadService
     public event EventHandler<UpdateResult>? UpdateCompleted;
 
     public event ErrorEventHandler? Error;
+    internal bool RedactStringDownloadErrors { get; set; }
 
     public string? AcceptHeader { get; init; }
 
@@ -226,7 +227,7 @@ public class DownloadService
         }
         catch (Exception ex)
         {
-            Logging.SaveLog(_tag, ex);
+            if (!RedactStringDownloadErrors) Logging.SaveLog(_tag, ex);
             Error?.Invoke(this, new ErrorEventArgs(ex));
             if (ex.InnerException != null)
             {
@@ -303,7 +304,7 @@ public class DownloadService
         catch (Exception ex)
         {
             Logging.SaveLog($"download failed id={requestId} host={endpoint} route={routeName} elapsed_ms={timer.ElapsedMilliseconds} kind={ex.GetType().Name}");
-            Logging.SaveLog(_tag, ex);
+            if (!RedactStringDownloadErrors) Logging.SaveLog(_tag, ex);
             Error?.Invoke(this, new ErrorEventArgs(ex));
             if (ex.InnerException != null)
             {
@@ -334,7 +335,7 @@ public class DownloadService
         }
         catch (Exception ex)
         {
-            Logging.SaveLog(_tag, ex);
+            if (!RedactStringDownloadErrors) Logging.SaveLog(_tag, ex);
             Error?.Invoke(this, new ErrorEventArgs(ex));
             if (ex.InnerException != null)
             {

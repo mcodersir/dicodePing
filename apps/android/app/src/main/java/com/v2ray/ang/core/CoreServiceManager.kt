@@ -157,7 +157,7 @@ object CoreServiceManager {
         try {
             sessionOwner.claim(service)
             isStarting = true
-            doStartCoreLoop(service, vpnInterface)
+            doStartCoreLoop(service, vpnInterface, requestVersion)
             return true
         } catch (e: Exception) {
             if (LauncherManager.isConnectionRequestCurrent(requestVersion))
@@ -186,7 +186,7 @@ object CoreServiceManager {
     }
 
     @Throws(Exception::class)
-    private fun doStartCoreLoop(service: Service, vpnInterface: ParcelFileDescriptor?) {
+    private fun doStartCoreLoop(service: Service, vpnInterface: ParcelFileDescriptor?, requestVersion: String) {
         val mFilter = IntentFilter(AppConfig.BROADCAST_ACTION_SERVICE)
         mFilter.addAction(Intent.ACTION_SCREEN_ON)
         mFilter.addAction(Intent.ACTION_SCREEN_OFF)
@@ -194,12 +194,17 @@ object CoreServiceManager {
         ContextCompat.registerReceiver(service, mMsgReceive, mFilter, Utils.receiverFlags())
 
         currentVpnInterface = vpnInterface
-        launchCore(service, vpnInterface)
+        launchCore(service, vpnInterface, startVersion = requestVersion)
         startNetworkMonitor(service)
     }
 
     @Throws(Exception::class)
-    private fun launchCore(service: Service, vpnInterface: ParcelFileDescriptor?, isReload: Boolean = false) {
+    private fun launchCore(
+        service: Service,
+        vpnInterface: ParcelFileDescriptor?,
+        isReload: Boolean = false,
+        startVersion: String = LauncherManager.connectionRequestVersion(),
+    ) {
         // Geo loaders stat/mmap files directly. Do not wait for the main screen's
         // asynchronous preload: a tile, widget or first Connect can start before it.
         SettingsManager.initAssets(service, service.assets)
@@ -354,9 +359,9 @@ object CoreServiceManager {
         }
 
         if (aether != null) {
-            announceAetherWarmUp(service, guid, isReload)
+            announceAetherWarmUp(service, guid, isReload, startVersion)
         } else {
-            announceStarted(service, isReload)
+            announceStarted(service, isReload, startVersion)
         }
         NotificationManager.startSpeedNotification()
         LogUtil.i(AppConfig.TAG, "StartCore-Manager: Core started successfully")
@@ -368,7 +373,7 @@ object CoreServiceManager {
      * running right away, the main screen and the notification show the connecting state, and the
      * start-success signal follows once the Aether SOCKS listener accepts connections.
      */
-    private fun announceAetherWarmUp(service: Service, guid: String, isReload: Boolean) {
+    private fun announceAetherWarmUp(service: Service, guid: String, isReload: Boolean, startVersion: String) {
         val connecting = service.getString(R.string.aether_core_connecting)
         MessageHelper.sendMsg2UI(service, AppConfig.MSG_STATE_RUNNING, "")
         MessageHelper.sendMsg2UI(service, AppConfig.MSG_STATE_CONNECTING, connecting)
@@ -384,7 +389,7 @@ object CoreServiceManager {
                 AetherCoreManager.WarmUpOutcome.CORE_EXITED -> onAetherExit(guid)
                 AetherCoreManager.WarmUpOutcome.LISTENING -> {
                     NotificationManager.setStatusLine(null)
-                    announceStarted(service, isReload)
+                    announceStarted(service, isReload, startVersion)
                 }
             }
         }
@@ -393,10 +398,14 @@ object CoreServiceManager {
     // Core/TUN readiness and Internet reachability are separate. A blocked or
     // unavailable test URL must never tear down a healthy VPN session. Explicit
     // latency tests still validate real HTTP responses through the selected route.
-    private fun announceStarted(service: Service, isReload: Boolean) {
+    private fun announceStarted(service: Service, isReload: Boolean, startVersion: String) {
         if (!isRunning()) return
         NotificationManager.setStatusLine(null)
-        MessageHelper.sendMsg2UI(service, if (isReload) AppConfig.MSG_STATE_RUNNING else AppConfig.MSG_STATE_START_SUCCESS, "")
+        MessageHelper.sendMsg2UI(
+            service,
+            if (isReload) AppConfig.MSG_STATE_RUNNING else AppConfig.MSG_STATE_START_SUCCESS,
+            if (isReload) "" else startVersion,
+        )
     }
 
     private fun isAetherWarmingUp(): Boolean = aetherWarmUpJob?.isActive == true
@@ -637,7 +646,9 @@ object CoreServiceManager {
      */
     private fun measureV2rayDelay(requestId: String) {
         val service = getService() ?: return
-        if (!isRunning() || isReloading) {
+        val automaticVersion = AutomaticConnectionCheck.requestVersion(requestId)
+        if (!isRunning() || isReloading ||
+            automaticVersion?.let { !LauncherManager.isConnectionRequestCurrent(it) } == true) {
             MessageHelper.sendMsg2UI(service, AppConfig.MSG_MEASURE_DELAY_CANCEL, "", requestId)
             return
         }
@@ -654,7 +665,11 @@ object CoreServiceManager {
                 return@launch
             }
 
-            val exitLookup = async(Dispatchers.IO) { SpeedtestManager.getRemoteIPInfo() }
+            // The opt-in automatic check only contacts the configured delay-test URL.
+            // Keep the manual diagnostic's existing IP/location lookup unchanged.
+            val exitLookup = if (automaticVersion == null) async(Dispatchers.IO) {
+                SpeedtestManager.getRemoteIPInfo()
+            } else null
             var time = -1L
             var errorStr = ""
 
@@ -666,7 +681,7 @@ object CoreServiceManager {
             }
 
             ensureActive()
-            val endpoint = exitLookup.await()
+            val endpoint = exitLookup?.await()
             val result = ConnectionTestResult(
                 delayMillis = time,
                 errorMessage = if (time >= 0) "" else errorStr,
@@ -674,7 +689,8 @@ object CoreServiceManager {
                 ipAddress = endpoint?.ipAddress,
             )
             withContext(Dispatchers.Main.immediate) {
-                if (isRunning()) {
+                if (isRunning() && (automaticVersion == null ||
+                        LauncherManager.isConnectionRequestCurrent(automaticVersion))) {
                     MessageHelper.sendMsg2UI(service, AppConfig.MSG_MEASURE_DELAY_RESULT, result, requestId)
                 } else {
                     MessageHelper.sendMsg2UI(service, AppConfig.MSG_MEASURE_DELAY_CANCEL, "", requestId)

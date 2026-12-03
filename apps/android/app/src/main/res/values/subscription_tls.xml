@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="subscription_certificate_failure">Certificate verification failed. Check the device date and ask the provider to verify its certificate.</string>
+    <string name="subscription_tls_failure">Could not establish a secure connection to the subscription provider.</string>
+</resources>

@@ -967,24 +967,27 @@ public partial class MainWindowViewModel : MyReactiveObject
             {
                 _connectionDesired = false;
             }
-            RxSchedulers.MainThreadScheduler.Schedule(async () =>
+            if (_config.GuiItem.AutoCheckConnectedRoute)
             {
-                if (!_connectionDesired || intentVersion != Interlocked.Read(ref _connectionIntentVersion)) return;
-                var session = CoreManager.Instance.SessionId;
-                var result = await StatusBarViewModel.TestServerAvailability();
-                if (result == null || profileItem.IndexId.IsNullOrEmpty() || session != CoreManager.Instance.SessionId
-                    || !_connectionDesired || intentVersion != Interlocked.Read(ref _connectionIntentVersion))
+                RxSchedulers.MainThreadScheduler.Schedule(async () =>
                 {
-                    return;
-                }
+                    if (!_connectionDesired || intentVersion != Interlocked.Read(ref _connectionIntentVersion)) return;
+                    var session = CoreManager.Instance.SessionId;
+                    var result = await StatusBarViewModel.TestServerAvailability();
+                    if (result == null || profileItem.IndexId.IsNullOrEmpty() || session != CoreManager.Instance.SessionId
+                        || !_connectionDesired || intentVersion != Interlocked.Read(ref _connectionIntentVersion))
+                    {
+                        return;
+                    }
 
-                await ProfilesViewModel.SetSpeedTestResult(new()
-                {
-                    IndexId = profileItem.IndexId,
-                    IpInfo = result.Ip,
-                    Delay = result.Time > 0 ? result.Time.ToString() : null
+                    await ProfilesViewModel.SetSpeedTestResult(new()
+                    {
+                        IndexId = profileItem.IndexId,
+                        IpInfo = result.Ip,
+                        Delay = result.Time > 0 ? result.Time.ToString() : null
+                    });
                 });
-            });
+            }
 
             var showClashUI = AppManager.Instance.IsRunningCore(ECoreType.sing_box);
             if (showClashUI)

@@ -136,6 +136,17 @@ class SubscriptionsViewModel(
         store(changesGroups = false) { source.setSubscriptionEnabled(subId, enabled) }
     }
 
+    fun setTabHidden(subId: String, hidden: Boolean) {
+        val index = subscriptions.indexOfFirst { it.guid == subId }
+        if (index < 0) return
+        val shown = subscriptions[index]
+        if (shown.subscription.hiddenFromTabs == hidden) return
+        changes++
+        subscriptions[index] = shown.copy(subscription = shown.subscription.copy(hiddenFromTabs = hidden))
+        _subsFlow.value = subscriptions.toList()
+        store(changesGroups = true) { source.setSubscriptionTabHidden(subId, hidden) }
+    }
+
     internal fun shareQRCode(url: String) {
         dismissQRCode()
         qrCodeJob = viewModelScope.launch {

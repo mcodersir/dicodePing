@@ -128,9 +128,37 @@
               <TextBlock x:Name="txtInboundDisplay" />
               <TextBlock x:Name="txtInboundLanDisplay" Opacity="0.72" />
               <TextBlock x:Name="txtTotalTrafficDisplay" IsVisible="False" />
+              <TextBlock Text="{Binding SessionTrafficStatus}" Foreground="{DynamicResource DicodeTextSecondary}" TextWrapping="Wrap" />
               <WrapPanel x:Name="homeMetrics" Orientation="Horizontal" SizeChanged="HomeMetricsSizeChanged">
-                <Border Classes="HomeMetric"><StackPanel Spacing="6"><TextBlock Classes="HomeMetricLabel" TextWrapping="Wrap" Text="{x:Static resx:ResUI.DicodeDownloadLabel}" /><TextBlock Classes="HomeRate" Text="{Binding DownloadRate}" FontSize="20" FontWeight="SemiBold" FlowDirection="LeftToRight" /><TextBlock Text="{Binding DownloadTotal}" FlowDirection="LeftToRight" Opacity="0.7" /></StackPanel></Border>
-                <Border Classes="HomeMetric"><StackPanel Spacing="6"><TextBlock Classes="HomeMetricLabel" TextWrapping="Wrap" Text="{x:Static resx:ResUI.DicodeUploadLabel}" /><TextBlock Classes="HomeRate" Text="{Binding UploadRate}" FontSize="20" FontWeight="SemiBold" FlowDirection="LeftToRight" /><TextBlock Text="{Binding UploadTotal}" FlowDirection="LeftToRight" Opacity="0.7" /></StackPanel></Border>
+                <Border Classes="HomeMetric">
+                  <StackPanel Spacing="3">
+                    <TextBlock Classes="HomeMetricLabel" TextWrapping="Wrap" Text="{x:Static resx:ResUI.DicodeDownloadLabel}" />
+                    <TextBlock Text="{Binding ThisConnectionLabel}" Foreground="{DynamicResource DicodeTextSecondary}" TextWrapping="Wrap" />
+                    <TextBlock x:Name="sessionDownloadValue" Classes="HomeRate" Text="{Binding SessionDownload}" FontSize="20" FontWeight="SemiBold" FlowDirection="LeftToRight" />
+                    <TextBlock Text="{Binding TrafficRateLabel}" Foreground="{DynamicResource DicodeTextSecondary}" TextWrapping="Wrap" />
+                    <TextBlock Text="{Binding DownloadRate}" FlowDirection="LeftToRight" TextWrapping="Wrap" />
+                  </StackPanel>
+                </Border>
+                <Border Classes="HomeMetric">
+                  <StackPanel Spacing="3">
+                    <TextBlock Classes="HomeMetricLabel" TextWrapping="Wrap" Text="{x:Static resx:ResUI.DicodeUploadLabel}" />
+                    <TextBlock Text="{Binding ThisConnectionLabel}" Foreground="{DynamicResource DicodeTextSecondary}" TextWrapping="Wrap" />
+                    <TextBlock x:Name="sessionUploadValue" Classes="HomeRate" Text="{Binding SessionUpload}" FontSize="20" FontWeight="SemiBold" FlowDirection="LeftToRight" />
+                    <TextBlock Text="{Binding TrafficRateLabel}" Foreground="{DynamicResource DicodeTextSecondary}" TextWrapping="Wrap" />
+                    <TextBlock Text="{Binding UploadRate}" FlowDirection="LeftToRight" TextWrapping="Wrap" />
+                  </StackPanel>
+                </Border>
+              </WrapPanel>
+              <TextBlock IsVisible="{Binding HasSessionTraffic}" Text="{Binding StoredProfileUsageLabel}" Foreground="{DynamicResource DicodeTextSecondary}" TextWrapping="Wrap" />
+              <WrapPanel Orientation="Horizontal" IsVisible="{Binding HasSessionTraffic}">
+                <StackPanel Margin="0,0,14,0" Orientation="Horizontal" Spacing="6">
+                  <TextBlock Text="{x:Static resx:ResUI.DicodeDownloadLabel}" />
+                  <TextBlock Text="{Binding DownloadTotal}" FlowDirection="LeftToRight" />
+                </StackPanel>
+                <StackPanel Orientation="Horizontal" Spacing="6">
+                  <TextBlock Text="{x:Static resx:ResUI.DicodeUploadLabel}" />
+                  <TextBlock Text="{Binding UploadTotal}" FlowDirection="LeftToRight" />
+                </StackPanel>
               </WrapPanel>
             </StackPanel>
           </Border>

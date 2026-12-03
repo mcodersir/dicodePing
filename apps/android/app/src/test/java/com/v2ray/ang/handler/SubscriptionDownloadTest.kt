@@ -74,6 +74,32 @@ class SubscriptionDownloadTest {
         assertTrue(result.content.startsWith("vless://"))
     }
 
+    @Test fun certificateDiagnosticSurvivesFailureOnTheAlternateRoute() {
+        val cause = java.security.cert.CertPathValidatorException("Synthetic untrusted issuer")
+        val rejected = javax.net.ssl.SSLHandshakeException("Synthetic certificate failure").apply { initCause(cause) }
+        val failure = assertThrows(IOException::class.java) {
+            SubscriptionDownload.fetch(request, true) {
+                if (it.httpPort != 0) throw rejected
+                throw java.net.SocketTimeoutException("Synthetic timeout")
+            }
+        }
+        assertSame(rejected, failure)
+        assertEquals(SubscriptionTlsFailure.CERTIFICATE, SubscriptionTlsFailure.from(failure))
+        assertEquals(SubscriptionTlsFailure.HANDSHAKE, SubscriptionTlsFailure.from(javax.net.ssl.SSLHandshakeException("fixture")))
+        assertNull(SubscriptionTlsFailure.from(java.net.SocketTimeoutException("fixture")))
+    }
+
+    @Test fun alternateRouteStillRequiresATrustedSuccessfulResponse() {
+        val calls = mutableListOf<Int>()
+        val response = SubscriptionDownload.fetch(request, true) {
+            calls.add(it.httpPort)
+            if (it.httpPort != 0) throw javax.net.ssl.SSLPeerUnverifiedException("Synthetic hostname failure")
+            HttpUtil.UrlContentResponse("vless://synthetic", emptyMap())
+        }
+        assertEquals(listOf(10809, 0), calls)
+        assertEquals("vless://synthetic", response.content)
+    }
+
     @Test fun interruptionDoesNotStartAnotherRoute() {
         var calls = 0
         try {

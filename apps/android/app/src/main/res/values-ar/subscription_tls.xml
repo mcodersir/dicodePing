@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="subscription_certificate_failure">تعذر التحقق من الشهادة. راجع تاريخ الجهاز واطلب من المزوّد التحقق من شهادته.</string>
+    <string name="subscription_tls_failure">تعذر إنشاء اتصال آمن بمزوّد الاشتراك.</string>
+</resources>

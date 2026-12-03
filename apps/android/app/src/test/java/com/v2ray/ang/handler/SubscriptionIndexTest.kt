@@ -403,6 +403,21 @@ class SubscriptionIndexTest {
     }
 
     @Test
+    fun hidingAndShowingATabPreservesItsSubscriptionAndUpdateSettings() {
+        mainValues["SUB_IDS"] = """["a"]"""
+        val original = SubscriptionItem(remarks = "Alpha", url = "https://example.test/sub",
+            enabled = true, autoUpdate = true, updateInterval = 180, lastUpdated = 42L)
+        subValues["a"] = JsonUtil.toJson(original)
+
+        assertTrue(MmkvManager.trySetSubscriptionTabHidden("a", true))
+        assertEquals(original.copy(hiddenFromTabs = true),
+            JsonUtil.fromJson(subValues.getValue("a"), SubscriptionItem::class.java))
+        assertTrue(MmkvManager.trySetSubscriptionTabHidden("a", false))
+        assertEquals(original, JsonUtil.fromJson(subValues.getValue("a"), SubscriptionItem::class.java))
+        assertTrue(mainWrites.isEmpty())
+    }
+
+    @Test
     fun aSwitchOfASubscriptionRemovedMeanwhileOrAlreadySoWritesNothing() {
         mainValues["SUB_IDS"] = """["a"]"""
         val stored = JsonUtil.toJson(SubscriptionItem(remarks = "Alpha"))
