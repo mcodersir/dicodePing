@@ -3,7 +3,6 @@ package com.v2ray.ang.ui.main
 import androidx.compose.ui.res.stringResource
 
 import android.content.Intent
-import android.net.VpnService
 import android.os.Build
 import android.os.Bundle
 import android.view.KeyEvent
@@ -58,6 +57,7 @@ import com.v2ray.ang.ui.server.ServerVlessActivity
 import com.v2ray.ang.ui.server.ServerVmessActivity
 import com.v2ray.ang.ui.server.ServerWireguardActivity
 import com.v2ray.ang.ui.settings.SettingsActivity
+import com.v2ray.ang.ui.shortcuts.ShortcutVpnConsent
 import com.v2ray.ang.ui.subscription.SubSettingActivity
 import com.v2ray.ang.ui.userasset.UserAssetActivity
 import com.v2ray.ang.util.LogUtil
@@ -263,6 +263,7 @@ class MainActivity : HelperBaseComponentActivity() {
 
     private fun navigateTo(destination: MainDestination) {
         val intent = when (destination) {
+            MainDestination.Modules -> Intent(this, com.v2ray.ang.ui.modules.ModulesActivity::class.java)
             MainDestination.ServerPool -> Intent(this, com.v2ray.ang.ui.serverpool.ServerPoolActivity::class.java)
             MainDestination.Subscriptions -> Intent(this, SubSettingActivity::class.java)
             MainDestination.PerAppProxy -> Intent(this, PerAppProxyActivity::class.java)
@@ -304,7 +305,7 @@ class MainActivity : HelperBaseComponentActivity() {
             startV2Ray()
             return
         }
-        val intent = VpnService.prepare(this)
+        val intent = ShortcutVpnConsent.prepare(this)
         if (intent == null) startV2Ray() else requestVpnPermission.launch(intent)
     }
 

@@ -139,6 +139,7 @@
         <activity
             android:name=".ui.perappproxy.PerAppProxyActivity"
             android:exported="false" />
+        <activity android:name=".ui.modules.ModulesActivity" android:exported="false" />
         <activity android:name=".ui.serverpool.ServerPoolActivity" android:exported="false" />
         <activity android:name=".ui.domainfilter.DomainFilterActivity" android:exported="false" />
         <activity android:name=".ui.traffic.TrafficReportActivity" android:exported="false" />
@@ -287,6 +288,45 @@
             <property
                 android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
                 android:value="test" />
+        </service>
+
+        <activity
+            android:name=".ui.shortcuts.RouteShortcutActivity"
+            android:excludeFromRecents="true"
+            android:exported="false" />
+
+        <receiver
+            android:name=".receiver.FoxRouteWidgetProvider"
+            android:exported="false"
+            android:label="@string/dicode_shortcut_fox">
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/app_widget_fox_route" />
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+        </receiver>
+
+        <service
+            android:name=".service.FoxQuickSettingsTileService"
+            android:exported="true"
+            android:icon="@drawable/ic_shortcut_fox"
+            android:label="@string/dicode_shortcut_fox"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
+
+        <service
+            android:name=".service.LastRouteQuickSettingsTileService"
+            android:exported="true"
+            android:icon="@drawable/ic_shortcut_last_route"
+            android:label="@string/dicode_shortcut_last_successful"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
         </service>
 
         <receiver

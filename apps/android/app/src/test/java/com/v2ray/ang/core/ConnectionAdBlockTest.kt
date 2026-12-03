@@ -1,0 +1,58 @@
+package com.v2ray.ang.core
+
+import com.google.gson.JsonParser
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Test
+
+class ConnectionAdBlockTest {
+    @Test fun defaultsOffAndNeverAppliesToImportsOrProbes() {
+        ConnectionAdBlock.ProfilePath.entries.forEach { path ->
+            assertNull(ConnectionAdBlock.plan(false, path))
+        }
+        assertNull(ConnectionAdBlock.plan(true, ConnectionAdBlock.ProfilePath.ImportedJson))
+        assertNull(ConnectionAdBlock.plan(true, ConnectionAdBlock.ProfilePath.Measurement))
+        assertEquals(
+            ConnectionAdBlock.plan(true, ConnectionAdBlock.ProfilePath.BuiltInXray),
+            ConnectionAdBlock.plan(true, ConnectionAdBlock.ProfilePath.ManagedFox),
+        )
+    }
+
+    @Test fun onlyExplicitHostAndSubdomainRulesWithBothNullAddresses() {
+        val plan = requireNotNull(ConnectionAdBlock.plan(true, ConnectionAdBlock.ProfilePath.BuiltInXray))
+        assertEquals(setOf(
+            "domain:adnxs.com", "domain:adservice.google.com", "domain:adsrvr.org",
+            "domain:doubleclick.net", "domain:googleadservices.com", "domain:googlesyndication.com",
+        ), plan.domainRules.toSet())
+        assertFalse("domain:google.com" in plan.domainRules)
+        assertTrue(plan.dnsHosts.values.all { it == listOf("0.0.0.0", "::") })
+    }
+
+    @Test fun preservesManagedFoxRulesAndDnsAndKeepsImportedConfigUntouched() {
+        val config = JsonParser.parseString("""{
+            "dns":{"servers":["https://example.invalid/dns-query"],"hosts":{"full:private.example.invalid":"192.0.2.1"}},
+            "outbounds":[{"tag":"proxy","protocol":"socks"},{"tag":"block","protocol":"blackhole"}],
+            "routing":{"domainStrategy":"AsIs","rules":[{"type":"field","port":"53","outboundTag":"fox-dns"},{"type":"field","network":"tcp","port":"853","outboundTag":"block"}]}
+        }""").asJsonObject
+        val before = config.deepCopy()
+        ConnectionAdBlock.applyToManagedBridge(config, true, ConnectionAdBlock.ProfilePath.ImportedJson, "block")
+        assertEquals(before, config)
+        ConnectionAdBlock.applyToManagedBridge(config, false, ConnectionAdBlock.ProfilePath.ManagedFox, "block")
+        assertEquals(before, config)
+        ConnectionAdBlock.applyToManagedBridge(config, true, ConnectionAdBlock.ProfilePath.ManagedFox, "not-present")
+        assertEquals(before, config)
+        ConnectionAdBlock.applyToManagedBridge(config, true, ConnectionAdBlock.ProfilePath.ManagedFox, "block")
+        val plan = requireNotNull(ConnectionAdBlock.plan(true, ConnectionAdBlock.ProfilePath.ManagedFox))
+        val rules = config.getAsJsonObject("routing").getAsJsonArray("rules")
+        assertEquals("block", rules[0].asJsonObject.get("outboundTag").asString)
+        assertEquals(plan.domainRules, rules[0].asJsonObject.getAsJsonArray("domain").map { it.asString })
+        assertEquals(before.getAsJsonObject("routing").getAsJsonArray("rules").toList(), rules.drop(1))
+        val dns = config.getAsJsonObject("dns")
+        assertEquals(before.getAsJsonObject("dns").get("servers"), dns.get("servers"))
+        val hosts = dns.getAsJsonObject("hosts")
+        assertEquals("192.0.2.1", hosts.get("full:private.example.invalid").asString)
+        assertEquals(listOf("0.0.0.0", "::"), hosts.getAsJsonArray("domain:doubleclick.net").map { it.asString })
+    }
+}

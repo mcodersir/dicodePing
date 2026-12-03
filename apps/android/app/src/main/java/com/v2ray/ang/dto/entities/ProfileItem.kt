@@ -37,6 +37,7 @@ data class ProfileItem(
     var authority: String? = null,
     var xhttpMode: String? = null,
     var xhttpExtra: String? = null,
+    var xdriveSettings: String? = null,
     var finalMask: String? = null,
 
     var security: String? = null,

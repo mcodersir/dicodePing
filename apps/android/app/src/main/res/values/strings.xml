@@ -481,6 +481,7 @@
     <string name="title_policy_group_fallback">Fallback outbound (optional)</string>
 
     <string name="server_proxy_chain_members">Proxy chain members</string>
+    <string name="server_proxy_chain_full_profile_hint">Full DicodeNV / Serverless profiles have their own DNS and routing rules, so connect to them separately. Only compatible hops appear here.</string>
     <string name="server_proxy_chain_pick_members">Tap here to pick a member</string>
     <string name="server_proxy_chain_member_unselected">Select a member</string>
     <string name="server_proxy_chain_members_unselected">Please select a member for each chain row</string>

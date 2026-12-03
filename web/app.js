@@ -1,5 +1,6 @@
 'use strict';
 const dictionary = {
+ foxTutorials:'Fox video tutorials', foxTutorialAndroid:'Fox tutorial for Android', foxTutorialWindows:'Fox tutorial for Windows',
  tvTitle:'For your television',tvDesc:'A separate Android TV app with launcher support and remote-accessible connection controls.',tvDownload:'Download TV APK',
  foxEyebrow:'New connection method · Fox', foxTitle:'Your account. The Fox route.', foxIntro:'Passwords are never saved; account sessions are encrypted. Each account has one managed subscription profile, updated in place when you refresh.', foxLimits:'Unofficial Firefox VPN integration. Mozilla controls eligibility, locations and allowance; unlimited or limited status is displayed as reported by the provider. Supports TCP and encrypted DNS, not arbitrary UDP.', foxGuide:'Fox guide and release notes ↗',
 

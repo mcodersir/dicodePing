@@ -76,6 +76,15 @@ public partial class CoreConfigV2rayService
                         GenRoutingUserRule(item2);
                     }
                 }
+                if (_config.GuiItem.BlockManagedAdvertisingDomains)
+                {
+                    _coreConfig.routing.rules.Add(new()
+                    {
+                        type = "field",
+                        domain = ManagedConnectionAdBlock.XrayDomains(),
+                        outboundTag = Global.BlockTag,
+                    });
+                }
                 AddDomainFilterRules();
                 var processDirect = (JsonUtils.Deserialize<List<RulesItem>>(context.RoutingItem?.RuleSet ?? "[]") ?? [])
                     .Where(x => x.Enabled && x.OutboundTag == Global.DirectTag && x.Process?.Count > 0)

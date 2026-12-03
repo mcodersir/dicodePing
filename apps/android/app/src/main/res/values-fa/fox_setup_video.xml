@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="fox_setup_video_android">ویدیوی راه‌اندازی روباه در اندروید</string>
+    <string name="fox_setup_video_unavailable">برنامه‌ای برای بازکردن لینک آموزش پیدا نشد.</string>
+</resources>

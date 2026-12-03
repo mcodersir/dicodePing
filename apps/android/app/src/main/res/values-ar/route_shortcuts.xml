@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dicode_shortcut_fox">الاتصال عبر Fox</string>
+    <string name="dicode_shortcut_last_successful">الاتصال بآخر مسار</string>
+    <string name="dicode_shortcut_no_fox">افتح Fox في DicodePing واختر حسابًا محفوظًا ومؤكدًا أو اتصل به مرة واحدة.</string>
+    <string name="dicode_shortcut_no_last">لا يتوفر مسار سبق تشغيله. اتصل من داخل DicodePing أولًا.</string>
+    <string name="dicode_shortcut_root">اتصل من التطبيق عند تفعيل وضع الروت.</string>
+    <string name="dicode_shortcut_permission">يلزم إذن VPN من Android. أعد المحاولة أو افتح DicodePing.</string>
+    <string name="dicode_shortcut_failed">تعذّر بدء المسار المحفوظ. افتح DicodePing لمراجعته.</string>
+</resources>

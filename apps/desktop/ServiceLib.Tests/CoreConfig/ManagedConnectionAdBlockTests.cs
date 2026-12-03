@@ -1,0 +1,100 @@
+using System.Text.Json.Nodes;
+using System.Text.RegularExpressions;
+using ServiceLib.Enums;
+using ServiceLib.Handler;
+using ServiceLib.Services.CoreConfig;
+using Xunit;
+
+namespace ServiceLib.Tests.CoreConfig;
+
+public class ManagedConnectionAdBlockTests
+{
+    [Theory]
+    [InlineData(ECoreType.Xray)]
+    [InlineData(ECoreType.sing_box)]
+    public void ManagedRoutes_AddOnlyScopedAdvertisingRule(ECoreType core)
+    {
+        var config = CoreConfigTestFactory.CreateConfig(core);
+        const string host = "doubleclick.net";
+        var node = CoreConfigTestFactory.CreateVmessNode(core);
+        CoreConfigTestFactory.BindAppManagerConfig(config);
+        var context = CoreConfigTestFactory.CreateContext(config, node, core);
+        JsonArray Rules()
+        {
+            var result = core == ECoreType.Xray
+                ? new CoreConfigV2rayService(context).GenerateClientConfigContent()
+                : new CoreConfigSingboxService(context).GenerateClientConfigContent();
+            Assert.True(result.Success, result.Msg);
+            var json = JsonNode.Parse(result.Data!.ToString()!)!;
+            return json[core == ECoreType.Xray ? "routing" : "route"]!["rules"]!.AsArray();
+        }
+
+        Assert.False(config.GuiItem.BlockManagedAdvertisingDomains);
+        var normal = Rules();
+        Assert.DoesNotContain(host, normal.ToJsonString().Replace("\\\\.", "."));
+        config.GuiItem.BlockManagedAdvertisingDomains = true;
+        var filtered = Rules();
+        var target = Assert.Single(filtered.Where(rule => rule!
+            .ToJsonString().Replace("\\\\.", ".").Contains(host)));
+        if (core == ECoreType.Xray)
+        {
+            Assert.Equal(Global.BlockTag, target!["outboundTag"]!.ToString());
+            var domains = target["domain"]!.AsArray().Select(item => item!.ToString()).ToArray();
+            Assert.All(domains, item => Assert.StartsWith("domain:", item));
+            bool Matches(string name) => domains.Select(item => item[7..]).Any(domain =>
+                name.Equals(domain, StringComparison.OrdinalIgnoreCase) || name.EndsWith("." + domain, StringComparison.OrdinalIgnoreCase));
+            Assert.True(Matches(host));
+            Assert.True(Matches("a." + host));
+            Assert.False(Matches("not" + host));
+            Assert.False(Matches(host + ".example.org"));
+            Assert.False(Matches("google.com"));
+        }
+        else
+        {
+            Assert.Equal("reject", target!["action"]!.ToString());
+            var patterns = target["domain_regex"]!.AsArray();
+            bool Matches(string name) => patterns.Any(p => Regex.IsMatch(name, p!.ToString()));
+            Assert.True(Matches(host));
+            Assert.True(Matches("A." + host.ToUpperInvariant()));
+            Assert.False(Matches("not" + host));
+            Assert.False(Matches(host + ".example.org"));
+            Assert.False(Matches("google.com"));
+        }
+
+        filtered.Remove(target);
+        Assert.True(JsonNode.DeepEquals(normal, filtered));
+    }
+
+    [Theory]
+    [InlineData(ECoreType.Xray)]
+    [InlineData(ECoreType.sing_box)]
+    public async Task RawCustomRoute_IsUnchanged(ECoreType core)
+    {
+        var config = CoreConfigTestFactory.CreateConfig(core);
+        CoreConfigTestFactory.BindAppManagerConfig(config);
+        var node = CoreConfigTestFactory.CreateVmessNode(core);
+        node.ConfigType = EConfigType.Custom;
+        node.Address = Path.GetTempFileName();
+        var output = Path.GetTempFileName();
+        try
+        {
+            var property = core == ECoreType.Xray ? "routing" : "route";
+            var rule = core == ECoreType.Xray ? "{\"type\":\"field\",\"domain\":[\"domain:example.org\"],\"outboundTag\":\"direct\"}" :
+                "{\"domain\":[\"example.org\"],\"outbound\":\"direct\"}";
+            await File.WriteAllTextAsync(node.Address, "{\"inbounds\":[],\"" + property + "\":{\"rules\":[" + rule + "]}}");
+            var context = CoreConfigTestFactory.CreateContext(config, node, core);
+            var normal = await CoreConfigHandler.GenerateClientConfig(context, output);
+            Assert.True(normal.Success, normal.Msg);
+            var baseline = JsonNode.Parse(await File.ReadAllTextAsync(output))![property];
+            config.GuiItem.BlockManagedAdvertisingDomains = true;
+            var filtered = await CoreConfigHandler.GenerateClientConfig(context, output);
+            Assert.True(filtered.Success, filtered.Msg);
+            Assert.True(JsonNode.DeepEquals(baseline, JsonNode.Parse(await File.ReadAllTextAsync(output))![property]));
+        }
+        finally
+        {
+            File.Delete(node.Address);
+            File.Delete(output);
+        }
+    }
+}

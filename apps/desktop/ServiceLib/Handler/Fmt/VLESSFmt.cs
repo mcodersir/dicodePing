@@ -23,6 +23,11 @@ public class VLESSFmt : BaseFmt
         item.Password = Utils.UrlDecode(url.UserInfo);
 
         var query = Utils.ParseQueryString(url.Query);
+        if (string.Equals(GetQueryValue(query, "type"), XDriveProfileConfig.Network, StringComparison.OrdinalIgnoreCase))
+        {
+            msg = XDriveProfileConfig.PrivateFileMessage;
+            return null;
+        }
         item.SetProtocolExtra(item.GetProtocolExtra() with
         {
             VlessEncryption = GetQueryValue(query, "encryption", Global.None),
@@ -36,7 +41,7 @@ public class VLESSFmt : BaseFmt
 
     public static string? ToUri(ProfileItem? item)
     {
-        if (item == null)
+        if (item == null || string.Equals(item.Network, XDriveProfileConfig.Network, StringComparison.OrdinalIgnoreCase))
         {
             return null;
         }

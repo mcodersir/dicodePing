@@ -146,6 +146,13 @@ h1 { margin-block: 20px; font-size: clamp(33px, 5.35vw, 66px); line-height: 1.22
 .fox-mark { display: grid; place-items: center; inline-size: 52px; block-size: 52px; border-radius: 19px; color: var(--accent); }
 .fox-mark svg { inline-size: 29px; block-size: 29px; }
 .fox-note { margin-block: 9px 0; font-size: 13px; }
+.fox-tutorials { margin-block: 16px 4px; max-inline-size: 34rem; }
+.fox-tutorials h3 { font-size: 15px; margin-block-end: 8px; }
+.fox-tutorial-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr)); gap: 8px; list-style: none; margin: 0; padding: 0; }
+.fox-tutorial-list li { min-inline-size: 0; }
+.fox-tutorial-link { block-size: 100%; justify-content: flex-start; text-align: start; }
+.fox-tutorial-link svg { inline-size: 17px; block-size: 17px; color: var(--accent); }
+.fox-tutorial-external { margin-inline-start: auto; color: var(--accent); flex: none; }
 .connection-methods { margin-block: 35px; }
 .downloads { border-radius: 32px; padding: clamp(12px, 3vw, 32px); margin-block: clamp(20px, 5vw, 54px); }
 .section-heading { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0 16px; }

@@ -1,5 +1,7 @@
 package com.v2ray.ang.core
 
+import com.v2ray.ang.ui.shortcuts.RouteShortcutStore
+
 import android.app.Activity
 import android.app.Service
 import android.content.BroadcastReceiver
@@ -213,7 +215,7 @@ object CoreServiceManager {
 
         LogUtil.i(AppConfig.TAG, "StartCore-Manager: Starting core loop for ${config.remarks}")
         val result = CoreConfigManager.getV2rayConfig(service, guid)
-        LogUtil.d(AppConfig.TAG, result.content)
+        if (!XDriveTransport.containsPrivateTransport(result.content)) LogUtil.d(AppConfig.TAG, result.content)
         if (!result.status) {
             if (result.localizedError) throw StartFailure(result.errorMessage)
             error(result.errorMessage.ifBlank { "Failed to get V2Ray config" })
@@ -362,7 +364,7 @@ object CoreServiceManager {
         if (aether != null) {
             announceAetherWarmUp(service, guid, isReload, startVersion)
         } else {
-            announceStarted(service, isReload, startVersion)
+            announceStarted(service, isReload, guid, startVersion)
         }
         NotificationManager.startSpeedNotification()
         LogUtil.i(AppConfig.TAG, "StartCore-Manager: Core started successfully")
@@ -390,7 +392,7 @@ object CoreServiceManager {
                 AetherCoreManager.WarmUpOutcome.CORE_EXITED -> onAetherExit(guid)
                 AetherCoreManager.WarmUpOutcome.LISTENING -> {
                     NotificationManager.setStatusLine(null)
-                    announceStarted(service, isReload, startVersion)
+                    announceStarted(service, isReload, guid, startVersion)
                 }
             }
         }
@@ -399,8 +401,12 @@ object CoreServiceManager {
     // Core/TUN readiness and Internet reachability are separate. A blocked or
     // unavailable test URL must never tear down a healthy VPN session. Explicit
     // latency tests still validate real HTTP responses through the selected route.
-    private fun announceStarted(service: Service, isReload: Boolean, startVersion: String) {
+    private fun announceStarted(service: Service, isReload: Boolean, guid: String, startVersion: String) {
         if (!isRunning()) return
+        if (LauncherManager.isConnectionRequestCurrent(startVersion)) {
+            // Save actual daemon readiness; shortcut history never blocks VPN startup.
+            runCatching { RouteShortcutStore.recordReady(guid) }
+        }
         NotificationManager.setStatusLine(null)
         MessageHelper.sendMsg2UI(
             service,

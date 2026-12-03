@@ -1,0 +1,8 @@
+<resources>
+    <string name="connection_modules_title">ماژول‌ها</string>
+    <string name="connection_modules_intro">پیش از اتصال ابزارهای موردنیازت را انتخاب کن. پس از تغییر مسدودکننده، دوباره وصل شو.</string>
+    <string name="connection_modules_ad_block_title">مسدودکردن دامنه‌های رایج تبلیغات</string>
+    <string name="connection_modules_ad_block_summary">فهرست کوچکی از دامنه‌های تبلیغاتی را در پروفایل‌های داخلی Xray و روباه مسدود می‌کند. کانفیگ‌های واردشده دست‌نخورده می‌مانند و همهٔ تبلیغات حذف نمی‌شوند.</string>
+    <string name="connection_modules_mock_summary">موقعیت آزمایشی اندروید را تا ۳۰ ثانیه و فقط با بازبودن این پنجره اجرا کن. پیش از اتصال هم می‌شود شروع کرد.</string>
+    <string name="connection_modules_save_failed">تنظیم ذخیره نشد. دوباره تلاش کن.</string>
+</resources>

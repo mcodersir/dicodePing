@@ -1,0 +1,8 @@
+<resources>
+    <string name="connection_modules_title">Modules</string>
+    <string name="connection_modules_intro">Choose what you want to use before connecting. Reconnect after changing the ad filter.</string>
+    <string name="connection_modules_ad_block_title">Block common ad domains</string>
+    <string name="connection_modules_ad_block_summary">Filters a small built-in list of ad domains in app-managed Xray and Fox. Imported configurations are unchanged. It does not remove every ad.</string>
+    <string name="connection_modules_mock_summary">Run an Android test location for up to 30 seconds with this dialog open. You can start while disconnected.</string>
+    <string name="connection_modules_save_failed">The setting could not be saved. Try again.</string>
+</resources>

@@ -409,6 +409,12 @@ public static class ConfigHandler
                 continue;
             }
 
+            if (XDriveProfileConfig.IsManaged(item))
+            {
+                await XDriveProfileConfig.CloneAsync(config, item);
+                continue;
+            }
+
             var profileItem = JsonUtils.DeepCopy(item);
             profileItem.IndexId = string.Empty;
             profileItem.Remarks = $"{item.Remarks}-clone";
