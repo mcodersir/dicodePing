@@ -16,7 +16,7 @@ python3 scripts/verify-android-installation.py --version "$version" --code "$ver
 if [[ $abi == universal ]]; then
     mv install-check/installation-results.json install-check/full-installation-results.json
     python3 scripts/verify-android-installation.py --version "$version" --code "$version_code" \
-        --baselines 5.0.9 5.1.0 --candidate "$prefix-android-optimized-universal.apk" --alternate "$prefix-universal.apk"
+        --baselines 5.0.2 5.0.3 5.0.9 5.1.0 --candidate "$prefix-android-optimized-universal.apk" --alternate "$prefix-universal.apk"
 fi
 
 if [[ $api == 36 ]]; then

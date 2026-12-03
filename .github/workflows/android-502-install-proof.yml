@@ -1,0 +1,60 @@
+name: Reproduce published Android upgrade from 5.0.2
+on:
+  push:
+    branches: [codex/android-502-install-proof]
+permissions:
+  contents: read
+jobs:
+  historical:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {abi: universal, target: google_apis, version: "5.0.3", code: "55000300", variant: universal}
+          - {abi: universal, target: google_apis, version: "5.1.0", code: "55100000", variant: android-optimized-universal}
+          - {abi: universal, target: google_apis_ps16k, version: "5.1.0", code: "55100000", variant: universal}
+          - {abi: arm64-v8a, target: google_apis, version: "5.1.0", code: "55100000", variant: arm64-v8a}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.15"
+      - name: Fetch and hash exact signed public releases
+        env:
+          ABI: ${{ matrix.abi }}
+          VERSION: ${{ matrix.version }}
+          VARIANT: ${{ matrix.variant }}
+        run: |
+          set -euo pipefail
+          mkdir -p install-check
+          for spec in "5.0.2:$ABI:5.0.2.apk" "$VERSION:$VARIANT:candidate.apk"; do
+            IFS=: read -r version variant dest <<< "$spec"
+            name="DicodePing-$version-$variant.apk"
+            url=$(awk -v n="$name" '$1==n {print $2}' scripts/android-502-proof-pins.txt)
+            sha=$(awk -v n="$name" '$1==n {print $3}' scripts/android-502-proof-pins.txt)
+            [[ "$url" == https://github.com/mcodersir/dicodePing/releases/download/* && "$sha" =~ ^[0-9a-f]{64}$ ]]
+            curl -fsSL --retry 3 "$url" -o "install-check/$dest"
+            printf '%s  %s\n' "$sha" "install-check/$dest" | sha256sum --strict -c -
+          done
+      - run: sudo chmod a+rw /dev/kvm
+      - name: Install published APK clean and over published 5.0.2
+        env:
+          DICODE_INSTALL_TARGET: ${{ matrix.target }}
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 36
+          arch: x86_64
+          target: ${{ matrix.target }}
+          ram-size: 4096M
+          disable-animations: true
+          script: python3 scripts/verify-android-installation.py --version ${{ matrix.version }} --code ${{ matrix.code }} --baselines 5.0.2 --candidate install-check/candidate.apk
+      - name: Preserve actual package manager result
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: historical-502-${{ matrix.version }}-${{ matrix.variant }}
+          path: |
+            install-check/installation-results.json
+            install-check/package-manager-logcat.txt
