@@ -487,13 +487,7 @@ jobs:
           target: ${{ matrix.target }}
           ram-size: 4096M
           disable-animations: true
-          script: |
-            python3 scripts/verify-android-installation.py --version 5.1.0 --code 55100000 --baselines ${{ matrix.baseline }} --candidate dist-android/DicodePing-5.1.0-${{ matrix.apkAbi }}.apk --alternate dist-android/DicodePing-5.1.0-${{ matrix.alternate }}.apk
-            if [ "${{ matrix.apkAbi }}" = universal ]; then
-              mv install-check/installation-results.json install-check/full-installation-results.json
-              python3 scripts/verify-android-installation.py --version 5.1.0 --code 55100000 --baselines 5.0.9 --candidate dist-android/DicodePing-5.1.0-android-optimized-universal.apk --alternate dist-android/DicodePing-5.1.0-universal.apk
-            fi
-            if [ "${{ matrix.api }}" = 36 ]; then for baseline in ${{ matrix.baseline }}; do python3 scripts/verify-apk-installer-ui.py --abi ${{ matrix.apkAbi }} --version 5.1.0 --baseline "install-check/$baseline.apk" && mv installer-ui-evidence "installer-ui-evidence-$baseline" || exit 1; done; fi
+          script: bash scripts/verify-android-release-install.sh ${{ matrix.api }} ${{ matrix.apkAbi }} ${{ matrix.alternate }} ${{ matrix.baseline }}
       - name: Preserve installation evidence
         if: always()
         uses: actions/upload-artifact@v7
