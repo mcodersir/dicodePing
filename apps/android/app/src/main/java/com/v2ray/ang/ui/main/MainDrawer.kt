@@ -81,7 +81,7 @@ fun MainDrawerContent(drawerState: DrawerState, onNavigate: (MainDestination) ->
     ) {
         Column(
             modifier = Modifier
-                .then(if (glass) Modifier.glassPanel() else Modifier)
+                .then(if (glass) Modifier.glassPanel(blurBackdrop = true) else Modifier)
                 .verticalScroll(drawerScrollState)
                 .verticalScrollbar(drawerScrollState)
         ) {

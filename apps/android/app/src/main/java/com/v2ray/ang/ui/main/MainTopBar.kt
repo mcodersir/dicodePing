@@ -1,5 +1,6 @@
 package com.v2ray.ang.ui.main
 
+import com.v2ray.ang.ui.compose.AppLoadingPlaceholder
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
@@ -10,7 +11,6 @@ import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.rememberScrollState
 import com.v2ray.ang.ui.compose.GlassDropdownMenu
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.ui.focus.FocusRequester
@@ -101,7 +101,7 @@ fun MainTopBar(
                 }
                 Box {
                     IconButton(onClick = { if (isAutoConnecting) onSmartConnect(true) else showConnectMenu = true }, modifier = Modifier.remoteFocus()) {
-                        if (isAutoConnecting) CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
+                        if (isAutoConnecting) AppLoadingPlaceholder(Modifier.size(20.dp, 6.dp), compact = true)
                         else Icon(painterResource(R.drawable.ic_flash_on_24dp), contentDescription = stringResource(R.string.connect_menu))
                     }
                     GlassDropdownMenu(expanded = showConnectMenu, onDismissRequest = { showConnectMenu = false }) {

@@ -580,7 +580,7 @@ jobs:
           name: routeros-${{ matrix.asset }}
           path: router-dist/*
   publish:
-    if: github.event_name == 'push' || inputs.publish
+    if: inputs.publish || (github.event_name == 'push' && contains(github.event.head_commit.message, '[publish 5.1.0]'))
     needs:
     - fox-regression
     - desktop
@@ -648,6 +648,13 @@ jobs:
         print('All 32 packages and 11 checksum files verified; safe to publish.')
         PYVERIFY
         gh api --method PATCH repos/${{ github.repository }}/releases/${{ steps.draft_release.outputs.id }} -F draft=false -f make_latest=true > /dev/null
+  website:
+    needs: publish
+    uses: ./.github/workflows/website.yml
+    with:
+      release_tag: v5.1.0
+      source_sha: ${{ github.sha }}
+
 on:
   push:
     branches: [codex/release-5.1.0]

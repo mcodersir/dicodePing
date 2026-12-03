@@ -1,5 +1,6 @@
 package com.v2ray.ang.ui.main
 
+import com.v2ray.ang.ui.compose.AppLoadingPlaceholder
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -139,7 +140,7 @@ internal fun FoxScreen(isRunning: Boolean, onDismiss: () -> Unit, onChanged: () 
                     }, enabled = (activeFox || pendingFox || !busy) && current != null && !current.pending, modifier = Modifier.fillMaxWidth().heightIn(min = 68.dp), shape = androidx.compose.foundation.shape.RoundedCornerShape(20.dp)) {
                         Icon(painterResource(R.drawable.ic_fox_24dp), contentDescription = null, modifier = Modifier.size(28.dp))
                         Spacer(Modifier.width(12.dp))
-                        if (pendingFox || busy) CircularProgressIndicator(Modifier.size(22.dp), strokeWidth = 2.dp)
+                        if (pendingFox || busy) AppLoadingPlaceholder(Modifier.size(22.dp, 6.dp), compact = true)
                         Text(if (pendingFox) (if (fa) "در حال اتصال…" else "Connecting…") else if (activeFox) (if (fa) "متصل · قطع اتصال" else "Connected · Disconnect") else stringResource(R.string.fox_connect), style = MaterialTheme.typography.titleLarge)
                     }
                     }
@@ -192,7 +193,7 @@ internal fun FoxScreen(isRunning: Boolean, onDismiss: () -> Unit, onChanged: () 
                         Text(if (fa) "ورود قبلی را در صفحهٔ رسمی موزیلا کامل کنید." else "Complete the previous sign-in on Mozilla’s official page.")
                         Button(onClick = { browserLogin = true }, enabled = !busy) { Text(if (fa) "ادامهٔ ورود با مرورگر" else "Continue in browser") }
                     }
-                    if (busy) LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                    if (busy) AppLoadingPlaceholder(Modifier.fillMaxWidth())
                     if (status.isNotBlank()) Text(status, color = MaterialTheme.colorScheme.primary)
                     if (ready) {
                     TextButton(onClick = { browserLogin = true }, enabled = !busy, modifier = Modifier.fillMaxWidth()) { Text(if (fa) "ورود مجدد به حساب" else "Sign in again") }

@@ -87,7 +87,9 @@ public sealed class FoxWindow : Window
         var adding = false; bool busy = false; bool connectPending = false; string? activeFoxAccount = null; string? observedProfile = null;
         bool CurrentFoxConnected() => CoreManager.Instance.IsRunning && activeFoxAccount == (accounts.SelectedItem as FoxAccount)?.Id;
         var connectLabel = new TextBlock { FontSize = 21, FontWeight = FontWeight.SemiBold, TextWrapping = TextWrapping.Wrap, VerticalAlignment = VerticalAlignment.Center };
-        var connectSpinner = new ProgressBar { IsIndeterminate = true, Width = 32, Height = 4, VerticalAlignment = VerticalAlignment.Center };
+        Control connectSpinner = GlassAppearance.IsEnabled
+            ? new Border { Width = 32, VerticalAlignment = VerticalAlignment.Center, Classes = { "DicodeSkeleton" } }
+            : new ProgressBar { IsIndeterminate = true, Width = 32, Height = 4, VerticalAlignment = VerticalAlignment.Center };
         connect.Content = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 12, HorizontalAlignment = HorizontalAlignment.Center, Children = {
             new Avalonia.Controls.Shapes.Path { Data = Geometry.Parse(FoxUi.Icon), Width = 28, Height = 28, Stretch = Stretch.Uniform, Stroke = new SolidColorBrush(Color.Parse("#C77739")), StrokeThickness = 1.8 }, connectLabel, connectSpinner
         } };

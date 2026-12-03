@@ -257,7 +257,9 @@ fun AppTheme(
         }
     }
 
+    val glassBackdropState = dev.chrisbanes.haze.rememberHazeState()
     CompositionLocalProvider(
+        LocalGlassBackdrop provides glassBackdropState.takeIf { useGlass },
         LocalDarkTheme provides darkTheme,
         LocalGlassAppearance provides useGlass,
         LocalAppSnackbar provides snackbarController

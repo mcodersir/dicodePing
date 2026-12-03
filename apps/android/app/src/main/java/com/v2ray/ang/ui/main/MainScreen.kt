@@ -1,5 +1,6 @@
 package com.v2ray.ang.ui.main
 
+import com.v2ray.ang.ui.compose.captureGlassBackdrop
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -275,6 +276,7 @@ fun MainScreen(
                 Column(
                     modifier = Modifier
                         .fillMaxSize()
+                        .captureGlassBackdrop()
                         .padding(innerPadding)
                 ) {
                     if (isRunning && uiState.status !is MainStatus.Connecting) SponsorBanner("home", fallbackPlacement = "profiles")

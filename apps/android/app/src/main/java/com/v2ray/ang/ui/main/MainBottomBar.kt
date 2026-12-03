@@ -37,7 +37,7 @@ fun MainBottomBar(
     onClick: () -> Unit,
 ) {
     val glass = LocalGlassAppearance.current
-    val chrome = if (glass) Modifier.padding(horizontal = 8.dp, vertical = 4.dp).glassPanel()
+    val chrome = if (glass) Modifier.padding(horizontal = 8.dp, vertical = 4.dp).glassPanel(blurBackdrop = true)
         else Modifier
     Column(
         modifier = Modifier

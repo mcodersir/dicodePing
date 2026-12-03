@@ -7,6 +7,29 @@ namespace v2rayN.Desktop.Common;
 
 internal static class WindowChrome
 {
+    internal static void ApplyGlassBackdrop(Window window)
+    {
+        if (!OperatingSystem.IsWindows())
+            return;
+
+        var appearance = window.GetResourceObservable("DicodeGlassEnabled").Subscribe(enabled =>
+        {
+            window.TransparencyLevelHint = enabled is true
+                ? [WindowTransparencyLevel.AcrylicBlur, WindowTransparencyLevel.Blur, WindowTransparencyLevel.None]
+                : [WindowTransparencyLevel.None];
+        });
+        var transparency = window.GetObservable(TopLevel.ActualTransparencyLevelProperty).Subscribe(level =>
+        {
+            window.Classes.Set("DicodeBackdropBlurred",
+                level == WindowTransparencyLevel.AcrylicBlur || level == WindowTransparencyLevel.Blur);
+        });
+        window.Closed += (_, _) =>
+        {
+            appearance.Dispose();
+            transparency.Dispose();
+        };
+    }
+
     internal static void Attach(Window window)
     {
         if (window.WindowDecorations != WindowDecorations.Full || window.Content is not Control content)
@@ -52,7 +75,9 @@ internal static class WindowChrome
         var surface = new Border { Child = caption };
         surface.Classes.Add("DicodeCaption");
         DockPanel.SetDock(surface, Dock.Top);
-        var wrapper = new DockPanel { Children = { surface, content } };
+        var layout = new DockPanel { Children = { surface, content } };
+        var tint = new Border { Classes = { "DicodeWindowTint" } };
+        var wrapper = new Grid { Children = { tint, layout } };
 
         minimize.IsVisible = window.CanMinimize && window.ShowInTaskbar;
         maximize.IsVisible = window.CanResize && window.ShowInTaskbar;

@@ -42,6 +42,17 @@
         <Setter Property="Foreground" Value="{DynamicResource DicodeTextPrimary}" />
     </Style>
 
+    <Style Selector="Window.DicodeBackdropBlurred">
+        <Setter Property="Background" Value="Transparent" />
+    </Style>
+    <Style Selector="Border.DicodeWindowTint">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="IsHitTestVisible" Value="False" />
+    </Style>
+    <Style Selector="Window.DicodeBackdropBlurred Border.DicodeWindowTint">
+        <Setter Property="Background" Value="{DynamicResource DicodeWindowTint}" />
+    </Style>
+
     <Style Selector="TextBlock">
         <Setter Property="FontFamily" Value="avares://DicodePing/Assets/Fonts#Vazirmatn, avares://DicodePing/Assets/Fonts#Open Sans" />
     </Style>
@@ -338,6 +349,14 @@
     <Style Selector="ComboBox /template/ PathIcon#DropDownGlyph"><Setter Property="Foreground" Value="{DynamicResource DicodeTextSecondary}" /></Style>
     <Style Selector="Slider /template/ RepeatButton#PART_DecreaseButton"><Setter Property="Background" Value="{DynamicResource DicodeAccent}" /></Style>
     <Style Selector="CheckBox:checked /template/ Border#RootBorder"><Setter Property="BorderBrush" Value="{DynamicResource DicodeAccent}" /><Setter Property="Background" Value="{DynamicResource DicodeSelection}" /><Setter Property="CornerRadius" Value="10" /></Style>
+    <Style Selector="Border.DicodeSkeleton">
+        <Setter Property="Background" Value="{DynamicResource DicodeSkeletonFill}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource DicodeSkeletonEdge}" />
+        <Setter Property="BorderThickness" Value="1,1,1,0" />
+        <Setter Property="CornerRadius" Value="5" />
+        <Setter Property="Height" Value="6" />
+        <Setter Property="IsHitTestVisible" Value="False" />
+    </Style>
     <Style Selector="Border.DicodeCaption">
         <Setter Property="Background" Value="{DynamicResource DicodeSurfaceFinish}" />
         <Setter Property="BorderBrush" Value="{DynamicResource DicodeSurfaceEdge}" />
