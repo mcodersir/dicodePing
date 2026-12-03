@@ -479,17 +479,42 @@
         <Setter Property="Fill" Value="{DynamicResource DicodeRadioCheckedDot}" />
         <Setter Property="Stroke" Value="{DynamicResource DicodeRadioCheckedDot}" />
     </Style>
-    <!-- Glass tabs keep the TabControl/TabItem selection and keyboard semantics. -->
+    <!-- Retain Semi's selected-content presenter while the live appearance changes. -->
     <Style Selector=":is(Window).DicodeGlassControls TabControl">
-        <Setter Property="Theme" Value="{StaticResource DicodeGlassTabControl}" />
-        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="Background" Value="{DynamicResource DicodeSurfaceFinish}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource DicodeSurfaceEdge}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="{DynamicResource DicodeSurfaceRadius}" />
+        <Setter Property="Padding" Value="4" />
+    </Style>
+    <Style Selector=":is(Window).DicodeGlassControls TabControl /template/ Border#PART_BorderSeparator">
+        <Setter Property="IsVisible" Value="False" />
+    </Style>
+    <Style Selector=":is(Window).DicodeGlassControls TabControl /template/ ItemsPresenter#PART_ItemsPresenter">
+        <Setter Property="Margin" Value="5" />
     </Style>
     <Style Selector=":is(Window).DicodeGlassControls TabItem">
-        <Setter Property="Theme" Value="{StaticResource DicodeGlassTabItem}" />
         <Setter Property="Padding" Value="10,7" />
+        <Setter Property="Margin" Value="2" />
         <Setter Property="MinHeight" Value="38" />
     </Style>
-    <Style Selector=":is(Window).DicodeGlassControls TabItem:selected">
+    <Style Selector=":is(Window).DicodeGlassControls TabItem /template/ Border#PART_RootBorder">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderBrush" Value="Transparent" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="12" />
+    </Style>
+    <Style Selector=":is(Window).DicodeGlassControls TabItem:pointerover /template/ Border#PART_RootBorder">
+        <Setter Property="Background" Value="{DynamicResource DicodeSurfaceElevated}" />
+    </Style>
+    <Style Selector=":is(Window).DicodeGlassControls TabItem:selected /template/ Border#PART_RootBorder">
+        <Setter Property="Background" Value="{DynamicResource DicodeSelection}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource DicodeSurfaceEdge}" />
+    </Style>
+    <Style Selector=":is(Window).DicodeGlassControls TabItem:focus-visible /template/ Border#PART_RootBorder">
+        <Setter Property="BorderBrush" Value="{DynamicResource DicodeAccentOutline}" />
+    </Style>
+    <Style Selector=":is(Window).DicodeGlassControls TabItem:selected /template/ ContentPresenter#PART_HeaderPresenter">
         <Setter Property="Foreground" Value="{DynamicResource DicodeTextPrimary}" />
         <Setter Property="FontWeight" Value="SemiBold" />
     </Style>

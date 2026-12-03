@@ -367,9 +367,10 @@ foreach (var glass in new[] { false, true }) {
     var tabs = fox.GetVisualDescendants().OfType<TabControl>().Single();
     if (tabs.Items.Count != 2 || tabs.SelectedIndex != 0 || tabs.SelectedContent is not ScrollViewer)
         throw new Exception("Fox connection tab is missing its scrollable content");
-    var tabStrip = tabs.GetVisualDescendants().OfType<Border>().FirstOrDefault(c => c.Name == "GlassTabStrip");
-    var tabSurface = tabs.GetVisualDescendants().OfType<Border>().FirstOrDefault(c => c.Name == "GlassTabSurface");
-    if (glass != (tabStrip?.CornerRadius.TopLeft >= 14 && tabSurface?.CornerRadius.TopLeft >= 18))
+    var tabSeparator = tabs.GetVisualDescendants().OfType<Border>().Single(c => c.Name == "PART_BorderSeparator");
+    var selectedTab = (TabItem)tabs.Items[0]!;
+    var selectedPill = selectedTab.GetVisualDescendants().OfType<Border>().Single(c => c.Name == "PART_RootBorder");
+    if (glass != (tabs.CornerRadius.TopLeft >= 18 && selectedPill.CornerRadius.TopLeft == 12 && !tabSeparator.IsVisible))
         throw new Exception("Fox tabs did not respect the selected appearance");
     tabs.SelectedIndex = 1;
     Avalonia.Threading.Dispatcher.UIThread.RunJobs();
