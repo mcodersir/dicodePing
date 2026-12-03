@@ -1,0 +1,62 @@
+name: Historical Android native installer reproduction
+on:
+  push:
+    branches: [codex/android-native-installer-proof]
+permissions:
+  contents: read
+jobs:
+  native-installer:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {api: 35, version: "5.0.8", abi: arm64-v8a}
+          - {api: 36, version: "5.0.9", abi: arm64-v8a}
+          - {api: 36, version: "5.0.9", abi: universal}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.15"
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 27
+      - uses: android-actions/setup-android@v4
+      - name: Fetch or verify only exact official release bytes
+        env:
+          ABI: ${{ matrix.abi }}
+          VERSION: ${{ matrix.version }}
+        run: |
+          set -euo pipefail
+          mkdir -p dist-android
+          for v in 5.0.2 "$VERSION"; do
+            n="DicodePing-$v-$ABI.apk"
+            url=$(awk -v n="$n" '$1==n {print $2}' scripts/android-502-proof-pins.txt scripts/android-installer-proof-extra-pins.txt)
+            sha=$(awk -v n="$n" '$1==n {print $3}' scripts/android-502-proof-pins.txt scripts/android-installer-proof-extra-pins.txt)
+            [[ "$url" == https://github.com/mcodersir/dicodePing/releases/download/* && "$sha" =~ ^[0-9a-f]{64}$ ]]
+            curl -fsSL --retry 3 "$url" -o "dist-android/$n"
+            printf '%s  %s\n' "$sha" "dist-android/$n" | sha256sum --strict -c -
+          done
+      - name: Build native installer test probe
+        run: |
+          sdkmanager "build-tools;37.0.0" "platforms;android-36"
+          bash scripts/build-apk-install-probe.sh
+          sudo chmod a+rw /dev/kvm
+      - name: Test stock Android installer UI, not Samsung One UI
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ matrix.api }}
+          arch: x86_64
+          target: google_apis
+          ram-size: 4096M
+          disable-animations: true
+          script: python3 scripts/verify-apk-installer-ui.py --abi ${{ matrix.abi }} --version ${{ matrix.version }} --baseline dist-android/DicodePing-5.0.2-${{ matrix.abi }}.apk
+      - name: Attach installer result and evidence
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: native-install-${{ matrix.api }}-${{ matrix.version }}-${{ matrix.abi }}
+          path: installer-ui-evidence/

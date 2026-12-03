@@ -1,0 +1,3 @@
+DicodePing-5.0.8-arm64-v8a.apk https://github.com/mcodersir/dicodePing/releases/download/v5.0.8/DicodePing-5.0.8-arm64-v8a.apk bf8a5fbfcdc16b2e009a6642e612d19c9bcf6335994ee45a30de7ce4b39b9d95
+DicodePing-5.0.9-arm64-v8a.apk https://github.com/mcodersir/dicodePing/releases/download/v5.0.9/DicodePing-5.0.9-arm64-v8a.apk c59228f5d817816ef92f3804fb52f6d607056541c92d36babaff4d9115235832
+DicodePing-5.0.9-universal.apk https://github.com/mcodersir/dicodePing/releases/download/v5.0.9/DicodePing-5.0.9-universal.apk 0290d52e660b4ee79281d36b04e8c9f168be1677da9623a7cfcdf81838b67d29
