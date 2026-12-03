@@ -78,14 +78,14 @@ private val DarkColor = darkColorScheme(
 )
 
 private val DarkGlass = DarkColor.copy(
-    background = Color.Black, onBackground = Color(0xFFF7F7F7),
-    surface = Color(0xFF202020), onSurface = Color(0xFFF7F7F7),
+    background = Color(0xFF202020), onBackground = Color(0xFFFAFAFA),
+    surface = Color(0xFF252525), onSurface = Color(0xFFFAFAFA),
     primary = Color(0xFFF7F7F7), onPrimary = Color(0xFF1C1C1C),
     secondary = Color(0xFFD6D6D6), onSecondary = Color(0xFF141414),
     tertiary = Color(0xFFE2E2E2), onTertiary = Color(0xFF141414),
     primaryContainer = Color(0xFF333333), onPrimaryContainer = Color(0xFFDEDEDE),
     secondaryContainer = Color(0xFF343434), onSecondaryContainer = Color(0xFFE0E0E0),
-    surfaceVariant = Color(0xFF2F2F2F), onSurfaceVariant = Color(0xFFC9C9C9),
+    surfaceVariant = Color(0xFF2F2F2F), onSurfaceVariant = Color(0xFFD4D4D4),
     outline = Color(0xFF959595), outlineVariant = Color(0xFF494949),
     surfaceTint = Color(0xFFCDCDCD), surfaceContainer = Color(0xFF222222),
     surfaceContainerLowest = Color(0xFF141414), surfaceContainerLow = Color(0xFF1B1B1B),
@@ -93,14 +93,14 @@ private val DarkGlass = DarkColor.copy(
 )
 
 private val LightGlass = LightColor.copy(
-    background = Color.White, onBackground = Color(0xFF212121),
-    surface = Color(0xFFFAFAFA), onSurface = Color(0xFF212121),
+    background = Color(0xFFEEEEEE), onBackground = Color(0xFF181818),
+    surface = Color(0xFFFAFAFA), onSurface = Color(0xFF181818),
     primary = Color(0xFF252525), onPrimary = Color.White,
     secondary = Color(0xFF454545), onSecondary = Color.White,
     tertiary = Color(0xFF535353), onTertiary = Color.White,
     primaryContainer = Color(0xFFE5E5E5), onPrimaryContainer = Color(0xFF313131),
     secondaryContainer = Color(0xFFE7E7E7), onSecondaryContainer = Color(0xFF393939),
-    surfaceVariant = Color(0xFFE7E7E7), onSurfaceVariant = Color(0xFF585858),
+    surfaceVariant = Color(0xFFE7E7E7), onSurfaceVariant = Color(0xFF414141),
     outline = Color(0xFF6E6E6E), outlineVariant = Color(0xFFCFCFCF),
     surfaceTint = Color(0xFF717171), surfaceContainer = Color(0xFFECECEC),
     surfaceContainerLowest = Color.White, surfaceContainerLow = Color(0xFFF5F5F5),
@@ -246,10 +246,16 @@ fun AppTheme(
     )
 
     val view = LocalView.current
+    val hostWindow = (view.context as? Activity)?.window
+    val originalNavContrast = androidx.compose.runtime.remember(hostWindow) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) hostWindow?.isNavigationBarContrastEnforced else null
+    }
     if (!view.isInEditMode) {
         SideEffect {
-            val activity = view.context as? Activity ?: return@SideEffect
-            val window = activity.window
+            val window = hostWindow ?: return@SideEffect
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && originalNavContrast != null) {
+                window.isNavigationBarContrastEnforced = if (useGlass) false else originalNavContrast
+            }
             WindowCompat.getInsetsController(window, view).apply {
                 isAppearanceLightStatusBars = !darkTheme
                 isAppearanceLightNavigationBars = !darkTheme
@@ -269,7 +275,8 @@ fun AppTheme(
             typography = typography,
             shapes = if (useGlass) GlassShapes else ClassicShapes,
         ) {
-            Box(modifier = Modifier.fillMaxSize().then(if (useGlass) Modifier.glassBackdrop() else Modifier)) {
+            Box(modifier = Modifier.fillMaxSize()) {
+                if (useGlass) GlassBackdrop()
                 AppSnackbarBridge(controller = snackbarController)
                 content()
                 AppSnackbarHost(hostState = snackbarController.hostState)

@@ -6,6 +6,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
@@ -42,6 +43,9 @@ internal fun FoxScreen(isRunning: Boolean, onDismiss: () -> Unit, onChanged: () 
     var countries by remember { mutableStateOf((listOf("REC") + locationCache.getString("codes", "").orEmpty().split(',').filter { it.length == 2 } + runCatching { context.assets.open("fox-countries.json").bufferedReader().use { org.json.JSONArray(it.readText()) }.let { a -> (0 until a.length()).map { a.getString(it) } } }.getOrDefault(emptyList())).distinct()) }
     var expandedAccounts by remember { mutableStateOf(false) }
     var expandedCountries by remember { mutableStateOf(false) }
+    var tab by rememberSaveable { mutableIntStateOf(0) }
+    val connectionScroll = rememberScrollState()
+    val accountScroll = rememberScrollState()
     var adding by remember { mutableStateOf(false) }
     var browserLogin by remember { mutableStateOf(false) }
     var status by remember { mutableStateOf("") }; var busy by remember { mutableStateOf(false) }
@@ -49,7 +53,7 @@ internal fun FoxScreen(isRunning: Boolean, onDismiss: () -> Unit, onChanged: () 
     fun countryLabel(value: String) = if (value == "REC") context.getString(R.string.fox_recommended) else java.util.Locale("", value).getDisplayCountry(context.resources.configuration.locales[0]) + " · " + value
     val signIn = adding || current == null
     val pending = !adding && current?.pending == true
-    val ready = !adding && current != null && !current.pending
+    val ready = current != null && !current.pending
     val selectedFox = current != null && current.id == runCatching { FoxAccounts.resolveProfile(context, com.v2ray.ang.handler.MmkvManager.decodeServerConfig(com.v2ray.ang.handler.MmkvManager.getSelectServer().orEmpty()))?.accountId }.getOrNull()
     val activeFox = isRunning && selectedFox
     val pendingFox = isConnecting && selectedFox
@@ -120,8 +124,20 @@ internal fun FoxScreen(isRunning: Boolean, onDismiss: () -> Unit, onChanged: () 
                     Text(stringResource(R.string.fox_title), style = MaterialTheme.typography.headlineSmall, modifier = Modifier.padding(vertical = 12.dp))
                     TextButton(onClick = onDismiss) { Text(stringResource(android.R.string.cancel)) }
                 }
-                Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                    Icon(painterResource(R.drawable.ic_fox_24dp), contentDescription = null, modifier = Modifier.size(36.dp), tint = MaterialTheme.colorScheme.primary)
+                TabRow(
+                    selectedTabIndex = tab,
+                    containerColor = if (glass) Color.Transparent else MaterialTheme.colorScheme.surface,
+                    contentColor = MaterialTheme.colorScheme.onSurface,
+                ) {
+                    Tab(selected = tab == 0, onClick = { tab = 0; expandedAccounts = false }, text = {
+                        Text(if (fa) "اتصال و موقعیت" else "Connection & location")
+                    })
+                    Tab(selected = tab == 1, onClick = { tab = 1; expandedCountries = false }, text = {
+                        Text(stringResource(R.string.fox_accounts))
+                    })
+                }
+                Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(if (tab == 0) connectionScroll else accountScroll).padding(20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                    if (tab == 0) {
 
                     if (ready) {
                     Button(onClick = {
@@ -162,15 +178,7 @@ internal fun FoxScreen(isRunning: Boolean, onDismiss: () -> Unit, onChanged: () 
                     }
                     if (isRunning) SponsorBanner("fox")
                     Text(stringResource(R.string.fox_hint))
-                    Box {
-                        OutlinedButton(onClick = { expandedAccounts = true }, modifier = Modifier.fillMaxWidth(), enabled = !busy) { Text(current?.email ?: stringResource(R.string.fox_accounts)) }
-                        GlassDropdownMenu(expandedAccounts, { expandedAccounts = false }) { accounts.forEach { account -> DropdownMenuItem(text = { Text(account.email) }, onClick = { selected = account.id; country = account.country; adding = false; expandedAccounts = false }) } }
-                    }
-                    Text(stringResource(if (signIn) R.string.fox_step_login else if (pending) R.string.fox_step_verify else R.string.fox_step_connect), style = MaterialTheme.typography.titleMedium)
-                    if (current != null && !adding) TextButton(onClick = { adding = true; status = "" }, enabled = !busy) { Text(stringResource(R.string.fox_add_account)) }
-                    if (adding && current != null) TextButton(onClick = { adding = false }, enabled = !busy) { Text(stringResource(R.string.fox_back_accounts)) }
                     if (ready) current?.let { account ->
-                        val max = account.info.optLong("quota_max", -1); val remaining = account.info.optLong("quota_remaining", -1)
                         val reset = account.info.optLong("quota_reset", 0)
                         if (reset in 1..253402300799L) Text((if (fa) "بازنشانی: " else "Reset: ") + foxResetDate(reset))
                     }
@@ -182,29 +190,43 @@ internal fun FoxScreen(isRunning: Boolean, onDismiss: () -> Unit, onChanged: () 
                                 current?.let { account -> run { account.country = value; FoxAccounts.save(context, account); FoxAccounts.sync(context, account); account.id } }
                             })
                     }
+                    if (ready) OutlinedButton(onClick = {
+                        clipboard.setText(androidx.compose.ui.text.AnnotatedString("socks5://127.0.0.1:${com.v2ray.ang.handler.SettingsManager.getSocksPort()}#Firefox-VPN"))
+                        status = if (fa) "لینک SOCKS کپی شد؛ هنگام اتصال روباه پروکسی محلی فعال است." else "SOCKS link copied; the local proxy is active while Fox is connected."
+                    }, modifier = Modifier.fillMaxWidth()) { Text(if (fa) "کپی لینک SOCKS روباه" else "Copy Fox SOCKS link") }
+                    Text(stringResource(R.string.fox_limits), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    if (!ready) {
+                        Text(if (fa) "برای اتصال، یک حساب موزیلا اضافه یا تأیید کنید." else "Add or verify a Mozilla account to connect.")
+                        OutlinedButton(onClick = { tab = 1 }, modifier = Modifier.fillMaxWidth()) {
+                            Text(stringResource(R.string.fox_accounts))
+                        }
+                    }
+                    } else {
+                    if (accounts.isNotEmpty()) Box {
+                        OutlinedButton(onClick = { expandedAccounts = true }, modifier = Modifier.fillMaxWidth(), enabled = !busy) { Text(current?.email ?: stringResource(R.string.fox_accounts)) }
+                        GlassDropdownMenu(expandedAccounts, { expandedAccounts = false }) { accounts.forEach { account -> DropdownMenuItem(text = { Text(account.email) }, onClick = { selected = account.id; country = account.country; adding = false; expandedAccounts = false }) } }
+                    }
+                    Text(stringResource(if (signIn) R.string.fox_step_login else if (pending) R.string.fox_step_verify else R.string.fox_accounts), style = MaterialTheme.typography.titleMedium)
+                    if (current != null && !adding) TextButton(onClick = { adding = true; status = "" }, enabled = !busy) { Text(stringResource(R.string.fox_add_account)) }
+                    if (adding && current != null) TextButton(onClick = { adding = false }, enabled = !busy) { Text(stringResource(R.string.fox_back_accounts)) }
                     if (signIn) {
                         Text(if (fa) "ورود یا ساخت حساب و واردکردن کد تأیید را در صفحهٔ رسمی موزیلا کامل کنید." else "Complete sign-in, account creation and verification on Mozilla’s official page.")
                         Button(onClick = { browserLogin = true }, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 60.dp)) {
                             Text(if (fa) "ورود امن با مرورگر موزیلا" else "Sign in on Mozilla’s page")
                         }
                     }
-                    if (ready) TextButton(onClick = { browserLogin = true }, enabled = !busy) { Text(if (fa) "ورود مجدد به همین حساب" else "Sign in to this account again") }
+                    if (ready && !adding) TextButton(onClick = { browserLogin = true }, enabled = !busy, modifier = Modifier.fillMaxWidth()) { Text(if (fa) "ورود مجدد به حساب" else "Sign in again") }
                     if (pending) {
                         Text(if (fa) "ورود قبلی را در صفحهٔ رسمی موزیلا کامل کنید." else "Complete the previous sign-in on Mozilla’s official page.")
                         Button(onClick = { browserLogin = true }, enabled = !busy) { Text(if (fa) "ادامهٔ ورود با مرورگر" else "Continue in browser") }
                     }
-                    if (busy) AppLoadingPlaceholder(Modifier.fillMaxWidth())
-                    if (status.isNotBlank()) Text(status, color = MaterialTheme.colorScheme.primary)
-                    if (ready) {
-                    TextButton(onClick = { browserLogin = true }, enabled = !busy, modifier = Modifier.fillMaxWidth()) { Text(if (fa) "ورود مجدد به حساب" else "Sign in again") }
-                    if (ready) OutlinedButton(onClick = {
-                        clipboard.setText(androidx.compose.ui.text.AnnotatedString("socks5://127.0.0.1:${com.v2ray.ang.handler.SettingsManager.getSocksPort()}#Firefox-VPN"))
-                        status = if (fa) "لینک SOCKS کپی شد؛ هنگام اتصال روباه پروکسی محلی فعال است." else "SOCKS link copied; the local proxy is active while Fox is connected."
-                    }, modifier = Modifier.fillMaxWidth()) { Text(if (fa) "کپی لینک SOCKS روباه" else "Copy Fox SOCKS link") }
-                    OutlinedButton(onClick = { current?.let { account -> run { account.country = country; FoxAccounts.save(context, account); FoxAccounts.refresh(context, account.id, true).id } } }, enabled = !busy && current != null && !current.pending, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.fox_refresh)) }
-                    TextButton(onClick = { current?.let { account -> run { FoxAccounts.remove(context, account.id); null } } }, enabled = !busy && current != null, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.fox_remove)) }
+                    if (ready && !adding) {
+                    OutlinedButton(onClick = { current?.let { account -> run { account.country = country; FoxAccounts.save(context, account); FoxAccounts.refresh(context, account.id, true).id } } }, enabled = !busy, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.fox_refresh)) }
+                    TextButton(onClick = { current?.let { account -> run { FoxAccounts.remove(context, account.id); null } } }, enabled = !busy, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.fox_remove)) }
                     }
-                    Text(stringResource(R.string.fox_limits), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                    if (busy) AppLoadingPlaceholder(Modifier.fillMaxWidth())
+                    if (status.isNotBlank()) Text(status, color = MaterialTheme.colorScheme.onSurface)
                 }
             }
         }
@@ -215,7 +237,7 @@ internal fun FoxScreen(isRunning: Boolean, onDismiss: () -> Unit, onChanged: () 
             scope.launch {
                 accounts = withContext(Dispatchers.IO) { FoxAccounts.list(context) }
                 selected = id; country = accounts.firstOrNull { it.id == id }?.country ?: "REC"
-                adding = false; browserLogin = false; onChanged(); status = verified
+                adding = false; browserLogin = false; tab = 0; onChanged(); status = verified
             }
         }
     )

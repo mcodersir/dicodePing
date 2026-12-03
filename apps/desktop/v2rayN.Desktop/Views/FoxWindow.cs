@@ -71,10 +71,6 @@ public sealed class FoxWindow : Window
         connect.MinHeight = 68; connect.CornerRadius = new CornerRadius(20);
         connect.HorizontalContentAlignment = HorizontalAlignment.Center;
         connect.Classes.Add("accent");
-        connect.Content = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 12, HorizontalAlignment = HorizontalAlignment.Center, Children = {
-            new Avalonia.Controls.Shapes.Path { Data = Geometry.Parse(FoxUi.Icon), Width = 28, Height = 28, Stretch = Stretch.Uniform, Stroke = new SolidColorBrush(Color.Parse("#C77739")), StrokeThickness = 1.8 },
-            new TextBlock { Text = FoxUi.T("اتصال به روباه", "Connect to Fox"), FontSize = 21, FontWeight = FontWeight.SemiBold, VerticalAlignment = VerticalAlignment.Center }
-        } };
         var steps = new TextBlock { TextWrapping = TextWrapping.Wrap, FontSize = 14, FontWeight = FontWeight.SemiBold };
         var browserLogin = new Button { Content = FoxUi.T("ورود امن با مرورگر موزیلا", "Sign in on Mozilla’s page"), MinHeight = 60, HorizontalAlignment = HorizontalAlignment.Stretch };
         var credentialsPanel = new StackPanel { Spacing = 12, Children = {
@@ -82,7 +78,14 @@ public sealed class FoxWindow : Window
         var verificationPanel = new StackPanel { Spacing = 12, Children = { new TextBlock { Text = FoxUi.T("ورود قبلی را در صفحهٔ رسمی موزیلا کامل کنید.", "Complete sign-in on Mozilla’s official page."), TextWrapping = TextWrapping.Wrap } } };
         var reauthenticate = new Button { Content = FoxUi.T("ورود مجدد به حساب", "Sign in again"), HorizontalAlignment = HorizontalAlignment.Stretch };
         var connectionPanel = new StackPanel { Spacing = 12, Children = {
-            new TextBlock { Text = FoxUi.T("پس از ورود، سرور روباه در فهرست پروفایل‌ها هم قابل اتصال است.", "After sign-in, connect from the profile list or this page."), TextWrapping = TextWrapping.Wrap }, new TextBlock { Text = FoxUi.T("کشور سرور", "Server country") }, country, copyProxy, refresh, reauthenticate, remove } };
+            new TextBlock { Text = FoxUi.T("پس از ورود، سرور روباه در فهرست پروفایل‌ها هم قابل اتصال است.", "After sign-in, connect from the profile list or this page."), TextWrapping = TextWrapping.Wrap }, new TextBlock { Text = FoxUi.T("کشور سرور", "Server country") }, country, copyProxy } };
+        var accountActions = new StackPanel { Spacing = 12, Children = { refresh, reauthenticate, remove } };
+        var tabs = new TabControl { HorizontalContentAlignment = HorizontalAlignment.Stretch, VerticalContentAlignment = VerticalAlignment.Stretch };
+        var accountPrompt = new Button {
+            Content = new TextBlock { Text = FoxUi.T("برای اتصال، یک حساب موزیلا اضافه یا تأیید کنید.", "Add or verify a Mozilla account to connect."), TextWrapping = TextWrapping.Wrap },
+            HorizontalAlignment = HorizontalAlignment.Stretch,
+        };
+        accountPrompt.Click += (_, _) => tabs.SelectedIndex = 1;
         var add = new Button { Content = FoxUi.T("افزودن حساب دیگر", "Add another account") };
         var back = new Button { Content = FoxUi.T("بازگشت به حساب‌ها", "Back to accounts") };
         var adding = false; bool busy = false; bool connectPending = false; string? activeFoxAccount = null; string? observedProfile = null;
@@ -91,22 +94,26 @@ public sealed class FoxWindow : Window
         Control connectSpinner = GlassAppearance.IsEnabled
             ? new Border { Width = 32, VerticalAlignment = VerticalAlignment.Center, Classes = { "DicodeSkeleton" } }
             : new ProgressBar { IsIndeterminate = true, Width = 32, Height = 4, VerticalAlignment = VerticalAlignment.Center };
-        connect.Content = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 12, HorizontalAlignment = HorizontalAlignment.Center, Children = {
-            new Avalonia.Controls.Shapes.Path { Data = Geometry.Parse(FoxUi.Icon), Width = 28, Height = 28, Stretch = Stretch.Uniform, Stroke = new SolidColorBrush(Color.Parse("#C77739")), StrokeThickness = 1.8 }, connectLabel, connectSpinner
-        } };
+        var connectLayout = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,*,Auto"), ColumnSpacing = 10 };
+        connectLayout.Children.Add(new Avalonia.Controls.Shapes.Path { Data = Geometry.Parse(FoxUi.Icon), Width = 24, Height = 24, Stretch = Stretch.Uniform, Stroke = new SolidColorBrush(Color.Parse("#C77739")), StrokeThickness = 1.8 });
+        Grid.SetColumn(connectLabel, 1); connectLayout.Children.Add(connectLabel);
+        Grid.SetColumn(connectSpinner, 2); connectLayout.Children.Add(connectSpinner);
+        connect.Content = connectLayout;
 
         void Render() {
             var account = accounts.SelectedItem as FoxAccount;
             var pending = !adding && account?.Pending == true;
-            var ready = !adding && account is not null && !account.Pending;
+            var ready = account is not null && !account.Pending;
             credentialsPanel.IsVisible = adding || account is null || pending;
             browserLogin.IsEnabled = reauthenticate.IsEnabled = !busy;
             verificationPanel.IsVisible = pending;
             connectionPanel.IsVisible = ready;
+            accountPrompt.IsVisible = !ready;
+            accountActions.IsVisible = ready && !adding;
             add.IsVisible = !adding && account is not null;
             back.IsVisible = adding && accounts.ItemCount > 0;
-            steps.Text = credentialsPanel.IsVisible ? FoxUi.T("۱ · ورود به حساب", "1 · Sign in")
-                : pending ? FoxUi.T("۲ · تأیید حساب", "2 · Verify account") : FoxUi.T("۳ · انتخاب کشور و اتصال", "3 · Choose country and connect");
+            steps.Text = pending ? FoxUi.T("تأیید حساب", "Verify account")
+                : credentialsPanel.IsVisible ? FoxUi.T("ورود به حساب", "Sign in") : FoxUi.T("مدیریت حساب فعال", "Manage the current account");
             connect.IsVisible = ready;
             allowancePanel.IsVisible = ready;
             connectLabel.Text = connectPending ? FoxUi.T("در حال اتصال… · لغو", "Connecting… · Cancel") : CurrentFoxConnected() ? FoxUi.T("متصل · قطع اتصال", "Connected · Disconnect") : FoxUi.T("اتصال به روباه", "Connect to Fox");
@@ -138,7 +145,7 @@ public sealed class FoxWindow : Window
             finally { busy = false; Render(); }
         }
         country.SelectionChanged += async (_, _) => {
-            if (busy || adding || accounts.SelectedItem is not FoxAccount account || account.Pending
+            if (busy || accounts.SelectedItem is not FoxAccount account || account.Pending
                 || country.SelectedItem is not string chosen || chosen == account.Country) return;
             await Run(async () => {
                 account.Country = chosen; await FoxAccounts.SaveAsync(account); await FoxProfiles.SyncAsync(account);
@@ -150,7 +157,7 @@ public sealed class FoxWindow : Window
         async Task SignIn() { await Run(async () => {
             var account = await new FoxBrowserWindow().ShowDialog<FoxAccount?>(this);
             if (account is null) { status.Text = FoxUi.T("لغو شد", "Cancelled"); return; }
-            adding = false; await Load(account.Id); await RefreshViews();
+            adding = false; await Load(account.Id); await RefreshViews(); tabs.SelectedIndex = 0;
             status.Text = FoxUi.T("حساب تأیید شد؛ برای اتصال دکمهٔ بالای صفحه را بزنید.", "Account verified. Use the connect button at the top.");
         }); }
         browserLogin.Click += async (_, _) => await SignIn();
@@ -207,13 +214,30 @@ public sealed class FoxWindow : Window
         };
         Opened += (_, _) => connectionTimer.Start(); Closed += (_, _) => connectionTimer.Stop();
         Render();
-        Content = new ScrollViewer { Content = new StackPanel { Margin = new Thickness(22), Spacing = 13, Children = {
-            new Avalonia.Controls.Shapes.Path { Data = Geometry.Parse(FoxUi.Icon), Width = 32, Height = 32, Stretch = Stretch.Uniform, StrokeThickness = 1.8, Stroke = new SolidColorBrush(Color.Parse("#C77739")), HorizontalAlignment = HorizontalAlignment.Left },
-            new TextBlock { Text = FoxUi.T("روباه", "Fox"), FontSize = 28, FontWeight = FontWeight.SemiBold },
-            connect, allowancePanel,
-            new TextBlock { Text = FoxUi.T("اتصال غیررسمی Firefox VPN با حساب شما. سهمیه و موقعیت‌های مجاز را Mozilla تعیین می‌کند؛ معمولاً تا ۵۰ گیگابایت در ماه برای حساب واجد شرایط. رمز عبور ذخیره نمی‌شود.", "Unofficial Firefox VPN connection using your account. Mozilla controls eligibility, locations and allowance, usually up to 50 GB/month for eligible accounts. Passwords are never stored."), TextWrapping = TextWrapping.Wrap },
-            new TextBlock { Text = FoxUi.T("حساب‌های شما", "Your accounts"), FontWeight = FontWeight.SemiBold }, accounts, add, back, new SponsorBanner { Placement = "fox" }, steps, credentialsPanel, verificationPanel, connectionPanel, status,
-            new TextBlock { Text = FoxUi.T("TCP و DNS رمزگذاری‌شده پشتیبانی می‌شوند؛ UDP عمومی پشتیبانی نمی‌شود. حذف ساب آن را خودکار برنمی‌گرداند؛ دکمهٔ تازه‌سازی امکان افزودن دوباره را دارد.", "Supports TCP and encrypted DNS, not arbitrary UDP. Deleted subscriptions stay deleted until you explicitly sync them again."), TextWrapping = TextWrapping.Wrap, Opacity = 0.7 }
-        } } };
+        ScrollViewer TabContent(params Control[] controls)
+        {
+            var panel = new StackPanel { Margin = new Thickness(18, 12), Spacing = 13 };
+            foreach (var control in controls) panel.Children.Add(control);
+            return new ScrollViewer { HorizontalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Disabled, Content = panel };
+        }
+        tabs.ItemsSource = new[] {
+            new TabItem {
+                Header = FoxUi.T("اتصال و موقعیت", "Connection & location"),
+                Content = TabContent(accountPrompt, connect, connectionPanel, allowancePanel, new SponsorBanner { Placement = "fox" },
+                    new TextBlock { Text = FoxUi.T("TCP و DNS رمزگذاری‌شده پشتیبانی می‌شوند؛ UDP عمومی پشتیبانی نمی‌شود.", "Supports TCP and encrypted DNS, not arbitrary UDP."), TextWrapping = TextWrapping.Wrap })
+            },
+            new TabItem {
+                Header = FoxUi.T("حساب‌های شما", "Your accounts"),
+                Content = TabContent(
+                    new TextBlock { Text = FoxUi.T("حساب فعال", "Current account"), FontWeight = FontWeight.SemiBold }, accounts, add, back, steps, credentialsPanel, verificationPanel, accountActions,
+                    new TextBlock { Text = FoxUi.T("اتصال غیررسمی Firefox VPN با حساب شما. سهمیه و موقعیت‌های مجاز را Mozilla تعیین می‌کند؛ رمز عبور ذخیره نمی‌شود.", "Unofficial Firefox VPN connection using your account. Mozilla controls eligibility, locations and allowance. Passwords are never stored."), TextWrapping = TextWrapping.Wrap })
+            },
+        };
+        tabs.SelectedIndex = 0;
+        var layout = new Grid { Margin = new Thickness(12), RowDefinitions = new RowDefinitions("Auto,*,Auto") };
+        layout.Children.Add(new TextBlock { Text = FoxUi.T("روباه", "Fox"), FontSize = 28, FontWeight = FontWeight.SemiBold, Margin = new Thickness(6, 4, 6, 8) });
+        Grid.SetRow(tabs, 1); layout.Children.Add(tabs);
+        status.Margin = new Thickness(6, 4); Grid.SetRow(status, 2); layout.Children.Add(status);
+        Content = layout;
     }
 }

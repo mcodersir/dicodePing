@@ -71,7 +71,9 @@ fun MainTopBar(
     val moreMenuScrollState = rememberScrollState()
     val statusBarHeight = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
     val navBarHeight = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
-    val maxMenuHeight = LocalConfiguration.current.screenHeightDp.dp - statusBarHeight - navBarHeight - 20.dp
+    val screen = LocalConfiguration.current
+    val compact = screen.screenWidthDp < 420
+    val maxMenuHeight = (screen.screenHeightDp.dp - statusBarHeight - navBarHeight - 20.dp).coerceAtLeast(72.dp)
 
     AppTopBar(
         title = stringResource(R.string.title_server),
@@ -94,7 +96,11 @@ fun MainTopBar(
             }
         },
         actions = {
-            IconButton(onClick = onFox, modifier = Modifier.remoteFocus()) { Icon(painterResource(R.drawable.ic_fox_24dp), contentDescription = stringResource(R.string.fox_title)) }
+            if (!showSearch && !compact) {
+                IconButton(onClick = onFox, modifier = Modifier.remoteFocus()) {
+                    Icon(painterResource(R.drawable.ic_fox_24dp), contentDescription = stringResource(R.string.fox_title))
+                }
+            }
             if (!showSearch) {
                 IconButton(onClick = { onSearchToggle(true) }, modifier = Modifier.remoteFocus()) {
                     Icon(painterResource(R.drawable.ic_search_24dp), contentDescription = stringResource(R.string.acc_search))
@@ -114,7 +120,7 @@ fun MainTopBar(
                     }
                 }
             }
-            Box(modifier = Modifier.wrapContentSize(Alignment.TopEnd)) {
+            if (!showSearch) Box(modifier = Modifier.wrapContentSize(Alignment.TopEnd)) {
                 IconButton(onClick = { showImportMenu = true }, modifier = Modifier.remoteFocus()) {
                     Icon(painterResource(R.drawable.ic_add_24dp), contentDescription = stringResource(R.string.acc_add))
                 }
@@ -141,7 +147,7 @@ fun MainTopBar(
                     )
                 }
             }
-            Box(modifier = Modifier.wrapContentSize(Alignment.TopEnd)) {
+            if (!showSearch) Box(modifier = Modifier.wrapContentSize(Alignment.TopEnd)) {
                 IconButton(onClick = { showMenu = true }, modifier = Modifier.remoteFocus()) {
                     Icon(painterResource(R.drawable.ic_more_vert_24dp), contentDescription = stringResource(R.string.acc_more))
                 }
@@ -153,6 +159,13 @@ fun MainTopBar(
                         .heightIn(max = maxMenuHeight)
                         .verticalScrollbar(moreMenuScrollState)
                 ) {
+                    if (compact) {
+                        androidx.compose.material3.DropdownMenuItem(
+                            text = { androidx.compose.material3.Text(stringResource(R.string.fox_title)) },
+                            leadingIcon = { Icon(painterResource(R.drawable.ic_fox_24dp), contentDescription = null) },
+                            onClick = { showMenu = false; onFox() },
+                        )
+                    }
                     MoreMenuContent { action ->
                         showMenu = false
                         onMoreMenuAction(action)

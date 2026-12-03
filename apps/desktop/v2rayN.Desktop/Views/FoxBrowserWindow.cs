@@ -26,14 +26,31 @@ public sealed class FoxBrowserWindow : Window
             status, retry, close } };
         var layout = new Grid { RowDefinitions = new RowDefinitions("Auto,*") };
         layout.Children.Add(bar); Grid.SetRow(host, 1); layout.Children.Add(host); Content = layout;
-        NativeWebView.Controls.NativeWebView? web = null; bool busy = false; bool disposed = false; bool browserReady = false; bool navigationFailed = false; (string Email, string Session)? pending = null;
+        NativeWebView.Controls.NativeWebView? web = null; bool busy = false; bool initializing = false; bool disposed = false; bool browserReady = false; bool navigationFailed = false; (string Email, string Session)? pending = null;
         ServiceLib.Services.ProcessService? signInProxy = null;
         close.Click += (_, _) => Close();
         Closed += async (_, _) => { disposed = true; pending = null; cancellation.Cancel(); web?.Dispose(); if (signInProxy is not null) { await signInProxy.StopAsync(); signInProxy.Dispose(); } };
-        retry.Click += async (_, _) => { try { if (navigationFailed && web is not null && !busy && !disposed) { navigationFailed = false; retry.IsVisible = false; web.Navigate(FoxBrowserProtocol.LoginUrl); return; } if (!browserReady && !busy && !disposed) { await InitializeBrowserAsync(); return; } if (web is not null && !busy && !disposed) await web.ExecuteScriptAsync("window.__dicodeFoxRetry && window.__dicodeFoxRetry()", cancellation.Token); } catch (Exception) { } };
-        async Task InitializeBrowserAsync() {
+        retry.Click += async (_, _) => {
+            if (busy || initializing || disposed) return;
             try {
-                retry.IsVisible = false;
+                if (navigationFailed && web is not null) {
+                    navigationFailed = false; retry.IsVisible = false; status.Text = "";
+                    web.Navigate(FoxBrowserProtocol.LoginUrl);
+                } else if (!browserReady) await InitializeBrowserAsync();
+                else if (web is not null) await web.ExecuteScriptAsync("window.__dicodeFoxRetry && window.__dicodeFoxRetry()", cancellation.Token);
+            } catch (OperationCanceledException) { }
+            catch (Exception) {
+                if (disposed) return;
+                status.Text = FoxUi.T("مرورگر آمادهٔ ادامه نیست؛ دوباره تلاش کنید.", "The browser is not ready to continue. Try again.");
+                retry.IsVisible = true;
+            }
+        };
+        async Task InitializeBrowserAsync() {
+            if (initializing || disposed) return;
+            initializing = true;
+            try {
+                retry.IsVisible = false; browserReady = false; navigationFailed = false;
+                status.Text = FoxUi.T("در حال آماده‌سازی مرورگر امن…", "Preparing the secure browser…");
                 web?.Dispose(); web = null; host.Children.Clear();
                 if (signInProxy is not null) { await signInProxy.StopAsync(); signInProxy.Dispose(); signInProxy = null; }
 
@@ -52,8 +69,14 @@ public sealed class FoxBrowserWindow : Window
                 web.InstanceConfiguration.DocumentStartScripts.Add(new NativeWebViewDocumentStartScript(FoxBrowserProtocol.Script(nonce), NativeWebViewScriptFrameScope.MainFrame));
                 web.NavigationStarted += (_, e) => { if (!FoxBrowserProtocol.IsAllowedNavigation(e.Uri?.ToString())) e.Cancel = true; };
                 web.NavigationCompleted += (_, e) => {
-                    if (!e.IsSuccess) Dispatcher.UIThread.Post(() => {
+                    Dispatcher.UIThread.Post(() => {
                         if (disposed) return;
+                        if (e.IsSuccess) {
+                            if (navigationFailed) {
+                                navigationFailed = false; retry.IsVisible = false; status.Text = "";
+                            }
+                            return;
+                        }
                         navigationFailed = true; retry.IsVisible = true;
                         status.Text = FoxUi.T("صفحهٔ موزیلا بارگذاری نشد. اتصال را بررسی کنید و تلاش دوباره را بزنید.", "Mozilla's page could not load. Check the connection and retry.");
                     });
@@ -108,15 +131,16 @@ public sealed class FoxBrowserWindow : Window
                 });
                 host.Children.Add(web);
                 await web.InitializeAsync(cancellation.Token);
-                browserReady = true;
+                browserReady = true; status.Text = "";
                 web.SetUserAgent("Mozilla/5.0 (X11; Linux x86_64; rv:158.0) Gecko/20100101 Firefox/158.0");
                 web.Navigate(FoxBrowserProtocol.LoginUrl);
             } catch (OperationCanceledException) { }
             catch (Exception error) {
+                if (disposed) return;
                 browserReady = false; retry.IsVisible = true;
                 Logging.SaveLog("Fox browser initialization", error);
                 status.Text = FoxUi.T("مرورگر داخلی آماده نشد. در ویندوز Microsoft Edge WebView2 Runtime و در لینوکس بسته‌های WebKitGTK 4.1 و XWayland را نصب/به‌روز کنید (Arch: webkit2gtk-4.1 و xorg-xwayland؛ Debian: libwebkit2gtk-4.1-0 و xwayland) و دوباره تلاش کنید.", "The embedded browser could not start. Install/update Microsoft Edge WebView2 Runtime on Windows, or WebKitGTK 4.1 and XWayland on Linux, then retry.");
-            }
+            } finally { initializing = false; }
         }
         Opened += async (_, _) => await InitializeBrowserAsync();
     }

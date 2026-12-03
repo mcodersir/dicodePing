@@ -43,19 +43,57 @@ internal fun FoxBrowserLogin(onDismiss: () -> Unit, onComplete: (String) -> Unit
     val fa = context.resources.configuration.locales[0].language == "fa"
     val nonce = remember { UUID.randomUUID().toString() }
     var busy by remember { mutableStateOf(false) }
+    var connectingRoute by remember { mutableStateOf(false) }
+    var routeFailed by remember { mutableStateOf(false) }
+    var failedPage by remember { mutableStateOf<Uri?>(null) }
     var status by remember { mutableStateOf("") }
     var web by remember { mutableStateOf<WebView?>(null) }
     var disposed by remember { mutableStateOf(false) }
     var pendingSession by remember { mutableStateOf("") }
     var pendingEmail by remember { mutableStateOf("") }
-    val signInProxy = remember { FoxProcess(context) }
+    val signInProxy = remember { java.util.concurrent.atomic.AtomicReference<FoxProcess?>(null) }
     val loginProcess = remember { FoxProcess(context) }
     val script = remember { context.assets.open("fox-browser.js").bufferedReader().use { it.readText() }.replace("__DICODE_NONCE__", JSONObject.quote(nonce)) }
     DisposableEffect(Unit) { onDispose {
         disposed = true; pendingSession = ""; pendingEmail = ""
-        signInProxy.close(); loginProcess.close()
+        signInProxy.getAndSet(null)?.close(); loginProcess.close()
         if (WebViewFeature.isFeatureSupported(WebViewFeature.PROXY_OVERRIDE)) ProxyController.getInstance().clearProxyOverride({ it.run() }, {})
     } }
+    val loginUrl = "https://accounts.firefox.com/?context=fx_desktop_v3&service=sync&action=email"
+    fun startSignInRoute(browser: WebView) {
+        if (connectingRoute || disposed) return
+        connectingRoute = true
+        routeFailed = false
+        status = ""
+        scope.launch {
+            val attempt = FoxProcess(context)
+            val previous = signInProxy.getAndSet(attempt)
+            try {
+                val address = withContext(Dispatchers.IO) {
+                    previous?.close()
+                    attempt.startSignInProxy()
+                }
+                if (!disposed && WebViewFeature.isFeatureSupported(WebViewFeature.PROXY_OVERRIDE)) {
+                    ProxyController.getInstance().setProxyOverride(ProxyConfig.Builder().addProxyRule("http://$address").build(), { it.run() }) {
+                        browser.post { if (!disposed) browser.loadUrl(loginUrl) }
+                    }
+                } else if (!disposed) browser.loadUrl(loginUrl)
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                if (!disposed) {
+                    routeFailed = true
+                    status = if (fa) "مسیر امن ورود آماده نشد؛ دوباره تلاش کنید." else "The sign-in route could not start. Retry."
+                }
+            } finally { connectingRoute = false }
+        }
+    }
+    fun mainFrameFailed(request: WebResourceRequest) {
+        if (!disposed && request.isForMainFrame && foxAllowedNavigation(request.url)) {
+            failedPage = request.url
+            status = if (fa) "صفحهٔ ورود باز نشد. اتصال را بررسی کنید و دوباره تلاش کنید." else "The sign-in page did not load. Check the connection and retry."
+        }
+    }
     fun receive(view: WebView, payload: String) {
         if (disposed || payload.length > 8192 || !foxTrustedOrigin(Uri.parse(view.url ?: ""))) return
         val data = runCatching { JSONObject(payload) }.getOrNull() ?: return
@@ -110,10 +148,25 @@ internal fun FoxBrowserLogin(onDismiss: () -> Unit, onComplete: (String) -> Unit
                     Text("accounts.firefox.com", modifier = Modifier.padding(vertical = 16.dp))
                     TextButton(onClick = onDismiss) { Text(if (fa) "بازگشت" else "Back") }
                 }
-                if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
+                if (busy || connectingRoute) LinearProgressIndicator(Modifier.fillMaxWidth())
                 if (status.isNotBlank()) {
                     Text(status, modifier = Modifier.padding(12.dp))
-                    TextButton(onClick = { web?.evaluateJavascript("window.__dicodeFoxRetry && window.__dicodeFoxRetry()", null) }, enabled = !busy) { Text(if (fa) "تلاش دوباره" else "Retry") }
+                    TextButton(onClick = {
+                        web?.let { browser ->
+                            val page = failedPage
+                            when {
+                                routeFailed -> startSignInRoute(browser)
+                                foxAllowedNavigation(page) -> {
+                                    failedPage = null
+                                    status = ""
+                                    browser.loadUrl(page.toString())
+                                }
+                                else -> browser.evaluateJavascript("window.__dicodeFoxRetry && window.__dicodeFoxRetry()", null)
+                            }
+                        }
+                    }, enabled = !busy && !connectingRoute && WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)) {
+                        Text(if (fa) "تلاش دوباره" else "Retry")
+                    }
                 }
                 AndroidView(modifier = Modifier.weight(1f).fillMaxWidth(), factory = { ctx ->
                     try { WebView(ctx).apply {
@@ -144,22 +197,15 @@ internal fun FoxBrowserLogin(onDismiss: () -> Unit, onComplete: (String) -> Unit
                                         if (pendingSession.isNotEmpty()) view.evaluateJavascript("window.__dicodeFoxRestore && window.__dicodeFoxRestore(" + JSONObject.quote(pendingSession) + "," + JSONObject.quote(pendingEmail) + ")", null)
                                     }
                                 }
-                            }
-                            // Cookies and browser storage are never added to logs or diagnostic ZIPs.
-                            val loginUrl = "https://accounts.firefox.com/?context=fx_desktop_v3&service=sync&action=email"
-                            val browser = this
-                            scope.launch {
-                                try {
-                                    val address = withContext(Dispatchers.IO) { signInProxy.startSignInProxy() }
-                                    if (!disposed && WebViewFeature.isFeatureSupported(WebViewFeature.PROXY_OVERRIDE)) {
-                                        ProxyController.getInstance().setProxyOverride(ProxyConfig.Builder().addProxyRule("http://$address").build(), { it.run() }) {
-                                            browser.post { if (!disposed) browser.loadUrl(loginUrl) }
-                                        }
-                                    } else if (!disposed) browser.loadUrl(loginUrl)
-                                } catch (e: Exception) {
-                                    if (!disposed) { status = if (fa) "مسیر امن ورود آماده نشد؛ دوباره تلاش کنید." else "The sign-in route could not start. Retry." }
+                                override fun onReceivedError(view: WebView, request: WebResourceRequest, error: android.webkit.WebResourceError) {
+                                    mainFrameFailed(request)
+                                }
+                                override fun onReceivedHttpError(view: WebView, request: WebResourceRequest, errorResponse: android.webkit.WebResourceResponse) {
+                                    if (errorResponse.statusCode >= 500) mainFrameFailed(request)
                                 }
                             }
+                            // Cookies and browser storage are never added to logs or diagnostic ZIPs.
+                            startSignInRoute(this)
                         }
                     } } catch (e: Exception) {
                         android.widget.TextView(ctx).apply { text = if (fa) "مرورگر سیستم اندروید آماده نیست؛ Android System WebView را به‌روز کنید." else "Android System WebView is unavailable. Update it and retry." }

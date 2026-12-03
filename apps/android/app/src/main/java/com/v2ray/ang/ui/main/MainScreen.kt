@@ -1,6 +1,5 @@
 package com.v2ray.ang.ui.main
 
-import com.v2ray.ang.ui.compose.captureGlassBackdrop
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -18,7 +17,7 @@ import androidx.compose.ui.res.painterResource
 import com.v2ray.ang.extension.toTrafficString
 import androidx.compose.material3.DrawerValue
 import androidx.compose.material3.ModalNavigationDrawer
-import androidx.compose.material3.Scaffold
+import com.v2ray.ang.ui.compose.AppScaffold as Scaffold
 import androidx.compose.material3.ScaffoldDefaults
 import androidx.compose.material3.rememberDrawerState
 import androidx.compose.runtime.Composable
@@ -208,7 +207,6 @@ fun MainScreen(
         }
     ) {
         Scaffold(
-            containerColor = if (com.v2ray.ang.ui.compose.LocalGlassAppearance.current) androidx.compose.ui.graphics.Color.Transparent else MaterialTheme.colorScheme.background,
             contentWindowInsets = ScaffoldDefaults.contentWindowInsets,
             topBar = {
                 MainTopBar(
@@ -276,7 +274,6 @@ fun MainScreen(
                 Column(
                     modifier = Modifier
                         .fillMaxSize()
-                        .captureGlassBackdrop()
                         .padding(innerPadding)
                 ) {
                     if (isRunning && uiState.status !is MainStatus.Connecting) SponsorBanner("home", fallbackPlacement = "profiles")

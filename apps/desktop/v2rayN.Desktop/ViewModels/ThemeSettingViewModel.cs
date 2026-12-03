@@ -128,8 +128,8 @@ public partial class ThemeSettingViewModel : MyReactiveObject
             _ => true,
         };
         var palette = glass ? (dark
-            ? ("#000000", "#171717", "#252525", "#515151", "#FAFAFA", "#C6C6C6", "#373737", "#EEEEEE")
-            : ("#FFFFFF", "#FCFCFC", "#F6F6F6", "#C2C2C2", "#171717", "#505050", "#E8E8E8", "#303030"))
+            ? ("#202020", "#292929", "#343434", "#555555", "#FAFAFA", "#D0D0D0", "#464646", "#F5F5F5")
+            : ("#EBEBEB", "#FCFCFC", "#F6F6F6", "#ADADAD", "#171717", "#484848", "#DADADA", "#303030"))
             : themeName switch
         {
             nameof(ETheme.Dark) => ("#101010", "#171717", "#202020", "#363636", "#F5F5F4", "#AEAEAA", "#30302C", "#F5BC63"),
@@ -158,11 +158,11 @@ public partial class ThemeSettingViewModel : MyReactiveObject
         app.Resources["DicodeSurfaceRadius"] = new CornerRadius(glass ? 22 : 14);
         app.Resources["DicodeGlassEnabled"] = glass;
         app.Resources["DicodeClassicEnabled"] = !glass;
-        SetBrush(app, "DicodeWindowTint", dark ? "#EB000000" : "#EBFFFFFF");
-        SetBrush(app, "DicodeSkeletonFill", dark ? "#444444" : "#DADADA");
-        SetBrush(app, "DicodeSkeletonEdge", dark ? "#777777" : "#B9B9B9");
-        SetBrush(app, "DicodeSurfaceFinish", glass ? (dark ? "#B0202020" : "#C7FFFFFF") : palette.Item2);
-        SetBrush(app, "DicodeSurfaceEdge", glass ? (dark ? "#70FFFFFF" : "#64737373") : palette.Item4);
+        SetBrush(app, "DicodeWindowTint", dark ? "#C9222222" : "#CFEEEEEE");
+        SetBrush(app, "DicodeSkeletonFill", dark ? "#555555" : "#D0D0D0");
+        SetBrush(app, "DicodeSkeletonEdge", dark ? "#858585" : "#A7A7A7");
+        SetBrush(app, "DicodeSurfaceFinish", glass ? (dark ? "#A0323232" : "#B8FFFFFF") : palette.Item2);
+        SetBrush(app, "DicodeSurfaceEdge", glass ? (dark ? "#59FFFFFF" : "#54717171") : palette.Item4);
         if (!glass)
             return;
 

@@ -40,10 +40,14 @@ public partial class MainWindow : WindowBase<MainWindowViewModel>
         btnNativeMethods.Content = FoxUi.T("روش‌های اتصال", "Connection methods");
         SizeChanged += (_, e) => {
             var compact = e.NewSize.Width < 900;
-            brandHeader.IsVisible = e.NewSize.Width >= 900;
+            brandWords.IsVisible = !compact;
+            updateLabel.IsVisible = !compact;
+            poolLabel.IsVisible = !compact;
+            refreshLabel.IsVisible = !compact;
+            mainHeader.Margin = compact ? new Thickness(6, 8, 6, 6) : new Thickness(16, 14, 16, 8);
             Classes.Set("compact", compact);
             navRail.Width = compact ? 48 : 196;
-            mainHeader.MaxHeight = e.NewSize.Height < 500 ? 96 : 130;
+            mainHeader.MaxHeight = Math.Clamp(e.NewSize.Height * 0.53, 185, 225);
             mainBody.Margin = compact ? new Thickness(6,0,6,6) : new Thickness(16,0,16,16);
             pageHost.Margin = compact ? new Thickness(6,0,0,0) : new Thickness(14,0,0,0);
             navRail.Padding = compact ? new Thickness(4) : new Thickness(8);

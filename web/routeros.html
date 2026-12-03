@@ -4,12 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>راهنمای روباه روی MikroTik و Cisco | DicodePing</title>
-<link rel="stylesheet" href="style.css?v=5.1.0">
-<link rel="stylesheet" href="routeros.css">
+<link rel="stylesheet" href="style.css?v=5.1.1">
+<link rel="stylesheet" href="routeros.css?v=5.1.1">
+<script src="appearance.js?v=5.1.1" defer></script>
 </head>
 <body>
 <main class="shell router-guide">
-<a href="./#routers">بازگشت به دانلودها</a>
+<div class="router-guide-toolbar"><a href="./#routers">بازگشت به دانلودها</a><div class="nav-tools"><button id="theme" type="button" aria-label="تغییر تم"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 15.5A8.5 8.5 0 0 1 8.5 4a8.5 8.5 0 1 0 11.5 11.5Z"/></svg></button></div></div>
 <h1>روباه روی روتر MikroTik</h1>
 <p>کانتینر آزمایشی DicodePing روی شبکهٔ محلی یک پراکسی HTTP و SOCKS5 با نام کاربری و رمز ارائه می‌کند. هر دستگاهی که پراکسی را در تنظیمات خودش قرار دهد می‌تواند از روباه استفاده کند. این مسیر ترافیک TCP را حمل می‌کند و مسیر پیش‌فرض شبکه را تغییر نمی‌دهد.</p>
 <nav class="router-guide-nav" aria-label="روش نصب">
@@ -29,9 +30,9 @@
 <p>یک دیسک دادهٔ جدا به VM اضافه کنید. بعد از شناخته‌شدن در <code>/disk/print</code>، فقط همان دیسک خالی را برای کانتینر آماده کنید. فایل TAR نسخهٔ x86_64 را روی آن بگذارید. برای تأیید Device Mode روی CHR، پس از اجرای فرمان، VM را خاموش و دوباره روشن کنید.</p>
 <h2 id="winbox">نصب با WinBox</h2>
 <p>اسکریپت را دانلود کنید و مسیر دیسک، نام فهرست WAN، رابط LAN و رنج LAN را در ابتدای آن با تنظیم روتر خود هماهنگ کنید. هم TAR و هم اسکریپت را در Files بارگذاری کنید. اسکریپت رابط مجازی، NAT، محدودیت دسترسی LAN و واردکردن کانتینر را انجام می‌دهد.</p>
-<a href="DicodePing-5.1.0-WinBox.rsc" download>دریافت اسکریپت WinBox</a>
-<pre dir="ltr"><code><span class="code-command">/import</span> <span class="code-option">file-name</span>=DicodePing-5.1.0-WinBox.rsc <span class="code-option">verbose</span>=yes <span class="code-option">dry-run</span>=yes
-<span class="code-command">/import</span> <span class="code-option">file-name</span>=DicodePing-5.1.0-WinBox.rsc <span class="code-option">verbose</span>=yes</code></pre>
+<a href="DicodePing-5.1.1-WinBox.rsc" download>دریافت اسکریپت WinBox</a>
+<pre dir="ltr"><code><span class="code-command">/import</span> <span class="code-option">file-name</span>=DicodePing-5.1.1-WinBox.rsc <span class="code-option">verbose</span>=yes <span class="code-option">dry-run</span>=yes
+<span class="code-command">/import</span> <span class="code-option">file-name</span>=DicodePing-5.1.1-WinBox.rsc <span class="code-option">verbose</span>=yes</code></pre>
 <p>فرمان دوم را پس از بررسی خروجی dry-run در Safe Mode اجرا کنید. اگر نام‌ها یا زیرشبکه از قبل استفاده شده باشند، ابتدا تنظیم موجود را بررسی کنید. بعد از اتمام واردکردن ایمیج، بخش «وارد حساب Firefox شوید» را انجام دهید. ورود حساب و تأیید ایمیل در ترمینال تعاملی انجام می‌شود.</p>
 <h2 id="hardware">۱. نصب دستی روی روتر واقعی</h2>
 <pre dir="ltr"><code><span class="code-command">/system/resource/print</span>
@@ -47,9 +48,9 @@
 <span class="code-command">/interface/bridge/port/add</span> <span class="code-option">bridge</span>=dicode-fox-bridge <span class="code-option">interface</span>=dicode-fox-veth
 <span class="code-command">/ip/firewall/nat/add</span> <span class="code-option">chain</span>=srcnat <span class="code-option">src-address</span>=172.30.91.0/24 <span class="code-option">out-interface-list</span>=WAN <span class="code-option">action</span>=masquerade <span class="code-option">comment</span>=dicode-fox</code></pre>
 <p>در زنجیرهٔ <code>forward</code> فایروال، اتصال TCP به <code>172.30.91.2:10810</code> را فقط برای VLAN یا رابط LAN مورد اعتماد باز کنید. این محدودیت باید پیش از قواعد عمومی و FastTrack قرار بگیرد. این پورت را روی WAN منتشر نکنید.</p>
-<p>فایل TAR را در Files روی دیسک روتر بگذارید. برای نسخهٔ CHR نام فایل را به <code>DicodePing-5.1.0-routeros-x86_64.tar</code> تغییر دهید.</p>
+<p>فایل TAR را در Files روی دیسک روتر بگذارید. برای نسخهٔ CHR نام فایل را به <code>DicodePing-5.1.1-routeros-x86_64.tar</code> تغییر دهید.</p>
 <pre dir="ltr"><code><span class="code-command">/container/mounts/add</span> <span class="code-option">list</span>=dicode-fox-data <span class="code-option">src</span>=disk1/dicode-fox-data <span class="code-option">dst</span>=/data
-<span class="code-command">/container/add</span> <span class="code-option">file</span>=disk1/DicodePing-5.1.0-routeros-arm64.tar <span class="code-option">interface</span>=dicode-fox-veth <span class="code-option">root-dir</span>=disk1/dicode-fox-root <span class="code-option">mountlists</span>=dicode-fox-data <span class="code-option">logging</span>=yes <span class="code-option">start-on-boot</span>=no
+<span class="code-command">/container/add</span> <span class="code-option">file</span>=disk1/DicodePing-5.1.1-routeros-arm64.tar <span class="code-option">interface</span>=dicode-fox-veth <span class="code-option">root-dir</span>=disk1/dicode-fox-root <span class="code-option">mountlists</span>=dicode-fox-data <span class="code-option">logging</span>=yes <span class="code-option">start-on-boot</span>=no
 <span class="code-command">/container/print</span></code></pre>
 <h2>۳. وارد حساب Firefox شوید و اتصال را بگیرید</h2>
 <p>پس از آماده‌شدن ایمیج، شمارهٔ کانتینر را از خروجی <code>/container/print</code> بردارید. این مثال شمارهٔ صفر را به کار می‌برد.</p>
@@ -72,8 +73,8 @@
 <span class="code-command">/ip/firewall/filter/print</span> stats where <span class="code-option">comment</span>=<span class="code-value">"dicodeping-510"</span></code></pre>
 <h2 id="cisco">روباه در شبکهٔ Cisco</h2>
 <p>روی میزبان Linux داخل LAN سیسکو، TAR هماهنگ با معماری میزبان را در Docker بار کنید. در این مثال <code>192.168.88.20</code> آدرس میزبان Linux است. در ACL یا فایروال میزبان، پورت <code>10810</code> را به شبکهٔ مجاز محدود کنید.</p>
-<pre dir="ltr"><code><span class="code-command">docker</span> load <span class="code-option">--input</span> DicodePing-5.1.0-routeros-x86_64.tar
-<span class="code-command">docker</span> run -d <span class="code-option">--name</span> dicode-fox <span class="code-option">--restart</span> unless-stopped -p 192.168.88.20:10810:10810/tcp -v dicode-fox:/data dicodeping-router:5.1.0
+<pre dir="ltr"><code><span class="code-command">docker</span> load <span class="code-option">--input</span> DicodePing-5.1.1-routeros-x86_64.tar
+<span class="code-command">docker</span> run -d <span class="code-option">--name</span> dicode-fox <span class="code-option">--restart</span> unless-stopped -p 192.168.88.20:10810:10810/tcp -v dicode-fox:/data dicodeping-router:5.1.1
 <span class="code-command">docker</span> exec -it dicode-fox dicode-router login
 <span class="code-command">curl</span> <span class="code-option">--proxy</span> socks5h://192.168.88.20:10810 <span class="code-option">--proxy-user</span> YOUR_PROXY_USER https://api.ipify.org</code></pre>
 <p>اجرای مستقیم IOS XE به مدل دستگاه و App Hosting وابسته است. این روش به میزبان Linux نیاز دارد. کانتینر آزمایشی فقط برای برنامه‌های سازگار با پراکسی است.</p>

@@ -1,11 +1,15 @@
 package com.v2ray.ang.ui.compose
 
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CircularProgressIndicator
@@ -16,6 +20,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.progressBarRangeInfo
@@ -29,23 +34,27 @@ import dev.chrisbanes.haze.hazeSource
 
 internal val LocalGlassBackdrop = staticCompositionLocalOf<HazeState?> { null }
 
+/** Static, neutral depth cues for the sampled backdrop; never animate it or capture a moving list. */
 @Composable
-internal fun Modifier.glassBackdrop(): Modifier = background(
-    if (LocalDarkTheme.current) Color.Black else Color.White
-)
-
-@Composable
-internal fun Modifier.captureGlassBackdrop(): Modifier {
-    val state = LocalGlassBackdrop.current ?: return this
-    return hazeSource(state)
+internal fun GlassBackdrop() {
+    val colors = MaterialTheme.colorScheme
+    val dark = LocalDarkTheme.current
+    val state = LocalGlassBackdrop.current
+    Canvas(Modifier.fillMaxSize().then(if (state == null) Modifier else Modifier.hazeSource(state))) {
+        drawRect(colors.background)
+        drawCircle(if (dark) Color(0xFF343434) else Color(0xFFFAFAFA),
+            radius = size.width * 0.59f, center = Offset(size.width * 0.93f, size.height * 0.03f))
+        drawCircle(if (dark) Color(0xFF292929) else Color(0xFFDFDFDF),
+            radius = size.width * 0.64f, center = Offset(size.width * 0.07f, size.height * 0.94f))
+    }
 }
 
 @Composable
-internal fun Modifier.glassPanel(selected: Boolean = false, blurBackdrop: Boolean = false): Modifier {
+internal fun Modifier.glassPanel(selected: Boolean = false, blurBackdrop: Boolean = false, sampleBackdrop: Boolean = true): Modifier {
     val colors = MaterialTheme.colorScheme
     val shape = MaterialTheme.shapes.large
     val dark = LocalDarkTheme.current
-    val state = if (blurBackdrop) LocalGlassBackdrop.current else null
+    val state = if (blurBackdrop && sampleBackdrop) LocalGlassBackdrop.current else null
     val tint = if (selected) colors.primaryContainer else colors.surface
     val panel = clip(shape)
     val material = if (state != null) {
@@ -53,16 +62,16 @@ internal fun Modifier.glassPanel(selected: Boolean = false, blurBackdrop: Boolea
             state = state,
             style = HazeStyle(
                 backgroundColor = colors.background,
-                tint = HazeTint(tint.copy(alpha = 0.83f)),
-                fallbackTint = HazeTint(tint.copy(alpha = 0.97f)),
-                blurRadius = 24.dp,
+                tint = HazeTint(tint.copy(alpha = if (selected) 0.79f else 0.59f)),
+                fallbackTint = HazeTint(tint.copy(alpha = 0.94f)),
+                blurRadius = 20.dp,
                 noiseFactor = 0f,
             ),
         )
     } else {
         panel.background(tint.copy(alpha = if (blurBackdrop) 0.97f else if (selected) 0.85f else 0.68f))
     }
-    val edge = if (dark) Color.White.copy(alpha = 0.28f) else Color.Black.copy(alpha = 0.20f)
+    val edge = if (dark) Color.White.copy(alpha = 0.32f) else Color.Black.copy(alpha = 0.28f)
     return material.border(1.dp, edge, shape)
 }
 
@@ -73,10 +82,14 @@ internal fun AppLoadingPlaceholder(modifier: Modifier = Modifier, compact: Boole
         val colors = MaterialTheme.colorScheme
         Box(
             modifier.height(6.dp)
-                .background(colors.outlineVariant.copy(alpha = 0.55f), shape)
-                .border(1.dp, colors.outline.copy(alpha = 0.55f), shape)
+                .clip(shape)
+                .background(colors.surfaceContainerHighest)
+                .border(1.dp, colors.outline, shape)
                 .semantics { progressBarRangeInfo = ProgressBarRangeInfo.Indeterminate },
-        )
+        ) {
+            Box(Modifier.fillMaxWidth(0.35f).height(6.dp).padding(1.dp)
+                .background(colors.onSurfaceVariant.copy(alpha = 0.7f), shape))
+        }
     } else if (compact) {
         CircularProgressIndicator(modifier = modifier, strokeWidth = 2.dp)
     } else {
@@ -96,7 +109,7 @@ internal fun GlassDropdownMenu(
     DropdownMenu(
         expanded = expanded,
         onDismissRequest = onDismissRequest,
-        modifier = if (glass) modifier.glassPanel(blurBackdrop = true) else modifier,
+        modifier = if (glass) modifier.glassPanel(blurBackdrop = true, sampleBackdrop = false) else modifier,
         scrollState = scrollState,
         containerColor = if (glass) Color.Transparent else MaterialTheme.colorScheme.surface,
         tonalElevation = if (glass) 0.dp else 3.dp,

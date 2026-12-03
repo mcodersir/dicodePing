@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsBottomHeight
 import androidx.compose.foundation.text.KeyboardOptions
@@ -75,7 +76,7 @@ fun AppTopBar(
     actions: @Composable RowScope.() -> Unit = {}
 ) {
     val glass = LocalGlassAppearance.current
-    val chrome = if (glass) Modifier.padding(horizontal = 8.dp).glassPanel(blurBackdrop = true) else Modifier
+    val chrome = if (glass) Modifier.statusBarsPadding().padding(horizontal = 8.dp, vertical = 4.dp).glassPanel(blurBackdrop = true) else Modifier
     Column(modifier = chrome) {
         TopAppBar(
             title = {
@@ -102,19 +103,21 @@ fun AppTopBar(
                 }
             },
             actions = actions,
+            windowInsets = if (glass) WindowInsets(0) else TopAppBarDefaults.windowInsets,
             colors = TopAppBarDefaults.topAppBarColors(
                 containerColor = if (glass) Color.Transparent else MaterialTheme.colorScheme.surface,
+                scrolledContainerColor = if (glass) Color.Transparent else MaterialTheme.colorScheme.surfaceContainer,
                 titleContentColor = MaterialTheme.colorScheme.onSurface,
                 navigationIconContentColor = MaterialTheme.colorScheme.onSurface,
                 actionIconContentColor = MaterialTheme.colorScheme.onSurface
             )
         )
-        AnimatedVisibility(
-            visible = isLoading,
-            enter = expandVertically(),
-            exit = shrinkVertically()
-        ) {
-            AppLoadingPlaceholder(Modifier.fillMaxWidth())
+        if (glass) {
+            if (isLoading) AppLoadingPlaceholder(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp))
+        } else {
+            AnimatedVisibility(visible = isLoading, enter = expandVertically(), exit = shrinkVertically()) {
+                AppLoadingPlaceholder(Modifier.fillMaxWidth())
+            }
         }
     }
 }

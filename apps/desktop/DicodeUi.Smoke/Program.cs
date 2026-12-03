@@ -114,10 +114,13 @@ Console.WriteLine("Reports live, pause/resume, and clear checks passed");
 // Render the actual Home control as well as the full window shell at short sizes.
 Environment.SetEnvironmentVariable("DICODE_DATA_DIR", Path.Combine(Path.GetTempPath(), "dicode-layout-450-" + Guid.NewGuid()));
 if (!AppManager.Instance.InitApp()) throw new Exception("Could not initialize layout fixture");
-foreach (var size in new[] { new Size(320, 360), new Size(640, 360), new Size(1180, 720) }) {
+foreach (var size in new[] { new Size(320, 360), new Size(480, 360), new Size(640, 360), new Size(900, 520), new Size(1180, 720) }) {
     var shell = new MainWindow { Width = size.Width, Height = size.Height, FlowDirection = Avalonia.Media.FlowDirection.RightToLeft };
     var updateButton = shell.FindControl<Button>("btnNewUpdate")!;
     updateButton.IsVisible = true; // Reproduce the reported overlap trigger.
+    var cancelRefresh = shell.FindControl<Button>("headerCancelRefresh")!;
+    ((Grid)cancelRefresh.Parent!).IsVisible = true;
+    cancelRefresh.FontSize = 26;
     shell.FindControl<ContentControl>("contentStatusBarView")!.Content = new StatusBarView();
     shell.FindControl<Border>("preparationOverlay")!.IsVisible = false;
     shell.Show();
@@ -128,21 +131,28 @@ foreach (var size in new[] { new Size(320, 360), new Size(640, 360), new Size(11
     Avalonia.Threading.Dispatcher.UIThread.RunJobs();
     Thread.Sleep(300); // Let the real page transition finish before capturing.
     Avalonia.Threading.Dispatcher.UIThread.RunJobs();
-    var toolbar = shell.FindControl<StackPanel>("headerTools")!;
+    var toolbar = shell.FindControl<WrapPanel>("headerTools")!;
     foreach (var button in toolbar.Children.OfType<Button>()) button.FontSize = 26;
     shell.Measure(size); shell.Arrange(new Rect(size));
     Avalonia.Threading.Dispatcher.UIThread.RunJobs();
-    var rects = toolbar.Children.Where(c => c.IsVisible && c.Bounds.Width > 0).Select(c => {
-        var origin = c.TranslatePoint(new Point(0,0), shell) ?? throw new Exception("Detached header control");
-        return new Rect(origin, c.Bounds.Size);
-    }).ToArray();
+    Rect BoundsInShell(Control control)
+    {
+        // An RTL layout can mirror a left/right corner. Translate both points.
+        var start = control.TranslatePoint(default, shell) ?? throw new Exception("Detached header control");
+        var end = control.TranslatePoint(new Point(control.Bounds.Width, control.Bounds.Height), shell)
+            ?? throw new Exception("Detached header control");
+        return new Rect(Math.Min(start.X, end.X), Math.Min(start.Y, end.Y),
+            Math.Abs(end.X - start.X), Math.Abs(end.Y - start.Y));
+    }
+    var rects = toolbar.Children.Where(c => c.IsVisible && c.Bounds.Width > 0).Select(BoundsInShell).ToArray();
     for (var i = 0; i < rects.Length; i++)
     for (var j = i + 1; j < rects.Length; j++)
         if (rects[i].Intersects(rects[j])) throw new Exception($"Update toolbar overlaps at {size}");
-    var header = shell.FindControl<Border>("mainHeader")!;
-    var updateOrigin = updateButton.TranslatePoint(new Point(0,0), header)!.Value;
-    if (updateOrigin.Y < 0 || updateOrigin.Y + updateButton.Bounds.Height > header.Bounds.Height)
-        throw new Exception($"Visible update button was vertically clipped at {size}");
+    var headerRect = BoundsInShell(shell.FindControl<Border>("mainHeader")!);
+    foreach (var rect in rects.Append(BoundsInShell(cancelRefresh)))
+        if (rect.X < headerRect.X - 1 || rect.Right > headerRect.Right + 1 ||
+            rect.Y < headerRect.Y - 1 || rect.Bottom > headerRect.Bottom + 1)
+            throw new Exception($"Toolbar control clipped at {size}: {rect}, header: {headerRect}");
     Console.WriteLine($"PASS visible update button and large-font header at {size}");
     using var bitmap = new RenderTargetBitmap(new PixelSize((int)size.Width, (int)size.Height));
     bitmap.Render(shell);

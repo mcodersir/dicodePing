@@ -218,7 +218,6 @@
     </Style>
 
     <!-- Static skeletons: only the metric in flight is masked, without an infinite animation. -->
-    <Style Selector="Border.DicodeSkeleton"><Setter Property="Background" Value="{DynamicResource DicodeBorder}" /><Setter Property="CornerRadius" Value="5" /><Setter Property="Opacity" Value="0.65" /></Style>
     <Style Selector="TextBlock.DicodeCaption"><Setter Property="FontSize" Value="11" /><Setter Property="Foreground" Value="{DynamicResource DicodeTextSecondary}" /></Style>
     <Style Selector="Border.DicodeProfileCard"><Setter Property="Background" Value="{DynamicResource DicodeSurfaceFinish}" /><Setter Property="BorderBrush" Value="{DynamicResource DicodeSurfaceEdge}" /><Setter Property="BorderThickness" Value="1" /><Setter Property="CornerRadius" Value="{DynamicResource DicodeSurfaceRadius}" /></Style>
     <Style Selector="Border.DicodeProfileCard.activeProfile"><Setter Property="BorderBrush" Value="{DynamicResource DicodeAccent}" /></Style>
@@ -352,7 +351,7 @@
     <Style Selector="Border.DicodeSkeleton">
         <Setter Property="Background" Value="{DynamicResource DicodeSkeletonFill}" />
         <Setter Property="BorderBrush" Value="{DynamicResource DicodeSkeletonEdge}" />
-        <Setter Property="BorderThickness" Value="1,1,1,0" />
+        <Setter Property="BorderThickness" Value="1" />
         <Setter Property="CornerRadius" Value="5" />
         <Setter Property="Height" Value="6" />
         <Setter Property="IsHitTestVisible" Value="False" />
