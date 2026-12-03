@@ -392,7 +392,7 @@ private fun RoutingRulesetItem(
             }
             Spacer(modifier = Modifier.height(4.dp))
             Switch(
-                checked = ruleset.enabled ?: false,
+                checked = ruleset.enabled,
                 onCheckedChange = onEnabledChange,
                 modifier = Modifier.scale(0.7f),
                 colors = appSwitchColors(SwitchDefaults.colors(

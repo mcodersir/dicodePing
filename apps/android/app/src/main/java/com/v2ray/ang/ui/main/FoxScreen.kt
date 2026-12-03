@@ -8,6 +8,9 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
+import android.content.ClipData
+import androidx.compose.ui.platform.ClipEntry
+import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.painterResource
@@ -34,7 +37,7 @@ import java.util.Date
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun FoxScreen(isRunning: Boolean, onDismiss: () -> Unit, onChanged: () -> Unit, onConnect: (String) -> Unit, isConnecting: Boolean = false, onDisconnect: () -> Unit = {}) {
-    val clipboard = androidx.compose.ui.platform.LocalClipboardManager.current
+    val clipboard = LocalClipboard.current
     val context = LocalContext.current
     val uriHandler = LocalUriHandler.current
     val tutorialUnavailable = stringResource(R.string.fox_setup_video_unavailable)
@@ -53,7 +56,7 @@ internal fun FoxScreen(isRunning: Boolean, onDismiss: () -> Unit, onChanged: () 
     var browserLogin by remember { mutableStateOf(false) }
     var status by remember { mutableStateOf("") }; var busy by remember { mutableStateOf(false) }
     val current = accounts.firstOrNull { it.id == selected }
-    fun countryLabel(value: String) = if (value == "REC") context.getString(R.string.fox_recommended) else java.util.Locale("", value).getDisplayCountry(context.resources.configuration.locales[0]) + " · " + value
+    fun countryLabel(value: String) = if (value == "REC") context.getString(R.string.fox_recommended) else java.util.Locale.forLanguageTag("und-$value").getDisplayCountry(context.resources.configuration.locales[0]) + " · " + value
     val signIn = adding || current == null
     val pending = !adding && current?.pending == true
     val ready = current != null && !current.pending
@@ -128,7 +131,7 @@ internal fun FoxScreen(isRunning: Boolean, onDismiss: () -> Unit, onChanged: () 
                     Text(stringResource(R.string.fox_title), style = MaterialTheme.typography.headlineSmall, modifier = Modifier.padding(vertical = 12.dp))
                     TextButton(onClick = onDismiss) { Text(stringResource(android.R.string.cancel)) }
                 }
-                TabRow(
+                SecondaryTabRow(
                     selectedTabIndex = tab,
                     containerColor = if (glass) Color.Transparent else MaterialTheme.colorScheme.surface,
                     contentColor = MaterialTheme.colorScheme.onSurface,
@@ -145,26 +148,25 @@ internal fun FoxScreen(isRunning: Boolean, onDismiss: () -> Unit, onChanged: () 
 
                     if (ready) {
                     Button(onClick = {
-                        current?.let { account ->
-                            if (activeFox || pendingFox) { onDisconnect(); return@Button }
-                            if (busy) return@Button
-                            busy = true; status = waiting
-                            scope.launch {
-                                try {
-                                    val guid = withContext(Dispatchers.IO) { account.country = country; FoxAccounts.save(context, account); FoxAccounts.sync(context, FoxAccounts.get(context, account.id)) }
-                                    onChanged(); onConnect(guid)
-                                } catch (e: Exception) { status = error(e) }
-                                finally { busy = false }
-                            }
+                        val account = current
+                        if (activeFox || pendingFox) { onDisconnect(); return@Button }
+                        if (busy) return@Button
+                        busy = true; status = waiting
+                        scope.launch {
+                            try {
+                                val guid = withContext(Dispatchers.IO) { account.country = country; FoxAccounts.save(context, account); FoxAccounts.sync(context, FoxAccounts.get(context, account.id)) }
+                                onChanged(); onConnect(guid)
+                            } catch (e: Exception) { status = error(e) }
+                            finally { busy = false }
                         }
-                    }, enabled = (activeFox || pendingFox || !busy) && current != null && !current.pending, modifier = Modifier.fillMaxWidth().heightIn(min = 68.dp), shape = androidx.compose.foundation.shape.RoundedCornerShape(20.dp)) {
+                    }, enabled = activeFox || pendingFox || !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 68.dp), shape = androidx.compose.foundation.shape.RoundedCornerShape(20.dp)) {
                         Icon(painterResource(R.drawable.ic_fox_24dp), contentDescription = null, modifier = Modifier.size(28.dp))
                         Spacer(Modifier.width(12.dp))
                         if (pendingFox || busy) AppLoadingPlaceholder(Modifier.size(22.dp, 6.dp), compact = true)
                         Text(if (pendingFox) (if (fa) "در حال اتصال…" else "Connecting…") else if (activeFox) (if (fa) "متصل · قطع اتصال" else "Connected · Disconnect") else stringResource(R.string.fox_connect), style = MaterialTheme.typography.titleLarge)
                     }
                     }
-                    if (ready) current?.let { account ->
+                    if (ready) current.let { account ->
                         val maximum = account.info.optLong("quota_max", -1)
                         val remaining = account.info.optLong("quota_remaining", -1)
                         val unlimited = account.info.optBoolean("quota_unlimited", false)
@@ -194,7 +196,7 @@ internal fun FoxScreen(isRunning: Boolean, onDismiss: () -> Unit, onChanged: () 
                         },
                         modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
                     ) { Text(stringResource(R.string.fox_setup_video_android)) }
-                    if (ready) current?.let { account ->
+                    if (ready) current.let { account ->
                         val reset = account.info.optLong("quota_reset", 0)
                         if (reset in 1..253402300799L && FoxQuota.shouldShow(account.info.optLong("quota_max", -1), account.info.optLong("quota_remaining", -1), account.info.optBoolean("quota_unlimited", false))) Text((if (fa) "بازنشانی: " else "Reset: ") + foxResetDate(reset))
                     }
@@ -203,12 +205,16 @@ internal fun FoxScreen(isRunning: Boolean, onDismiss: () -> Unit, onChanged: () 
                         if (expandedCountries) FoxCountryDialog(countries, ::countryLabel, fa,
                             onDismiss = { expandedCountries = false }, selected = country, onSelect = { value ->
                                 country = value; expandedCountries = false
-                                current?.let { account -> run { account.country = value; FoxAccounts.save(context, account); FoxAccounts.sync(context, account); account.id } }
+                                current.country = value
+                                FoxAccounts.save(context, current)
+                                FoxAccounts.sync(context, current)
                             })
                     }
                     if (ready) OutlinedButton(onClick = {
-                        clipboard.setText(androidx.compose.ui.text.AnnotatedString("socks5://127.0.0.1:${com.v2ray.ang.handler.SettingsManager.getSocksPort()}#Firefox-VPN"))
-                        status = if (fa) "لینک SOCKS کپی شد؛ هنگام اتصال روباه پروکسی محلی فعال است." else "SOCKS link copied; the local proxy is active while Fox is connected."
+                        scope.launch {
+                            clipboard.setClipEntry(ClipEntry(ClipData.newPlainText(null, "socks5://127.0.0.1:${com.v2ray.ang.handler.SettingsManager.getSocksPort()}#Firefox-VPN")))
+                            status = if (fa) "لینک SOCKS کپی شد؛ هنگام اتصال روباه پروکسی محلی فعال است." else "SOCKS link copied; the local proxy is active while Fox is connected."
+                        }
                     }, modifier = Modifier.fillMaxWidth()) { Text(if (fa) "کپی لینک SOCKS روباه" else "Copy Fox SOCKS link") }
                     Text(stringResource(R.string.fox_limits), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     if (!ready) {
@@ -237,8 +243,8 @@ internal fun FoxScreen(isRunning: Boolean, onDismiss: () -> Unit, onChanged: () 
                         Button(onClick = { browserLogin = true }, enabled = !busy) { Text(if (fa) "ادامهٔ ورود با مرورگر" else "Continue in browser") }
                     }
                     if (ready && !adding) {
-                    OutlinedButton(onClick = { current?.let { account -> run { account.country = country; FoxAccounts.save(context, account); FoxAccounts.refresh(context, account.id, true).id } } }, enabled = !busy, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.fox_refresh)) }
-                    TextButton(onClick = { current?.let { account -> run { FoxAccounts.remove(context, account.id); null } } }, enabled = !busy, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.fox_remove)) }
+                    OutlinedButton(onClick = { current.country = country; FoxAccounts.save(context, current); FoxAccounts.refresh(context, current.id, true) }, enabled = !busy, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.fox_refresh)) }
+                    TextButton(onClick = { FoxAccounts.remove(context, current.id) }, enabled = !busy, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.fox_remove)) }
                     }
                     }
                     if (busy) AppLoadingPlaceholder(Modifier.fillMaxWidth())

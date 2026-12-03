@@ -245,12 +245,12 @@ public class SystemProxyItem
 }
 
 [Serializable]
-public class WebDavItem
+public class WebDavItem : EditorBindableModel
 {
-    public string? Url { get; set; }
-    public string? UserName { get; set; }
-    public string? Password { get; set; }
-    public string? DirName { get; set; }
+    public string? Url { get => field; set => SetEditorProperty(ref field, value); }
+    public string? UserName { get => field; set => SetEditorProperty(ref field, value); }
+    public string? Password { get => field; set => SetEditorProperty(ref field, value); }
+    public string? DirName { get => field; set => SetEditorProperty(ref field, value); }
 }
 
 [Serializable]

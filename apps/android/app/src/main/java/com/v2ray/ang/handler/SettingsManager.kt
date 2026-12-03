@@ -654,15 +654,7 @@ object SettingsManager {
 
         for (guid in serverList) {
             val profile = decodeServerConfig(guid) ?: continue
-            if (profile.configType != EConfigType.HYSTERIA2) {
-                continue
-            }
-            if (profile.pinSHA256.isNullOrEmpty() || !profile.pinnedCA256.isNullOrEmpty()) {
-                continue
-            }
-            profile.pinnedCA256 = profile.pinSHA256
-            profile.pinSHA256 = null
-            MmkvManager.encodeServerConfig(guid, profile)
+            if (profile.migrateLegacyHysteriaPin()) MmkvManager.encodeServerConfig(guid, profile)
         }
 
         MmkvManager.encodeSettings(migrationKey, true)

@@ -199,7 +199,7 @@ class ServerPoolActivity : HelperBaseComponentActivity() {
                         onClick = model::cancel) { Text(stringResource(R.string.pool_ui_5)) }
                 }
                 Text(stringResource(R.string.pool_ui_6), style = MaterialTheme.typography.bodySmall)
-                TabRow(selectedTabIndex = tab) {
+                SecondaryTabRow(selectedTabIndex = tab) {
                     Tab(selected = tab == 0, onClick = { tab = 0 }, text = { Text(stringResource(R.string.pool_ui_7)) })
                     Tab(selected = tab == 1, onClick = { tab = 1 }, text = { Text("${stringResource(R.string.title_server_pool)} (${state.rows.size})") })
                 }

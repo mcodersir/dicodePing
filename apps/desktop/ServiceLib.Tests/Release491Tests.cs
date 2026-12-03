@@ -64,7 +64,8 @@ public class Release491Tests
     public async Task RealPingValidatesTheResponseThroughItsExplicitProxy(int status, string body, bool expected)
     {
         var listener = new TcpListener(IPAddress.Loopback, 0); listener.Start();
-        using var stop = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+        using var stop = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
+        stop.CancelAfter(TimeSpan.FromSeconds(5));
         var requests = 0;
         var server = Task.Run(async () => {
             try {
@@ -80,10 +81,10 @@ public class Release491Tests
                     await stream.WriteAsync(Encoding.UTF8.GetBytes(response), stop.Token);
                 }
             } catch (OperationCanceledException) when (stop.IsCancellationRequested) { }
-        });
+        }, stop.Token);
         try {
             var proxy = new WebProxy($"http://127.0.0.1:{((IPEndPoint)listener.LocalEndpoint).Port}");
-            var result = await ProxyHealthProbe.MeasureAsync("http://profile.invalid/generate_204", proxy, TimeSpan.FromSeconds(3));
+            var result = await ProxyHealthProbe.MeasureAsync("http://profile.invalid/generate_204", proxy, TimeSpan.FromSeconds(3), TestContext.Current.CancellationToken);
             Assert.Equal(expected, result > 0);
             Assert.Equal(expected ? 2 : 1, requests);
         } finally { stop.Cancel(); await server; listener.Stop(); }
@@ -92,8 +93,8 @@ public class Release491Tests
     [Fact]
     public async Task RealPingNeverFallsBackToADirectRequest()
     {
-        Assert.Equal(-1, await ProxyHealthProbe.MeasureAsync("https://www.google.com/generate_204", null, TimeSpan.FromSeconds(1)));
+        Assert.Equal(-1, await ProxyHealthProbe.MeasureAsync("https://www.google.com/generate_204", null, TimeSpan.FromSeconds(1), TestContext.Current.CancellationToken));
         var bypass = new WebProxy("http://127.0.0.1:1", false, [".*"]);
-        Assert.Equal(-1, await ProxyHealthProbe.MeasureAsync("https://www.google.com/generate_204", bypass, TimeSpan.FromSeconds(1)));
+        Assert.Equal(-1, await ProxyHealthProbe.MeasureAsync("https://www.google.com/generate_204", bypass, TimeSpan.FromSeconds(1), TestContext.Current.CancellationToken));
     }
 }

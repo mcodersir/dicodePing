@@ -1,5 +1,6 @@
 package com.v2ray.ang.dto.entities
 
+import com.google.gson.annotations.SerializedName
 import com.v2ray.ang.AppConfig
 import com.v2ray.ang.enums.EConfigType
 import com.v2ray.ang.util.Utils
@@ -66,8 +67,8 @@ data class ProfileItem(
     var obfsPassword: String? = null,
     var portHopping: String? = null,
     var portHoppingInterval: String? = null,
-    @Deprecated("Use pinnedCA256")
-    var pinSHA256: String? = null,
+    @field:SerializedName("pinSHA256")
+    private var legacyPinSHA256: String? = null,
     var bandwidthDown: String? = null,
     var bandwidthUp: String? = null,
 
@@ -169,6 +170,15 @@ data class ProfileItem(
     /** The command line of this profile's core, written by hand in place of the one built from the settings; null follows the settings. */
     var aetherCommand: String? = null,
 ) {
+
+    /** Migrate stored Hysteria 2 profiles without changing the historical serialized key. */
+    internal fun migrateLegacyHysteriaPin(): Boolean {
+        val oldPin = legacyPinSHA256
+        if (configType != EConfigType.HYSTERIA2 || oldPin.isNullOrEmpty() || !pinnedCA256.isNullOrEmpty()) return false
+        pinnedCA256 = oldPin
+        legacyPinSHA256 = null
+        return true
+    }
 
     companion object {
         fun create(configType: EConfigType): ProfileItem =

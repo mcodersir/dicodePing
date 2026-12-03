@@ -38,7 +38,9 @@ public class Logging
         }
 
         strContent = ServiceLib.Services.DiagnosticArchive.Redact(strContent);
-        _logger1.Info(strContent);
+        // Keep arbitrary runtime output in the redacted session viewer only.
+        // On disk even unrecognized credentials must not be persisted.
+        _logger1.Info("Application activity. Redacted details are available in the active session.");
         AppEvents.SendMsgViewRequested.Publish($"{DateTime.Now:yyyy-MM-dd HH:mm:ss}-INFO {strContent}");
     }
 
@@ -50,13 +52,18 @@ public class Logging
         }
 
         strTitle = ServiceLib.Services.DiagnosticArchive.Redact(strTitle);
-        var safeError = ServiceLib.Services.DiagnosticArchive.Redact(ex.ToString());
-        _logger2.Error($"{strTitle}: {safeError}");
-        AppEvents.SendMsgViewRequested.Publish($"{DateTime.Now:yyyy-MM-dd HH:mm:ss}-ERROR {strTitle}: {ServiceLib.Services.DiagnosticArchive.Redact(ex.Message)}");
-
-        if (ex?.InnerException != null)
+        // Persist fixed categories, never exception strings, stack text, or
+        // caller-controlled labels. Keep redacted context in the live viewer.
+        switch (ex)
         {
-            _logger2.Error(ServiceLib.Services.DiagnosticArchive.Redact(ex.InnerException.ToString()));
+            case OperationCanceledException: _logger2.Error("An operation was cancelled."); break;
+            case TimeoutException: _logger2.Error("An operation timed out."); break;
+            case System.Net.Http.HttpRequestException: _logger2.Error("An HTTP request failed."); break;
+            case UnauthorizedAccessException: _logger2.Error("An operation was denied by local permissions."); break;
+            case IOException: _logger2.Error("An input/output operation failed."); break;
+            case System.Text.Json.JsonException: _logger2.Error("Structured data could not be read."); break;
+            default: _logger2.Error("An application operation failed."); break;
         }
+        AppEvents.SendMsgViewRequested.Publish($"{DateTime.Now:yyyy-MM-dd HH:mm:ss}-ERROR {strTitle}: {ServiceLib.Services.DiagnosticArchive.Redact(ex.Message)}");
     }
 }

@@ -76,7 +76,7 @@ public class NativeRuntimeTests
             ["log"] = new JsonObject { ["loglevel"] = "info" },
             ["inbounds"] = new JsonArray(new JsonObject { ["protocol"] = "tun", ["tag"] = "tun", ["settings"] = new JsonObject { ["name"] = name, ["gateway"] = new JsonArray("172.30.250.1/30"), ["MTU"] = 1500, ["autoSystemDnsToGateway"] = false } }),
             ["outbounds"] = new JsonArray(new JsonObject { ["protocol"] = "freedom", ["tag"] = "direct" })
-        }.ToJsonString());
+        }.ToJsonString(), TestContext.Current.CancellationToken);
         var binary = Path.Combine(root!, "bin", "xray", "xray.exe");
         using var child = new ProcessService(binary, "run -c " + path.AppendQuotes(), Path.GetDirectoryName(binary)!, true, false, null, (_, _) => Task.CompletedTask);
         try {
@@ -84,7 +84,7 @@ public class NativeRuntimeTests
             Assert.True(child.StartupCompleted); Assert.False(child.HasExited);
             var adapter = NetworkInterface.GetAllNetworkInterfaces().Single(n => n.Name == name);
             Assert.Contains(adapter.GetIPProperties().UnicastAddresses, a => a.Address.ToString() == "172.30.250.1");
-            await Task.Delay(1500); Assert.False(child.HasExited);
+            await Task.Delay(1500, TestContext.Current.CancellationToken); Assert.False(child.HasExited);
         } finally { await child.StopAsync(); File.Delete(path); }
     }
 
@@ -94,12 +94,12 @@ public class NativeRuntimeTests
         var root = Environment.GetEnvironmentVariable("DICODE_RUNTIME_TEST_ROOT");
         if (string.IsNullOrEmpty(root)) Assert.Skip("Bundled native cores are validated in release CI.");
         var content = JsonNode.Parse(FoxProfiles.Template(Guid.NewGuid().ToString("N"), "DE", 21512, 21513))!.AsObject(); content.Remove("dicodeFox");
-        var file = Path.Combine(Path.GetTempPath(), $"dicode-fox-native-{Guid.NewGuid():N}.json"); await File.WriteAllTextAsync(file, content.ToJsonString());
+        var file = Path.Combine(Path.GetTempPath(), $"dicode-fox-native-{Guid.NewGuid():N}.json"); await File.WriteAllTextAsync(file, content.ToJsonString(), TestContext.Current.CancellationToken);
         try {
             var binary = Path.Combine(root!, "bin", "xray", "xray" + (OperatingSystem.IsWindows() ? ".exe" : ""));
             using var process = new Process { StartInfo = new ProcessStartInfo(binary) { RedirectStandardOutput = true, RedirectStandardError = true, UseShellExecute = false } };
             foreach (var arg in new[] { "run", "-test", "-c", file }) process.StartInfo.ArgumentList.Add(arg);
-            process.Start(); var stdout = process.StandardOutput.ReadToEndAsync(); var stderr = process.StandardError.ReadToEndAsync();
+            process.Start(); var stdout = process.StandardOutput.ReadToEndAsync(TestContext.Current.CancellationToken); var stderr = process.StandardError.ReadToEndAsync(TestContext.Current.CancellationToken);
             using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(20));
             try { await process.WaitForExitAsync(timeout.Token); } catch { process.Kill(true); throw; }
             Assert.True(process.ExitCode == 0, await stdout + await stderr);
@@ -114,12 +114,12 @@ public class NativeRuntimeTests
         var folder = Path.Combine(Path.GetTempPath(), $"dicode-alias-{Guid.NewGuid():N}"); Directory.CreateDirectory(folder);
         try {
             var original = Path.Combine(folder, "xray.exe"); File.Copy(Path.Combine(root!, "bin", "xray", "xray.exe"), original);
-            var stale = Path.Combine(folder, "p-xray-p.exe"); await File.WriteAllTextAsync(stale, "incomplete file");
+            var stale = Path.Combine(folder, "p-xray-p.exe"); await File.WriteAllTextAsync(stale, "incomplete file", TestContext.Current.CancellationToken);
             var method = typeof(CoreInfoManager).GetMethod("GetXrayAliasExecFile", BindingFlags.Static | BindingFlags.NonPublic)!;
             var alias = (string)method.Invoke(null, [original])!;
             Assert.Equal(stale,alias); Assert.Equal(SHA256.HashData(File.ReadAllBytes(original)),SHA256.HashData(File.ReadAllBytes(alias)));
             using var process = new Process { StartInfo = new ProcessStartInfo(alias, "version") { RedirectStandardOutput = true, RedirectStandardError = true, UseShellExecute = false } };
-            process.Start(); var output = process.StandardOutput.ReadToEndAsync(); using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+            process.Start(); var output = process.StandardOutput.ReadToEndAsync(TestContext.Current.CancellationToken); using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(10));
             try { await process.WaitForExitAsync(timeout.Token); } catch { process.Kill(true); throw; }
             Assert.Equal(0,process.ExitCode); Assert.Contains("26.12.1", await output);
         } finally { Directory.Delete(folder,true); }
@@ -152,7 +152,7 @@ public class NativeRuntimeTests
         Assert.True(result.Success, result.Msg);
         var file = Path.Combine(Path.GetTempPath(), $"dicode-native-{Guid.NewGuid():N}.json");
         var content = mode == "custom" ? CustomProbeConfiguration.Build(result.Data!.ToString()!, core, 21512) : EntryHopConfiguration.Apply(result.Data!.ToString()!, context);
-        await File.WriteAllTextAsync(file, content);
+        await File.WriteAllTextAsync(file, content, TestContext.Current.CancellationToken);
         try
         {
             var binary = Path.Combine(root!, "bin", core.ToString().ToLowerInvariant(), core == ECoreType.Xray ? "xray" : "sing-box");
@@ -163,7 +163,7 @@ public class NativeRuntimeTests
             process.StartInfo.ArgumentList.Add("-c"); process.StartInfo.ArgumentList.Add(file);
             process.StartInfo.Environment["XRAY_LOCATION_ASSET"] = Path.Combine(root!, "bin");
             process.Start();
-            var stdout = process.StandardOutput.ReadToEndAsync(); var stderr = process.StandardError.ReadToEndAsync();
+            var stdout = process.StandardOutput.ReadToEndAsync(TestContext.Current.CancellationToken); var stderr = process.StandardError.ReadToEndAsync(TestContext.Current.CancellationToken);
             using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(20));
             try { await process.WaitForExitAsync(timeout.Token); }
             catch { process.Kill(true); throw; }

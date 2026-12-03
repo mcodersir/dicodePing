@@ -215,10 +215,11 @@ object AetherDelayTester {
         var wordSeen = !needsWord
         while (System.nanoTime() < deadline) {
             while (true) {
-                val line = output.tryReceive().getOrNull() ?: break
+                val received = output.tryReceive()
+                if (received.isClosed) return false
+                val line = received.getOrNull() ?: break
                 if (!wordSeen && AetherCoreManager.isReadyWord(line)) wordSeen = true
             }
-            if (output.isClosedForReceive) return false
             if (wordSeen && withContext(Dispatchers.IO) { AetherCoreManager.answersSocks(port) }) return true
             delay(POLL_INTERVAL_MS)
         }

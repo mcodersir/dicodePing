@@ -16,7 +16,6 @@ public class LogItemModel
 public partial class MsgViewModel : MyReactiveObject
 {
     private readonly List<LogItemModel> _allEntries = [];
-    private int _lastMsgFilterNotAvailable;
     public int NumMaxMsg { get; } = 500;
 
     [Reactive]
@@ -37,7 +36,6 @@ public partial class MsgViewModel : MyReactiveObject
             .Subscribe(_ =>
             {
                 _config.MsgUIItem.MainMsgFilter = MsgFilter;
-                _lastMsgFilterNotAvailable = 0;
                 RebuildFiltered();
             });
 

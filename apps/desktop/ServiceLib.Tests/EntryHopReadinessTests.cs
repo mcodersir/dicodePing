@@ -8,8 +8,9 @@ public class EntryHopReadinessTests
     public async Task AnOpenLocalPortAloneIsNotReadiness()
     {
         var listener = new TcpListener(IPAddress.Loopback, 0); listener.Start();
-        using var cancellation = new CancellationTokenSource(TimeSpan.FromSeconds(3));
-        var accept = Task.Run(async () => { using var socket = await listener.AcceptTcpClientAsync(cancellation.Token); });
+        using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
+        cancellation.CancelAfter(TimeSpan.FromSeconds(3));
+        var accept = Task.Run(async () => { using var socket = await listener.AcceptTcpClientAsync(cancellation.Token); }, cancellation.Token);
         try {
             await Assert.ThrowsAnyAsync<Exception>(() => EntryHopService.ProbeAsync(((IPEndPoint)listener.LocalEndpoint).Port, "http://example.test/generate_204", cancellation.Token));
             await accept;
@@ -20,7 +21,8 @@ public class EntryHopReadinessTests
     public async Task ReadinessRequiresARequestThroughTheSocksProxy()
     {
         var listener = new TcpListener(IPAddress.Loopback, 0); listener.Start();
-        using var cancellation = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+        using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
+        cancellation.CancelAfter(TimeSpan.FromSeconds(5));
         var received = "";
         var serve = Task.Run(async () => {
             using var socket = await listener.AcceptTcpClientAsync(cancellation.Token);
@@ -39,7 +41,7 @@ public class EntryHopReadinessTests
             while (!header.ToString().EndsWith("\r\n\r\n")) { await stream.ReadExactlyAsync(buffer, cancellation.Token); header.Append((char)buffer[0]); }
             received = header.ToString();
             await stream.WriteAsync(Encoding.ASCII.GetBytes("HTTP/1.1 204 No Content\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"), cancellation.Token);
-        });
+        }, cancellation.Token);
         try {
             var delay = await EntryHopService.ProbeAsync(((IPEndPoint)listener.LocalEndpoint).Port, "http://example.test/generate_204", cancellation.Token);
             await serve;

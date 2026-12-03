@@ -34,8 +34,8 @@ public class ManagedConnectionAdBlockTests
         Assert.DoesNotContain(host, normal.ToJsonString().Replace("\\\\.", "."));
         config.GuiItem.BlockManagedAdvertisingDomains = true;
         var filtered = Rules();
-        var target = Assert.Single(filtered.Where(rule => rule!
-            .ToJsonString().Replace("\\\\.", ".").Contains(host)));
+        var target = Assert.Single(filtered, rule => rule!
+            .ToJsonString().Replace("\\\\.", ".").Contains(host));
         if (core == ECoreType.Xray)
         {
             Assert.Equal(Global.BlockTag, target!["outboundTag"]!.ToString());
@@ -81,15 +81,15 @@ public class ManagedConnectionAdBlockTests
             var property = core == ECoreType.Xray ? "routing" : "route";
             var rule = core == ECoreType.Xray ? "{\"type\":\"field\",\"domain\":[\"domain:example.org\"],\"outboundTag\":\"direct\"}" :
                 "{\"domain\":[\"example.org\"],\"outbound\":\"direct\"}";
-            await File.WriteAllTextAsync(node.Address, "{\"inbounds\":[],\"" + property + "\":{\"rules\":[" + rule + "]}}");
+            await File.WriteAllTextAsync(node.Address, "{\"inbounds\":[],\"" + property + "\":{\"rules\":[" + rule + "]}}", TestContext.Current.CancellationToken);
             var context = CoreConfigTestFactory.CreateContext(config, node, core);
             var normal = await CoreConfigHandler.GenerateClientConfig(context, output);
             Assert.True(normal.Success, normal.Msg);
-            var baseline = JsonNode.Parse(await File.ReadAllTextAsync(output))![property];
+            var baseline = JsonNode.Parse(await File.ReadAllTextAsync(output, TestContext.Current.CancellationToken))![property];
             config.GuiItem.BlockManagedAdvertisingDomains = true;
             var filtered = await CoreConfigHandler.GenerateClientConfig(context, output);
             Assert.True(filtered.Success, filtered.Msg);
-            Assert.True(JsonNode.DeepEquals(baseline, JsonNode.Parse(await File.ReadAllTextAsync(output))![property]));
+            Assert.True(JsonNode.DeepEquals(baseline, JsonNode.Parse(await File.ReadAllTextAsync(output, TestContext.Current.CancellationToken))![property]));
         }
         finally
         {

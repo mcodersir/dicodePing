@@ -69,8 +69,8 @@ public sealed class XDriveProfileConfigTests
         var path = Path.Combine(Path.GetTempPath(), $"{Guid.NewGuid():N}.xdrive.json");
         try
         {
-            await XDriveProfileConfig.WritePrivateNewFileAsync(path, XDriveProfileConfig.Build(Fixture()).ToJsonString());
-            await Assert.ThrowsAsync<IOException>(() => XDriveProfileConfig.WritePrivateNewFileAsync(path, "replacement"));
+            await XDriveProfileConfig.WritePrivateNewFileAsync(path, XDriveProfileConfig.Build(Fixture()).ToJsonString(), TestContext.Current.CancellationToken);
+            await Assert.ThrowsAsync<IOException>(() => XDriveProfileConfig.WritePrivateNewFileAsync(path, "replacement", TestContext.Current.CancellationToken));
             Assert.True(XDriveProfileConfig.ContainsPrivateTransport(path));
             if (!OperatingSystem.IsWindows())
                 Assert.Equal(UnixFileMode.UserRead | UnixFileMode.UserWrite, File.GetUnixFileMode(path));
@@ -110,8 +110,8 @@ public sealed class XDriveProfileConfigTests
         };
         start.ArgumentList.Add("vlessenc");
         using var generator = Process.Start(start)!;
-        var stdout = generator.StandardOutput.ReadToEndAsync();
-        var stderr = generator.StandardError.ReadToEndAsync();
+        var stdout = generator.StandardOutput.ReadToEndAsync(TestContext.Current.CancellationToken);
+        var stderr = generator.StandardError.ReadToEndAsync(TestContext.Current.CancellationToken);
         using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(15));
         await generator.WaitForExitAsync(timeout.Token);
         var output = await stdout + await stderr;
@@ -123,7 +123,7 @@ public sealed class XDriveProfileConfigTests
         var path = Path.Combine(Path.GetTempPath(), $"{Guid.NewGuid():N}.xdrive.json");
         try
         {
-            await XDriveProfileConfig.WritePrivateNewFileAsync(path, XDriveProfileConfig.Build(fields).ToJsonString());
+            await XDriveProfileConfig.WritePrivateNewFileAsync(path, XDriveProfileConfig.Build(fields).ToJsonString(), TestContext.Current.CancellationToken);
             await XDriveProfileConfig.ValidateWithCoreAsync(binary!, path, timeout.Token);
         }
         finally { File.Delete(path); }

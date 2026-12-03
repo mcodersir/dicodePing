@@ -26,7 +26,7 @@ object LauncherManager {
     private const val REQUEST_EXTRA = "dicode_connection_request"
     private val connectionRequests = ConnectionRequests(
         { MmkvManager.decodeSettingsString(CANCELLATION_KEY).orEmpty() },
-        { MmkvManager.encodeSettings(CANCELLATION_KEY, it); Unit },
+        { MmkvManager.encodeSettings(CANCELLATION_KEY, it) },
     )
     // MMKV is shared with the daemon. A restart delayed in that process must also
     // see a Disconnect tapped in the UI, even after the old receiver unregistered.

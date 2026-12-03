@@ -105,6 +105,11 @@ internal static class OptionalCoreInstaller
     private static async Task ExtractAsync(string package, string staging, CancellationToken cancellationToken)
     {
         using var archive = ZipFile.OpenRead(package);
+        if (archive.Entries.Count > 2048)
+            throw new InvalidDataException("Too many entries in the optional runtime archive.");
+        var root = Path.GetFullPath(staging);
+        if (!Path.EndsInDirectorySeparator(root))
+            root += Path.DirectorySeparatorChar;
         long totalLength = 0;
         foreach (var entry in archive.Entries)
         {
@@ -114,11 +119,15 @@ internal static class OptionalCoreInstaller
                     part.EndsWith('.') || part.EndsWith(' ') ||
                     part.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0 || part.Contains('\\') || part.Contains(':')) ||
                 ((entry.ExternalAttributes >> 16) & 0xF000) == 0xA000 ||
-                archive.Entries.Count > 2048 || entry.Length > MaximumExtractedSize - totalLength)
+                entry.Length > MaximumExtractedSize - totalLength)
                 throw new InvalidDataException("Invalid file path, type or size in the optional runtime archive.");
             totalLength += entry.Length;
 
-            var target = Path.Combine(staging, Path.Combine(segments));
+            var target = Path.GetFullPath(Path.Combine(root, Path.Combine(segments)));
+            // A canonical, separator-delimited root also protects this boundary
+            // if the supported archive layout or segment checks change later.
+            if (!target.StartsWith(root, StringComparison.Ordinal))
+                throw new InvalidDataException("Archive entry is outside the runtime staging directory.");
             Directory.CreateDirectory(Path.GetDirectoryName(target)!);
             await using var source = entry.Open();
             await using (var destination = new FileStream(target, FileMode.CreateNew, FileAccess.Write, FileShare.None))

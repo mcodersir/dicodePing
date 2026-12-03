@@ -1,0 +1,40 @@
+name: DicodePing 5.1.1 warning and privacy verification
+on:
+  push:
+    branches: [codex/warnings-integration-511]
+permissions:
+  contents: read
+jobs:
+  desktop:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      AVALONIA_TELEMETRY_OPTOUT: "1"
+      DOTNET_CLI_TELEMETRY_OPTOUT: "1"
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: 10.0.x
+      - name: Require warning fixes in production bindings, APIs and tests
+        run: dotnet test apps/desktop/ServiceLib.Tests/ServiceLib.Tests.csproj -c Release -warnaserror:CS0618,CS0414,CS8625,RXUIBIND010,CA2022,xUnit1051,xUnit2031
+      - name: Build privacy, packaging and actual desktop UI verification
+        run: dotnet build apps/desktop/DicodeUi.Smoke/DicodeUi.Smoke.csproj -c Release -warnaserror:CS0618,CS0414,CS8625,RXUIBIND010
+      - name: Exercise desktop entry points
+        run: dotnet run --no-build --project apps/desktop/DicodeUi.Smoke -c Release
+  codeql:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    permissions:
+      contents: read
+      security-events: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: github/codeql-action/init@v4
+        with:
+          languages: csharp
+          build-mode: none
+          queries: security-extended
+      - uses: github/codeql-action/analyze@v4
+        with:
+          category: "/language:csharp"

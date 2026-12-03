@@ -26,15 +26,15 @@ public class Release420RegressionTests
         var file = Path.Combine(dest, "mihomo", "mihomo");
         try
         {
-            await File.WriteAllTextAsync(Path.Combine(source, "mihomo", "mihomo"), "new bundled core");
-            await File.WriteAllTextAsync(file, "old installed core");
+            await File.WriteAllTextAsync(Path.Combine(source, "mihomo", "mihomo"), "new bundled core", TestContext.Current.CancellationToken);
+            await File.WriteAllTextAsync(file, "old installed core", TestContext.Current.CancellationToken);
             await BundledRuntimeInstaller.InstallAsync(source, dest, "4.2.0");
-            Assert.Equal("new bundled core", await File.ReadAllTextAsync(file));
-            await File.WriteAllTextAsync(file, "user upgraded core");
+            Assert.Equal("new bundled core", await File.ReadAllTextAsync(file, TestContext.Current.CancellationToken));
+            await File.WriteAllTextAsync(file, "user upgraded core", TestContext.Current.CancellationToken);
             await BundledRuntimeInstaller.InstallAsync(source, dest, "4.2.0");
-            Assert.Equal("user upgraded core", await File.ReadAllTextAsync(file));
+            Assert.Equal("user upgraded core", await File.ReadAllTextAsync(file, TestContext.Current.CancellationToken));
             await BundledRuntimeInstaller.InstallAsync(source, dest, "4.3.0");
-            Assert.Equal("new bundled core", await File.ReadAllTextAsync(file));
+            Assert.Equal("new bundled core", await File.ReadAllTextAsync(file, TestContext.Current.CancellationToken));
         }
         finally { Directory.Delete(root, true); }
     }

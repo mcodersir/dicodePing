@@ -41,7 +41,8 @@ public class Release498Tests
     {
         var listener = new TcpListener(IPAddress.Loopback, 0);
         listener.Start();
-        using var stop = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+        using var stop = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
+        stop.CancelAfter(TimeSpan.FromSeconds(5));
         var targets = new ConcurrentQueue<string>();
         var server = Task.Run(async () => {
             try
@@ -57,11 +58,11 @@ public class Release498Tests
                 }
             }
             catch (OperationCanceledException) when (stop.IsCancellationRequested) { }
-        });
+        }, stop.Token);
         try
         {
             var proxy = new WebProxy($"http://127.0.0.1:{((IPEndPoint)listener.LocalEndpoint).Port}");
-            var delay = await ProxyHealthProbe.MeasureAnyAsync(["http://first.invalid/generate_204", "http://unused.invalid/generate_204"], proxy, TimeSpan.FromSeconds(3));
+            var delay = await ProxyHealthProbe.MeasureAnyAsync(["http://first.invalid/generate_204", "http://unused.invalid/generate_204"], proxy, TimeSpan.FromSeconds(3), TestContext.Current.CancellationToken);
             Assert.True(delay > 0);
             Assert.Equal(2, targets.Count);
             Assert.All(targets, target => Assert.Contains("first.invalid", target));
