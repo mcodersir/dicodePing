@@ -6,8 +6,8 @@ abi=$2
 alternate=$3
 shift 3
 
-version=5.1.1
-version_code=55100100
+version=5.1.2
+version_code=55100200
 prefix="dist-android/DicodePing-$version"
 
 python3 scripts/verify-android-installation.py --version "$version" --code "$version_code" \
@@ -16,7 +16,7 @@ python3 scripts/verify-android-installation.py --version "$version" --code "$ver
 if [[ $abi == universal ]]; then
     mv install-check/installation-results.json install-check/full-installation-results.json
     python3 scripts/verify-android-installation.py --version "$version" --code "$version_code" \
-        --baselines 5.0.2 5.0.3 5.0.9 5.1.0 --candidate "$prefix-android-optimized-universal.apk" --alternate "$prefix-universal.apk"
+        --baselines 5.0.2 5.0.3 5.0.9 5.1.0 5.1.1 --candidate "$prefix-android-optimized-universal.apk" --alternate "$prefix-universal.apk"
 fi
 
 if [[ $api == 36 ]]; then

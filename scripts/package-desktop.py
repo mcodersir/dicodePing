@@ -29,7 +29,7 @@ def desktop_bundle(root: pathlib.Path, platform: str, output: pathlib.Path) -> p
         (app / 'Contents/Info.plist').write_bytes(plistlib.dumps({
             'CFBundleName': 'DicodePing', 'CFBundleDisplayName': 'DicodePing',
             'CFBundleIdentifier': 'ir.dicode.ping.desktop', 'CFBundlePackageType': 'APPL',
-            'CFBundleExecutable': 'DicodePing', 'CFBundleShortVersionString': '5.1.1',
+            'CFBundleExecutable': 'DicodePing', 'CFBundleShortVersionString': '5.1.2',
             'CFBundleVersion': '501000', 'NSHighResolutionCapable': True,
             'LSMinimumSystemVersion': '12.0',
         }))
@@ -66,10 +66,10 @@ chmod +x "$dest/DicodePing.desktop"
             stage = pathlib.Path(tmp)
             shutil.copytree(root, stage / 'opt/dicodeping')
             control = stage / 'DEBIAN'; control.mkdir()
-            (control / 'control').write_text('Package: dicodeping\nVersion: 5.1.1\nArchitecture: amd64\nMaintainer: DicodePing\nDepends: libx11-6, libice6, libsm6, libfontconfig1, libglib2.0-0, libgtk-3-0, libwebkit2gtk-4.1-0, sudo\nDescription: DicodePing graphical VPN client\n')
+            (control / 'control').write_text('Package: dicodeping\nVersion: 5.1.2\nArchitecture: amd64\nMaintainer: DicodePing\nDepends: libx11-6, libice6, libsm6, libfontconfig1, libglib2.0-0, libgtk-3-0, libwebkit2gtk-4.1-0, sudo\nDescription: DicodePing graphical VPN client\n')
             entries = stage / 'usr/share/applications'; entries.mkdir(parents=True)
             (entries / 'dicodeping.desktop').write_text(entry)
-            subprocess.run(['dpkg-deb', '--build', '--root-owner-group', str(stage), str(output / 'DicodePing-5.1.1-linux-x64.deb')], check=True)
+            subprocess.run(['dpkg-deb', '--build', '--root-owner-group', str(stage), str(output / 'DicodePing-5.1.2-linux-x64.deb')], check=True)
     return root
 
 
@@ -115,7 +115,7 @@ def stage_linux_appimage(root: pathlib.Path, appdir: pathlib.Path) -> None:
 
 def image_bundle(root: pathlib.Path, platform: str, output: pathlib.Path) -> pathlib.Path:
     if platform.startswith("macos"):
-        image = output / f"DicodePing-5.1.1-{platform}.dmg"
+        image = output / f"DicodePing-5.1.2-{platform}.dmg"
         mebibyte = 1024 * 1024
         source_size = sum(file.stat().st_size for file in root.rglob("*") if file.is_file())
         # Allow for filesystem metadata and allocation overhead in the temporary volume.
@@ -126,7 +126,7 @@ def image_bundle(root: pathlib.Path, platform: str, output: pathlib.Path) -> pat
         subprocess.run(["hdiutil", "verify", str(image)], check=True)
         return image
 
-    image = output / "DicodePing-5.1.1-linux-x64.AppImage"
+    image = output / "DicodePing-5.1.2-linux-x64.AppImage"
     with tempfile.TemporaryDirectory(prefix="dicode-appimage-") as tmp:
         appdir = pathlib.Path(tmp) / "DicodePing.AppDir"
         stage_linux_appimage(root, appdir)
@@ -175,7 +175,7 @@ if __name__ == "__main__":
     args.output.mkdir(parents=True, exist_ok=True)
     if args.edition == 'desktop' and args.platform != 'windows-x64':
         args.root = desktop_bundle(args.root, args.platform, args.output)
-    archive = args.output / ("DicodePing-5.1.1-" + args.platform + ("-cli.zip" if args.edition == "cli" else "-portable.zip"))
+    archive = args.output / ("DicodePing-5.1.2-" + args.platform + ("-cli.zip" if args.edition == "cli" else "-portable.zip"))
     package(args.root, archive, args.platform == "windows-x64", args.edition == "cli")
     hasher = hashlib.sha256()
     with archive.open("rb") as stream:
@@ -186,7 +186,7 @@ if __name__ == "__main__":
         digest + "  " + archive.name + "\n", encoding="utf-8"
     )
     if args.platform == 'linux-x64' and args.edition == 'desktop':
-        deb = args.output / 'DicodePing-5.1.1-linux-x64.deb'
+        deb = args.output / 'DicodePing-5.1.2-linux-x64.deb'
         with (args.output / 'SHA256SUMS-linux-x64.txt').open('a') as sums:
             sums.write(hashlib.sha256(deb.read_bytes()).hexdigest() + '  ' + deb.name + '\n')
     if args.edition == 'desktop' and args.platform != 'windows-x64':
