@@ -39,6 +39,18 @@ type remoteConfig struct {
 }
 
 var activeRemote atomic.Pointer[remoteConfig]
+var localRelayAllowed atomic.Bool
+
+// SetRelayAllowed must be called only from local launch configuration.
+func SetRelayAllowed(allowed bool) { localRelayAllowed.Store(allowed) }
+
+// Only the original built-in Mozilla origin may handle an endpoint. This is
+// deliberately narrower than trusting every subdomain of a Mozilla domain.
+func sameControlOrigin(original, target *url.URL) bool {
+	return original != nil && target != nil && original.Scheme == "https" &&
+		target.Scheme == "https" && target.Opaque == "" && target.User == nil &&
+		target.Host != "" && strings.EqualFold(original.Host, target.Host)
+}
 
 func parseRemote(data []byte) (*remoteConfig, error) {
 	var c remoteConfig
@@ -139,12 +151,7 @@ func applyRemoteEndpoint(req *http.Request, c *remoteConfig) *http.Request {
 		return req
 	}
 	u, e := url.Parse(target)
-	if e != nil || u.Scheme != "https" || u.User != nil || u.Port() != "" {
-		return req
-	}
-	switch u.Hostname() {
-	case "vpn.mozilla.org", "api.accounts.firefox.com", "oauth.accounts.firefox.com", "firefox.settings.services.mozilla.com":
-	default:
+	if e != nil || !sameControlOrigin(req.URL, u) || u.Fragment != "" {
 		return req
 	}
 	next := req.Clone(req.Context())
@@ -178,8 +185,8 @@ type cancelBody struct {
 
 func (b *cancelBody) Close() error { defer b.cancel(); return b.ReadCloser.Close() }
 
-// remoteDo preserves the existing Fox data plane; only blocked control-plane
-// requests are retried through the upstream's relayers. Credentials never enter logs.
+// remoteDo keeps Mozilla requests direct unless the local launcher expressly
+// permits third-party relays. A remote config cannot grant that permission.
 func remoteDo(req *http.Request) (*http.Response, error) {
 	c := activeRemote.Load()
 	req = applyRemoteEndpoint(req, c)
@@ -206,6 +213,11 @@ func remoteDo(req *http.Request) (*http.Response, error) {
 				r.Header.Set(k, strings.ReplaceAll(v, "{android_version}", "11"))
 			}
 		}
+	}
+	if !localRelayAllowed.Load() {
+		direct := req.Clone(req.Context())
+		apply(direct)
+		return client.Do(direct)
 	}
 	blocked := func(status int) bool {
 		for _, v := range c.Failover {

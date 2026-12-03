@@ -43,3 +43,21 @@ jobs:
       - uses: github/codeql-action/analyze@v4
         with:
           category: "/language:csharp"
+  fox-privacy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v6
+        with:
+          go-version: 1.27.3
+          cache-dependency-path: apps/fox-helper/go.sum
+      - name: Validate Fox control-plane privacy and provenance
+        run: |
+          python3 scripts/verify-fox-upstream.py
+          cd apps/fox-helper
+          go test -race ./...
+      - name: Stage and launch the shared Fox helper
+        run: |
+          python3 scripts/stage-fox.py --rid linux-x64 --version 5.1.1 --output "$RUNNER_TEMP/fox-privacy"
+          "$RUNNER_TEMP/fox-privacy/dicode-fox" --version | grep -F 'DicodePing Fox 5.1.1'
