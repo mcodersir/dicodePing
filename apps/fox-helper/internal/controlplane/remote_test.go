@@ -84,7 +84,7 @@ func TestRemoteCancellationNeverStartsRelay(t *testing.T) {
 	cancel()
 	req, _ := http.NewRequestWithContext(ctx, "GET", "https://vpn.mozilla.org/api/v1/fpn/token", nil)
 	_, e := remoteDo(req)
-	if e != context.Canceled || calls > 1 {
+	if e != context.Canceled || calls != 0 {
 		t.Fatal("canceled request retried")
 	}
 }

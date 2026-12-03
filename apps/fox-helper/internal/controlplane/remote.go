@@ -188,6 +188,9 @@ func (b *cancelBody) Close() error { defer b.cancel(); return b.ReadCloser.Close
 // remoteDo keeps Mozilla requests direct unless the local launcher expressly
 // permits third-party relays. A remote config cannot grant that permission.
 func remoteDo(req *http.Request) (*http.Response, error) {
+	if err := req.Context().Err(); err != nil {
+		return nil, err
+	}
 	c := activeRemote.Load()
 	req = applyRemoteEndpoint(req, c)
 	category := remoteCategory(req)
