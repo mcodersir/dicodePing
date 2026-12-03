@@ -517,6 +517,30 @@ public class CoreConfigContextBuilder
         return await TraverseGroupNodeAsync(context, node, globalVisited, ancestors);
     }
 
+    private static async Task<bool> ContainsFullCustomChainChildAsync(
+        List<ProfileItem> children, Dictionary<string, List<ProfileItem>> chainChildren)
+    {
+        foreach (var child in children)
+        {
+            if (child.ConfigType == EConfigType.Custom)
+            {
+                return true;
+            }
+
+            if (child.ConfigType.IsGroupType() && !chainChildren.ContainsKey(child.IndexId))
+            {
+                var (nested, _) = await GroupProfileManager.GetChildProfileItems(child);
+                chainChildren[child.IndexId] = nested;
+                if (await ContainsFullCustomChainChildAsync(nested, chainChildren))
+                {
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
+
     /// <summary>
     ///     Recursively walks the children of a group node, registering valid leaf nodes
     ///     and nested groups. Detects cycles via <paramref name="ancestorsGroup" /> and
@@ -526,11 +550,26 @@ public class CoreConfigContextBuilder
         CoreConfigContext context,
         ProfileItem node,
         HashSet<string> globalVisitedGroup,
-        HashSet<string> ancestorsGroup)
+        HashSet<string> ancestorsGroup,
+        Dictionary<string, List<ProfileItem>>? chainChildren = null)
     {
-        var (groupChildList, _) = await GroupProfileManager.GetChildProfileItems(node);
+        var groupChildList = chainChildren is not null
+            ? chainChildren[node.IndexId]
+            : (await GroupProfileManager.GetChildProfileItems(node)).Items;
         List<string> childIndexIdList = [];
         var childNodeValidatorResult = NodeValidatorResult.Empty();
+        // Reject the whole chain before registering children: removing the custom hop would
+        // change its intended route, and a full configuration cannot become a single outbound.
+        if (node.ConfigType == EConfigType.ProxyChain && chainChildren is null)
+        {
+            chainChildren = new() { [node.IndexId] = groupChildList };
+            if (await ContainsFullCustomChainChildAsync(groupChildList, chainChildren))
+            {
+                childNodeValidatorResult.Errors.Add("A proxy chain cannot use a full custom configuration (including Serverless). Connect to that profile separately.");
+                return childNodeValidatorResult;
+            }
+        }
+
         foreach (var childNode in groupChildList)
         {
             if (ancestorsGroup.Contains(childNode.IndexId))
@@ -565,7 +604,7 @@ public class CoreConfigContextBuilder
 
             var newAncestorsGroup = new HashSet<string>(ancestorsGroup) { childNode.IndexId };
             var childGroupResult =
-                await TraverseGroupNodeAsync(context, childNode, globalVisitedGroup, newAncestorsGroup);
+                await TraverseGroupNodeAsync(context, childNode, globalVisitedGroup, newAncestorsGroup, chainChildren);
             childNodeValidatorResult.Warnings.AddRange(childGroupResult.Warnings.Select(w =>
                 string.Format(ResUI.MsgGroupChildGroupNodeWarning, node.Remarks, childNode.Remarks, w)));
             childNodeValidatorResult.Errors.AddRange(childGroupResult.Errors.Select(e =>
