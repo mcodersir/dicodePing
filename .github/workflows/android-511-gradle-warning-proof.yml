@@ -1,0 +1,127 @@
+name: Android Gradle warning migration proof
+env:
+  DICODE_GEODATA_PINS: scripts/geodata-pins-5.0.9.json
+on:
+  push:
+    branches: [codex/warnings-integration-511]
+permissions:
+  contents: read
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@v7
+    - uses: actions/setup-python@v6
+      with:
+        python-version: "3.15"
+    - uses: actions/setup-go@v6
+      with:
+        go-version: 1.27.3
+        cache: false
+    - uses: actions/setup-java@v5
+      with:
+        distribution: temurin
+        java-version: 27
+    - uses: android-actions/setup-android@v4
+    - name: Install SDK and NDK
+      run: yes | sdkmanager "platforms;android-37.0" "build-tools;37.0.0" "ndk;29.0.14206865"
+    - name: Check Gradle DSL and license-report task without changing signing
+      working-directory: apps/android
+      run: |
+        bash gradlew :app:tasks --all --no-daemon --warning-mode all -Pandroid.debug.obsoleteApi=true | tee /tmp/android-task-list.txt
+        grep -i 'license.*Report' /tmp/android-task-list.txt
+    - name: Compute Android native payload cache key
+      id: android-native-key
+      run: |
+        python scripts/test-android-native-cache-key.py
+        python scripts/android-native-cache-key.py >> "$GITHUB_OUTPUT"
+    - name: Restore pinned Android native payloads
+      id: android-native
+      uses: actions/cache/restore@v5
+      with:
+        path: |
+          apps/android/app/libs
+          apps/android/app/src/main/assets/fox
+          apps/android/app/src/main/assets/singbox
+          apps/android/app/src/main/assets/geo*.dat
+          apps/android/app/src/main/assets/psiphon_servers.*
+        key: ${{ steps.android-native-key.outputs.key }}
+    - name: Build pinned hev TUN
+      if: steps.android-native.outputs.cache-hit != 'true'
+      env:
+        NDK_HOME: ${{ env.ANDROID_HOME }}/ndk/29.0.14206865
+      run: |
+        git config --global http.version HTTP/1.1
+        for attempt in 1 2 3 4; do
+          if git clone --branch 2.4.4-P78 --depth 1 https://github.com/patterniha/PattNG.git native-upstream; then
+            break
+          fi
+          rm -rf native-upstream
+          test "$attempt" -lt 4
+          sleep $((attempt * 5))
+        done
+        test "$(git -C native-upstream rev-parse HEAD)" = "79e2b783a692e8926a2060bfa4e1dafcf11cbfba"
+        for attempt in 1 2 3 4; do
+          if git -C native-upstream submodule update --init --recursive --depth 1; then
+            break
+          fi
+          test "$attempt" -lt 4
+          sleep $((attempt * 5))
+        done
+        git -C native-upstream/hev-socks5-tunnel fetch --depth 1 origin refs/tags/2.20.0
+        git -C native-upstream/hev-socks5-tunnel checkout --detach FETCH_HEAD
+        test "$(git -C native-upstream/hev-socks5-tunnel rev-parse HEAD)" = "75dbc1e9ace6c70d3d1b94df7c283efe1de7effc"
+        git -C native-upstream/hev-socks5-tunnel submodule update --init --recursive --depth 1
+        bash native-upstream/compile-hevtun.sh
+        cp -r native-upstream/libs apps/android/app/
+    - name: Bundle verified Android Aether and Psiphon helpers
+      if: steps.android-native.outputs.cache-hit != 'true'
+      run: |
+        python scripts/stage-aether.py --android --output apps/android/app/libs
+        bash native-upstream/fetch-psiphon-servers.sh
+        cp native-upstream/V2rayNG/app/src/main/assets/psiphon_servers.* apps/android/app/src/main/assets/
+    - name: Build Fox helper for all Android architectures
+      if: steps.android-native.outputs.cache-hit != 'true'
+      run: python scripts/stage-fox.py --version 5.1.1 --android --output apps/android/app/libs
+    - name: Bundle independent sing-box for all Android architectures
+      if: steps.android-native.outputs.cache-hit != 'true'
+      run: python scripts/stage-singbox.py --release-build --android --output apps/android/app/libs
+    - name: Build pinned Android runtime with strict HTTP probes
+      if: steps.android-native.outputs.cache-hit != 'true'
+      run: bash scripts/build-android-core.sh
+      env:
+        ANDROID_NDK_HOME: ${{ env.ANDROID_HOME }}/ndk/29.0.14206865
+        DICODE_ANDROID_XRAY_WRAPPER: 31b8ca3bdab48f1726cbe6951ed83b7edd0a1431
+        DICODE_ANDROID_XRAY_CORE: 15494e07126ff81ca9fbd898aabfeabb9690aa4e
+    - name: Save verified Android native payloads
+      if: steps.android-native.outputs.cache-hit != 'true'
+      uses: actions/cache/save@v5
+      with:
+        path: |
+          apps/android/app/libs
+          apps/android/app/src/main/assets/fox
+          apps/android/app/src/main/assets/singbox
+          apps/android/app/src/main/assets/geo*.dat
+          apps/android/app/src/main/assets/psiphon_servers.*
+        key: ${{ steps.android-native-key.outputs.key }}
+    - name: Compile Android phone and TV and run unit tests
+      working-directory: apps/android
+      run: |
+        chmod +x gradlew
+        ./gradlew testFdroidDebugUnitTest assembleFdroidDebug assembleTvDebug compileFdroidDebugAndroidTestKotlin --no-daemon --warning-mode all -PdicodeVersion=5.1.1
+    - name: Verify that phone and TV variants retain upgrade identity and names
+      run: |
+        python - <<'PY'
+        import os, pathlib, re, subprocess
+        aapt = pathlib.Path(os.environ["ANDROID_HOME"]) / "build-tools/37.0.0/aapt2"
+        root = pathlib.Path("apps/android/app/build/outputs/apk")
+        for flavor, pkg, marker in [("fdroid", "ir.dicode.ping.fdroid", ""), ("tv", "ir.dicode.ping.tv", "tv-")]:
+            for abi in ("arm64-v8a", "armeabi-v7a", "x86_64", "x86", "universal"):
+                name = f"DicodePing-5.1.1-{marker}{abi}.apk"
+                files = list((root / flavor / "debug").glob(name))
+                assert len(files) == 1, (name, files)
+                badging = subprocess.check_output([aapt, "dump", "badging", files[0]], text=True)
+                assert f"name='{pkg}' versionCode='55100100' versionName='5.1.1'" in badging, name
+                assert re.search(r"^minSdkVersion:'29'$", badging, re.M) and re.search(r"^targetSdkVersion:'36'$", badging, re.M), name
+                print("Verified", name, pkg, "55100100")
+        PY
