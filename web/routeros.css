@@ -22,3 +22,27 @@
 .router-guide :is(ol,dl) { line-height:1.9; }
 .router-guide dt { font-weight:700; margin-block-start:.8rem; }
 .router-guide dd { margin-inline-start:0; }
+
+.router-guide {
+  padding: clamp(14px, 4vw, 42px);
+  margin-block: clamp(14px, 4vw, 42px);
+  border-radius: 28px;
+  min-inline-size: 0;
+}
+.router-guide-toolbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.router-guide pre {
+  background: var(--code);
+  border-color: var(--rim);
+  color: var(--text);
+  max-inline-size: 100%;
+}
+.router-guide pre code, .router-guide .code-command,
+.router-guide .code-option, .router-guide .code-value { color: var(--text); }
+.router-guide .code-command { font-weight: 700; color: var(--accent); }
+.router-guide li { overflow-wrap: anywhere; }
