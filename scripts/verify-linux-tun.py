@@ -45,6 +45,9 @@ with tempfile.TemporaryDirectory(prefix='dicode-linux-tun-') as tmp:
      data+=chunk
     assert data.endswith(b'linux-tun-ok'),data
    print('PASS Linux '+('sing-box' if args.singbox else 'Xray')+' TUN starts as ordinary user and routes real HTTP traffic through its core')
+  except Exception:
+   print(log.read_text(), flush=True)
+   raise
   finally:
    child.terminate()
    try:child.wait(timeout=5)

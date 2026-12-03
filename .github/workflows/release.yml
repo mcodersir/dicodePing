@@ -195,6 +195,8 @@ jobs:
         }
         if ('${{ matrix.rid }}' -ne 'win-x64') { chmod +x "publish/bin/xray/${{ matrix.xray_binary }}" }
         if ('${{ matrix.rid }}' -ne 'win-x64') { chmod +x "publish/bin/mihomo/${{ matrix.mihomo_binary }}" }
+    - name: Build Xray with the TUN logging correction
+      run: python scripts/build-desktop-xray.py --rid ${{ matrix.rid }} --output publish/bin/xray/${{ matrix.xray_binary }}
     - name: Build Fox helper from source
       run: python scripts/stage-fox.py --version 5.1.0 --rid ${{ matrix.rid }} --output publish/bin/fox
     - name: Exercise Linux TUN without a root GUI

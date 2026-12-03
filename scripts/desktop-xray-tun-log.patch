@@ -1,0 +1,32 @@
+diff --git a/common/net/destination.go b/common/net/destination.go
+index 90f8298..806b618 100644
+--- a/common/net/destination.go
++++ b/common/net/destination.go
+@@ -88,6 +88,10 @@ func UnixDestination(address Address) Destination {
+ 
+ // NetAddr returns the network address in this Destination in string form.
+ func (d Destination) NetAddr() string {
++	// A diagnostic destination can have a protocol before it has an address.
++	if d.Address == nil {
++		return ""
++	}
+ 	addr := ""
+ 	if d.Network == Network_TCP || d.Network == Network_UDP {
+ 		addr = d.Address.String() + ":" + d.Port.String()
+diff --git a/common/net/destination_test.go b/common/net/destination_test.go
+index 0c2b185..7a805fd 100644
+--- a/common/net/destination_test.go
++++ b/common/net/destination_test.go
+@@ -14,6 +14,12 @@ func TestDestinationProperty(t *testing.T) {
+ 		String    string
+ 		NetString string
+ 	}{
++		{
++			Input:     TCPDestination(nil, 80),
++			Network:   Network_TCP,
++			String:    "tcp:",
++			NetString: "",
++		},
+ 		{
+ 			Input:     TCPDestination(IPAddress([]byte{1, 2, 3, 4}), 80),
+ 			Network:   Network_TCP,
