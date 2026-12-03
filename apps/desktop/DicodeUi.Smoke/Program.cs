@@ -173,6 +173,51 @@ foreach (var width in new[] { 320, 640, 1180 }) {
     window.Close(); Console.WriteLine($"Rendered responsive settings {width}px");
 }
 
+// Exercise the actual Windows custom caption using the headless layout backend.
+var attachCaption = typeof(v2rayN.Desktop.App).Assembly.GetType("v2rayN.Desktop.Common.WindowChrome")!
+    .GetMethod("Attach", BindingFlags.Static | BindingFlags.NonPublic)!;
+foreach (var width in new[] { 320, 480, 1200 })
+foreach (var rtl in new[] { false, true })
+foreach (var dark in new[] { false, true })
+{
+    Application.Current!.RequestedThemeVariant = dark ? ThemeVariant.Dark : ThemeVariant.Light;
+    var box = new Window {
+        Width = width, Height = 360, ShowInTaskbar = true, Content = new Border(),
+        Title = rtl ? "DicodePing | اجرا به‌عنوان مدیر" : "DicodePing | Running as administrator",
+        FlowDirection = rtl ? Avalonia.Media.FlowDirection.RightToLeft : Avalonia.Media.FlowDirection.LeftToRight,
+    };
+    attachCaption.Invoke(null, new object[] { box });
+    box.Show(); Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+    var caption = box.GetVisualDescendants().OfType<Border>().Single(c => c.Name == "DicodeWindowCaption");
+    var buttons = caption.GetVisualDescendants().OfType<Button>().ToDictionary(c => c.Name!);
+    var minimize = buttons["DicodeCaptionMinimize"];
+    var maximize = buttons["DicodeCaptionMaximize"];
+    var close = buttons["DicodeCaptionClose"];
+    if (box.WindowDecorations != WindowDecorations.None || !box.ExtendClientAreaToDecorationsHint
+        || caption.TranslatePoint(default, box)?.Y != 0)
+        throw new Exception("Custom caption is not flush with the top edge");
+    foreach (var button in new[] { minimize, maximize, close }) {
+        var a = button.TranslatePoint(default, box)!.Value;
+        var b = button.TranslatePoint(new Point(button.Bounds.Width, button.Bounds.Height), box)!.Value;
+        if (!button.IsVisible || Math.Min(a.X,b.X) < 0 || Math.Max(a.X,b.X) > box.ClientSize.Width + 0.1
+            || Avalonia.Automation.AutomationProperties.GetName(button) is not { Length: > 0 })
+            throw new Exception($"Caption button {button.Name} is clipped or inaccessible");
+    }
+    var glyph = (Avalonia.Controls.Shapes.Rectangle)minimize.Content!;
+    if (glyph.Bounds.Width < 10 || glyph.Bounds.Height < 1 || glyph.Fill is null)
+        throw new Exception("Minimize glyph has no painted area");
+    maximize.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
+    if (box.WindowState != WindowState.Maximized) throw new Exception("Caption did not maximize");
+    maximize.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
+    if (box.WindowState != WindowState.Normal) throw new Exception("Caption did not restore");
+    minimize.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
+    if (box.WindowState != WindowState.Minimized) throw new Exception("Caption did not minimize");
+    box.WindowState = WindowState.Normal;
+    close.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
+    if (box.IsVisible) throw new Exception("Caption did not close");
+    Console.WriteLine($"PASS custom caption flush, visible and functional: {width}px / RTL={rtl} / dark={dark}");
+}
+
 // The new Fox page uses the same theme controls and remains scrollable at narrow sizes.
 foreach (var width in new[] { 320, 580 })
 foreach (var rtl in new[] { false, true })
@@ -202,7 +247,13 @@ foreach (var dark in new[] { false, true }) {
     Application.Current!.RequestedThemeVariant = dark ? ThemeVariant.Dark : ThemeVariant.Light;
     typeof(v2rayN.Desktop.ViewModels.ThemeSettingViewModel).GetMethod("ApplyDicodePalette", BindingFlags.Static | BindingFlags.NonPublic)!.Invoke(null, new object[] { Application.Current, dark ? "Dark" : "Light", dark });
     fox.Measure(new Size(width,500)); fox.Arrange(new Rect(0,0,width,500)); Avalonia.Threading.Dispatcher.UIThread.RunJobs();
-    if (fox.Content is not ScrollViewer scroll || scroll.Extent.Height <= scroll.Viewport.Height) throw new Exception("Fox page did not expose scrollable content");
+    var tabs = fox.GetVisualDescendants().OfType<TabControl>().Single();
+    if (tabs.Items.Count != 2 || tabs.SelectedIndex != 0 || tabs.SelectedContent is not ScrollViewer)
+        throw new Exception("Fox connection tab is missing its scrollable content");
+    tabs.SelectedIndex = 1;
+    Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+    if (tabs.SelectedContent is not ScrollViewer)
+        throw new Exception("Fox accounts tab is missing its scrollable content");
     foreach (var control in fox.GetVisualDescendants().OfType<TextBox>())
         if (control.Bounds.Width > width) throw new Exception("Fox input overflowed its viewport");
     using var bitmap = new RenderTargetBitmap(new PixelSize(width,500)); bitmap.Render(fox);

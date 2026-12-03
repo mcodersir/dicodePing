@@ -1,4 +1,5 @@
 using Avalonia.Automation;
+using Avalonia.Controls.Chrome;
 using Path = Avalonia.Controls.Shapes.Path;
 using v2rayN.Desktop.Views;
 using Avalonia.Layout;
@@ -36,7 +37,11 @@ internal static class WindowChrome
             return;
 
         window.Content = null;
-        window.WindowDecorations = WindowDecorations.BorderOnly;
+        // Extend the real client surface to the edge instead of stacking our caption
+        // below a second native border. The native hit test still owns dragging.
+        window.WindowDecorations = WindowDecorations.None;
+        window.ExtendClientAreaTitleBarHeightHint = 0;
+        window.ExtendClientAreaToDecorationsHint = true;
 
         var title = new TextBlock
         {
@@ -45,60 +50,64 @@ internal static class WindowChrome
         };
         title.Bind(TextBlock.TextProperty, window.GetObservable(Window.TitleProperty));
         var titleArea = new Border { Background = Brushes.Transparent, Child = title };
-        titleArea.PointerPressed += (_, e) =>
-        {
-            if (!e.GetCurrentPoint(titleArea).Properties.IsLeftButtonPressed)
-                return;
-            if (e.ClickCount == 2 && window.CanResize)
-            {
-                ToggleMaximize(window);
-            }
-            else
-            {
-                window.BeginMoveDrag(e);
-            }
-            e.Handled = true;
-        };
+        WindowDecorationProperties.SetElementRole(titleArea, WindowDecorationsElementRole.TitleBar);
 
-        var minimize = CaptionButton("M2,6 H10", FoxUi.T("کوچک‌کردن", "Minimize"),
+        // A single horizontal Path has zero geometric height and can disappear
+        // under uniform stretching. A filled bar keeps a real, visible size.
+        var minimizeGlyph = new Avalonia.Controls.Shapes.Rectangle
+        {
+            Name = "DicodeCaptionMinimizeGlyph", Width = 11, Height = 1.5,
+            RadiusX = 0.75, RadiusY = 0.75,
+        };
+        var minimize = CaptionButton(minimizeGlyph, "DicodeCaptionMinimize", FoxUi.T("کوچک‌کردن", "Minimize"),
             () => window.WindowState = WindowState.Minimized);
-        var maximize = CaptionButton("M2,2 H10 V10 H2 Z", FoxUi.T("بزرگ‌کردن یا بازگرداندن", "Maximize or restore"),
+        minimizeGlyph.Bind(Avalonia.Controls.Shapes.Rectangle.FillProperty, minimize.GetObservable(Button.ForegroundProperty));
+        var maximize = CaptionButton(CaptionPath("M2,2 H10 V10 H2 Z"), "DicodeCaptionMaximize", FoxUi.T("بزرگ‌کردن یا بازگرداندن", "Maximize or restore"),
             () => ToggleMaximize(window));
         ((Path)maximize.Content!).Bind(Path.DataProperty, window.GetObservable(Window.WindowStateProperty)
             .Select(state => Geometry.Parse(state == WindowState.Maximized
                 ? "M4,2 H10 V8 M2,4 H8 V10 H2 Z" : "M2,2 H10 V10 H2 Z")));
 
-        var close = CaptionButton("M2,2 L10,10 M10,2 L2,10", FoxUi.T("بستن", "Close"), window.Close);
+        var close = CaptionButton(CaptionPath("M2,2 L10,10 M10,2 L2,10"), "DicodeCaptionClose", FoxUi.T("بستن", "Close"), window.Close);
         var buttons = new StackPanel { Orientation = Orientation.Horizontal, Children = { minimize, maximize, close } };
         Grid.SetColumn(buttons, 1);
         var caption = new Grid { FlowDirection = FlowDirection.LeftToRight, ColumnDefinitions = new ColumnDefinitions("*,Auto"), Children = { titleArea, buttons } };
-        var surface = new Border { Child = caption };
+        var surface = new Border { Name = "DicodeWindowCaption", Child = caption };
         surface.Classes.Add("DicodeCaption");
         DockPanel.SetDock(surface, Dock.Top);
         var layout = new DockPanel { Children = { surface, content } };
         var tint = new Border { Classes = { "DicodeWindowTint" } };
         var wrapper = new Grid { Children = { tint, layout } };
 
-        minimize.IsVisible = window.CanMinimize && window.ShowInTaskbar;
-        maximize.IsVisible = window.CanResize && window.ShowInTaskbar;
+        var hasTaskbarEntry = window.GetObservable(Window.ShowInTaskbarProperty);
+        minimize.Bind(Button.IsVisibleProperty,
+            window.GetObservable(Window.CanMinimizeProperty).CombineLatest(hasTaskbarEntry, (can, shown) => can && shown));
+        maximize.Bind(Button.IsVisibleProperty, window.GetObservable(Window.CanResizeProperty).CombineLatest(
+            window.GetObservable(Window.CanMaximizeProperty), hasTaskbarEntry, (resize, can, shown) => resize && can && shown));
         window.Content = wrapper;
     }
 
     private static void ToggleMaximize(Window window) =>
         window.WindowState = window.WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized;
 
-    private static Button CaptionButton(string geometry, string name, Action clicked)
+    private static Path CaptionPath(string geometry) => new()
     {
-        var shape = new Path { Width = 12, Height = 12, Stretch = Stretch.Uniform, StrokeThickness = 1.15,
-            Data = Geometry.Parse(geometry) };
+        Width = 12, Height = 12, Stretch = Stretch.Uniform,
+        StrokeThickness = 1.15, Data = Geometry.Parse(geometry),
+    };
+
+    private static Button CaptionButton(Control icon, string id, string name, Action clicked)
+    {
         var button = new Button
         {
-            Content = shape, Width = 44, MinHeight = 32, Padding = new Thickness(0),
+            Name = id, Content = icon, Width = 44, Height = 32, MinHeight = 32, Padding = new Thickness(0),
             HorizontalContentAlignment = HorizontalAlignment.Center,
             VerticalContentAlignment = VerticalAlignment.Center,
         };
         button.Classes.Add("DicodeCaptionButton");
-        shape.Bind(Path.StrokeProperty, button.GetObservable(Button.ForegroundProperty));
+        WindowDecorationProperties.SetElementRole(button, WindowDecorationsElementRole.User);
+        if (icon is Path path)
+            path.Bind(Path.StrokeProperty, button.GetObservable(Button.ForegroundProperty));
         AutomationProperties.SetName(button, name);
         ToolTip.SetTip(button, name);
         button.Click += (_, _) => clicked();
