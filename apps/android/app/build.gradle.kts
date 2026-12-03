@@ -223,6 +223,8 @@ dependencies {
     implementation(libs.kotlinx.coroutines.core)
 
     // QR Code: CameraX + ZXing
+    // CameraX and WorkManager expose ListenableFuture in their public API.
+    implementation("com.google.guava:guava:33.5.0-android")
     implementation(libs.camerax.core)
     implementation(libs.camerax.camera2)
     implementation(libs.camerax.lifecycle)

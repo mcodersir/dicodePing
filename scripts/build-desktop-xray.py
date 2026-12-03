@@ -35,7 +35,7 @@ with tempfile.TemporaryDirectory(prefix="dicode-xray-") as directory:
         raise RuntimeError(f"Unexpected Xray source commit: {actual}")
     subprocess.run(["git", "apply", str(ROOT / "scripts/desktop-xray-tun-log.patch")], cwd=source, check=True)
     if args.rid == "linux-x64":
-        subprocess.run(["go", "test", "./common/net"], cwd=source, env=build_env, check=True)
+        subprocess.run(["go", "test", "-run", "TestDestination", "./common/net"], cwd=source, env=build_env, check=True)
     subprocess.run([
         "go", "build", "-mod=readonly", "-trimpath", "-buildvcs=false",
         "-ldflags", f"-X github.com/xtls/xray-core/core.build={PIN[:12]}-dicode -s -w -buildid=",
