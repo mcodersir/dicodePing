@@ -446,9 +446,9 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {api: 29, apkAbi: x86_64, alternate: universal, target: default, baseline: "5.0.6 5.0.7 5.0.8 5.0.9 5.1.0"}
-          - {api: 36, apkAbi: arm64-v8a, alternate: universal, target: google_apis, baseline: "5.0.5 5.0.6 5.0.7 5.0.8 5.0.9 5.1.0"}
-          - {api: 36, apkAbi: universal, alternate: arm64-v8a, target: google_apis, baseline: "5.0.5 5.0.6 5.0.7 5.0.8 5.0.9 5.1.0"}
+          - {api: 29, apkAbi: x86_64, alternate: universal, target: default, baseline: "5.0.2 5.0.3 5.0.6 5.0.7 5.0.8 5.0.9 5.1.0"}
+          - {api: 36, apkAbi: arm64-v8a, alternate: universal, target: google_apis, baseline: "5.0.2 5.0.3 5.0.5 5.0.6 5.0.7 5.0.8 5.0.9 5.1.0"}
+          - {api: 36, apkAbi: universal, alternate: arm64-v8a, target: google_apis, baseline: "5.0.2 5.0.3 5.0.5 5.0.6 5.0.7 5.0.8 5.0.9 5.1.0"}
           - {api: 36, apkAbi: x86_64, alternate: universal, target: google_apis_ps16k, baseline: ""}
     steps:
       - uses: actions/checkout@v7

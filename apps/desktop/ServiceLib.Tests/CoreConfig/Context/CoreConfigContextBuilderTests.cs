@@ -1,3 +1,4 @@
+using ServiceLib.Common;
 using AwesomeAssertions;
 using ServiceLib.Enums;
 using ServiceLib.Handler.Builder;
@@ -88,6 +89,56 @@ public class CoreConfigContextBuilderTests
         context.AllProxiesMap.Should().ContainKey(groupA.IndexId);
         context.AllProxiesMap.Should().NotContainKey(groupB.IndexId);
         groupA.GetProtocolExtra().ChildItems.Should().Be(leaf.IndexId);
+    }
+
+    [Theory]
+    [InlineData(false, ECoreType.Xray)]
+    [InlineData(true, ECoreType.Xray)]
+    [InlineData(false, ECoreType.sing_box)]
+    [InlineData(true, ECoreType.sing_box)]
+    public async Task ResolveNodeAsync_FullCustomChainChild_ShouldRejectEntireChain(bool nested, ECoreType core)
+    {
+        var config = CoreConfigTestFactory.CreateConfig();
+        CoreConfigTestFactory.BindAppManagerConfig(config);
+        var normal = CoreConfigTestFactory.CreateSocksNode(core, NewId("leaf"), "typed");
+        var custom = new ProfileItem { IndexId = NewId("custom"), ConfigType = EConfigType.Custom, Remarks = "full configuration" };
+        var policy = CoreConfigTestFactory.CreatePolicyGroupNode(core,
+            NewId("policy"), "nested policy", [normal.IndexId, custom.IndexId]);
+        var chain = CoreConfigTestFactory.CreateProxyChainNode(core,
+            NewId("chain"), "chain", [normal.IndexId, nested ? policy.IndexId : custom.IndexId]);
+        await UpsertProfilesAsync(normal, custom, policy);
+
+        var context = CoreConfigTestFactory.CreateContext(config, chain, core);
+        context.AllProxiesMap.Clear();
+        var (_, result) = await CoreConfigContextBuilder.ResolveNodeAsync(context, chain, false);
+
+        result.Success.Should().BeFalse();
+        result.Errors.Should().Contain(error => error.Contains("full custom configuration", StringComparison.Ordinal));
+        context.AllProxiesMap.Should().BeEmpty();
+    }
+
+    [Theory]
+    [InlineData(ECoreType.Xray)]
+    [InlineData(ECoreType.sing_box)]
+    public async Task ResolveNodeAsync_OrdinaryTypedChain_ShouldKeepBothMembers(ECoreType core)
+    {
+        var config = CoreConfigTestFactory.CreateConfig();
+        CoreConfigTestFactory.BindAppManagerConfig(config);
+        var entry = CoreConfigTestFactory.CreateSocksNode(core, NewId("entry"), "entry");
+        var exit = CoreConfigTestFactory.CreateSocksNode(core, NewId("exit"), "exit");
+        var chain = CoreConfigTestFactory.CreateProxyChainNode(core,
+            NewId("chain"), "chain", [entry.IndexId, exit.IndexId]);
+        await UpsertProfilesAsync(entry, exit);
+
+        var context = CoreConfigTestFactory.CreateContext(config, chain, core);
+        context.AllProxiesMap.Clear();
+        var (resolved, result) = await CoreConfigContextBuilder.ResolveNodeAsync(context, chain, false);
+
+        result.Success.Should().BeTrue();
+        context.AllProxiesMap.Should().ContainKey(chain.IndexId);
+        context.AllProxiesMap.Should().ContainKey(entry.IndexId);
+        context.AllProxiesMap.Should().ContainKey(exit.IndexId);
+        Utils.String2List(resolved.GetProtocolExtra().ChildItems).Should().Equal(entry.IndexId, exit.IndexId);
     }
 
     private static string NewId(string prefix)

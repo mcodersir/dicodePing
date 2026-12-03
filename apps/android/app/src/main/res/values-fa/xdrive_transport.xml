@@ -1,0 +1,11 @@
+<resources>
+    <string name="xdrive_private_settings">تنظیمات خصوصی XDrive (JSON)</string>
+    <string name="xdrive_private_help">شیء xdriveSettings را از ارائه‌دهنده وارد کنید. اطلاعات حساب خصوصی است و این کانفیگ به‌صورت لینک، کد QR یا پیکربندی کامل قابل‌اشتراک نیست.</string>
+    <string name="xdrive_show_settings">نمایش تنظیمات خصوصی</string>
+    <string name="xdrive_hide_settings">پنهان‌کردن تنظیمات خصوصی</string>
+    <string name="xdrive_invalid_settings">ساختار JSON و تنظیمات لازم برای سرویس XDrive را بررسی کنید.</string>
+    <string name="xdrive_invalid_security">برای XDrive بدون امنیتِ انتقال یا با TLS معتبر ادامه دهید. REALITY و TLS بدون تأیید پشتیبانی نمی‌شوند.</string>
+    <string name="xdrive_invalid_flow">XDrive به Flow در VLESS نیاز ندارد.</string>
+    <string name="xdrive_private_title">کانفیگ خصوصی XDrive</string>
+    <string name="xdrive_invalid_encryption">XDrive به مقدار Encryption در VLESS نیاز دارد. آن را از ارائه‌دهنده بگیرید؛ «none» کار نمی‌کند.</string>
+</resources>

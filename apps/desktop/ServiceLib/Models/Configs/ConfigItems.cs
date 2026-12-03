@@ -77,6 +77,8 @@ public class GUIItem
     public bool EnableHWA { get; set; } = false;
     public bool EnableLog { get; set; } = true;
     public bool AutoTestDefaultSubscription { get; set; } = true;
+    public bool BlockManagedAdvertisingDomains { get; set; }
+
     public bool AutoCheckConnectedRoute { get; set; } = true;
     public bool SubscriptionsSplit497 { get; set; }
     public bool ServerlessProvisioned4998 { get; set; }

@@ -657,3 +657,48 @@ DicodePoolAndFoxSmoke.VerifyReopenedFox();
             $"DELETE FROM ProfileExItem WHERE IndexId IN ('{subId}-slow', '{subId}-fast', '{subId}-unknown')"));
     }
 }
+
+// Real navigation and shared live settings, available in the disconnected window.
+{
+    Environment.SetEnvironmentVariable("DICODE_DATA_DIR", Path.Combine(Path.GetTempPath(), "dicode-modules-" + Guid.NewGuid()));
+    if (!AppManager.Instance.InitApp()) throw new Exception("Could not initialize Modules fixture");
+    ServiceLib.Resx.ResUI.Culture = new CultureInfo("fa-IR");
+    AppManager.Instance.Config.UiItem.CurrentLanguage = "fa-IR";
+    var cfg = AppManager.Instance.Config;
+    var shell = new MainWindow { Width = 320, Height = 470, FlowDirection = FlowDirection.RightToLeft };
+    shell.FindControl<Border>("preparationOverlay")!.IsVisible = false;
+    shell.Show();
+    shell.FindControl<RadioButton>("navHome")!.IsChecked = true;
+    shell.FindControl<RadioButton>("navModules")!.IsChecked = true;
+    Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+    var page = shell.FindControl<Panel>("pageModules")!;
+    var toggles = page.GetVisualDescendants().OfType<ToggleSwitch>().ToArray();
+    var ads = toggles.Single(t => t.Name == "modulesAdBlock");
+    var route = toggles.Single(t => t.Name == "modulesRouteCheck");
+    var basic = shell.FindControl<CheckBox>("simpleAutoCheck")!;
+    if (!page.IsVisible || shell.FindControl<Panel>("pageHome")!.IsVisible || toggles.Length != 2 || ads.IsChecked == true)
+        throw new Exception("Modules navigation, default or Android-only scope is incorrect");
+    void Finish(ToggleSwitch toggle)
+    {
+        var deadline = DateTime.UtcNow.AddSeconds(5);
+        while (!toggle.IsEnabled && DateTime.UtcNow < deadline)
+        {
+            Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+            Thread.Sleep(10);
+        }
+        if (!toggle.IsEnabled) throw new Exception("Modules setting save did not finish");
+    }
+
+    ads.IsChecked = true;
+    Finish(ads);
+    route.IsChecked = false;
+    Finish(route);
+    if (!cfg.GuiItem.BlockManagedAdvertisingDomains || cfg.GuiItem.AutoCheckConnectedRoute || basic.IsChecked != false)
+        throw new Exception("Modules choices were not saved or synchronized");
+    basic.IsChecked = true;
+    Finish(route);
+    if (!cfg.GuiItem.AutoCheckConnectedRoute || route.IsChecked != true)
+        throw new Exception("Basic auto-check preference did not synchronize back to Modules");
+    shell.Close();
+    Console.WriteLine("PASS Modules navigation, default/saved preferences and Basic sync in disconnected 320px RTL window");
+}

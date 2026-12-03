@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dicode_shortcut_fox">Connect with Fox</string>
+    <string name="dicode_shortcut_last_successful">Connect last used route</string>
+    <string name="dicode_shortcut_no_fox">Open Fox in DicodePing and select a verified, saved account or connect once to choose it.</string>
+    <string name="dicode_shortcut_no_last">No previously started route is still available. Connect in DicodePing first.</string>
+    <string name="dicode_shortcut_root">Connect from the app when Root mode is selected.</string>
+    <string name="dicode_shortcut_permission">Android VPN approval is required. Try again or open DicodePing.</string>
+    <string name="dicode_shortcut_failed">Could not start this saved route. Open DicodePing to review it.</string>
+</resources>

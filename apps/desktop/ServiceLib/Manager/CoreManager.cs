@@ -607,7 +607,8 @@ public class CoreManager
             displayLog: true,
             redirectInput: false,
             environmentVars: environmentVars,
-            updateFunc: _updateFunc
+            updateFunc: _updateFunc,
+            privateDiagnosticOutput: XDriveProfileConfig.ContainsPrivateTransport(Utils.GetBinConfigPath(configPath))
         );
 
         try {

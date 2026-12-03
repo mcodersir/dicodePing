@@ -223,6 +223,15 @@ fun ProxyChainScreen(
                 )
             }
 
+            item(key = "full_profile_chain_hint") {
+                Text(
+                    text = stringResource(R.string.server_proxy_chain_full_profile_hint),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 8.dp)
+                )
+            }
+
             itemsIndexed(items = members, key = { index, _ -> memberKeys[index] }) { index, member ->
                 val memberKey = memberKeys[index]
                 ReorderableItem(reorderableState, key = memberKey) { isDragging ->

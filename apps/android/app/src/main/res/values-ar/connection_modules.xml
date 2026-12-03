@@ -1,0 +1,8 @@
+<resources>
+    <string name="connection_modules_title">الوحدات</string>
+    <string name="connection_modules_intro">اختر ما تريد استخدامه قبل الاتصال. أعد الاتصال بعد تغيير حجب الإعلانات.</string>
+    <string name="connection_modules_ad_block_title">حجب نطاقات الإعلانات الشائعة</string>
+    <string name="connection_modules_ad_block_summary">يحجب قائمة قصيرة من نطاقات الإعلانات في Xray وFox المدمجين. لا يغيّر ملفات التكوين المستوردة ولا يحجب جميع الإعلانات.</string>
+    <string name="connection_modules_mock_summary">شغّل موقع اختبار Android لمدة تصل إلى 30 ثانية ما دامت النافذة مفتوحة. يمكنك البدء دون اتصال.</string>
+    <string name="connection_modules_save_failed">تعذّر حفظ الإعداد. حاول مرة أخرى.</string>
+</resources>

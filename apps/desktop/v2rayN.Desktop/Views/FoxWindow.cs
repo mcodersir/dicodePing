@@ -37,13 +37,19 @@ public static class FoxUi
             new CountryFlagIcon { SourceText = value, Width = 28, Height = 19 },
             new TextBlock { Text = CountryLabel(value), TextWrapping = TextWrapping.Wrap, VerticalAlignment = VerticalAlignment.Center }
         } });
+    public const string WindowsTutorial = "https://youtu.be/QIVCCkWo5SM";
+    public static bool HasReportedAllowance(FoxAccount account) =>
+        account.Info["quota_unlimited"] is JsonValue unlimited && unlimited.TryGetValue<bool>(out var value) && value
+        || FoxQuota.From(QuotaNumber(account, "quota_max"), QuotaNumber(account, "quota_remaining")).HasValue;
+    internal static long? QuotaNumber(FoxAccount account, string key) =>
+        account.Info[key] is JsonValue entry && entry.TryGetValue<long>(out var value) ? value : null;
     public static string Quota(FoxAccount account)
     {
-        var maximum = account.Info["quota_max"]?.GetValue<long>(); var remaining = account.Info["quota_remaining"]?.GetValue<long>();
+        var maximum = QuotaNumber(account, "quota_max"); var remaining = QuotaNumber(account, "quota_remaining");
         var allowance = FoxQuota.From(maximum, remaining);
-        var text = account.Info["quota_unlimited"]?.GetValue<bool>() == true ? T("نامحدود", "Unlimited") : allowance is not { } quota ? T("نامحدود · سهمیه از سرویس دریافت نشده است.", "Unlimited · allowance not reported by the provider.")
+        var text = account.Info["quota_unlimited"] is JsonValue unlimited && unlimited.TryGetValue<bool>(out var value) && value ? T("نامحدود", "Unlimited") : allowance is not { } quota ? string.Empty
             : T($"مصرف‌شده: {quota.Used / 1e9:0.##} GB · باقی‌مانده: {quota.Remaining / 1e9:0.##} از {quota.Maximum / 1e9:0.##} GB", $"Used: {quota.Used / 1e9:0.##} GB · Remaining: {quota.Remaining / 1e9:0.##} of {quota.Maximum / 1e9:0.##} GB");
-        if (account.Info["quota_reset"]?.GetValue<long>() is > 0 and <= 253402300799L and var reset) text += " · " + T("بازنشانی: ", "Reset: ") + FoxDates.Format(DateTimeOffset.FromUnixTimeSeconds(reset).ToLocalTime());
+        if (text.Length != 0 && QuotaNumber(account, "quota_reset") is > 0 and <= 253402300799L and var reset) text += " · " + T("بازنشانی: ", "Reset: ") + FoxDates.Format(DateTimeOffset.FromUnixTimeSeconds(reset).ToLocalTime());
         return text;
     }
 }
@@ -77,6 +83,9 @@ public sealed class FoxWindow : Window
             new TextBlock { Text = FoxUi.T("ورود یا ساخت حساب و کد تأیید را در صفحهٔ رسمی موزیلا کامل کنید.", "Complete sign-in, account creation and verification on Mozilla’s official page."), TextWrapping = TextWrapping.Wrap }, browserLogin } };
         var verificationPanel = new StackPanel { Spacing = 12, Children = { new TextBlock { Text = FoxUi.T("ورود قبلی را در صفحهٔ رسمی موزیلا کامل کنید.", "Complete sign-in on Mozilla’s official page."), TextWrapping = TextWrapping.Wrap } } };
         var reauthenticate = new Button { Content = FoxUi.T("ورود مجدد به حساب", "Sign in again"), HorizontalAlignment = HorizontalAlignment.Stretch };
+        var tutorial = new Button { Name = "FoxWindowsTutorial", HorizontalAlignment = HorizontalAlignment.Stretch,
+            Content = new TextBlock { Text = FoxUi.T("ویدیوی راه‌اندازی روباه در ویندوز", "Fox setup video for Windows"), TextWrapping = TextWrapping.Wrap } };
+        tutorial.Click += (_, _) => ServiceLib.Common.ProcUtils.ProcessStart(FoxUi.WindowsTutorial);
         var connectionPanel = new StackPanel { Spacing = 12, Children = {
             new TextBlock { Text = FoxUi.T("پس از ورود، سرور روباه در فهرست پروفایل‌ها هم قابل اتصال است.", "After sign-in, connect from the profile list or this page."), TextWrapping = TextWrapping.Wrap }, new TextBlock { Text = FoxUi.T("کشور سرور", "Server country") }, country, copyProxy } };
         var accountActions = new StackPanel { Spacing = 12, Children = { refresh, reauthenticate, remove } };
@@ -116,7 +125,7 @@ public sealed class FoxWindow : Window
             steps.Text = pending ? FoxUi.T("تأیید حساب", "Verify account")
                 : credentialsPanel.IsVisible ? FoxUi.T("ورود به حساب", "Sign in") : FoxUi.T("مدیریت حساب فعال", "Manage the current account");
             connect.IsVisible = ready;
-            allowancePanel.IsVisible = ready;
+            allowancePanel.IsVisible = account is { Pending: false } && FoxUi.HasReportedAllowance(account);
             connectLabel.Text = connectPending ? FoxUi.T("در حال اتصال… · لغو", "Connecting… · Cancel") : CurrentFoxConnected() ? FoxUi.T("متصل · قطع اتصال", "Connected · Disconnect") : FoxUi.T("اتصال به روباه", "Connect to Fox");
             connectSpinner.IsVisible = connectPending;
             connect.IsEnabled = ready && (!busy || connectPending || CurrentFoxConnected());
@@ -135,7 +144,7 @@ public sealed class FoxWindow : Window
         }
         void Selection() { if (accounts.SelectedItem is FoxAccount account) {
             quota.Text = FoxUi.Quota(account); country.SelectedItem = account.Country;
-            var allowance = FoxQuota.From(account.Info["quota_max"]?.GetValue<long>(), account.Info["quota_remaining"]?.GetValue<long>());
+            var allowance = FoxQuota.From(FoxUi.QuotaNumber(account, "quota_max"), FoxUi.QuotaNumber(account, "quota_remaining"));
             quotaBar.IsVisible = allowance.HasValue; quotaBar.Value = allowance?.Fraction ?? 0;
             quotaBar.Foreground = new SolidColorBrush(Color.Parse(allowance?.Fraction >= 0.9 ? "#D95D64" : "#C77739"));
             Avalonia.Automation.AutomationProperties.SetName(quotaBar, quota.Text);
@@ -221,7 +230,7 @@ public sealed class FoxWindow : Window
         tabs.ItemsSource = new[] {
             new TabItem {
                 Header = FoxUi.T("اتصال و موقعیت", "Connection & location"),
-                Content = TabContent(accountPrompt, connect, connectionPanel, allowancePanel, new SponsorBanner { Placement = "fox" },
+                Content = TabContent(accountPrompt, connect, connectionPanel, allowancePanel, tutorial, new SponsorBanner { Placement = "fox" },
                     new TextBlock { Text = FoxUi.T("TCP و DNS رمزگذاری‌شده پشتیبانی می‌شوند؛ UDP عمومی پشتیبانی نمی‌شود.", "Supports TCP and encrypted DNS, not arbitrary UDP."), TextWrapping = TextWrapping.Wrap })
             },
             new TabItem {

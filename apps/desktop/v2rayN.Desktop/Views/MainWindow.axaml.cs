@@ -22,10 +22,17 @@ public partial class MainWindow : WindowBase<MainWindowViewModel>
     private readonly SingleReplaceableDisposable _layoutBindingsDisposable = new();
     private readonly WindowNotificationManager? _manager;
     private CheckUpdateView? _checkUpdateView;
+    private ConnectionModulesView? _connectionModules;
     private BackupAndRestoreView? _backupAndRestoreView;
     private bool _blCloseByUser = false;
     private bool _dicodePingStartupScheduled;
     private CancellationTokenSource? _startupCts;
+
+    private async void OpenXDriveEditor(object? sender, RoutedEventArgs e)
+    {
+        if (ViewModel is not null && await AppManager.Instance.WindowDialog.ShowDialogAsync(new XDriveEditorViewModel()) is true)
+            await ViewModel.ProfilesViewModel.RefreshServers();
+    }
 
     private async void OpenFox(object? sender, RoutedEventArgs e) { if (ViewModel is not null) await new FoxWindow(ViewModel).ShowDialog(this); }
 
@@ -69,6 +76,11 @@ public partial class MainWindow : WindowBase<MainWindowViewModel>
         navProfiles.Click += Nav_Click;
         navProxies.IsCheckedChanged += Nav_Checked;
         navProxies.Click += Nav_Click;
+        navModules.IsCheckedChanged += Nav_Checked;
+        navModules.Click += Nav_Click;
+        navModulesLabel.Text = FoxUi.T("ماژول‌ها", "Modules");
+        ToolTip.SetTip(navModules, navModulesLabel.Text);
+        Avalonia.Automation.AutomationProperties.SetName(navModules, navModulesLabel.Text);
         navSettings.IsCheckedChanged += Nav_Checked;
         navSettings.Click += Nav_Click;
         navReports.IsCheckedChanged += Nav_Checked;
@@ -101,11 +113,8 @@ public partial class MainWindow : WindowBase<MainWindowViewModel>
         menuDNSSetting.Click += (_, _) => OpenSettingsTab(4);
         _config = AppManager.Instance.Config;
         simpleAutoCheck.IsChecked = _config.GuiItem.AutoCheckConnectedRoute;
-        simpleAutoCheck.IsCheckedChanged += (_, _) =>
-        {
-            _config.GuiItem.AutoCheckConnectedRoute = simpleAutoCheck.IsChecked == true;
-            _ = ConfigHandler.SaveConfig(_config);
-        };
+        _connectionModules = new ConnectionModulesView(_config, simpleAutoCheck);
+        modulesHost.Content = _connectionModules;
         _manager = new WindowNotificationManager(TopLevel.GetTopLevel(this)) { MaxItems = 3, Position = NotificationPosition.TopRight };
 
         KeyDown += MainWindow_KeyDown;
@@ -243,7 +252,7 @@ public partial class MainWindow : WindowBase<MainWindowViewModel>
 
     private void Nav_Checked(object? sender, RoutedEventArgs e)
     {
-        if (sender is RadioButton { Tag: string page })
+        if (sender is RadioButton { Tag: string page, IsChecked: true })
         {
             ShowPage(page);
         }
@@ -269,6 +278,7 @@ public partial class MainWindow : WindowBase<MainWindowViewModel>
         {
             "profiles" => pageProfiles,
             "proxies" => pageProxies,
+            "modules" => pageModules,
             "settings" => pageSettings,
             "reports" => pageReports,
             "about" => pageAbout,
@@ -278,6 +288,7 @@ public partial class MainWindow : WindowBase<MainWindowViewModel>
         pageHome.IsVisible = target == pageHome;
         pageProfiles.IsVisible = target == pageProfiles;
         pageProxies.IsVisible = target == pageProxies;
+        pageModules.IsVisible = target == pageModules;
         pageSettings.IsVisible = target == pageSettings;
         pageReports.IsVisible = target == pageReports;
         pageAbout.IsVisible = target == pageAbout;
@@ -601,6 +612,7 @@ public partial class MainWindow : WindowBase<MainWindowViewModel>
 
     private void RestoreUI()
     {
+        if (_config.UiItem.DesktopPage == "modules") navModules.IsChecked = true;
         ShowPage(_config.UiItem.DesktopPage);
     }
 

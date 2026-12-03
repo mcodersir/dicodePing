@@ -1,0 +1,11 @@
+<resources>
+    <string name="xdrive_private_settings">Private XDrive settings (JSON)</string>
+    <string name="xdrive_private_help">Enter the xdriveSettings object from your provider. Cloud credentials are private: this transport cannot be copied as a link, QR code, or full configuration.</string>
+    <string name="xdrive_show_settings">Show private settings</string>
+    <string name="xdrive_hide_settings">Hide private settings</string>
+    <string name="xdrive_invalid_settings">Check the XDrive JSON and the settings required by your provider.</string>
+    <string name="xdrive_invalid_security">XDrive requires no stream security or verified TLS. REALITY and unverified TLS are not supported here.</string>
+    <string name="xdrive_invalid_flow">XDrive does not use a VLESS flow.</string>
+    <string name="xdrive_private_title">Private XDrive profile</string>
+    <string name="xdrive_invalid_encryption">XDrive requires the VLESS encryption value from your provider. The default “none” does not work.</string>
+</resources>

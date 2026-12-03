@@ -20,6 +20,7 @@ def sha(path):return hashlib.sha256(path.read_bytes()).hexdigest()
 def allow_installer_source():
  adb('shell','am','start','-W','-a','android.settings.MANAGE_UNKNOWN_APP_SOURCES','-d','package:'+PROBE)
  last=''
+ tapped=False
  for attempt in range(15):
   adb('shell','uiautomator','dump','/sdcard/install-source.xml',check=False)
   last=adb('shell','cat','/sdcard/install-source.xml',check=False)
@@ -29,10 +30,13 @@ def allow_installer_source():
     if not is_install_source_toggle(attrs):continue
     if attrs.get('checked')=='true':
      adb('shell','input','keyevent','KEYCODE_BACK');time.sleep(1);return
-    if attrs.get('enabled')=='true':
+    if not tapped and attrs.get('enabled')=='true':
      bounds=re.findall(r'\d+',attrs.get('bounds',''))
      if len(bounds)==4:
-      x1,y1,x2,y2=map(int,bounds);adb('shell','input','tap',str((x1+x2)//2),str((y1+y2)//2));break
+      x1,y1,x2,y2=map(int,bounds)
+      adb('shell','input','tap',str((x1+x2)//2),str((y1+y2)//2))
+      tapped=True # Continue polling until Settings actually reports checked.
+      break
   except ET.ParseError:pass
   time.sleep(1)
  (ROOT/'install-source-permission.xml').write_text(last)

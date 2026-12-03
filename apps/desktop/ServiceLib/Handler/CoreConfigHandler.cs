@@ -79,8 +79,13 @@ public static class CoreConfigHandler
                 ret.Msg = ResUI.FailedGenDefaultConfiguration;
                 return ret;
             }
-            File.Copy(addressFileName, fileName);
-            File.SetAttributes(fileName, FileAttributes.Normal); //Copy will keep the attributes of addressFileName, so we need to add write permissions to fileName just in case of addressFileName is a read-only file.
+            if (XDriveProfileConfig.IsManaged(node))
+                await XDriveProfileConfig.WritePrivateNewFileAsync(fileName, await File.ReadAllTextAsync(addressFileName));
+            else
+            {
+                File.Copy(addressFileName, fileName);
+                File.SetAttributes(fileName, FileAttributes.Normal);
+            }
 
             if (node.CoreType is null or ECoreType.Xray && JsonNode.Parse(await File.ReadAllTextAsync(fileName)) is JsonObject root)
             {
@@ -249,7 +254,10 @@ public static class CoreConfigHandler
         }
 
         result.Data = EntryHopConfiguration.Apply(result.Data.ToString(), context);
-        await File.WriteAllTextAsync(fileName, result.Data.ToString());
+        if (XDriveProfileConfig.IsManaged(context.Node))
+            await XDriveProfileConfig.WritePrivateNewFileAsync(fileName, result.Data.ToString());
+        else
+            await File.WriteAllTextAsync(fileName, result.Data.ToString());
         return result;
     }
 }

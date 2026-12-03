@@ -37,7 +37,7 @@ public class ProcessService : IDisposable
         bool displayLog,
         bool redirectInput,
         Dictionary<string, string>? environmentVars,
-        Func<bool, string, Task>? updateFunc, bool privateProtocol = false)
+        Func<bool, string, Task>? updateFunc, bool privateProtocol = false, bool privateDiagnosticOutput = false)
     {
         _updateFunc = updateFunc;
         _privateProtocol = privateProtocol;
@@ -77,7 +77,7 @@ public class ProcessService : IDisposable
 
         if (displayLog && !privateProtocol)
         {
-            RegisterEventHandlers();
+            RegisterEventHandlers(privateDiagnosticOutput);
         }
     }
 
@@ -183,7 +183,7 @@ public class ProcessService : IDisposable
         }
     }
 
-    private void RegisterEventHandlers()
+    private void RegisterEventHandlers(bool privateDiagnosticOutput)
     {
         void dataHandler(object sender, DataReceivedEventArgs e)
         {
@@ -191,6 +191,7 @@ public class ProcessService : IDisposable
             {
                 if (e.Data.Contains("sing-box started", StringComparison.OrdinalIgnoreCase) ||
                     (e.Data.Contains("core: Xray", StringComparison.OrdinalIgnoreCase) && e.Data.Contains(" started", StringComparison.OrdinalIgnoreCase))) Interlocked.Exchange(ref _startupCompleted, 1);
+                if (privateDiagnosticOutput) return;
                 lock (_outputLock)
                 {
                     _recentOutput.Enqueue(e.Data);
