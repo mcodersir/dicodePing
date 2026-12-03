@@ -28,10 +28,15 @@ public static class FoxAccounts
         Directory.CreateDirectory(Folder);
         if (!OperatingSystem.IsWindows()) File.SetUnixFileMode(Folder, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
     }
-    private static byte[] Key()
+    private static byte[] Key(bool create)
     {
         var path = Path.Combine(Folder, "vault.key");
-        if (!File.Exists(path)) { using var file = new FileStream(path, FileMode.CreateNew, FileAccess.Write, FileShare.None); file.Write(RandomNumberGenerator.GetBytes(32)); }
+        if (!File.Exists(path))
+        {
+            if (!create) throw new CryptographicException("Account vault key is missing");
+            using var file = new FileStream(path, FileMode.CreateNew, FileAccess.Write, FileShare.None);
+            file.Write(RandomNumberGenerator.GetBytes(32));
+        }
         if (!OperatingSystem.IsWindows()) File.SetUnixFileMode(path, UnixFileMode.UserRead | UnixFileMode.UserWrite);
         return File.ReadAllBytes(path);
     }
@@ -40,22 +45,49 @@ public static class FoxAccounts
         Prepare();
         if (OperatingSystem.IsWindows()) return new byte[] { 1 }.Concat(ProtectedData.Protect(clear, null, DataProtectionScope.CurrentUser)).ToArray();
         var nonce = RandomNumberGenerator.GetBytes(12); var tag = new byte[16]; var encrypted = new byte[clear.Length];
-        using var aes = new AesGcm(Key(), 16); aes.Encrypt(nonce, clear, encrypted, tag);
+        using var aes = new AesGcm(Key(create: true), 16); aes.Encrypt(nonce, clear, encrypted, tag);
         return new byte[] { 2 }.Concat(nonce).Concat(tag).Concat(encrypted).ToArray();
     }
     public static byte[] Decrypt(byte[] data)
     {
-        Prepare();
         if (data.Length > 1 && data[0] == 1 && OperatingSystem.IsWindows()) return ProtectedData.Unprotect(data[1..], null, DataProtectionScope.CurrentUser);
         if (data.Length < 29 || data[0] != 2) throw new CryptographicException("Unsupported account vault");
-        var clear = new byte[data.Length - 29]; using var aes = new AesGcm(Key(), 16); aes.Decrypt(data.AsSpan(1,12), data.AsSpan(29), data.AsSpan(13,16), clear); return clear;
+        var clear = new byte[data.Length - 29]; using var aes = new AesGcm(Key(create: false), 16); aes.Decrypt(data.AsSpan(1,12), data.AsSpan(29), data.AsSpan(13,16), clear); return clear;
     }
     private static List<FoxAccount> Read()
     {
         if (!File.Exists(FileName)) return [];
-        var clear = Decrypt(File.ReadAllBytes(FileName));
-        try { return JsonSerializer.Deserialize<List<FoxAccount>>(clear) ?? []; }
-        finally { CryptographicOperations.ZeroMemory(clear); }
+        byte[]? clear = null;
+        try
+        {
+            clear = Decrypt(File.ReadAllBytes(FileName));
+            return JsonSerializer.Deserialize<List<FoxAccount>>(clear) ?? throw new JsonException();
+        }
+        catch (Exception ex) when (ex is CryptographicException or JsonException)
+        {
+            throw new FoxException("vault_unreadable", "The local Fox account vault could not be opened.");
+        }
+        finally { if (clear is not null) CryptographicOperations.ZeroMemory(clear); }
+    }
+
+    /// <summary>Archives only an unreadable vault after explicit user confirmation. Never deletes the key or subscriptions.</summary>
+    public static async Task<string?> ArchiveUnreadableVaultAsync()
+    {
+        await Gate.WaitAsync();
+        try
+        {
+            try { _ = Read(); }
+            catch (FoxException ex) when (ex.Code == "vault_unreadable")
+            {
+                var file = FileName;
+                var backup = Path.Combine(Path.GetDirectoryName(file)!,
+                    $"accounts.unreadable-{DateTime.UtcNow:yyyyMMdd-HHmmss}-{Guid.NewGuid():N}.enc");
+                File.Move(file, backup, overwrite: false);
+                return backup;
+            }
+            return null;
+        }
+        finally { Gate.Release(); }
     }
     private static async Task WriteAsync(List<FoxAccount> all)
     {

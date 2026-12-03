@@ -13,6 +13,7 @@ public static class FoxUi
     public static string Error(Exception e) => e is FoxException f ? f.Code switch {
         "account_not_found" => T("حساب Mozilla با این ایمیل پیدا نشد؛ ابتدا در سایت موزیلا حساب بسازید.", "No Mozilla account exists for this email. Create one on Mozilla’s website first."),
         "credentials" => T("ایمیل یا رمز عبور درست نیست.", "Incorrect email or password."),
+        "vault_unreadable" => T("صندوق حساب‌های روباه روی این دستگاه باز نشد. از تب حساب‌ها گزینهٔ بازیابی ورود را انتخاب کنید.", "This device could not open the Fox account vault. Open the account tab to recover sign-in."),
         "login_required" => T("نشست حساب موزیلا منقضی یا رد شده است؛ دوباره وارد شوید.", "Your Mozilla session expired or was rejected. Sign in again."),
         "activation_required" => T("فعال‌سازی Firefox VPN رد شد؛ دوباره تلاش کنید یا وارد حساب شوید.", "Firefox VPN activation was rejected. Retry or sign in again."),
         "network" => T("ارتباط با سرویس برقرار نشد؛ اتصال اینترنت را بررسی کنید.", "Could not reach the provider. Check your connection."),
@@ -98,6 +99,15 @@ public sealed class FoxWindow : Window
         accountPrompt.Click += (_, _) => tabs.SelectedIndex = 1;
         var add = new Button { Content = FoxUi.T("افزودن حساب دیگر", "Add another account") };
         var back = new Button { Content = FoxUi.T("بازگشت به حساب‌ها", "Back to accounts") };
+        var repair = new Button { Content = FoxUi.T("بازیابی ورود روباه", "Recover Fox sign-in") };
+        var confirmRepair = new Button { Content = FoxUi.T("نگه‌داشتن نسخهٔ پشتیبان و شروع دوباره", "Keep a backup and start again") };
+        var cancelRepair = new Button { Content = FoxUi.T("انصراف", "Cancel") };
+        var repairDetail = new TextBlock { TextWrapping = TextWrapping.Wrap, Text = FoxUi.T(
+            "صندوق فعلی حذف نمی‌شود و به‌صورت رمزگذاری‌شده کنار فایل‌های روباه بایگانی می‌شود. برای ساخت صندوق تازه باید دوباره وارد حساب شوید.",
+            "The current vault will be kept as an encrypted backup beside the Fox files. Sign in again to create a fresh vault.") };
+        var repairPanel = new StackPanel { Spacing = 8, Children = { repair, repairDetail, confirmRepair, cancelRepair } };
+        var vaultUnreadable = false;
+        var repairConfirmed = false;
         var adding = false; bool busy = false; bool connectPending = false;
         bool CurrentFoxConnected() => CoreManager.Instance.ActiveFoxAccountId is { } active
             && accounts.SelectedItem is FoxAccount selected && active == selected.Id;
@@ -115,8 +125,12 @@ public sealed class FoxWindow : Window
             var account = accounts.SelectedItem as FoxAccount;
             var pending = !adding && account?.Pending == true;
             var ready = account is not null && !account.Pending;
-            credentialsPanel.IsVisible = adding || account is null || pending;
-            browserLogin.IsEnabled = reauthenticate.IsEnabled = !busy;
+            credentialsPanel.IsVisible = !vaultUnreadable && (adding || account is null || pending);
+            repairPanel.IsVisible = vaultUnreadable;
+            repair.IsVisible = !repairConfirmed;
+            confirmRepair.IsVisible = cancelRepair.IsVisible = repairDetail.IsVisible = repairConfirmed;
+            repair.IsEnabled = confirmRepair.IsEnabled = cancelRepair.IsEnabled = !busy;
+            browserLogin.IsEnabled = reauthenticate.IsEnabled = !busy && !vaultUnreadable;
             verificationPanel.IsVisible = pending;
             connectionPanel.IsVisible = ready;
             accountPrompt.IsVisible = !ready;
@@ -137,7 +151,21 @@ public sealed class FoxWindow : Window
         }
         var cts = new CancellationTokenSource(); Closed += (_, _) => cts.Cancel();
         async Task Load(string? id = null) {
-            var saved = await FoxAccounts.ListAsync();
+            List<FoxAccount> saved;
+            try
+            {
+                saved = await FoxAccounts.ListAsync();
+                vaultUnreadable = repairConfirmed = false;
+            }
+            catch (FoxException e) when (e.Code == "vault_unreadable")
+            {
+                vaultUnreadable = true;
+                accounts.ItemsSource = Array.Empty<FoxAccount>();
+                status.Text = FoxUi.Error(e);
+                tabs.SelectedIndex = 1;
+                Render();
+                return;
+            }
             accounts.ItemsSource = saved;
             var activeId = CoreManager.Instance.ActiveFoxAccountId;
             accounts.SelectedItem = saved.FirstOrDefault(a => a.Id == id)
@@ -171,9 +199,24 @@ public sealed class FoxWindow : Window
             });
         };
         async Task RefreshViews() { await main.ProfilesViewModel.RefreshSubscriptions(); await main.ProfilesViewModel.RefreshServersBiz(); }
+        repair.Click += (_, _) => { repairConfirmed = true; Render(); };
+        cancelRepair.Click += (_, _) => { repairConfirmed = false; Render(); };
+        confirmRepair.Click += async (_, _) => await Run(async () =>
+        {
+            if (!vaultUnreadable || !repairConfirmed) return;
+            var backup = await FoxAccounts.ArchiveUnreadableVaultAsync();
+            await Load();
+            if (backup is not null)
+                status.Text = FoxUi.T("نسخهٔ پشتیبان محفوظ است. حالا دوباره با موزیلا وارد شوید.", "The backup was kept. You can now sign in on Mozilla’s page again.");
+        });
         async Task SignIn() { await Run(async () => {
             var account = await new FoxBrowserWindow().ShowDialog<FoxAccount?>(this);
-            if (account is null) { status.Text = FoxUi.T("لغو شد", "Cancelled"); return; }
+            if (account is null)
+            {
+                await Load((accounts.SelectedItem as FoxAccount)?.Id);
+                if (!vaultUnreadable) status.Text = FoxUi.T("لغو شد", "Cancelled");
+                return;
+            }
             adding = false; await Load(account.Id); await RefreshViews(); tabs.SelectedIndex = 0;
             status.Text = FoxUi.T("حساب تأیید شد؛ برای اتصال دکمهٔ بالای صفحه را بزنید.", "Account verified. Use the connect button at the top.");
         }); }
@@ -239,7 +282,7 @@ public sealed class FoxWindow : Window
             new TabItem {
                 Header = TabHeader(FoxUi.T("حساب‌های شما", "Your accounts")),
                 Content = TabContent(
-                    new TextBlock { Text = FoxUi.T("حساب فعال", "Current account"), FontWeight = FontWeight.SemiBold }, accounts, add, back, steps, credentialsPanel, verificationPanel, accountActions,
+                    new TextBlock { Text = FoxUi.T("حساب فعال", "Current account"), FontWeight = FontWeight.SemiBold }, accounts, add, back, steps, repairPanel, credentialsPanel, verificationPanel, accountActions,
                     new TextBlock { Text = FoxUi.T("اتصال غیررسمی Firefox VPN با حساب شما. سهمیه و موقعیت‌های مجاز را Mozilla تعیین می‌کند؛ رمز عبور ذخیره نمی‌شود.", "Unofficial Firefox VPN connection using your account. Mozilla controls eligibility, locations and allowance. Passwords are never stored."), TextWrapping = TextWrapping.Wrap })
             },
         };

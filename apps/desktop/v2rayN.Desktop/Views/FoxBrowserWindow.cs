@@ -124,7 +124,7 @@ public sealed class FoxBrowserWindow : Window
                     catch (Exception error) {
                         if (!disposed) {
                             status.Text = error is FoxException f && f.Code == "session_unconfirmed" ? FoxUi.T("تأیید ایمیل یا ورود دومرحله‌ای را در همین صفحه کامل کنید.", "Complete email or two-factor verification on this page.") : FoxUi.Error(error);
-                            retry.IsVisible = true;
+                            retry.IsVisible = error is not FoxException { Code: "vault_unreadable" };
                             try { await web.ExecuteScriptAsync("window.__dicodeFoxWaiting && window.__dicodeFoxWaiting()", cancellation.Token); } catch (Exception) { }
                         }
                     } finally { busy = false; close.IsEnabled = true; }
