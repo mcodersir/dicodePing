@@ -5,3 +5,20 @@
 .router-guide a { text-decoration: underline; text-underline-offset: .2em; }
 .router-guide pre { overflow: auto; border: 1px solid currentColor; border-radius: .65rem; padding: 1rem; margin: 1rem 0; }
 .router-guide code { unicode-bidi: isolate; direction: ltr; }
+
+.router-guide-nav { display:flex; flex-wrap:wrap; gap:.9rem; margin-block:1.5rem; }
+.router-guide pre { color:#e7edf4; background:#14191f; border-color:#495561; font-size:.875rem; line-height:1.65; }
+.router-guide pre code { color:#d5dde5; }
+.router-guide .code-command { color:#bce5d2; }
+.router-guide .code-option { color:#bacaf7; }
+.router-guide .code-value { color:#f4d0a6; }
+@media (prefers-color-scheme: light) {
+  .router-guide pre { color:#263144; background:#f4f6f8; border-color:#c1cbd4; }
+  .router-guide pre code { color:#263144; }
+  .router-guide .code-command { color:#15563e; }
+  .router-guide .code-option { color:#273c82; }
+  .router-guide .code-value { color:#743b16; }
+}
+.router-guide :is(ol,dl) { line-height:1.9; }
+.router-guide dt { font-weight:700; margin-block-start:.8rem; }
+.router-guide dd { margin-inline-start:0; }
