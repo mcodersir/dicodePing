@@ -10,6 +10,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -21,6 +23,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
 import com.v2ray.ang.BuildConfig
@@ -39,11 +43,28 @@ private const val DownloadMime = "application/vnd.android.package-archive"
 private data class DownloadState(val status: Int = 0, val fraction: Float? = null)
 
 @Composable
-internal fun OptionalAndroidCores() {
+internal fun OptionalAndroidCores(showInstalledPackage: Boolean = false) {
     val context = LocalContext.current
-    if (context.packageName != "ir.dicode.ping.fdroid" || !File(context.applicationInfo.nativeLibraryDir, "libdicodefox.so").exists()
-        || File(context.applicationInfo.nativeLibraryDir, "libsingbox.so").exists()
-    ) return
+    val nativeDir = context.applicationInfo.nativeLibraryDir
+    if (context.packageName != "ir.dicode.ping.fdroid" || !File(nativeDir, "libdicodefox.so").exists()) return
+    if (File(nativeDir, "libsingbox.so").exists()) {
+        if (showInstalledPackage) {
+            Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp)) {
+                Text(
+                    text = stringResource(R.string.optional_cores_android),
+                    style = MaterialTheme.typography.titleMedium,
+                    modifier = Modifier.semantics { heading() },
+                )
+                Text(
+                    text = stringResource(R.string.dicode_optional_full_installed),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = MaterialTheme.typography.bodyMedium,
+                    modifier = Modifier.padding(top = 5.dp),
+                )
+            }
+        }
+        return
+    }
     val downloadManager = context.getSystemService(DownloadManager::class.java) ?: return
     val version = BuildConfig.VERSION_NAME
     if (!Regex("""\d+\.\d+\.\d+""").matches(version)) return
@@ -75,13 +96,36 @@ internal fun OptionalAndroidCores() {
         Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp)
             .then(if (LocalGlassAppearance.current) Modifier.glassPanel() else Modifier)
     ) {
+        Text(
+            text = title,
+            style = MaterialTheme.typography.titleMedium,
+            modifier = Modifier.padding(start = 16.dp, top = 14.dp, end = 16.dp)
+                .semantics { heading() },
+        )
+        Text(
+            text = stringResource(R.string.dicode_optional_install_explainer),
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            style = MaterialTheme.typography.bodyMedium,
+            modifier = Modifier.padding(start = 16.dp, top = 5.dp, end = 16.dp),
+        )
+        val percent = download.fraction?.let { (it * 100).toInt() }
+        val failed = download.status == DownloadManager.STATUS_FAILED
+        val action = when {
+            ready -> R.string.dicode_optional_open_installer
+            downloading -> R.string.optional_cores_downloading
+            failed -> R.string.dicode_optional_retry
+            else -> R.string.dicode_optional_download_full
+        }
+        val status = when {
+            ready -> stringResource(R.string.dicode_optional_ready)
+            downloading && percent != null -> stringResource(R.string.dicode_optional_progress, percent)
+            failed -> stringResource(R.string.optional_cores_download_failed)
+            else -> null
+        }
         SettingsMenuItem(
-            title = if (ready) stringResource(R.string.optional_cores_install) else title,
-            subtitle = stringResource(when {
-                downloading -> R.string.optional_cores_downloading
-                download.status == DownloadManager.STATUS_FAILED -> R.string.optional_cores_download_failed
-                else -> R.string.optional_cores_android_summary
-            }),
+            title = stringResource(action),
+            subtitle = status,
+            enabled = !downloading,
             onClick = {
                 if (!downloading) {
                     try {
@@ -93,6 +137,8 @@ internal fun OptionalAndroidCores() {
                                 if (uri != null) {
                                     context.startActivity(Intent(Intent.ACTION_VIEW).setDataAndType(uri, DownloadMime)
                                         .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION))
+                                } else {
+                                    context.toastError(R.string.optional_cores_download_failed)
                                 }
                             }
                         } else {

@@ -1,5 +1,9 @@
 using ServiceLib.Services;
+using Avalonia.Automation;
+using Avalonia.Controls.Primitives;
+using Avalonia.Controls.Templates;
 using Avalonia.Input.Platform;
+using Avalonia.Layout;
 using System.Collections.ObjectModel;
 
 namespace v2rayN.Desktop.Views;
@@ -31,48 +35,142 @@ public sealed class ServerPoolWindow : Window
         FlowDirection = string.Equals(AppManager.Instance.Config?.UiItem?.CurrentLanguage, "fa", StringComparison.OrdinalIgnoreCase)
             ? FlowDirection.RightToLeft
             : FlowDirection.LeftToRight;
-        Width = 820; Height = 680; MinWidth = 500; MinHeight = 440;
+        Width = 850; Height = 680; MinWidth = 340; MinHeight = 420;
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
-        var status = new TextBlock { Text = ResUI.DicodePoolReady, TextWrapping = TextWrapping.Wrap };
-        var stage = new TextBlock { Text = ResUI.DicodePoolPipeline, FontSize = 16, TextWrapping = TextWrapping.Wrap };
-        var counts = new TextBlock { Text = ResUI.DicodePoolRequirement, TextWrapping = TextWrapping.Wrap };
+        var isPersian = FlowDirection == FlowDirection.RightToLeft;
+        string Local(string fa, string en) => isPersian ? fa : en;
+        TextBlock Text(string text, double size = 14) => new() { Text = text, FontSize = size, TextWrapping = TextWrapping.Wrap };
+        TextBlock Heading(string text, double size = 16) => new() {
+            Text = text, FontSize = size, FontWeight = FontWeight.SemiBold, TextWrapping = TextWrapping.Wrap
+        };
+        Border Card(string name, Control content, Thickness padding) => new() {
+            Name = name, Child = content, Padding = padding, Classes = { "DicodeCard" }, ClipToBounds = true
+        };
+        Button Action(string name, string label) {
+            var button = new Button { Name = name, MinHeight = 40, Content = Text(label) };
+            AutomationProperties.SetName(button, label);
+            return button;
+        }
+        Control NumberField(string label, NumericUpDown control) {
+            AutomationProperties.SetName(control, label);
+            return new StackPanel { Spacing = 5, Children = { Text(label, 13), control } };
+        }
+        WrapPanel Actions(params Control[] controls) {
+            var panel = new WrapPanel { ItemSpacing = 8, LineSpacing = 6 };
+            foreach (var control in controls) panel.Children.Add(control);
+            return panel;
+        }
+        ListBox ReportList(string name, bool mono = false) {
+            var list = new ListBox {
+                Name = name, Background = Brushes.Transparent, BorderThickness = new Thickness(0),
+                ItemTemplate = new FuncDataTemplate<string>((value, _) => {
+                    var item = new TextBlock { Text = value, FontSize = 13, TextWrapping = TextWrapping.Wrap };
+                    if (mono) item.FontFamily = FontFamily.Parse("monospace");
+                    return item;
+                })
+            };
+            ScrollViewer.SetHorizontalScrollBarVisibility(list, ScrollBarVisibility.Disabled);
+            return list;
+        }
+        Grid ReportBody(Control list, TextBlock empty) {
+            empty.HorizontalAlignment = HorizontalAlignment.Center;
+            empty.VerticalAlignment = VerticalAlignment.Center;
+            empty.TextAlignment = TextAlignment.Center;
+            empty.Margin = new Thickness(20);
+            empty.IsHitTestVisible = false;
+            return new Grid { Children = { list, empty } };
+        }
+        var status = Text(ResUI.DicodePoolReady);
+        var stage = Heading("", 15); stage.IsVisible = false;
+        var counts = Text(ResUI.DicodePoolRequirement, 13);
         var bar = new ProgressBar { Minimum = 0, Maximum = 100, Height = 6 };
-        var rows = new ListBox();
+        AutomationProperties.SetName(bar, Local("پیشرفت جمع‌آوری", "Collection progress"));
+        var rows = ReportList("PoolSavedServers");
         var history = new ObservableCollection<string>();
-        var logs = new ListBox { ItemsSource = history, FontFamily = FontFamily.Parse("monospace"), FontSize = 12 };
-        var follow = new CheckBox { Content = ResUI.DicodePoolFollowLog, IsChecked = true };
-        var start = new Button { Content = ResUI.DicodePoolStart };
-        var cancel = new Button { Content = ResUI.DicodePoolStop, IsEnabled = false };
-        var copy = new Button { Content = ResUI.DicodePoolCopyLog };
-        var clear = new Button { Content = ResUI.DicodePoolClearLog };
-        var target = new NumericUpDown { Minimum = ServerPoolOptions.MinTargetCount,
-            Maximum = ServerPoolOptions.MaxTargetCount, Increment = 1, Value = 20, Width = 100 };
-        var rounds = new NumericUpDown { Minimum = ServerPoolOptions.MinTestRounds,
-            Maximum = ServerPoolOptions.MaxTestRounds, Increment = 1, Value = 3, Width = 100 };
-        var settings = new StackPanel { Orientation = Avalonia.Layout.Orientation.Horizontal, Spacing = 10,
-            Children = { new TextBlock { Text = ResUI.DicodePoolTarget, VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center }, target,
-                new TextBlock { Text = ResUI.DicodePoolRounds, VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center }, rounds } };
-        var tabs = new TabControl { ItemsSource = new[] {
-            new TabItem { Header = ResUI.DicodePoolLiveLog, Content = logs }, new TabItem { Header = ResUI.DicodePoolSavedServers, Content = rows }
-        }};
-        var layout = new Grid { RowDefinitions = new RowDefinitions("Auto,Auto,Auto,Auto,Auto,Auto,*"), Margin = new Thickness(24), RowSpacing = 12 };
-        Control[] sections = [new TextBlock { Text = Title, FontSize = 26 }, stage,
-            settings,
-            new StackPanel { Orientation = Avalonia.Layout.Orientation.Horizontal, Spacing = 8, Children = { start, cancel, copy, clear } },
-            new StackPanel { Spacing = 8, Children = { status, counts, bar } }, follow, tabs];
-        for (var i = 0; i < sections.Length; i++) { Grid.SetRow(sections[i], i); layout.Children.Add(sections[i]); }
+        var logs = ReportList("PoolLiveLog", mono: true); logs.ItemsSource = history;
+        var emptyLog = Text(Local("بعد از شروع جمع‌آوری، وضعیت هر مرحله اینجا دیده می‌شود.", "Start collection to see updates here."));
+        var emptyRows = Text(Local("هنوز سروری در استخر ذخیره نشده است.", "No servers are saved to the pool yet."));
+        var follow = new CheckBox { Content = Text(ResUI.DicodePoolFollowLog, 13), IsChecked = true };
+        AutomationProperties.SetName(follow, ResUI.DicodePoolFollowLog);
+        var start = Action("PoolStart", ResUI.DicodePoolStart);
+        start.Classes.Add("accent");
+        var cancel = Action("PoolStop", ResUI.DicodePoolStop); cancel.IsEnabled = false;
+        var copy = Action("PoolCopyLog", ResUI.DicodePoolCopyLog); copy.Content = Text(Local("کپی", "Copy"), 13); copy.IsEnabled = false;
+        var clear = Action("PoolClearLog", ResUI.DicodePoolClearLog); clear.Content = Text(Local("پاک کردن", "Clear"), 13); clear.IsEnabled = false;
+        var target = new NumericUpDown { Name = "PoolTarget", Minimum = ServerPoolOptions.MinTargetCount,
+            Maximum = ServerPoolOptions.MaxTargetCount, Increment = 1, Value = 20, HorizontalAlignment = HorizontalAlignment.Stretch };
+        var rounds = new NumericUpDown { Name = "PoolRounds", Minimum = ServerPoolOptions.MinTestRounds,
+            Maximum = ServerPoolOptions.MaxTestRounds, Increment = 1, Value = 3, HorizontalAlignment = HorizontalAlignment.Stretch };
+        var fields = new Grid { ColumnDefinitions = new ColumnDefinitions("*,*"), ColumnSpacing = 10 };
+        var targetField = NumberField(ResUI.DicodePoolTarget, target);
+        var roundsField = NumberField(ResUI.DicodePoolRounds, rounds);
+        fields.Children.Add(targetField); Grid.SetColumn(roundsField, 1); fields.Children.Add(roundsField);
+        var sourceCard = Card("PoolSources", new StackPanel { Spacing = 9, Children = {
+            Heading(Local("منابع و تنظیمات", "Sources and settings")),
+            Text(ResUI.DicodePoolPipeline, 13), fields
+        } }, new Thickness(14));
+        var runCard = Card("PoolRun", new StackPanel { Spacing = 8, Children = {
+            Heading(Local("جمع‌آوری و آزمون", "Collect and test")),
+            stage, status, counts, bar
+        } }, new Thickness(14));
+        var cards = new WrapPanel { ItemSpacing = 10, LineSpacing = 10, Children = { sourceCard, runCard } };
+        var controlScroll = new ScrollViewer {
+            Name = "PoolSettingsScroll", Content = cards, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled,
+            VerticalScrollBarVisibility = ScrollBarVisibility.Auto, MaxHeight = 280
+        };
+        var liveTab = new Grid { RowDefinitions = new RowDefinitions("Auto,*"), RowSpacing = 6 };
+        liveTab.Children.Add(Actions(follow, copy, clear));
+        var liveReport = ReportBody(logs, emptyLog); Grid.SetRow(liveReport, 1); liveTab.Children.Add(liveReport);
+        var tabs = new TabControl {
+            Name = "PoolReportTabs", HorizontalContentAlignment = HorizontalAlignment.Stretch,
+            VerticalContentAlignment = VerticalAlignment.Stretch, ItemsSource = new[] {
+                new TabItem { Header = Text(ResUI.DicodePoolLiveLog, 13), Content = liveTab },
+                new TabItem { Header = Text(ResUI.DicodePoolSavedServers, 13), Content = ReportBody(rows, emptyRows) }
+            }
+        };
+        var report = Card("PoolReport", tabs, new Thickness(12, 4, 12, 10));
+        var layout = new Grid { RowDefinitions = new RowDefinitions("Auto,Auto,*"), Margin = new Thickness(16), RowSpacing = 10 };
+        var headerTitle = Heading(Title, 24);
+        headerTitle.VerticalAlignment = VerticalAlignment.Center;
+        var runButtons = Actions(start, cancel);
+        layout.Children.Add(Actions(headerTitle, runButtons));
+        Grid.SetRow(controlScroll, 1); layout.Children.Add(controlScroll);
+        Grid.SetRow(report, 2); layout.Children.Add(report);
+        void Adapt(Size size) {
+            var narrow = size.Width < 680;
+            // Keep the report visible in a short window; the settings scroll separately.
+            controlScroll.MaxHeight = Math.Clamp(size.Height * .44, 142, 290);
+            // Reserve room for the scrollbar at narrow/short dimensions.
+            var cardWidth = Math.Max(0, size.Width - (narrow ? 18 : 28));
+            sourceCard.Width = runCard.Width = narrow ? cardWidth : (cardWidth - 10) / 2;
+            if (narrow) {
+                fields.RowDefinitions = new RowDefinitions("Auto,Auto"); fields.RowSpacing = 8;
+                fields.ColumnDefinitions = new ColumnDefinitions("*"); Grid.SetColumn(roundsField, 0); Grid.SetRow(roundsField, 1);
+            } else {
+                fields.RowDefinitions = new RowDefinitions("Auto"); fields.RowSpacing = 0;
+                fields.ColumnDefinitions = new ColumnDefinitions("*,*"); Grid.SetColumn(roundsField, 1); Grid.SetRow(roundsField, 0);
+            }
+        }
+        Adapt(new Size(Width - 32, Height - 32));
+        layout.SizeChanged += (_, e) => Adapt(e.NewSize);
         Content = layout;
+        history.CollectionChanged += (_, _) => {
+            emptyLog.IsVisible = history.Count == 0;
+            copy.IsEnabled = clear.IsEnabled = history.Count > 0;
+        };
+        string? previousStage = null;
         void Log(string text)
         {
             history.Add($"{DateTime.Now:HH:mm:ss}  {text}");
             while (history.Count > 300) history.RemoveAt(0);
-            if (follow.IsChecked == true) logs.ScrollIntoView(history.Last());
+            if (follow.IsChecked == true && tabs.SelectedIndex == 0) logs.ScrollIntoView(history.Last());
         }
         void Update(PoolProgress update)
         {
             _testing = update.Stage.Equals("Test", StringComparison.OrdinalIgnoreCase);
-            var changed = stage.Text != update.Stage;
-            stage.Text = StageDisplay(update.Stage); status.Text = update.Message;
+            var changed = previousStage != update.Stage;
+            previousStage = update.Stage;
+            stage.Text = StageDisplay(update.Stage); stage.IsVisible = true; status.Text = update.Message;
             if (changed) { bar.IsIndeterminate = update.Total == 0 && _stop != null; counts.Text = ResUI.DicodePoolRunning; }
             if (update.Total > 0) {
                 bar.IsIndeterminate = false;
@@ -88,6 +186,7 @@ public sealed class ServerPoolWindow : Window
             var delays = (await ProfileExManager.Instance.GetProfileExs()).ToDictionary(x => x.IndexId, x => x.Delay);
             rows.ItemsSource = (await AppManager.Instance.ProfileItems(ServerPoolService.PoolId) ?? [])
                 .Select(p => $"{p.Remarks} · {delays.GetValueOrDefault(p.IndexId)} ms").ToList();
+            emptyRows.IsVisible = rows.ItemCount == 0;
         }
         Opened += async (_, _) => {
             try { await main.ProfilesViewModel.RefreshSubscriptions(); await Refresh(); }
@@ -122,7 +221,8 @@ public sealed class ServerPoolWindow : Window
             catch (OperationCanceledException) { Update(new(ResUI.DicodePoolStageStopped, ResUI.DicodePoolStoppedKeepPrev)); }
             catch (Exception ex) { Update(new(ResUI.DicodePoolError, ex.Message)); }
             finally {
-                _stop = null; _abort = null; _testing = false; start.Content = ResUI.DicodePoolRunAgain;
+                _stop = null; _abort = null; _testing = false; start.Content = Text(ResUI.DicodePoolRunAgain);
+                AutomationProperties.SetName(start, ResUI.DicodePoolRunAgain);
                 start.IsEnabled = true; target.IsEnabled = true; rounds.IsEnabled = true;
                 cancel.IsEnabled = false; bar.IsIndeterminate = false;
             }

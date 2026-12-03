@@ -22,6 +22,9 @@ public class CoreManager
     private readonly SemaphoreSlim _lifecycleGate = new(1, 1);
     public long SessionId { get; private set; }
     public string? ActiveProfileId { get; private set; }
+    // Use the route resolved at startup, not the current selection or an unchanged stored profile.
+    public string? ActiveFoxAccountId => IsRunning ? _activeFoxAccountId : null;
+    private string? _activeFoxAccountId;
     public int StatisticsPort { get; private set; }
     public int ActiveLocalPort { get; private set; }
     public int RequestedLocalPort { get; private set; }
@@ -172,6 +175,7 @@ public class CoreManager
             StatisticsPort = AppManager.Instance.RunningCoreType == ECoreType.sing_box
                 ? AppManager.Instance.GetStatePort2(mainContext.AppConfig.TunModeItem.EnableTun) : AppManager.Instance.StatePort;
             ActiveProfileId = mainContext.AppConfig.IndexId.NullIfEmpty() ?? mainContext.Node.IndexId;
+            _activeFoxAccountId = fox?.AccountId;
             ActiveLocalPort = mainContext.AppConfig.Inbound.First(i => i.Protocol == nameof(EInboundProtocol.socks)).LocalPort;
             RequestedLocalPort = mainContext.RequestedLocalPort;
             SessionId++;
@@ -293,6 +297,7 @@ public class CoreManager
         _chainReady = false;
         _trafficVerified = false;
         ActiveProfileId = null;
+        _activeFoxAccountId = null;
         Interlocked.Increment(ref _intentionalStopDepth);
         try
         {

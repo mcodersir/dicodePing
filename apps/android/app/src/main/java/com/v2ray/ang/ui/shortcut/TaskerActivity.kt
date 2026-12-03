@@ -30,6 +30,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.v2ray.ang.AppConfig
+import com.v2ray.ang.ui.compose.appRadioColors
 import com.v2ray.ang.R
 import com.v2ray.ang.handler.MmkvManager
 import com.v2ray.ang.ui.base.BaseComponentActivity
@@ -166,7 +167,8 @@ fun TaskerScreen(
                     ) {
                         RadioButton(
                             selected = selectedPosition.value == index,
-                            onClick = { selectedPosition.value = index }
+                            onClick = { selectedPosition.value = index },
+                            colors = appRadioColors(),
                         )
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(text = item.label, style = MaterialTheme.typography.bodyLarge)

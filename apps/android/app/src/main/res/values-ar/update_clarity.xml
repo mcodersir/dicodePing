@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dicode_optional_full_installed">الإصدار الكامل مثبت. لا تحتاج إلى ملف APK إضافي.</string>
+    <string name="dicode_optional_install_explainer">يتضمن الإصدار الخفيف Fox وXray. لإضافة sing-box وAether نزّل ملف APK الكامل لهذا الإصدار وثبّته فوق التطبيق الحالي. لا تحذف التطبيق الحالي.</string>
+    <string name="dicode_optional_open_installer">فتح مثبّت Android</string>
+    <string name="dicode_optional_retry">إعادة تنزيل ملف APK الكامل</string>
+    <string name="dicode_optional_download_full">تنزيل ملف APK الكامل</string>
+    <string name="dicode_optional_progress">تم تنزيل %1$d%%</string>
+    <string name="dicode_optional_ready">الملف جاهز. إذا طلب Android إذن التثبيت، امنحه ثم ارجع إلى هنا واضغط مجددًا.</string>
+    <string name="dicode_app_release_updates">تحديثات إصدار التطبيق</string>
+    <string name="dicode_app_release_updates_summary">تحقق من توفر إصدار أحدث في GitHub. إضافة المحركات الاختيارية لا تغيّر إصدار التطبيق.</string>
+    <string name="dicode_preview_updates_summary">تضمين الإصدارات الاختبارية التي قد تكون أقل استقرارًا.</string>
+    <string name="dicode_update_in_progress">جارٍ التحقق من توفر تحديث…</string>
+</resources>

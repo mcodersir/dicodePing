@@ -45,6 +45,7 @@ import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.v2ray.ang.AppConfig
+import com.v2ray.ang.ui.compose.appSwitchColors
 import com.v2ray.ang.R
 import com.v2ray.ang.dto.entities.RulesetItem
 import com.v2ray.ang.enums.RoutingType
@@ -394,10 +395,10 @@ private fun RoutingRulesetItem(
                 checked = ruleset.enabled ?: false,
                 onCheckedChange = onEnabledChange,
                 modifier = Modifier.scale(0.7f),
-                colors = SwitchDefaults.colors(
+                colors = appSwitchColors(SwitchDefaults.colors(
                     checkedThumbColor = MaterialTheme.colorScheme.onSecondary,
                     checkedTrackColor = MaterialTheme.colorScheme.secondary
-                )
+                ))
             )
         }
     }

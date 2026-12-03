@@ -218,7 +218,7 @@ fun AppListItem(
         Checkbox(
             checked = checked,
             onCheckedChange = onCheckedChange,
-            colors = CheckboxDefaults.colors(checkedColor = MaterialTheme.colorScheme.secondary)
+            colors = appCheckboxColors(CheckboxDefaults.colors(checkedColor = MaterialTheme.colorScheme.secondary))
         )
     }
 }

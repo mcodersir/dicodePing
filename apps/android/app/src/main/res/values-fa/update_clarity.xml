@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dicode_optional_full_installed">نسخهٔ کامل نصب است. فایل دیگری لازم نیست.</string>
+    <string name="dicode_optional_install_explainer">نسخهٔ سبک شامل روباه و Xray است. برای اضافه‌کردن sing-box و Aether، بستهٔ کامل همین نسخه را دانلود و روی برنامهٔ فعلی نصب کنید. برنامهٔ فعلی را حذف نکنید.</string>
+    <string name="dicode_optional_open_installer">باز کردن نصب‌کنندهٔ اندروید</string>
+    <string name="dicode_optional_retry">تلاش دوباره برای دانلود بستهٔ کامل</string>
+    <string name="dicode_optional_download_full">دانلود بستهٔ کامل APK</string>
+    <string name="dicode_optional_progress">دانلود شده: ٪%1$d</string>
+    <string name="dicode_optional_ready">فایل آماده است. اگر اندروید مجوز نصب خواست، پس از دادن مجوز به این صفحه برگردید و دوباره روی دکمه بزنید.</string>
+    <string name="dicode_app_release_updates">به‌روزرسانی نسخهٔ برنامه</string>
+    <string name="dicode_app_release_updates_summary">وجود نسخهٔ جدیدتر را در GitHub بررسی کنید. افزودن هسته‌های اختیاری شمارهٔ نسخهٔ برنامه را تغییر نمی‌دهد.</string>
+    <string name="dicode_preview_updates_summary">نسخه‌های آزمایشی که ممکن است پایداری کمتری داشته باشند نیز بررسی می‌شوند.</string>
+    <string name="dicode_update_in_progress">در حال بررسی به‌روزرسانی…</string>
+</resources>

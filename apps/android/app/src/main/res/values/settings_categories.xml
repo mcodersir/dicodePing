@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dicode_settings_choose">Choose a settings category</string>
+    <string name="dicode_settings_basic">Basic</string>
+    <string name="dicode_settings_basic_summary">Appearance, language, and everyday preferences</string>
+    <string name="dicode_settings_advanced">Advanced</string>
+    <string name="dicode_settings_advanced_summary">Connection modes, VPN, DNS, cores, and diagnostics</string>
+    <string name="dicode_settings_everyday">Everyday preferences</string>
+    <string name="dicode_settings_connection_automation">Connection automation</string>
+    <string name="dicode_settings_tests_filters">Tests and filters</string>
+</resources>

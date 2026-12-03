@@ -81,6 +81,9 @@
                 Margin="{StaticResource MarginLr8}"
                 HorizontalAlignment="Left" />
         </WrapPanel>
+        <Border x:Name="emptyProxyGroupsStatus" DockPanel.Dock="Top" Margin="4,2,4,8" Padding="12" Classes="DicodeCard">
+            <TextBlock x:Name="emptyProxyGroupsText" TextWrapping="Wrap" Foreground="{DynamicResource DicodeTextSecondary}" />
+        </Border>
         <DockPanel>
             <ListBox
                 x:Name="lstProxyGroups"

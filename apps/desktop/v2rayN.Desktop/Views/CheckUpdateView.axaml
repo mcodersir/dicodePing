@@ -3,6 +3,7 @@
     xmlns="https://github.com/avaloniaui"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:dto="clr-namespace:ServiceLib.Models.Dto;assembly=ServiceLib"
     xmlns:dd="clr-namespace:v2rayN.Desktop.DesignData"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:resx="clr-namespace:ServiceLib.Resx;assembly=ServiceLib"
@@ -13,90 +14,62 @@
     Design.DataContext="{x:Static dd:DesignData.CheckUpdate}"
     mc:Ignorable="d">
 
-    <DockPanel Margin="{StaticResource Margin8}">
-        <Border DockPanel.Dock="Top" Margin="4" Padding="12" Classes="DicodeCard">
-            <StackPanel Spacing="8">
-                <Button x:Name="optionalCoreButton" HorizontalAlignment="Stretch" />
-                <ProgressBar x:Name="optionalCoreProgress" IsVisible="False" Minimum="0" Maximum="100" />
-                <TextBlock x:Name="optionalCoreStatus" TextWrapping="Wrap" />
-            </StackPanel>
-        </Border>
-        <Border
-            Margin="{StaticResource Margin4}"
-            VerticalAlignment="Center"
-            DockPanel.Dock="Bottom"
-            Classes="DicodeCard" Padding="14">
-
-            <StackPanel
-                Margin="{StaticResource Margin4}"
-                HorizontalAlignment="Center"
-                Orientation="Horizontal">
-
-                <TextBlock
-                    Margin="{StaticResource Margin4}"
-                    HorizontalAlignment="Left"
-                    VerticalAlignment="Center"
-                    Text="{x:Static resx:ResUI.TbSettingsEnableCheckPreReleaseUpdate}" />
-                <ToggleSwitch
-                    x:Name="togEnableCheckPreReleaseUpdate"
-                    Margin="{StaticResource Margin4}"
-                    HorizontalAlignment="Left" />
-
-                <Button
-                    x:Name="btnCheckOnly"
-                    Width="100"
-                    Margin="{StaticResource Margin4}"
-                    Content="{x:Static resx:ResUI.menuCheckOnly}" />
-
-                <Button
-                    x:Name="btnCheckUpdate"
-                    Width="100"
-                    Margin="{StaticResource Margin4}"
-                    Content="{x:Static resx:ResUI.menuCheckUpdate}" />
-            </StackPanel>
-        </Border>
-
-        <Border
-            Margin="{StaticResource Margin4}"
-            VerticalAlignment="Center"
-            Classes="DicodeCard" Padding="14">
-
-            <ListBox
-                x:Name="lstCheckUpdates"
-                BorderThickness="1"
-                ItemsSource="{Binding CheckUpdateModels}">
-                <ItemsControl.ItemsPanel>
-                    <ItemsPanelTemplate>
-                        <StackPanel Orientation="Vertical" />
-                    </ItemsPanelTemplate>
-                </ItemsControl.ItemsPanel>
-                <ItemsControl.ItemTemplate>
-                    <DataTemplate>
-                        <Panel HorizontalAlignment="Stretch" VerticalAlignment="Center">
-                            <Grid ColumnDefinitions="1*,1*,3*" RowDefinitions="Auto">
-                                <ToggleSwitch
-                                    x:Name="togAutoRefresh"
-                                    Grid.Column="0"
-                                    Margin="{StaticResource Margin4}"
-                                    HorizontalAlignment="Left"
-                                    VerticalAlignment="Center"
-                                    IsChecked="{Binding IsSelected}" />
-                                <TextBlock
-                                    Grid.Column="1"
-                                    HorizontalAlignment="Left"
-                                    VerticalAlignment="Center"
-                                    Text="{Binding DisplayName}" />
-                                <TextBlock
-                                    Grid.Column="2"
-                                    HorizontalAlignment="Left"
-                                    VerticalAlignment="Center"
-                                    Text="{Binding Remarks}"
-                                    TextWrapping="WrapWithOverflow" />
-                            </Grid>
-                        </Panel>
-                    </DataTemplate>
-                </ItemsControl.ItemTemplate>
-            </ListBox>
-        </Border>
-    </DockPanel>
+    <ScrollViewer
+        x:Name="updateViewport"
+        HorizontalScrollBarVisibility="Disabled"
+        VerticalScrollBarVisibility="Auto"
+        AllowAutoHide="True">
+        <StackPanel Margin="10" MaxWidth="720" Spacing="10">
+            <Border Padding="14" Classes="DicodeCard">
+                <StackPanel Spacing="8">
+                    <TextBlock x:Name="updatesHeading" FontWeight="SemiBold" FontSize="20" TextWrapping="Wrap" />
+                    <TextBlock x:Name="updateVersion" Foreground="{DynamicResource DicodeTextSecondary}" TextWrapping="Wrap" />
+                    <TextBlock x:Name="updateRunStatus" Text="{Binding RunStatus}" TextWrapping="Wrap" />
+                    <Grid IsVisible="{Binding IsUpdating}">
+                        <ProgressBar Height="4" IsIndeterminate="True" IsVisible="{DynamicResource DicodeClassicEnabled}" />
+                        <Border Classes="DicodeSkeleton" IsVisible="{DynamicResource DicodeGlassEnabled}" />
+                    </Grid>
+                    <WrapPanel Orientation="Horizontal">
+                        <Button x:Name="btnCheckOnly" Margin="0,0,6,6" MinWidth="112" />
+                        <Button x:Name="btnCheckUpdate" Margin="0,0,6,6" MinWidth="112" />
+                        <Button x:Name="manualDownloads" Margin="0,0,6,6" MinWidth="112" />
+                    </WrapPanel>
+                    <ToggleSwitch x:Name="togEnableCheckPreReleaseUpdate" IsEnabled="{Binding !IsUpdating}" />
+                </StackPanel>
+            </Border>
+            <Border Padding="14" Classes="DicodeCard">
+                <StackPanel Spacing="8">
+                    <TextBlock x:Name="componentHeading" FontWeight="SemiBold" FontSize="16" TextWrapping="Wrap" />
+                    <ItemsControl x:Name="lstCheckUpdates" ItemsSource="{Binding CheckUpdateModels}" IsEnabled="{Binding !IsUpdating}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="dto:CheckUpdateModel">
+                                <Grid Margin="0,3" ColumnDefinitions="Auto,*" ColumnSpacing="10">
+                                    <CheckBox
+                                        IsEnabled="{Binding IsSelectable}"
+                                        AutomationProperties.Name="{Binding DisplayName}"
+                                        IsChecked="{Binding IsSelected, Mode=TwoWay}" VerticalAlignment="Top" />
+                                    <StackPanel Grid.Column="1" Spacing="2">
+                                        <TextBlock FontWeight="SemiBold" Text="{Binding DisplayName}" TextWrapping="Wrap" />
+                                        <TextBlock Foreground="{DynamicResource DicodeTextSecondary}" Text="{Binding Remarks}" TextWrapping="Wrap" />
+                                    </StackPanel>
+                                </Grid>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+            </Border>
+            <Border Padding="14" Classes="DicodeCard">
+                <StackPanel Spacing="8">
+                    <TextBlock x:Name="optionalCoreHeading" FontWeight="SemiBold" FontSize="16" TextWrapping="Wrap" />
+                    <TextBlock x:Name="optionalCoreDescription" Foreground="{DynamicResource DicodeTextSecondary}" TextWrapping="Wrap" />
+                    <TextBlock x:Name="optionalCoreStatus" TextWrapping="Wrap" />
+                    <Grid x:Name="optionalProgressHost" IsVisible="False">
+                        <ProgressBar x:Name="optionalCoreProgress" Minimum="0" Maximum="100" />
+                        <Border x:Name="optionalCoreSkeleton" Classes="DicodeSkeleton" IsVisible="False" />
+                    </Grid>
+                    <Button x:Name="optionalCoreButton" HorizontalAlignment="Left" />
+                </StackPanel>
+            </Border>
+        </StackPanel>
+    </ScrollViewer>
 </UserControl>

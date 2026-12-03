@@ -221,13 +221,14 @@ fun SettingsMenuItem(
     title: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    subtitle: String? = null
+    subtitle: String? = null,
+    enabled: Boolean = true,
 ) {
     SettingsItemRow(
         icon = icon,
         title = title,
         description = subtitle,
-        enabled = true,
+        enabled = enabled,
         onClick = onClick,
         modifier = modifier
     )
@@ -258,17 +259,22 @@ fun SettingsSwitchItem(
                 checked = checked,
                 onCheckedChange = if (enabled) onCheckedChange else null,
                 modifier = Modifier.scale(0.8f),
-                colors = if (glass) SwitchDefaults.colors(
-                    checkedThumbColor = MaterialTheme.colorScheme.surface,
-                    checkedTrackColor = MaterialTheme.colorScheme.onSurface,
-                    uncheckedThumbColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                    uncheckedTrackColor = androidx.compose.ui.graphics.Color.Transparent,
-                    uncheckedBorderColor = MaterialTheme.colorScheme.outline,
-                ) else SwitchDefaults.colors(
-                    checkedThumbColor = MaterialTheme.colorScheme.onSecondary,
-                    checkedTrackColor = MaterialTheme.colorScheme.secondary,
+                enabled = enabled,
+                thumbContent = if (glass && checked) {
+                    {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_action_done),
+                            contentDescription = null,
+                            modifier = Modifier.size(13.dp),
+                        )
+                    }
+                } else null,
+                colors = appSwitchColors(
+                    SwitchDefaults.colors(
+                        checkedThumbColor = MaterialTheme.colorScheme.onSecondary,
+                        checkedTrackColor = MaterialTheme.colorScheme.secondary,
+                    )
                 ),
-                enabled = enabled
             )
         }
     )

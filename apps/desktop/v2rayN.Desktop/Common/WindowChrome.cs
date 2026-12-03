@@ -10,11 +10,11 @@ internal static class WindowChrome
 {
     internal static void ApplyGlassBackdrop(Window window)
     {
-        if (!OperatingSystem.IsWindows())
-            return;
-
         var appearance = window.GetResourceObservable("DicodeGlassEnabled").Subscribe(enabled =>
         {
+            window.Classes.Set("DicodeGlassControls", enabled is true);
+            if (!OperatingSystem.IsWindows())
+                return;
             window.TransparencyLevelHint = enabled is true
                 ? [WindowTransparencyLevel.AcrylicBlur, WindowTransparencyLevel.Blur, WindowTransparencyLevel.None]
                 : [WindowTransparencyLevel.None];

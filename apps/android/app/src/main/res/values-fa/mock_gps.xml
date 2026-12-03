@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dicode_mock_gps_title">موقعیت آزمایشی GPS</string>
+    <string name="dicode_mock_gps_summary">برای تست برنامه‌ها، موقعیت موقت و آزمایشی GPS را تنظیم کنید.</string>
+    <string name="dicode_mock_gps_instructions">در گزینه‌های توسعه‌دهندهٔ اندروید، دیکد پینگ را در «انتخاب برنامهٔ موقعیت ساختگی» انتخاب کنید. مختصات اعشاری وارد کنید. آزمایش بعد از ۳۰ ثانیه یا با رفتن این صفحه به پس‌زمینه متوقف می‌شود. اندروید موقعیت را آزمایشی علامت می‌زند.</string>
+    <string name="dicode_mock_gps_open_developer">بازکردن گزینه‌های توسعه‌دهنده</string>
+    <string name="dicode_mock_gps_latitude">عرض جغرافیایی (۹۰− تا ۹۰)</string>
+    <string name="dicode_mock_gps_longitude">طول جغرافیایی (۱۸۰− تا ۱۸۰)</string>
+    <string name="dicode_mock_gps_start">شروع آزمایش ۳۰ ثانیه‌ای</string>
+    <string name="dicode_mock_gps_stop">توقف آزمایش</string>
+    <string name="dicode_mock_gps_invalid">عرض و طول جغرافیایی معتبر و اعشاری وارد کنید.</string>
+    <string name="dicode_mock_gps_active">موقعیت آزمایشی فعال است. این صفحه را باز نگه دارید.</string>
+    <string name="dicode_mock_gps_stopped">آزمایش متوقف شد.</string>
+    <string name="dicode_mock_gps_no_permission">اول دیکد پینگ را در گزینه‌های توسعه‌دهنده به‌عنوان برنامهٔ موقعیت ساختگی انتخاب کنید.</string>
+    <string name="dicode_mock_gps_unavailable">امکان استفاده از موقعیت آزمایشی GPS روی این دستگاه در دسترس نیست.</string>
+    <string name="dicode_mock_gps_cleanup">اندروید حذف موقعیت آزمایشی را تأیید نکرد. دوباره توقف را بزنید یا برنامهٔ موقعیت ساختگی را از گزینه‌های توسعه‌دهنده بردارید.</string>
+    <string name="dicode_mock_gps_no_settings">گزینه‌های توسعه‌دهنده باز نشد. آن‌ها را از تنظیمات اندروید باز کنید.</string>
+</resources>

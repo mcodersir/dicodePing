@@ -874,6 +874,7 @@ public partial class MainWindowViewModel : MyReactiveObject
         {
             _reloadSemaphore.Release();
         }
+        ShowClashUI = false;
         ProfilesViewModel.IsConnected = false;
         ProfilesViewModel.ConnectionStatusText = ResUI.DicodeTunConnect;
         NoticeManager.Instance.Enqueue(ResUI.DicodeTunDisconnected);
@@ -1012,6 +1013,7 @@ public partial class MainWindowViewModel : MyReactiveObject
             Logging.SaveLog("Connection startup", error);
             NoticeManager.Instance.SendMessageAndEnqueue(error.Message);
             RxSchedulers.MainThreadScheduler.Schedule(() => {
+                ShowClashUI = false;
                 ProfilesViewModel.IsConnected = false; ProfilesViewModel.ConnectionStatusText = ResUI.DicodeTunConnect;
             });
         }

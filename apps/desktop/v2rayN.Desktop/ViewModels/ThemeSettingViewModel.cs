@@ -128,8 +128,8 @@ public partial class ThemeSettingViewModel : MyReactiveObject
             _ => true,
         };
         var palette = glass ? (dark
-            ? ("#202020", "#292929", "#343434", "#555555", "#FAFAFA", "#D0D0D0", "#464646", "#F5F5F5")
-            : ("#EBEBEB", "#FCFCFC", "#F6F6F6", "#ADADAD", "#171717", "#484848", "#DADADA", "#303030"))
+            ? ("#242424", "#2B2B2B", "#373737", "#595959", "#F1F1F1", "#C4C4C4", "#454545", "#B8B8B8")
+            : ("#E4E4E4", "#F6F6F6", "#EBEBEB", "#ABABAB", "#181818", "#474747", "#D9D9D9", "#565656"))
             : themeName switch
         {
             nameof(ETheme.Dark) => ("#101010", "#171717", "#202020", "#363636", "#F5F5F4", "#AEAEAA", "#30302C", "#F5BC63"),
@@ -149,6 +149,7 @@ public partial class ThemeSettingViewModel : MyReactiveObject
         SetBrush(app, "DicodeTextSecondary", palette.Item6);
         SetBrush(app, "DicodeSelection", palette.Item7);
         SetBrush(app, "DicodeAccent", palette.Item8);
+        SetBrush(app, "DicodeAccentOutline", glass ? (dark ? "#858585" : "#767676") : palette.Item8);
         SetBrush(app, "DicodeMenuSurface", palette.Item3);
         SetBrush(app, "DicodeSelectionSurface", palette.Item2);
         SetBrush(app, "DicodeSwitchTrack", palette.Item4);
@@ -158,18 +159,29 @@ public partial class ThemeSettingViewModel : MyReactiveObject
         app.Resources["DicodeSurfaceRadius"] = new CornerRadius(glass ? 22 : 14);
         app.Resources["DicodeGlassEnabled"] = glass;
         app.Resources["DicodeClassicEnabled"] = !glass;
-        SetBrush(app, "DicodeWindowTint", dark ? "#C9222222" : "#CFEEEEEE");
+        SetBrush(app, "DicodeWindowTint", dark ? "#8F242424" : "#96EEEEEE");
         SetBrush(app, "DicodeSkeletonFill", dark ? "#555555" : "#D0D0D0");
         SetBrush(app, "DicodeSkeletonEdge", dark ? "#858585" : "#A7A7A7");
-        SetBrush(app, "DicodeSurfaceFinish", glass ? (dark ? "#A0323232" : "#B8FFFFFF") : palette.Item2);
-        SetBrush(app, "DicodeSurfaceEdge", glass ? (dark ? "#59FFFFFF" : "#54717171") : palette.Item4);
+        SetBrush(app, "DicodeSurfaceFinish", glass ? (dark ? "#903A3A3A" : "#A8FAFAFA") : palette.Item2);
+        SetBrush(app, "DicodeSurfaceEdge", glass ? (dark ? "#91777777" : "#76858585") : palette.Item4);
+        app.Resources["DicodeSurfaceShadow"] = glass
+            ? BoxShadows.Parse(dark ? "0 6 22 0 #40000000" : "0 6 20 0 #24000000")
+            : default(BoxShadows);
         if (!glass)
             return;
 
-        SetBrush(app, "DicodeMenuSurface", dark ? "#F2202020" : "#F5FFFFFF");
+        SetBrush(app, "DicodeActionBackground", dark ? "#B7B7B7" : "#4D4D4D");
+        SetBrush(app, "DicodeActionForeground", dark ? "#1A1A1A" : "#F4F4F4");
+        SetBrush(app, "DicodeMenuSurface", dark ? "#EC303030" : "#F2F1F1F1");
         app.Resources["DicodeSelectionSurface"] = app.Resources["DicodeMenuSurface"];
-        SetBrush(app, "DicodeSwitchTrack", "#00000000");
-        SetBrush(app, "DicodeSwitchActive", dark ? "#777777" : "#B0B0B0");
+        SetBrush(app, "DicodeSwitchTrack", dark ? "#424242" : "#DADADA");
+        SetBrush(app, "DicodeSwitchActive", dark ? "#BFBFBF" : "#515151");
+        SetBrush(app, "DicodeControlOffKnob", dark ? "#C9C9C9" : "#5D5D5D");
+        SetBrush(app, "DicodeControlCheckedGlyph", dark ? "#232323" : "#FAFAFA");
+        SetBrush(app, "DicodeRadioCheckedDot", dark ? "#E3E3E3" : "#343434");
+        var fa = (ResUI.Culture ?? System.Globalization.CultureInfo.CurrentUICulture).TwoLetterISOLanguageName == "fa";
+        app.Resources["DicodeToggleOffLabel"] = fa ? "خاموش" : "Off";
+        app.Resources["DicodeToggleOnLabel"] = fa ? "روشن" : "On";
     }
 
     private static void SetBrush(Application app, string key, string color) =>

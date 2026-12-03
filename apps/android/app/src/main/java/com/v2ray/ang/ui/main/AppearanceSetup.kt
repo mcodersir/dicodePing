@@ -10,6 +10,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.unit.dp
+import com.v2ray.ang.ui.compose.appRadioColors
 import com.v2ray.ang.AppConfig
 import com.v2ray.ang.R
 import com.v2ray.ang.handler.MmkvManager
@@ -31,14 +32,14 @@ internal fun AppearanceSetup(onComplete: (String, String) -> Unit) {
                 names.forEachIndexed { index, label ->
                     val value = values[index]
                     Row(Modifier.fillMaxWidth().selectable(language == value, role = Role.RadioButton, onClick = { language = value }).padding(vertical = 4.dp)) {
-                        RadioButton(selected = language == value, onClick = null, modifier = Modifier.padding(12.dp))
+                        RadioButton(selected = language == value, onClick = null, modifier = Modifier.padding(12.dp), colors = appRadioColors())
                         Text(label, Modifier.padding(vertical = 16.dp).weight(1f))
                     }
                 }
                 HorizontalDivider(Modifier.padding(vertical = 12.dp))
                 listOf("0" to "System · سیستم", "1" to "Light · روشن", "2" to "Dark · تیره").forEach { (value, label) ->
                     Row(Modifier.fillMaxWidth().selectable(theme == value, role = Role.RadioButton, onClick = { theme = value }).padding(vertical = 4.dp)) {
-                        RadioButton(theme == value, onClick = null, modifier = Modifier.padding(12.dp))
+                        RadioButton(theme == value, onClick = null, modifier = Modifier.padding(12.dp), colors = appRadioColors())
                         Text(label, Modifier.padding(vertical = 16.dp).weight(1f))
                     }
                 }

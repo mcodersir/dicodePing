@@ -190,15 +190,18 @@ public class UpdateService(Config config, Func<bool, string, Task> updateFunc)
         }
         else
         {
-            var url = Path.Combine(coreInfo.Url, "latest");
+            var url = $"{coreInfo.Url.TrimEnd('/')}/latest";
             var lastUrl = await downloadHandle.UrlRedirectAsync(url, true);
             if (lastUrl == null)
             {
                 return new UpdateResult(false, "");
             }
 
-            tagName = lastUrl?.Split("/tag/").LastOrDefault();
+            tagName = lastUrl.Contains("/tag/", StringComparison.Ordinal)
+                ? lastUrl.Split("/tag/").LastOrDefault() : null;
         }
+        if (string.IsNullOrWhiteSpace(tagName))
+            return new UpdateResult(false, "");
         return new UpdateResult(true, new SemanticVersion(tagName));
     }
 

@@ -16,12 +16,28 @@
     WindowStartupLocation="CenterScreen"
     mc:Ignorable="d">
 
-    <DockPanel Margin="{StaticResource Margin8}">
+    <Window.Styles>
+        <Style Selector="TabControl.ProxyChainWizard /template/ ItemsPresenter, TabControl.ProxyChainWizard /template/ TabStrip">
+            <Setter Property="IsVisible" Value="False" />
+        </Style>
+    </Window.Styles>
+
+    <DockPanel x:Name="editorLayout" Margin="{StaticResource Margin8}">
+        <Border x:Name="chainIntro" DockPanel.Dock="Top" IsVisible="False"
+            Classes="DicodeCard" Padding="16" Margin="0,0,0,12">
+            <StackPanel Spacing="6">
+                <TextBlock x:Name="chainStepLabel" FontWeight="SemiBold" Foreground="{DynamicResource DicodeTextSecondary}" TextWrapping="Wrap" />
+                <TextBlock x:Name="chainStepTitle" FontSize="21" FontWeight="SemiBold" TextWrapping="Wrap" />
+                <TextBlock x:Name="chainStepDescription" Foreground="{DynamicResource DicodeTextSecondary}" TextWrapping="Wrap" />
+            </StackPanel>
+        </Border>
         <StackPanel
             Margin="{StaticResource Margin4}"
             HorizontalAlignment="Center"
             DockPanel.Dock="Bottom"
             Orientation="Horizontal">
+            <Button x:Name="btnChainBack" MinWidth="72" Margin="0,0,6,0" IsVisible="False" />
+            <Button x:Name="btnChainNext" MinWidth="72" Margin="0,0,6,0" IsVisible="False" />
             <Button
                 x:Name="btnSave"
                 Width="100"
@@ -35,17 +51,17 @@
                 IsCancel="True" />
         </StackPanel>
 
-        <Grid
+        <Grid x:Name="profileFields"
             ColumnDefinitions="300,Auto,Auto"
             DockPanel.Dock="Top"
             RowDefinitions="Auto,Auto,Auto,Auto">
-            <TextBlock
+            <TextBlock x:Name="groupHeading"
                 Grid.Row="0"
                 Grid.Column="0"
                 Margin="{StaticResource Margin4}"
                 Text="{x:Static resx:ResUI.menuServers}" />
 
-            <TextBlock
+            <TextBlock x:Name="remarksLabel"
                 Grid.Row="1"
                 Grid.Column="0"
                 Margin="{StaticResource Margin4}"
@@ -58,7 +74,7 @@
                 Width="400"
                 Margin="{StaticResource Margin4}" />
 
-            <TextBlock
+            <TextBlock x:Name="coreLabel"
                 Grid.Row="2"
                 Grid.Column="0"
                 Margin="{StaticResource Margin4}"
@@ -140,7 +156,14 @@
             </TabItem>
 
             <TabItem HorizontalAlignment="Left" Header="{x:Static resx:ResUI.menuServerList2}">
-                <DataGrid
+                <DockPanel>
+                    <WrapPanel x:Name="chainHopActions" IsVisible="False" DockPanel.Dock="Top" Margin="0,0,0,8" ItemSpacing="6" LineSpacing="6">
+                        <Button x:Name="btnChainAdd" />
+                        <Button x:Name="btnChainUp" />
+                        <Button x:Name="btnChainDown" />
+                        <Button x:Name="btnChainRemove" />
+                    </WrapPanel>
+                    <DataGrid
                     x:Name="lstChild"
                     AutoGenerateColumns="False"
                     Background="Transparent"
@@ -209,7 +232,8 @@
                             Binding="{Binding StreamSecurity}"
                             Header="{x:Static resx:ResUI.LvTLS}" />
                     </DataGrid.Columns>
-                </DataGrid>
+                    </DataGrid>
+                </DockPanel>
             </TabItem>
             <TabItem HorizontalAlignment="Left" Header="{x:Static resx:ResUI.menuServerListPreview}">
                 <DataGrid

@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dicode_optional_full_installed">The full edition is installed. No extra APK is needed.</string>
+    <string name="dicode_optional_install_explainer">The lightweight edition includes Fox and Xray. To add sing-box and Aether, download the full APK for this version and install it over the current app. Do not uninstall the current app.</string>
+    <string name="dicode_optional_open_installer">Open Android installer</string>
+    <string name="dicode_optional_retry">Retry full APK download</string>
+    <string name="dicode_optional_download_full">Download full APK</string>
+    <string name="dicode_optional_progress">Downloaded: %1$d%%</string>
+    <string name="dicode_optional_ready">The APK is ready. Android may ask permission to open the installer. Return here and tap again after granting it.</string>
+    <string name="dicode_app_release_updates">App version updates</string>
+    <string name="dicode_app_release_updates_summary">Check GitHub for a newer version. Adding optional cores does not change your app version.</string>
+    <string name="dicode_preview_updates_summary">Include test versions that may be less stable.</string>
+    <string name="dicode_update_in_progress">Checking for an update…</string>
+</resources>

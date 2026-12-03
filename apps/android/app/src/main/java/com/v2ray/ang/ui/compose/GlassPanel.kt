@@ -36,10 +36,10 @@ internal val LocalGlassBackdrop = staticCompositionLocalOf<HazeState?> { null }
 
 /** Static, neutral depth cues for the sampled backdrop; never animate it or capture a moving list. */
 @Composable
-internal fun GlassBackdrop() {
+internal fun GlassBackdrop(captureForBlur: Boolean = true) {
     val colors = MaterialTheme.colorScheme
     val dark = LocalDarkTheme.current
-    val state = LocalGlassBackdrop.current
+    val state = if (captureForBlur) LocalGlassBackdrop.current else null
     Canvas(Modifier.fillMaxSize().then(if (state == null) Modifier else Modifier.hazeSource(state))) {
         drawRect(colors.background)
         drawCircle(if (dark) Color(0xFF343434) else Color(0xFFFAFAFA),

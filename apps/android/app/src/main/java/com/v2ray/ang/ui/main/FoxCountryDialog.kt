@@ -8,6 +8,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
+import com.v2ray.ang.ui.compose.appRadioColors
 
 @Composable
 internal fun FoxCountryDialog(countries: List<String>, label: (String) -> String, fa: Boolean,
@@ -26,7 +27,7 @@ internal fun FoxCountryDialog(countries: List<String>, label: (String) -> String
                             FoxFlag(value)
                             Spacer(Modifier.width(12.dp))
                             Text(label(value), modifier = Modifier.weight(1f))
-                            RadioButton(selected = value == selected, onClick = null)
+                            RadioButton(selected = value == selected, onClick = null, colors = appRadioColors())
                         }
                     }
                 }

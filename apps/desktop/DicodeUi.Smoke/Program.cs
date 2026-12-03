@@ -1,3 +1,4 @@
+using ReactiveUI.Primitives;
 using ReactiveUI.Avalonia;
 using v2rayN.Desktop.Common;
 using Avalonia.VisualTree;
@@ -7,6 +8,7 @@ using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Input;
 using Avalonia.Input.Raw;
+using Avalonia.Media;
 using Avalonia.Media.Imaging;
 using Avalonia.Styling;
 using ServiceLib.Manager;
@@ -23,6 +25,36 @@ AppBuilder.Configure<v2rayN.Desktop.App>().WithFontByDefault().UseSkia()
 typeof(AppManager).GetField("_config", BindingFlags.Instance | BindingFlags.NonPublic)!
     .SetValue(AppManager.Instance, new Config { UiItem = new UIItem(), MsgUIItem = new MsgUIItem { AutoRefresh = false } });
 Directory.CreateDirectory("desktop-qa");
+// The stock Glass control states need shape/position as well as color.
+foreach (var dark in new[] { false, true })
+{
+    AppManager.Instance.Config.UiItem.AppearanceStyle = "glass";
+    ServiceLib.Resx.ResUI.Culture = new CultureInfo("fa-IR");
+    Application.Current!.RequestedThemeVariant = dark ? ThemeVariant.Dark : ThemeVariant.Light;
+    typeof(v2rayN.Desktop.ViewModels.ThemeSettingViewModel).GetMethod("ApplyDicodePalette", BindingFlags.Static | BindingFlags.NonPublic)!
+        .Invoke(null, new object[] { Application.Current, dark ? "Dark" : "Light", dark });
+    var toggle = new ToggleSwitch();
+    var check = new CheckBox();
+    var radio = new RadioButton();
+    var controlHost = new Window { Width = 320, Height = 290, Content = new StackPanel { Children = { toggle, check, radio } } };
+    controlHost.Show(); Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+    var track = toggle.GetVisualDescendants().OfType<Border>().Single(c => c.Name == "SwitchBackgroundBorder");
+    var uncheckedColor = ((ISolidColorBrush)track.Background!).Color;
+    if (!controlHost.Classes.Contains("DicodeGlassControls") || !Equals(toggle.OffContent, "خاموش") || !Equals(toggle.OnContent, "روشن"))
+        throw new Exception("Glass switch labels are not available");
+    toggle.IsChecked = check.IsChecked = radio.IsChecked = true;
+    Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+    Thread.Sleep(260); // Wait for the stock indicator transition to tick.
+    Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+    var checkedColor = ((ISolidColorBrush)track.Background!).Color;
+    var checkGlyph = check.GetVisualDescendants().OfType<PathIcon>().Single(c => c.Name == "CheckGlyph");
+    var radioDot = radio.GetVisualDescendants().OfType<Avalonia.Controls.Shapes.Ellipse>().Single(c => c.Name == "CheckGlyph");
+    if (uncheckedColor == checkedColor || !checkGlyph.IsVisible || !radioDot.IsVisible)
+        throw new Exception($"Glass states not distinct: track {uncheckedColor} -> {checkedColor}; check visible {checkGlyph.IsVisible}; dot visible {radioDot.IsVisible}");
+    controlHost.Close();
+    Console.WriteLine($"PASS Glass switch, checkbox and radio cues, dark={dark}");
+}
+
 foreach (var width in new[] { 320, 360, 480, 800, 1180 })
 foreach (var rtl in new[] { false, true })
 foreach (var dark in new[] { false, true })
@@ -161,6 +193,60 @@ foreach (var size in new[] { new Size(320, 360), new Size(480, 360), new Size(64
     Console.WriteLine($"Rendered Home shell {size}");
 }
 
+// Home has one glass surface, but the live classic fallback keeps its original cards.
+foreach (var width in new[] { 244, 360, 640, 1100 })
+foreach (var rtl in new[] { false, true })
+{
+    var model = new ServiceLib.ViewModels.StatusBarViewModel {
+        IsConnected = true, RunningServerDisplay = "Firefox VPN · Frankfurt · REC · 127.0.0.1",
+        ConnectionStatusText = rtl ? "متصل؛ برای قطع کلیک کنید" : "Connected · click to disconnect",
+        PingDisplay = rtl ? "پینگ: ۸۵ ms" : "Ping: 85 ms",
+        LocationCountry = "DE", LocationDisplay = "DE", InboundDisplay = "Local · mixed:10808",
+        InboundLanDisplay = "LAN · —", DownloadRate = "198.8 MB/s", UploadRate = "81.3 MB/s",
+        DownloadTotal = "10.9 GB", UploadTotal = "441.1 MB",
+    };
+    ServiceLib.Resx.ResUI.Culture = new CultureInfo(rtl ? "fa-IR" : "en-US");
+    var home = new StatusBarView { ViewModel = model, FlowDirection = rtl
+        ? Avalonia.Media.FlowDirection.RightToLeft : Avalonia.Media.FlowDirection.LeftToRight };
+    var window = new Window { Width = width, Height = 470, Content = home };
+    window.Show();
+    foreach (var glass in new[] { true, false })
+    {
+        AppManager.Instance.Config.UiItem.AppearanceStyle = glass ? "glass" : "classic";
+        var dark = rtl;
+        Application.Current!.RequestedThemeVariant = dark ? ThemeVariant.Dark : ThemeVariant.Light;
+        typeof(v2rayN.Desktop.ViewModels.ThemeSettingViewModel).GetMethod("ApplyDicodePalette", BindingFlags.Static | BindingFlags.NonPublic)!
+            .Invoke(null, new object[] { Application.Current, dark ? "Dark" : "Light", dark });
+        Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+        var size = new Size(width, 470);
+        home.Measure(size); home.Arrange(new Rect(size));
+        Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+        var sections = home.GetVisualDescendants().OfType<Border>().Where(b => b.Classes.Contains("HomeSection")).ToArray();
+        var frame = home.GetVisualDescendants().OfType<Grid>().Single(g => g.Classes.Contains("HomeFrame"));
+        var power = home.FindControl<Button>("btnToggleConnection")!;
+        var metrics = home.FindControl<WrapPanel>("homeMetrics")!;
+        if (home.Classes.Contains("DicodeGlassHome") != glass || sections.Length != 2
+            || sections.Any(b => b.BorderThickness.Left != (glass ? 0 : 1)))
+            throw new Exception($"Home scope/style mismatch at {width}, glass={glass}, classes={home.Classes}, sections={string.Join(',', sections.Select(b => b.BorderThickness.Left))}");
+        if (frame.MaxWidth != (glass ? 912 : 1040) || power.Command is null ||
+            !home.FindControl<Button>("btnSmartConnection")!.IsVisible)
+            throw new Exception($"Home lost its resize, toggle or smart connection surface at {width}");
+        if (glass && metrics.Children.Any(c => c.Bounds.Width <= 0 ||
+            c.Bounds.Width + c.Margin.Left + c.Margin.Right > metrics.Bounds.Width + 1))
+            throw new Exception($"Glass metrics overflow at {width}");
+        var floatingStatus = home.GetVisualDescendants().OfType<TextBlock>().Single(t => t.Classes.Contains("GlassHomeStatus"));
+        if (floatingStatus.IsVisible != glass || (glass && floatingStatus.Bounds.Height <= 0))
+            throw new Exception($"Home connection status is clipped or in the wrong appearance at {width}");
+        if (glass && home.FindControl<TextBlock>("txtRunningServerDisplay")!.Text != model.RunningServerDisplay)
+            throw new Exception("Glass Home lost live route data");
+        using var bitmap = new RenderTargetBitmap(new PixelSize(width, 470));
+        bitmap.Render(home);
+        bitmap.Save($"desktop-qa/home-material-{width}-{(rtl ? "rtl-dark" : "ltr-light")}-{(glass ? "glass" : "classic")}.png");
+        Console.WriteLine($"PASS Home material/layout and live route: {width}px glass={glass} rtl={rtl}");
+    }
+    window.Close();
+}
+
 foreach (var width in new[] { 320, 640, 1180 }) {
     var view = new OptionSettingView { Width = width, Height = 640, FlowDirection = Avalonia.Media.FlowDirection.RightToLeft };
     var window = new Window { Width = width, Height = 640, Content = view };
@@ -273,4 +359,193 @@ foreach (var size in new[] { new Size(320,360), new Size(640,600) }) {
     using var image = new RenderTargetBitmap(new PixelSize((int)size.Width,(int)size.Height));
     image.Render(setup); image.Save($"desktop-qa/appearance-503-{size.Width}.png");
     setup.Close();
+}
+
+// Keep real settings panels reachable through both levels and expose useful proxy fallback.
+foreach (var width in new[] { 320, 920 })
+{
+    var model = new ServiceLib.ViewModels.MainWindowViewModel();
+    var shell = new MainWindow { ViewModel = model, Width = width, Height = 470 };
+    shell.FindControl<Border>("preparationOverlay")!.IsVisible = false;
+    shell.Show();
+    var navigate = typeof(MainWindow).GetMethod("ShowPage", BindingFlags.Instance | BindingFlags.NonPublic)!;
+    navigate.Invoke(shell, new object[] { "settings" });
+    Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+    var menu = shell.FindControl<Border>("settingsModeMenu")!;
+    var tabs = shell.FindControl<Grid>("settingsTabs")!;
+    void Click(string name) => shell.FindControl<Button>(name)!.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
+    if (!menu.IsVisible || tabs.IsVisible) throw new Exception("Settings did not start at the category menu");
+    Click("settingsSimpleMode");
+    Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+    if (menu.IsVisible || !tabs.IsVisible || tabs.Children.SingleOrDefault(view => view.IsVisible) is not GlassAppearanceOptions)
+        throw new Exception("Basic settings lost real appearance options");
+    Click("settingsBack"); Click("settingsAdvancedMode");
+    Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+    if (tabs.Children.SingleOrDefault(view => view.IsVisible) is not OptionSettingView || !shell.FindControl<WrapPanel>("advancedSettingsLinks")!.IsVisible)
+        throw new Exception("Advanced settings lost real preferences");
+    var dns = shell.FindControl<WrapPanel>("advancedSettingsLinks")!.Children.OfType<Button>().Single(b => b.Tag?.ToString() == "4");
+    dns.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
+    if (tabs.Children.SingleOrDefault(view => view.IsVisible) is not DNSSettingView) throw new Exception("Advanced DNS button opens the wrong view");
+
+    navigate.Invoke(shell, new object[] { "proxies" });
+    var fallback = shell.FindControl<ScrollViewer>("proxyUnavailablePanel")!;
+    var groups = shell.FindControl<ContentControl>("tabProxies")!;
+    model.ShowClashUI = false;
+    Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+    if (!fallback.IsVisible || groups.IsVisible) throw new Exception("Proxy fallback is blank or fake");
+    model.ShowClashUI = true;
+    Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+    if (fallback.IsVisible || !groups.IsVisible) throw new Exception("Live proxy groups are hidden");
+    model.ShowClashUI = false;
+    Click("proxyOpenProfiles");
+    if (!shell.FindControl<Panel>("pageProfiles")!.IsVisible) throw new Exception("Proxy fallback action did not open profiles");
+    shell.Hide();
+    Console.WriteLine($"PASS settings categories, actual DNS view and proxy fallback at {width}px");
+}
+
+// Open the actual nested popups rather than testing only control property defaults.
+foreach (var glass in new[]{ false, true })
+foreach (var windowSize in new[] { new Size(320, 360), new Size(640, 480) })
+{
+    ServiceLib.Resx.ResUI.Culture = new CultureInfo("fa-IR");
+    AppManager.Instance.Config.UiItem.AppearanceStyle = glass ? "glass" : "classic";
+    Application.Current!.RequestedThemeVariant = ThemeVariant.Dark;
+    typeof(v2rayN.Desktop.ViewModels.ThemeSettingViewModel).GetMethod("ApplyDicodePalette", BindingFlags.Static | BindingFlags.NonPublic)!
+        .Invoke(null, new object[] { Application.Current, "Dark", true });
+    var chooser = new ThemeSettingView { FlowDirection = Avalonia.Media.FlowDirection.RightToLeft };
+    var host = new Window
+    {
+        Width = windowSize.Width, Height = windowSize.Height,
+        Content = new Panel { Children = { chooser } },
+    };
+    chooser.HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Right;
+    chooser.VerticalAlignment = Avalonia.Layout.VerticalAlignment.Top;
+    host.Show();
+    Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+    var trigger = chooser.FindControl<Button>("chooserButton")!;
+    var flyout = (Flyout)trigger.Flyout!;
+    flyout.ShowAt(trigger);
+    Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+    var viewport = chooser.FindControl<ScrollViewer>("chooserViewport")!;
+    var presenter = viewport.GetVisualAncestors().OfType<FlyoutPresenter>().Single();
+    if (presenter.Bounds.Width > windowSize.Width || presenter.Bounds.Height > windowSize.Height ||
+        viewport.FlowDirection != Avalonia.Media.FlowDirection.RightToLeft ||
+        presenter.Classes.Contains("DicodeThemeGlass") != glass)
+        throw new Exception($"Theme chooser failed size, direction, or appearance at {windowSize}");
+    var font = chooser.FindControl<ComboBox>("cmbCurrentFontSize")!;
+    font.IsDropDownOpen = true;
+    Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+    var popup = font.GetVisualDescendants().OfType<Avalonia.Controls.Primitives.Popup>().Single();
+    var list = popup.Child!.GetVisualDescendants().OfType<ScrollViewer>().Single();
+    if (!popup.IsOpen || list.Viewport.Height <= 0 ||
+        list.Viewport.Height > font.MaxDropDownHeight + 1 ||
+        list.Extent.Height <= list.Viewport.Height ||
+        font.Classes.Contains("DicodeThemeGlass") != glass)
+        throw new Exception($"Font chooser did not open a bounded scrollable popup at {windowSize}: {list.Extent}, {list.Viewport}");
+    font.IsDropDownOpen = false;
+    flyout.Hide();
+    host.Close();
+    Console.WriteLine($"PASS bounded RTL theme chooser and scrollable font popup {windowSize}, glass={glass}");
+}
+
+// Exercise the actual Profiles subscription dropdown with long account labels.
+{
+    var app = Application.Current!;
+    var palette = typeof(v2rayN.Desktop.ViewModels.ThemeSettingViewModel)
+        .GetMethod("ApplyDicodePalette", BindingFlags.Static | BindingFlags.NonPublic)!;
+    app.RequestedThemeVariant = ThemeVariant.Dark;
+    ServiceLib.Resx.ResUI.Culture = new CultureInfo("fa-IR");
+    AppManager.Instance.Config.UiItem.AppearanceStyle = "classic";
+    palette.Invoke(null, new object[] { app, "Dark", true });
+    var profiles = new ProfilesView { FlowDirection = Avalonia.Media.FlowDirection.RightToLeft };
+    var subs = profiles.FindControl<ComboBox>("lstGroup")!;
+    var entries = Enumerable.Range(1, 21).Select(i => new ServiceLib.Models.Entities.SubItem
+    {
+        Remarks = $"Subscription {i} · long-test-account-label-{i:D2}@example.invalid",
+    }).ToList();
+    subs.ItemsSource = entries;
+    subs.SelectedIndex = 5;
+    var host = new Window { Width = 320, Height = 360, Content = profiles };
+    host.Show();
+    Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+    if (subs.Classes.Contains("DicodeSelectionGlass"))
+        throw new Exception("Classic subscription selector received Glass styles");
+    var classicHeight = subs.MaxDropDownHeight;
+
+    foreach (var dark in new[] { true, false })
+    {
+        app.RequestedThemeVariant = dark ? ThemeVariant.Dark : ThemeVariant.Light;
+        AppManager.Instance.Config.UiItem.AppearanceStyle = "glass";
+        palette.Invoke(null, new object[] { app, dark ? "Dark" : "Light", dark });
+        Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+        subs.IsDropDownOpen = true;
+        Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+        var popup = subs.GetVisualDescendants().OfType<Avalonia.Controls.Primitives.Popup>().Single();
+        var border = (Border)popup.Child!;
+        var list = border.GetVisualDescendants().OfType<ScrollViewer>().Single();
+        if (!subs.Classes.Contains("DicodeSelectionGlass") || !popup.IsOpen ||
+            list.Extent.Height <= list.Viewport.Height || list.Viewport.Height > subs.MaxDropDownHeight + 1 ||
+            subs.MaxDropDownHeight > 236 || border.Bounds.Width > subs.Bounds.Width + 2 ||
+            !ReferenceEquals(border.Background, app.Resources["DicodeMenuSurface"]))
+            throw new Exception($"Stock Glass subscription popup failed: dark={dark}, trigger={subs.Bounds.Size}, surface={border.Bounds.Size}, extent={list.Extent}, viewport={list.Viewport}, class={subs.Classes.Contains("DicodeSelectionGlass")}, glassBrush={ReferenceEquals(border.Background, app.Resources["DicodeMenuSurface"])}");
+        if (!ReferenceEquals(subs.SelectedItem, entries[5])) throw new Exception("Subscription selection changed just by opening the popup");
+        subs.IsDropDownOpen = false;
+        Console.WriteLine($"PASS bounded Glass profile subscription popup, 320px, RTL, dark={dark}");
+    }
+
+    AppManager.Instance.Config.UiItem.AppearanceStyle = "classic";
+    palette.Invoke(null, new object[] { app, "Dark", true });
+    Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+    if (subs.Classes.Contains("DicodeSelectionGlass") || subs.MaxDropDownHeight != classicHeight)
+        throw new Exception("Classic subscription selector did not restore its original styling");
+    host.Close();
+    Console.WriteLine("PASS switching back to Classic restores the subscription picker");
+}
+
+DicodePoolAndFoxSmoke.VerifyPoolLayout();
+DicodePoolAndFoxSmoke.VerifyReopenedFox();
+
+// Both placements bind to the same updater state; no requests or downloads in this fixture.
+{
+    var model = new ServiceLib.ViewModels.CheckUpdateViewModel();
+    var tab = new CheckUpdateView { ViewModel = model, FlowDirection = Avalonia.Media.FlowDirection.RightToLeft };
+    var modal = new CheckUpdateView { ViewModel = model, FlowDirection = Avalonia.Media.FlowDirection.RightToLeft };
+    var dialogs = new DialogHostAvalonia.DialogHost { Identifier = "updater-smoke", Content = tab };
+    var window = new Window { Width = 320, Height = 360, Content = dialogs };
+    window.Show();
+    Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+    _ = DialogHostAvalonia.DialogHost.Show(modal, "updater-smoke");
+    Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+    foreach (var item in model.CheckUpdateModels) item.IsSelected = false;
+    var check = modal.FindControl<Button>("btnCheckOnly")!;
+    if (check.Command is null || !check.Command.CanExecute(check.CommandParameter))
+        throw new Exception("Check only button is not connected");
+    check.Command.Execute(check.CommandParameter);
+    Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+    foreach (var view in new[] { tab, modal })
+    {
+        var viewport = view.FindControl<ScrollViewer>("updateViewport")!;
+        var status = view.FindControl<TextBlock>("updateRunStatus")!;
+        var components = view.FindControl<ItemsControl>("lstCheckUpdates")!;
+        if (viewport.Bounds.Width is <= 0 or > 320 || viewport.Extent.Height <= viewport.Viewport.Height ||
+            components.ItemCount == 0 || !string.Equals(status.Text, model.RunStatus, StringComparison.Ordinal))
+            throw new Exception($"Updater lost responsive scroll, components, or shared state: {viewport.Bounds}, {viewport.Extent}, {viewport.Viewport}, {components.ItemCount}, {status.Text}");
+        var action = view.FindControl<Button>("btnCheckUpdate")!;
+        if (action.Bounds.Width is <= 0 or > 300)
+            throw new Exception("Update action did not fit a narrow viewport");
+    }
+    if (model.IsUpdating || !(model.RunStatus.Contains("Select at least one", StringComparison.Ordinal) ||
+        model.RunStatus.Contains("حداقل یک", StringComparison.Ordinal)))
+        throw new Exception("An empty selection should end immediately with a useful message");
+
+    var reloads = 0;
+    using var subscription = model.ReloadRequested.AsObservable().Subscribe(_ => reloads++);
+    var finish = typeof(ServiceLib.ViewModels.CheckUpdateViewModel)
+        .GetMethod("UpdateFinished", BindingFlags.Instance | BindingFlags.NonPublic)!;
+    ((Task)finish.Invoke(model, null)!).GetAwaiter().GetResult();
+    Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+    if (reloads != 0) throw new Exception("Empty updater result requested proxy reload");
+    if (dialogs.IsOpen) DialogHostAvalonia.DialogHost.Close("updater-smoke");
+    window.Close();
+    Console.WriteLine("PASS shared tab and modal updater state, responsive RTL and no-op core reload guard at 320×360");
 }

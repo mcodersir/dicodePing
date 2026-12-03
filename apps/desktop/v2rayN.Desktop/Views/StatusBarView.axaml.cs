@@ -6,14 +6,28 @@ namespace v2rayN.Desktop.Views;
 public partial class StatusBarView : ReactiveUserControl<StatusBarViewModel>
 {
     private static Config _config;
+    private string? _homeColumns;
 
     private void ConnectionLayoutSizeChanged(object? sender, SizeChangedEventArgs e)
     {
-        if (sender is not Grid grid) return;
-        var narrow = e.NewSize.Width < Math.Max(640, FontSize * 44);
-        btnToggleConnection.Width = narrow ? 96 : 132;
-        btnToggleConnection.Height = narrow ? 96 : 132;
-        grid.ColumnDefinitions = new ColumnDefinitions(narrow ? "*" : "180,*");
+        if (sender is Grid) ApplyConnectionLayout(e.NewSize.Width);
+    }
+
+    private void ApplyConnectionLayout(double width)
+    {
+        var grid = connectionLayout;
+        var glass = Classes.Contains("DicodeGlassHome");
+        var narrow = width < (glass ? Math.Max(450, FontSize * 32) : Math.Max(640, FontSize * 44));
+        btnToggleConnection.Width = btnToggleConnection.Height = glass ? (narrow ? 86 : 112) : (narrow ? 96 : 132);
+        homeActions.Spacing = glass ? 8 : 18;
+        grid.RowSpacing = glass ? 12 : 18;
+        grid.ColumnSpacing = glass ? 22 : 20;
+        var columns = narrow ? "*" : glass ? "152,*" : "180,*";
+        if (_homeColumns != columns)
+        {
+            _homeColumns = columns;
+            grid.ColumnDefinitions = new ColumnDefinitions(columns);
+        }
         foreach (var child in grid.Children)
         {
             if (child.Classes.Contains("ConnectionDetails")) { Grid.SetColumn(child, narrow ? 0 : 1); Grid.SetRow(child, narrow ? 1 : 0); }
@@ -21,11 +35,37 @@ public partial class StatusBarView : ReactiveUserControl<StatusBarViewModel>
         }
     }
 
+    private void HomeMetricsSizeChanged(object? sender, SizeChangedEventArgs e) => ApplyMetricWidths(e.NewSize.Width);
+
+    private void ApplyMetricWidths(double width)
+    {
+        var glass = Classes.Contains("DicodeGlassHome");
+        foreach (var child in homeMetrics.Children)
+            child.Width = glass && width >= 24
+                ? Math.Floor(width < 236 ? width - 6 : width / 2 - 6)
+                : double.NaN;
+    }
+
     public StatusBarView()
     {
         InitializeComponent();
 
         _config = AppManager.Instance.Config;
+        IDisposable? appearance = null;
+        Loaded += (_, _) =>
+        {
+            appearance ??= this.GetResourceObservable("DicodeGlassEnabled").Subscribe(value =>
+            {
+                Classes.Set("DicodeGlassHome", value is true);
+                ApplyConnectionLayout(connectionLayout.Bounds.Width);
+                ApplyMetricWidths(homeMetrics.Bounds.Width);
+            });
+        };
+        Unloaded += (_, _) =>
+        {
+            appearance?.Dispose();
+            appearance = null;
+        };
 
         txtRunningServerDisplay.Tapped += TxtRunningServerDisplay_Tapped;
         txtRunningInfoDisplay.Tapped += TxtRunningServerDisplay_Tapped;

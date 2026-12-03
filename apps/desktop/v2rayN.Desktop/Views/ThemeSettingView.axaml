@@ -10,57 +10,55 @@
     x:DataType="vms:ThemeSettingViewModel"
     Design.DataContext="{x:Static dd:DesignData.ThemeSetting}"
     mc:Ignorable="d">
-    <UserControl.Styles>
-        <Style Selector="TextBlock">
-            <Setter Property="Width" Value="100" />
-        </Style>
-        <Style Selector="ComboBox">
-            <Setter Property="Width" Value="130" />
-        </Style>
-    </UserControl.Styles>
-
-    <Button Margin="{StaticResource MarginLr8}" Classes="IconButton">
+    <Button
+        x:Name="chooserButton"
+        Margin="{StaticResource MarginLr8}"
+        AutomationProperties.Name="{x:Static resx:ResUI.DicodeInterfaceStyle}"
+        Classes="IconButton"
+        ToolTip.Tip="{x:Static resx:ResUI.DicodeInterfaceStyle}">
         <Button.Content>
             <PathIcon Data="{StaticResource SemiIconMore}">
-                <PathIcon.RenderTransform>
-                    <RotateTransform Angle="90" />
-                </PathIcon.RenderTransform>
+                <PathIcon.RenderTransform><RotateTransform Angle="90" /></PathIcon.RenderTransform>
             </PathIcon>
         </Button.Content>
         <Button.Flyout>
-            <Flyout>
-                <StackPanel Margin="{StaticResource MarginTb8}">
-                    <StackPanel Orientation="Horizontal">
-                        <TextBlock
-                            Margin="{StaticResource Margin4}"
-                            VerticalAlignment="Center"
-                            Text="{x:Static resx:ResUI.TbSettingsTheme}" />
+            <Flyout Placement="Bottom">
+                <ScrollViewer
+                    x:Name="chooserViewport"
+                    Width="294"
+                    MaxHeight="270"
+                    AllowAutoHide="True"
+                    HorizontalScrollBarVisibility="Disabled"
+                    VerticalScrollBarVisibility="Auto">
+                    <Grid Margin="4" ColumnDefinitions="2*,3*" RowDefinitions="Auto,Auto,Auto" ColumnSpacing="10" RowSpacing="8">
+                        <TextBlock VerticalAlignment="Center" TextWrapping="Wrap" Text="{x:Static resx:ResUI.TbSettingsTheme}" />
                         <ComboBox
                             x:Name="cmbCurrentTheme"
-                            Margin="{StaticResource Margin4}"
-                            HorizontalAlignment="Center" />
-                    </StackPanel>
-                    <StackPanel Orientation="Horizontal">
-                        <TextBlock
-                            Margin="{StaticResource Margin4}"
-                            VerticalAlignment="Center"
-                            Text="{x:Static resx:ResUI.TbSettingsFontSize}" />
+                            Grid.Column="1"
+                            HorizontalAlignment="Stretch"
+                            MaxDropDownHeight="192"
+                            AutomationProperties.Name="{x:Static resx:ResUI.TbSettingsTheme}"
+                            Classes.DicodeThemeGlass="{DynamicResource DicodeGlassEnabled}" />
+                        <TextBlock Grid.Row="1" VerticalAlignment="Center" TextWrapping="Wrap" Text="{x:Static resx:ResUI.TbSettingsFontSize}" />
                         <ComboBox
                             x:Name="cmbCurrentFontSize"
-                            Margin="{StaticResource Margin4}"
-                            HorizontalAlignment="Center" />
-                    </StackPanel>
-                    <StackPanel Orientation="Horizontal">
-                        <TextBlock
-                            Margin="{StaticResource Margin4}"
-                            VerticalAlignment="Center"
-                            Text="{x:Static resx:ResUI.TbSettingsLanguage}" />
+                            Grid.Row="1"
+                            Grid.Column="1"
+                            HorizontalAlignment="Stretch"
+                            MaxDropDownHeight="192"
+                            AutomationProperties.Name="{x:Static resx:ResUI.TbSettingsFontSize}"
+                            Classes.DicodeThemeGlass="{DynamicResource DicodeGlassEnabled}" />
+                        <TextBlock Grid.Row="2" VerticalAlignment="Center" TextWrapping="Wrap" Text="{x:Static resx:ResUI.TbSettingsLanguage}" />
                         <ComboBox
                             x:Name="cmbCurrentLanguage"
-                            Margin="{StaticResource Margin4}"
-                            HorizontalAlignment="Center" />
-                    </StackPanel>
-                </StackPanel>
+                            Grid.Row="2"
+                            Grid.Column="1"
+                            HorizontalAlignment="Stretch"
+                            MaxDropDownHeight="192"
+                            AutomationProperties.Name="{x:Static resx:ResUI.TbSettingsLanguage}"
+                            Classes.DicodeThemeGlass="{DynamicResource DicodeGlassEnabled}" />
+                    </Grid>
+                </ScrollViewer>
             </Flyout>
         </Button.Flyout>
     </Button>

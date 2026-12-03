@@ -54,7 +54,7 @@ public sealed class FoxWindow : Window
         Title = FoxUi.T("روباه · DicodePing", "Fox · DicodePing"); Width = 580; Height = 700; MinWidth = 320; MinHeight = 360;
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
         FlowDirection = FoxUi.T("fa", "en") == "fa" ? FlowDirection.RightToLeft : FlowDirection.LeftToRight;
-        var accounts = new ComboBox { HorizontalAlignment = HorizontalAlignment.Stretch };
+        var accounts = new ComboBox { Name = "FoxAccountSelector", HorizontalAlignment = HorizontalAlignment.Stretch };
         var status = new TextBlock { TextWrapping = TextWrapping.Wrap }; var quota = new TextBlock { TextWrapping = TextWrapping.Wrap };
         var quotaBar = new ProgressBar { Minimum = 0, Maximum = 1, Height = 10, HorizontalAlignment = HorizontalAlignment.Stretch };
         var allowancePanel = new Border { Padding = new Thickness(16), Child = new StackPanel { Spacing = 10, Children = {
@@ -88,9 +88,10 @@ public sealed class FoxWindow : Window
         accountPrompt.Click += (_, _) => tabs.SelectedIndex = 1;
         var add = new Button { Content = FoxUi.T("افزودن حساب دیگر", "Add another account") };
         var back = new Button { Content = FoxUi.T("بازگشت به حساب‌ها", "Back to accounts") };
-        var adding = false; bool busy = false; bool connectPending = false; string? activeFoxAccount = null; string? observedProfile = null;
-        bool CurrentFoxConnected() => CoreManager.Instance.IsRunning && activeFoxAccount == (accounts.SelectedItem as FoxAccount)?.Id;
-        var connectLabel = new TextBlock { FontSize = 21, FontWeight = FontWeight.SemiBold, TextWrapping = TextWrapping.Wrap, VerticalAlignment = VerticalAlignment.Center };
+        var adding = false; bool busy = false; bool connectPending = false;
+        bool CurrentFoxConnected() => CoreManager.Instance.ActiveFoxAccountId is { } active
+            && accounts.SelectedItem is FoxAccount selected && active == selected.Id;
+        var connectLabel = new TextBlock { Name = "FoxConnectionLabel", FontSize = 21, FontWeight = FontWeight.SemiBold, TextWrapping = TextWrapping.Wrap, VerticalAlignment = VerticalAlignment.Center };
         Control connectSpinner = GlassAppearance.IsEnabled
             ? new Border { Width = 32, VerticalAlignment = VerticalAlignment.Center, Classes = { "DicodeSkeleton" } }
             : new ProgressBar { IsIndeterminate = true, Width = 32, Height = 4, VerticalAlignment = VerticalAlignment.Center };
@@ -125,7 +126,12 @@ public sealed class FoxWindow : Window
         }
         var cts = new CancellationTokenSource(); Closed += (_, _) => cts.Cancel();
         async Task Load(string? id = null) {
-            var saved = await FoxAccounts.ListAsync(); accounts.ItemsSource = saved; accounts.SelectedItem = saved.FirstOrDefault(a => a.Id == id) ?? saved.FirstOrDefault();
+            var saved = await FoxAccounts.ListAsync();
+            accounts.ItemsSource = saved;
+            var activeId = CoreManager.Instance.ActiveFoxAccountId;
+            accounts.SelectedItem = saved.FirstOrDefault(a => a.Id == id)
+                ?? saved.FirstOrDefault(a => a.Id == activeId) ?? saved.FirstOrDefault();
+            Render();
         }
         void Selection() { if (accounts.SelectedItem is FoxAccount account) {
             quota.Text = FoxUi.Quota(account); country.SelectedItem = account.Country;
@@ -203,15 +209,7 @@ public sealed class FoxWindow : Window
             } catch (Exception e) { status.Text = FoxUi.Error(e); }
         };
         var connectionTimer = new Avalonia.Threading.DispatcherTimer { Interval = TimeSpan.FromMilliseconds(250) };
-        connectionTimer.Tick += async (_, _) => {
-            var id = CoreManager.Instance.ActiveProfileId;
-            if (id != observedProfile) {
-                observedProfile = id;
-                var node = id.IsNullOrEmpty() ? null : await AppManager.Instance.GetProfileItem(id);
-                activeFoxAccount = FoxProfiles.Read(node)?.AccountId;
-            }
-            Render();
-        };
+        connectionTimer.Tick += (_, _) => Render();
         Opened += (_, _) => connectionTimer.Start(); Closed += (_, _) => connectionTimer.Stop();
         Render();
         ScrollViewer TabContent(params Control[] controls)

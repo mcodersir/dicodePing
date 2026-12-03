@@ -37,7 +37,14 @@ public partial class MainWindow : WindowBase<MainWindowViewModel>
     public MainWindow()
     {
         InitializeComponent();
-        btnNativeMethods.Content = FoxUi.T("روش‌های اتصال", "Connection methods");
+        var connectionMethods = FoxUi.T("روش‌های اتصال", "Connection methods");
+        btnNativeMethods.Content = new TextBlock
+        {
+            Text = connectionMethods,
+            FlowDirection = connectionMethods == "Connection methods" ? FlowDirection.LeftToRight : FlowDirection.RightToLeft,
+            TextAlignment = TextAlignment.Start,
+            TextWrapping = TextWrapping.Wrap,
+        };
         SizeChanged += (_, e) => {
             var compact = e.NewSize.Width < 900;
             brandWords.IsVisible = !compact;
@@ -73,13 +80,18 @@ public partial class MainWindow : WindowBase<MainWindowViewModel>
         embeddedOptionSetting.Applied += ApplyEmbeddedSettings;
         embeddedDNSSetting.Applied += ApplyEmbeddedSettings;
         embeddedDomainFilterSetting.Applied += ApplyEmbeddedSettings;
-        embeddedUpdates.ViewModel = new CheckUpdateViewModel();
         embeddedBackup.ViewModel = new BackupAndRestoreViewModel();
         sanctionsSettingsView.DataContext ??= new SanctionsServicesViewModel();
 
+        settingsSimpleMode.Content = FoxUi.T("تنظیمات ساده", "Basic settings");
+        settingsAdvancedMode.Content = FoxUi.T("تنظیمات پیشرفته", "Advanced settings");
+        settingsBack.Content = FoxUi.T("بازگشت به دسته‌ها", "Back to categories");
+        proxyUnavailableTitle.Text = FoxUi.T("گروه‌های پروکسی در این اتصال در دسترس نیستند", "Proxy groups are not available for this connection");
+        proxyUnavailableDetails.Text = FoxUi.T("برای انتخاب پروکسی داخل یک گروه، با هستهٔ sing-box یا Mihomo متصل شوید. مسیر اتصال فعلی را می‌توانید از پروفایل‌ها مدیریت کنید.",
+            "Connect through sing-box or Mihomo to select proxies in a group. Use Profiles to manage your current route.");
         menuOptionSetting.Click += (_, _) => OpenSettingsTab(0);
-        menuRoutingSetting.Click += (_, _) => OpenSettingsTab(1);
-        menuDNSSetting.Click += (_, _) => OpenSettingsTab(3);
+        menuRoutingSetting.Click += (_, _) => OpenSettingsTab(2);
+        menuDNSSetting.Click += (_, _) => OpenSettingsTab(4);
         _config = AppManager.Instance.Config;
         _manager = new WindowNotificationManager(TopLevel.GetTopLevel(this)) { MaxItems = 3, Position = NotificationPosition.TopRight };
 
@@ -97,6 +109,7 @@ public partial class MainWindow : WindowBase<MainWindowViewModel>
         this.WhenActivated(disposables =>
         {
             if (ViewModel is null) return;
+            embeddedUpdates.ViewModel = ViewModel.CheckUpdateViewModel;
             //servers
             this.BindCommand(ViewModel, vm => vm.AddVmessServerCmd, v => v.menuAddVmessServer).DisposeWith(disposables);
             this.BindCommand(ViewModel, vm => vm.AddVlessServerCmd, v => v.menuAddVlessServer).DisposeWith(disposables);
@@ -604,10 +617,39 @@ public partial class MainWindow : WindowBase<MainWindowViewModel>
     }
 
     #endregion UI
+    private void OpenProxiesProfiles(object? sender, RoutedEventArgs args)
+    {
+        navProfiles.IsChecked = true;
+        if (!pageProfiles.IsVisible) ShowPage("profiles");
+    }
+
+    private void ShowSettingsMenu(object? sender, RoutedEventArgs args)
+    {
+        settingsModeMenu.IsVisible = true;
+        settingsModeNav.IsVisible = settingsTabs.IsVisible = false;
+        settingsSimpleMode.Focus();
+    }
+
+    private void OpenSimpleSettings(object? sender, RoutedEventArgs args) => OpenSettingsTab(1);
+
+    private void OpenAdvancedSettings(object? sender, RoutedEventArgs args) => OpenSettingsTab(0);
+
+    private void OpenSettingsLink(object? sender, RoutedEventArgs args)
+    {
+        if (sender is Button button && int.TryParse(button.Tag?.ToString(), out var index))
+            OpenSettingsTab(index);
+    }
+
     private void OpenSettingsTab(int index)
     {
         navSettings.IsChecked = true;
-        settingsTabs.SelectedIndex = index;
+        settingsModeNav.IsVisible = settingsTabs.IsVisible = true;
+        settingsModeMenu.IsVisible = false;
+        var simple = index is 1 or 5 or 6;
+        simpleSettingsLinks.IsVisible = simple;
+        advancedSettingsLinks.IsVisible = !simple;
+        for (var i = 0; i < settingsTabs.Children.Count; i++)
+            settingsTabs.Children[i].IsVisible = i == index;
     }
 
     private async void ApplyEmbeddedSettings(object? sender, EventArgs args)

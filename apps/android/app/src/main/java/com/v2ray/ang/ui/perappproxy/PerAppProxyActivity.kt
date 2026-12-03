@@ -39,6 +39,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.v2ray.ang.ui.compose.appSwitchColors
 import com.v2ray.ang.R
 import com.v2ray.ang.dto.AppInfo
 import com.v2ray.ang.extension.toastSuccess
@@ -220,10 +221,10 @@ fun PerAppProxyScreen(
                             checked = perAppProxyEnabled,
                             modifier = Modifier.scale(0.65f),
                             onCheckedChange = onPerAppProxyChanged,
-                            colors = SwitchDefaults.colors(
+                            colors = appSwitchColors(SwitchDefaults.colors(
                                 checkedThumbColor = MaterialTheme.colorScheme.onSecondary,
                                 checkedTrackColor = MaterialTheme.colorScheme.secondary
-                            )
+                            ))
                         )
                     }
                     Spacer(modifier = Modifier.width(16.dp))
@@ -241,10 +242,10 @@ fun PerAppProxyScreen(
                             checked = bypassApps,
                             modifier = Modifier.scale(0.65f),
                             onCheckedChange = onBypassAppsChanged,
-                            colors = SwitchDefaults.colors(
+                            colors = appSwitchColors(SwitchDefaults.colors(
                                 checkedThumbColor = MaterialTheme.colorScheme.onSecondary,
                                 checkedTrackColor = MaterialTheme.colorScheme.secondary
-                            )
+                            ))
                         )
                     }
                     IconButton(onClick = onInfoClick) {

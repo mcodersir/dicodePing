@@ -5,6 +5,9 @@ public partial class ClashProxiesView : ReactiveUserControl<ClashProxiesViewMode
     public ClashProxiesView()
     {
         InitializeComponent();
+        emptyProxyGroupsText.Text = FoxUi.T("گروهی دریافت نشد. اگر هسته تازه شروع شده، کمی صبر کنید یا دکمهٔ تازه‌سازی را بزنید.",
+            "No groups were returned. If the core is starting, wait briefly or use Refresh.");
+        emptyProxyGroupsStatus.Bind(IsVisibleProperty, lstProxyGroups.GetObservable(ItemsControl.ItemCountProperty).Select(count => count == 0));
         lstProxyDetails.DoubleTapped += LstProxyDetails_DoubleTapped;
         KeyDown += ClashProxiesView_KeyDown;
 

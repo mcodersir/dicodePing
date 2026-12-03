@@ -17,7 +17,7 @@ import androidx.compose.ui.window.DialogProperties
 import com.v2ray.ang.R
 import com.v2ray.ang.ui.compose.GlassDropdownMenu
 import com.v2ray.ang.ui.compose.LocalGlassAppearance
-import com.v2ray.ang.ui.compose.glassBackdrop
+import com.v2ray.ang.ui.compose.GlassBackdrop
 import com.v2ray.ang.ui.compose.glassPanel
 import androidx.compose.ui.graphics.Color
 import com.v2ray.ang.core.FoxAccount
@@ -115,10 +115,11 @@ internal fun FoxScreen(isRunning: Boolean, onDismiss: () -> Unit, onChanged: () 
     val glass = LocalGlassAppearance.current
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         Surface(
-            Modifier.fillMaxSize().then(if (glass) Modifier.glassBackdrop() else Modifier),
+            Modifier.fillMaxSize(),
             color = if (glass) Color.Transparent else MaterialTheme.colorScheme.background,
             contentColor = MaterialTheme.colorScheme.onSurface,
         ) {
+            if (glass) GlassBackdrop(captureForBlur = false)
             Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
                 Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), horizontalArrangement = Arrangement.SpaceBetween) {
                     Text(stringResource(R.string.fox_title), style = MaterialTheme.typography.headlineSmall, modifier = Modifier.padding(vertical = 12.dp))

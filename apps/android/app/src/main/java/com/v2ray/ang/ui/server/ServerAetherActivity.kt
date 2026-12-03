@@ -54,6 +54,7 @@ import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import com.v2ray.ang.ui.compose.appCheckboxColors
 import com.v2ray.ang.R
 import com.v2ray.ang.core.AetherCore
 import com.v2ray.ang.core.AetherCoreManager
@@ -397,7 +398,7 @@ class ServerAetherActivity : BaseServerActivity() {
                                     .padding(horizontal = 16.dp, vertical = 4.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Checkbox(checked = chosen, onCheckedChange = null)
+                                Checkbox(checked = chosen, onCheckedChange = null, colors = appCheckboxColors())
                                 Spacer(modifier = Modifier.width(12.dp))
                                 Text(text = cdnSetLabels.getOrElse(set.ordinal) { _ -> set.type }, style = MaterialTheme.typography.bodyMedium)
                             }

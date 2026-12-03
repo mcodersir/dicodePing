@@ -39,6 +39,7 @@ import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import com.v2ray.ang.ui.compose.appRadioColors
 import com.v2ray.ang.R
 import com.v2ray.ang.core.AetherExitNode
 import com.v2ray.ang.core.AetherKeys
@@ -155,7 +156,7 @@ class ServerAetherKeysActivity : BaseComponentActivity() {
                         .padding(horizontal = 16.dp, vertical = 4.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    RadioButton(selected = selected, onClick = null, enabled = enabled)
+                    RadioButton(selected = selected, onClick = null, enabled = enabled, colors = appRadioColors())
                     Spacer(modifier = Modifier.width(12.dp))
                     Text(
                         text = if (kind == AetherKeyKind.ALL) all else protocolLabels.getOrElse(protocolValues.indexOf(kind.type)) { kind.type },

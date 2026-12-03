@@ -11,6 +11,13 @@ internal static class OptionalCoreInstaller
 {
     private static readonly SemaphoreSlim InstallLock = new(1, 1);
     private static readonly string[] CoreFolders = ["aether", "sing_box", "mihomo"];
+    private static readonly IReadOnlyDictionary<string, string> Binaries = new Dictionary<string, string>
+    { ["aether"] = "aether", ["sing_box"] = "sing-box", ["mihomo"] = "mihomo" };
+
+    internal static string[] MissingCores() => Binaries
+        .Where(pair => !File.Exists(Path.Combine(Utils.GetBinPath(""), pair.Key, Utils.GetExeName(pair.Value))))
+        .Select(pair => pair.Value).ToArray();
+
     private const long MaximumDownload = 256L * 1024 * 1024;
     private const long MaximumExtractedSize = 512L * 1024 * 1024;
 
@@ -41,7 +48,9 @@ internal static class OptionalCoreInstaller
                 metadata.GetProperty("draft").GetBoolean() || metadata.GetProperty("prerelease").GetBoolean())
                 throw new InvalidDataException("A matching stable runtime release is required.");
             var asset = metadata.GetProperty("assets").EnumerateArray()
-                .Single(x => x.GetProperty("name").GetString() == assetName);
+                .SingleOrDefault(x => x.GetProperty("name").GetString() == assetName);
+            if (asset.ValueKind == JsonValueKind.Undefined)
+                throw new FileNotFoundException("No optional runtime package exists for this release and platform.");
             var digest = asset.GetProperty("digest").GetString() ?? "";
             var length = asset.GetProperty("size").GetInt64();
             if (asset.GetProperty("browser_download_url").GetString() != releaseUrl ||
@@ -121,15 +130,14 @@ internal static class OptionalCoreInstaller
 
     private static void InstallMissingFolders(string extraction, string binDirectory)
     {
-        var binaries = new Dictionary<string, string> { ["aether"] = "aether", ["sing_box"] = "sing-box", ["mihomo"] = "mihomo" };
-        foreach (var (folder, binary) in binaries)
+        foreach (var (folder, binary) in Binaries)
         {
             if (!File.Exists(Path.Combine(extraction, folder, Utils.GetExeName(binary))))
                 throw new InvalidDataException($"Missing executable for optional runtime: {folder}");
         }
 
         var pending = new List<(string Source, string Target)>();
-        foreach (var (folder, binary) in binaries)
+        foreach (var (folder, binary) in Binaries)
         {
             var target = Path.Combine(binDirectory, folder);
             if (File.Exists(Path.Combine(target, Utils.GetExeName(binary))))

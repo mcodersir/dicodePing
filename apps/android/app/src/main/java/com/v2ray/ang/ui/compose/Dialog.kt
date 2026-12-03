@@ -237,7 +237,8 @@ fun <T> SelectListDialog(
                         if (showRadio) {
                             RadioButton(
                                 selected = isSelected,
-                                onClick = null
+                                onClick = null,
+                                colors = appRadioColors(),
                             )
                             Spacer(modifier = Modifier.width(8.dp))
                         }

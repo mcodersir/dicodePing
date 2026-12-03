@@ -10,6 +10,7 @@ public partial class App : Application
         AvaloniaXamlLoader.Load(this);
         if (!Design.IsDesignMode)
         {
+            GlassSelectionAppearance.Register();
             Control.LoadedEvent.AddClassHandler<Window>((window, _) =>
             {
                 WindowChrome.ApplyGlassBackdrop(window);
