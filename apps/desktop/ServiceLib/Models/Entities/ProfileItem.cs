@@ -1,7 +1,7 @@
 namespace ServiceLib.Models.Entities;
 
 [Serializable]
-public class ProfileItem
+public class ProfileItem : EditorBindableModel
 {
     private ProtocolExtraItem? _protocolExtraCache;
     private TransportExtraItem? _transportExtraCache;
@@ -166,19 +166,19 @@ public class ProfileItem
     [PrimaryKey]
     public string IndexId { get; set; }
 
-    public EConfigType ConfigType { get; set; }
+    public EConfigType ConfigType { get => field; set => SetEditorProperty(ref field, value); }
     public ECoreType? CoreType { get; set; }
     public int ConfigVersion { get; set; }
     public string Subid { get; set; }
     public bool IsSub { get; set; } = true;
-    public int? PreSocksPort { get; set; }
-    public bool DisplayLog { get; set; } = true;
-    public string Remarks { get; set; }
-    public string Address { get; set; }
-    public int Port { get; set; }
-    public string Password { get; set; }
-    public string Username { get; set; }
-    public string Network { get; set; }
+    public int? PreSocksPort { get => field; set => SetEditorProperty(ref field, value); }
+    public bool DisplayLog { get => field; set => SetEditorProperty(ref field, value); } = true;
+    public string Remarks { get => field; set => SetEditorProperty(ref field, value); }
+    public string Address { get => field; set => SetEditorProperty(ref field, value); }
+    public int Port { get => field; set => SetEditorProperty(ref field, value); }
+    public string Password { get => field; set => SetEditorProperty(ref field, value); }
+    public string Username { get => field; set => SetEditorProperty(ref field, value); }
+    public string Network { get => field; set => SetEditorProperty(ref field, value); }
 
     [Obsolete("Use TransportExtra.RawHeaderType/XhttpMode/GrpcMode/KcpHeaderType instead.")]
     public string HeaderType { get; set; }
@@ -189,18 +189,18 @@ public class ProfileItem
     [Obsolete("Use TransportExtra.Path/GrpcServiceName/KcpSeed instead.")]
     public string Path { get; set; }
 
-    public string StreamSecurity { get; set; }
+    public string StreamSecurity { get => field; set => SetEditorProperty(ref field, value); }
     public string AllowInsecure { get; set; }
-    public string Sni { get; set; }
-    public string Alpn { get; set; } = string.Empty;
+    public string Sni { get => field; set => SetEditorProperty(ref field, value); }
+    public string Alpn { get => field; set => SetEditorProperty(ref field, value); } = string.Empty;
     public string CipherSuites { get; set; } = string.Empty;
     public string DialMode { get; set; } = string.Empty;
     public string TargetStrategy { get; set; } = string.Empty;
-    public string Fingerprint { get; set; }
-    public string PublicKey { get; set; }
-    public string ShortId { get; set; }
-    public string SpiderX { get; set; }
-    public string Mldsa65Verify { get; set; }
+    public string Fingerprint { get => field; set => SetEditorProperty(ref field, value); }
+    public string PublicKey { get => field; set => SetEditorProperty(ref field, value); }
+    public string ShortId { get => field; set => SetEditorProperty(ref field, value); }
+    public string SpiderX { get => field; set => SetEditorProperty(ref field, value); }
+    public string Mldsa65Verify { get => field; set => SetEditorProperty(ref field, value); }
 
     [Obsolete("Use TransportExtra.XhttpExtra instead.")]
     public string Extra { get; set; }
@@ -208,10 +208,10 @@ public class ProfileItem
     public bool? MuxEnabled { get; set; }
     public string Cert { get; set; }
     public string CertSha { get; set; }
-    public string EchConfigList { get; set; }
+    public string EchConfigList { get => field; set => SetEditorProperty(ref field, value); }
     public string EchOutbound { get; set; }
-    public string VerifyPeerCertByName { get; set; }
-    public string Finalmask { get; set; }
+    public string VerifyPeerCertByName { get => field; set => SetEditorProperty(ref field, value); }
+    public string Finalmask { get => field; set => SetEditorProperty(ref field, value); }
 
     public string ProtoExtra { get; set; }
     public string TransportExtra { get; set; }

@@ -256,7 +256,10 @@ class CoreVpnService : VpnService(), ServiceControl {
         // Pick the carrier before establishing the replacement VPN. The old
         // default network can still be another VPN while Android tears it down.
         val connectivity = getSystemService(android.net.ConnectivityManager::class.java)
-        val carrier = connectivity.allNetworks.mapNotNull { network ->
+        // The default network can still be the old VPN. A callback is asynchronous and cannot
+        // supply the carrier snapshot needed before establish(); retain the synchronous API here.
+        val networks = connectivity.allNetworks
+        val carrier = networks.mapNotNull { network ->
             connectivity.getNetworkCapabilities(network)?.let { caps -> network to caps }
         }.filter { (_, caps) -> caps.hasCapability(android.net.NetworkCapabilities.NET_CAPABILITY_NOT_VPN)
             && caps.hasCapability(android.net.NetworkCapabilities.NET_CAPABILITY_INTERNET) }

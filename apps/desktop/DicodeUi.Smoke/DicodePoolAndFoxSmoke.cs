@@ -86,7 +86,7 @@ internal static class DicodePoolAndFoxSmoke
             if (fa && dark) {
                 using var bitmap = new RenderTargetBitmap(new PixelSize(w,h));
                 bitmap.Render(pool);
-                bitmap.Save($"desktop-qa/pool-{w}x{h}.png");
+                bitmap.Save($"desktop-qa/pool-{w}x{h}.png", PngBitmapEncoderOptions.Default);
             }
             Console.WriteLine($"PASS Server Pool {w}x{h}, RTL={fa}, dark={dark}, report height {report.Bounds.Height}, settings viewport {controls.Viewport.Height} of {controls.Extent.Height}");
             pool.Hide(); owner.Hide();

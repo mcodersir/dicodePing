@@ -160,6 +160,12 @@ class AetherDelayTesterTest {
             val ended = Channel<String>(Channel.UNLIMITED)
             ended.close()
             assertFalse(AetherDelayTester.awaitListening(socks.port, ended, deadlineAfterMs(2_000), needsWord = true))
+
+            // A buffered readiness line must not make an already exited core usable.
+            val exitedAfterReady = Channel<String>(Channel.UNLIMITED)
+            exitedAfterReady.trySend("[2026-09-24T10:00:00.000Z INFO  aether] [+] psiphon is ready; 127.0.0.1:${socks.port} leaves through psiphon, carried by the tunnel")
+            exitedAfterReady.close()
+            assertFalse(AetherDelayTester.awaitListening(socks.port, exitedAfterReady, deadlineAfterMs(2_000), needsWord = true))
         }
     }
 
@@ -332,7 +338,7 @@ class AetherDelayTesterTest {
 
         private fun answer(client: Socket) = client.use { socket ->
             val reader = socket.getInputStream().bufferedReader()
-            while (reader.readLine()?.isNotEmpty() == true) Unit
+            while (reader.readLine()?.isNotEmpty() == true) { /* Discard request headers. */ }
             val response = "HTTP/1.1 $status\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"
             socket.getOutputStream().write(response.toByteArray())
         }

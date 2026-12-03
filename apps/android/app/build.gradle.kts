@@ -1,6 +1,7 @@
+import com.android.build.api.variant.FilterConfiguration
+
 plugins {
     alias(libs.plugins.android.application)
-    alias(libs.plugins.kotlin.android)
     alias(libs.plugins.kotlin.compose)
     id("com.jaredsburrows.license")
 }
@@ -20,7 +21,7 @@ android {
         versionName = (project.findProperty("dicodeVersion") as? String)?.takeIf { it.isNotBlank() } ?: "5.1.1"
         buildConfigField("boolean", "TV_BUILD", "false")
 
-        val abiFilterList = (properties["ABI_FILTERS"] as? String)?.split(';')
+        val abiFilterList = providers.gradleProperty("ABI_FILTERS").orNull?.split(';')
         splits {
             abi {
                 isEnable = true
@@ -88,7 +89,7 @@ android {
 
     sourceSets {
         getByName("main") {
-            jniLibs.srcDirs("libs")
+            jniLibs.directories.add("libs")
         }
     }
 
@@ -98,59 +99,8 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
 
-    kotlin {
-        compilerOptions {
-            jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)
-        }
-    }
-
-    applicationVariants.all {
-        val variant = this
-        val isTv = variant.productFlavors.any { it.name == "tv" }
-        val isFdroid = variant.productFlavors.any { it.name == "fdroid" } || isTv
-        if (isFdroid) {
-            val versionCodes =
-                mapOf(
-                    "armeabi-v7a" to 2, "arm64-v8a" to 1, "x86" to 4, "x86_64" to 3, "universal" to 0
-                )
-
-            variant.outputs
-                .map { it as com.android.build.gradle.internal.api.ApkVariantOutputImpl }
-                .forEach { output ->
-                    val abi = output.getFilter("ABI") ?: "universal"
-                    output.outputFileName = "DicodePing-${variant.versionName}-${if (isTv) "tv-" else ""}${abi}.apk"
-                    if (versionCodes.containsKey(abi)) {
-                        output.versionCodeOverride =
-                            // Switching between Universal and an ABI is not a downgrade.
-                            (100 * variant.versionCode).plus(5000000)
-                    } else {
-                        return@forEach
-                    }
-                }
-        } else {
-            val versionCodes =
-                mapOf("armeabi-v7a" to 4, "arm64-v8a" to 4, "x86" to 4, "x86_64" to 4, "universal" to 4)
-
-            variant.outputs
-                .map { it as com.android.build.gradle.internal.api.ApkVariantOutputImpl }
-                .forEach { output ->
-                    val abi = if (output.getFilter("ABI") != null)
-                        output.getFilter("ABI")
-                    else
-                        "universal"
-
-                    output.outputFileName = "DicodePing-${variant.versionName}-${if (isTv) "tv-" else ""}${abi}.apk"
-                    if (versionCodes.containsKey(abi)) {
-                        output.versionCodeOverride =
-                            (1000000 * versionCodes[abi]!!).plus(variant.versionCode)
-                    } else {
-                        return@forEach
-                    }
-                }
-        }
-    }
-
     buildFeatures {
+        resValues = true
         buildConfig = true
         compose = true
     }
@@ -185,6 +135,27 @@ android {
         }
     }
 
+}
+
+kotlin {
+    compilerOptions {
+        jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)
+    }
+}
+
+androidComponents {
+    onVariants { variant ->
+        val distribution = variant.productFlavors.single { it.first == "distribution" }.second
+        val tvPrefix = if (distribution == "tv") "tv-" else ""
+        variant.outputs.forEach { output ->
+            val abi = output.filters.singleOrNull { it.filterType == FilterConfiguration.FilterType.ABI }?.identifier ?: "universal"
+            val code = output.versionCode.get()
+            val name = output.versionName.get()
+            output.outputFileName.set("DicodePing-${name}-${tvPrefix}${abi}.apk")
+            // Preserve all published version codes across build systems and architecture choices.
+            output.versionCode.set(if (distribution == "playstore") 4_000_000 + code else 100 * code + 5_000_000)
+        }
+    }
 }
 
 dependencies {

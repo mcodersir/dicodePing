@@ -117,7 +117,7 @@ foreach (var dark in new[] { false, true })
     }
     using var bitmap = new RenderTargetBitmap(new PixelSize(width, 720));
     bitmap.Render(view);
-    bitmap.Save($"desktop-qa/profiles-{width}-{(rtl ? "rtl" : "ltr")}-{(dark ? "dark" : "light")}.png");
+    bitmap.Save($"desktop-qa/profiles-{width}-{(rtl ? "rtl" : "ltr")}-{(dark ? "dark" : "light")}.png", PngBitmapEncoderOptions.Default);
     list.ItemsSource = Enumerable.Range(1, 163).Select(i => new ProfileItemModel {
         RowNumber = i, Remarks = "Server " + i, Address = "example.net", ConfigType = EConfigType.VLESS
     }).ToArray();
@@ -188,7 +188,7 @@ foreach (var size in new[] { new Size(320, 360), new Size(480, 360), new Size(64
     Console.WriteLine($"PASS visible update button and large-font header at {size}");
     using var bitmap = new RenderTargetBitmap(new PixelSize((int)size.Width, (int)size.Height));
     bitmap.Render(shell);
-    bitmap.Save($"desktop-qa/home-{size.Width}-{size.Height}.png");
+    bitmap.Save($"desktop-qa/home-{size.Width}-{size.Height}.png", PngBitmapEncoderOptions.Default);
     shell.Hide();
     Console.WriteLine($"Rendered Home shell {size}");
 }
@@ -241,7 +241,7 @@ foreach (var rtl in new[] { false, true })
             throw new Exception("Glass Home lost live route data");
         using var bitmap = new RenderTargetBitmap(new PixelSize(width, 470));
         bitmap.Render(home);
-        bitmap.Save($"desktop-qa/home-material-{width}-{(rtl ? "rtl-dark" : "ltr-light")}-{(glass ? "glass" : "classic")}.png");
+        bitmap.Save($"desktop-qa/home-material-{width}-{(rtl ? "rtl-dark" : "ltr-light")}-{(glass ? "glass" : "classic")}.png", PngBitmapEncoderOptions.Default);
         Console.WriteLine($"PASS Home material/layout and live route: {width}px glass={glass} rtl={rtl}");
     }
     window.Close();
@@ -255,7 +255,7 @@ foreach (var width in new[] { 320, 640, 1180 }) {
     var port = view.FindControl<TextBox>("txtlocalPort")!;
     if (width < 620 && (Grid.GetColumn(port) != 0 || port.Bounds.Width > width)) throw new Exception("Settings input did not adapt to narrow viewport");
     using var bitmap = new RenderTargetBitmap(new PixelSize(width, 640)); bitmap.Render(view);
-    bitmap.Save($"desktop-qa/settings-{width}.png");
+    bitmap.Save($"desktop-qa/settings-{width}.png", PngBitmapEncoderOptions.Default);
     window.Close(); Console.WriteLine($"Rendered responsive settings {width}px");
 }
 
@@ -343,7 +343,7 @@ foreach (var dark in new[] { false, true }) {
     foreach (var control in fox.GetVisualDescendants().OfType<TextBox>())
         if (control.Bounds.Width > width) throw new Exception("Fox input overflowed its viewport");
     using var bitmap = new RenderTargetBitmap(new PixelSize(width,500)); bitmap.Render(fox);
-    bitmap.Save($"desktop-qa/fox-{width}-{(rtl ? "rtl" : "ltr")}-{(dark ? "dark" : "light")}.png");
+    bitmap.Save($"desktop-qa/fox-{width}-{(rtl ? "rtl" : "ltr")}-{(dark ? "dark" : "light")}.png", PngBitmapEncoderOptions.Default);
     fox.Close(); owner.Hide(); Console.WriteLine($"Rendered Fox page {width}px / {(rtl ? "rtl" : "ltr")} / {(dark ? "dark" : "light")}");
 }
 
@@ -357,7 +357,7 @@ foreach (var size in new[] { new Size(320,360), new Size(640,600) }) {
     if (origin.Y < 0 || origin.Y + complete.Bounds.Height > size.Height)
         throw new Exception("First-run Continue button was clipped below the viewport");
     using var image = new RenderTargetBitmap(new PixelSize((int)size.Width,(int)size.Height));
-    image.Render(setup); image.Save($"desktop-qa/appearance-503-{size.Width}.png");
+    image.Render(setup); image.Save($"desktop-qa/appearance-503-{size.Width}.png", PngBitmapEncoderOptions.Default);
     setup.Close();
 }
 
@@ -702,3 +702,5 @@ DicodePoolAndFoxSmoke.VerifyReopenedFox();
     shell.Close();
     Console.WriteLine("PASS Modules navigation, default/saved preferences and Basic sync in disconnected 320px RTL window");
 }
+
+DicodePackagingPrivacySmoke.Run();

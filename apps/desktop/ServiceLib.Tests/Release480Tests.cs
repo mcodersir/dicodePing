@@ -12,11 +12,11 @@ public class Release480Tests
             var node = new ProfileItem { ConfigType = EConfigType.SOCKS, CoreType = ECoreType.sing_box, Address = "127.0.0.1", Port = FoxProfiles.LocalPort };
             node.SetProtocolExtra(new ProtocolExtraItem { FoxAccountId = Guid.NewGuid().ToString("N"), FoxCountry = "REC" });
             var item = new ServerTestItem { Profile = node, ConfigType = EConfigType.SOCKS, Port = FoxProfiles.LocalPort };
-            var error = await Assert.ThrowsAsync<FoxException>(() => CoreManager.Instance.LoadCoreConfigSpeedtest(item));
+            var error = await Assert.ThrowsAsync<FoxException>(() => CoreManager.Instance.LoadCoreConfigSpeedtest(item, TestContext.Current.CancellationToken));
             Assert.Equal("login_required", error.Code); Assert.NotEqual(FoxProfiles.LocalPort, item.Port); Assert.InRange(item.Port, 1, 65535);
             Assert.Equal(FoxProfiles.LocalPort, node.Port);
-            using var client = new TcpClient(); await client.ConnectAsync(IPAddress.Loopback, FoxProfiles.LocalPort);
-            using var accepted = await active.AcceptTcpClientAsync(); Assert.True(accepted.Connected);
+            using var client = new TcpClient(); await client.ConnectAsync(IPAddress.Loopback, FoxProfiles.LocalPort, TestContext.Current.CancellationToken);
+            using var accepted = await active.AcceptTcpClientAsync(TestContext.Current.CancellationToken); Assert.True(accepted.Connected);
         } finally { active.Stop(); }
     }
     [Fact]

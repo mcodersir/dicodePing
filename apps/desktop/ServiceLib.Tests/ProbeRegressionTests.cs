@@ -30,15 +30,15 @@ public class ProbeRegressionTests
             if (result.Delay == ResUI.SpeedtestingCompleted) { reached.TrySetResult(); await release.Task; }
         });
         var other = new SpeedtestService(config, _ => Task.CompletedTask);
-        var task = running.RunLoop(ESpeedActionType.Realping, []);
-        await reached.Task.WaitAsync(TimeSpan.FromSeconds(5));
+        var task = running.RunLoop(ESpeedActionType.Realping, [], TestContext.Current.CancellationToken);
+        await reached.Task.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
         other.ExitLoop();
         Assert.False(task.IsCompleted);
         release.TrySetResult();
-        await task.WaitAsync(TimeSpan.FromSeconds(5));
+        await task.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
         // An already completed run can be stopped and rerun without retaining a disposed CTS.
         running.ExitLoop();
-        await running.RunLoop(ESpeedActionType.Realping, []).WaitAsync(TimeSpan.FromSeconds(5));
+        await running.RunLoop(ESpeedActionType.Realping, [], TestContext.Current.CancellationToken).WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
     }
 
     [Fact]

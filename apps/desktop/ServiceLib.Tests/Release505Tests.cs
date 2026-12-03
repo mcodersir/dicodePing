@@ -12,20 +12,20 @@ public class Release505Tests
         var source = Path.Combine(root, "package"); var target = Path.Combine(root, "runtime");
         var binary = Path.Combine(source, "sing_box", "sing-box");
         Directory.CreateDirectory(Path.GetDirectoryName(binary)!);
-        await File.WriteAllTextAsync(binary, "bundled sing-box");
+        await File.WriteAllTextAsync(binary, "bundled sing-box", TestContext.Current.CancellationToken);
         try
         {
             await BundledRuntimeInstaller.InstallAsync(source, target, "5.0.3");
             var installed = Path.Combine(target, "sing_box", "sing-box");
             var stamp = DateTime.UtcNow.AddDays(-1); File.SetLastWriteTimeUtc(installed, stamp);
             var actualStamp = File.GetLastWriteTimeUtc(installed);
-            var manual = Path.Combine(target, "sing_box", "user-runtime"); await File.WriteAllTextAsync(manual, "keep");
+            var manual = Path.Combine(target, "sing_box", "user-runtime"); await File.WriteAllTextAsync(manual, "keep", TestContext.Current.CancellationToken);
             await BundledRuntimeInstaller.InstallAsync(source, target, "5.0.5");
             Assert.True(File.Exists(binary)); Assert.True(File.Exists(installed)); Assert.True(File.Exists(manual));
             Assert.Equal(actualStamp, File.GetLastWriteTimeUtc(installed));
-            await File.WriteAllTextAsync(binary, "new bundled sing-box");
+            await File.WriteAllTextAsync(binary, "new bundled sing-box", TestContext.Current.CancellationToken);
             await BundledRuntimeInstaller.InstallAsync(source, target, "5.0.6");
-            Assert.Equal("new bundled sing-box", await File.ReadAllTextAsync(installed));
+            Assert.Equal("new bundled sing-box", await File.ReadAllTextAsync(installed, TestContext.Current.CancellationToken));
         }
         finally { Directory.Delete(root, true); }
     }

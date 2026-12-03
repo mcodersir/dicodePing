@@ -2,7 +2,10 @@ package controlplane
 
 import (
 	"context"
+	"crypto/tls"
+	"crypto/x509"
 	"io"
+	"net"
 	"net/http"
 	"strings"
 	"testing"
@@ -14,6 +17,8 @@ func (f remoteRoundTrip) RoundTrip(r *http.Request) (*http.Response, error) { re
 func remoteFixture(t *testing.T, f remoteRoundTrip) {
 	t.Helper()
 	previous := activeRemote.Load()
+	previousDirectOnly := localDirectOnly.Load()
+	SetDirectOnly(false)
 	transport := client.Transport
 	c, e := parseRemote(defaultConfig)
 	if e != nil {
@@ -21,7 +26,7 @@ func remoteFixture(t *testing.T, f remoteRoundTrip) {
 	}
 	activeRemote.Store(c)
 	client.Transport = f
-	t.Cleanup(func() { activeRemote.Store(previous); client.Transport = transport })
+	t.Cleanup(func() { activeRemote.Store(previous); client.Transport = transport; SetDirectOnly(previousDirectOnly) })
 }
 func TestRemoteRetriesBlockedControlPlaneWithReplayableBody(t *testing.T) {
 	calls := 0
@@ -55,7 +60,7 @@ func TestRemoteRetriesBlockedControlPlaneWithReplayableBody(t *testing.T) {
 	}
 }
 func TestRemoteDoesNotReplayAcceptedOrAuthenticationFailure(t *testing.T) {
-	for _, status := range []int{200, 401, 429} {
+	for _, status := range []int{200, 401, 403, 429, 500} {
 		t.Run(http.StatusText(status), func(t *testing.T) {
 			calls := 0
 			remoteFixture(t, func(r *http.Request) (*http.Response, error) {
@@ -81,7 +86,7 @@ func TestRemoteCancellationNeverStartsRelay(t *testing.T) {
 	cancel()
 	req, _ := http.NewRequestWithContext(ctx, "GET", "https://vpn.mozilla.org/api/v1/fpn/token", nil)
 	_, e := remoteDo(req)
-	if e != context.Canceled || calls > 1 {
+	if e != context.Canceled || calls != 0 {
 		t.Fatal("canceled request retried")
 	}
 }
@@ -90,5 +95,101 @@ func TestRemoteRejectsUnexpectedRelayAndMalformedCache(t *testing.T) {
 		if _, e := parseRemote([]byte(data)); e == nil {
 			t.Fatal("invalid config accepted")
 		}
+	}
+}
+
+func TestRemoteDirectOnlySkipsRelays(t *testing.T) {
+	calls := 0
+	remoteFixture(t, func(r *http.Request) (*http.Response, error) {
+		calls++
+		if r.URL.Host != "vpn.mozilla.org" {
+			t.Fatal("default route is not direct")
+		}
+		return &http.Response{StatusCode: 406, Body: io.NopCloser(strings.NewReader("")), Header: make(http.Header), Request: r}, nil
+	})
+	SetDirectOnly(true)
+	req, _ := http.NewRequest("GET", "https://vpn.mozilla.org/api/v1/fpn/token", nil)
+	resp, err := remoteDo(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer resp.Body.Close()
+	if calls != 1 || resp.StatusCode != 406 {
+		t.Fatalf("default direct request changed: calls=%d, status=%d", calls, resp.StatusCode)
+	}
+}
+
+func TestRemoteEndpointIsRestrictedToItsMozillaOrigin(t *testing.T) {
+	c, err := parseRemote(defaultConfig)
+	if err != nil {
+		t.Fatal(err)
+	}
+	req, _ := http.NewRequest("GET", "https://vpn.mozilla.org/api/v1/fpn/token?version=1", nil)
+	for _, target := range []string{
+		"https://vpn.mozilla.org/api/v1/fpn/token2",
+		"https://api.accounts.firefox.com/token2",
+		"https://example.org/token2",
+		"http://vpn.mozilla.org/token2",
+	} {
+		c.Endpoints.Guardian["token"] = target
+		got := applyRemoteEndpoint(req, c)
+		if strings.HasPrefix(target, "https://vpn.mozilla.org/") {
+			if got.URL.Path != "/api/v1/fpn/token2" || got.URL.Query().Get("version") != "1" {
+				t.Fatal("same-origin endpoint update or request query was lost")
+			}
+		} else if got != req {
+			t.Fatal("the built-in Mozilla endpoint should be retained")
+		}
+	}
+}
+
+func TestControlRedirectKeepsMozillaOrigin(t *testing.T) {
+	req, _ := http.NewRequest("GET", "https://vpn.mozilla.org/api/v1/fpn/token", nil)
+	allowed, _ := http.NewRequest("GET", "https://vpn.mozilla.org/api/v2/fpn/token", nil)
+	other, _ := http.NewRequest("GET", "https://example.org/token", nil)
+	if err := checkControlRedirect(allowed, []*http.Request{req}); err != nil {
+		t.Fatal("same-origin redirect rejected")
+	}
+	if err := checkControlRedirect(other, []*http.Request{req}); err != http.ErrUseLastResponse {
+		t.Fatal("external redirect should not be followed")
+	}
+}
+
+func TestRemoteNetworkFailureUsesPinnedRelay(t *testing.T) {
+	calls := 0
+	remoteFixture(t, func(r *http.Request) (*http.Response, error) {
+		calls++
+		if calls == 1 {
+			if r.URL.Host != "vpn.mozilla.org" {
+				t.Fatal("Mozilla should be tried first")
+			}
+			return nil, &net.DNSError{Err: "timed out", IsTimeout: true}
+		}
+		if r.URL.Host != "relayer.foxyvpn.workers.dev" {
+			t.Fatal("fallback should use the pinned provider")
+		}
+		return &http.Response{StatusCode: 200, Body: io.NopCloser(strings.NewReader("{}")), Header: make(http.Header), Request: r}, nil
+	})
+	req, _ := http.NewRequest("GET", "https://vpn.mozilla.org/api/v1/fpn/token", nil)
+	resp, err := remoteDo(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer resp.Body.Close()
+	if calls != 2 || resp.StatusCode != 200 {
+		t.Fatalf("fallback calls=%d status=%d", calls, resp.StatusCode)
+	}
+}
+
+func TestRemoteCertificateFailureNeverUsesRelay(t *testing.T) {
+	calls := 0
+	remoteFixture(t, func(r *http.Request) (*http.Response, error) {
+		calls++
+		return nil, &tls.CertificateVerificationError{Err: x509.UnknownAuthorityError{}}
+	})
+	req, _ := http.NewRequest("GET", "https://vpn.mozilla.org/api/v1/fpn/token", nil)
+	_, err := remoteDo(req)
+	if !certificateFailure(err) || calls != 1 {
+		t.Fatal("certificate failure must not be relayed")
 	}
 }

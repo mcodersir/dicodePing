@@ -73,6 +73,46 @@ chmod +x "$dest/DicodePing.desktop"
     return root
 
 
+def normalize_appimage_metadata(appdir: pathlib.Path) -> None:
+    """Remove host-only ACLs; distribute readable ELF payloads with execute bits."""
+    for path in (appdir, *appdir.rglob("*")):
+        if path.is_symlink():
+            continue
+        for attribute in os.listxattr(path, follow_symlinks=False):
+            if attribute in {"system.posix_acl_access", "system.posix_acl_default"}:
+                os.removexattr(path, attribute, follow_symlinks=False)
+        if path.is_file():
+            with path.open("rb") as stream:
+                if stream.read(4) == b"\x7fELF":
+                    mode = stat.S_IMODE(path.stat().st_mode)
+                    path.chmod(mode | 0o111)
+
+
+def stage_linux_appimage(root: pathlib.Path, appdir: pathlib.Path) -> None:
+    shutil.copytree(root, appdir / "usr/lib/dicodeping")
+    shutil.copy2(root / "DicodePing.png", appdir / "DicodePing.png")
+    (appdir / ".DirIcon").symlink_to("DicodePing.png")
+    entry = (root / "DicodePing.desktop").read_text()
+    entry = entry.replace("Exec=/opt/dicodeping/DicodePing", "Exec=DicodePing")
+    entry = entry.replace("Icon=/opt/dicodeping/DicodePing.png", "Icon=DicodePing")
+    desktop_id = "ir.dicode.ping.desktop"
+    desktop_dir = appdir / "usr/share/applications"
+    desktop_dir.mkdir(parents=True)
+    (desktop_dir / desktop_id).write_text(entry)
+    (appdir / desktop_id).symlink_to(f"usr/share/applications/{desktop_id}")
+    icon_dir = appdir / "usr/share/icons/hicolor/512x512/apps"
+    icon_dir.mkdir(parents=True)
+    shutil.copy2(root / "DicodePing.png", icon_dir / "DicodePing.png")
+    desktop_metadata = "ir.dicode.ping.appdata.xml"
+    metadata_dir = appdir / "usr/share/metainfo"
+    metadata_dir.mkdir(parents=True)
+    shutil.copy2(pathlib.Path("apps/desktop/packaging/linux") / desktop_metadata, metadata_dir / desktop_metadata)
+    launcher = appdir / "AppRun"
+    launcher.write_text('#!/bin/sh\ncd -- "$(dirname -- "$0")/usr/lib/dicodeping" || exit 1\nexec ./DicodePing "$@"\n')
+    launcher.chmod(0o755)
+    normalize_appimage_metadata(appdir)
+
+
 def image_bundle(root: pathlib.Path, platform: str, output: pathlib.Path) -> pathlib.Path:
     if platform.startswith("macos"):
         image = output / f"DicodePing-5.1.1-{platform}.dmg"
@@ -89,16 +129,7 @@ def image_bundle(root: pathlib.Path, platform: str, output: pathlib.Path) -> pat
     image = output / "DicodePing-5.1.1-linux-x64.AppImage"
     with tempfile.TemporaryDirectory(prefix="dicode-appimage-") as tmp:
         appdir = pathlib.Path(tmp) / "DicodePing.AppDir"
-        shutil.copytree(root, appdir / "usr/lib/dicodeping")
-        shutil.copy2(root / "DicodePing.png", appdir / "DicodePing.png")
-        (appdir / ".DirIcon").symlink_to("DicodePing.png")
-        entry = (root / "DicodePing.desktop").read_text()
-        entry = entry.replace("Exec=/opt/dicodeping/DicodePing", "Exec=DicodePing")
-        entry = entry.replace("Icon=/opt/dicodeping/DicodePing.png", "Icon=DicodePing")
-        (appdir / "DicodePing.desktop").write_text(entry)
-        launcher = appdir / "AppRun"
-        launcher.write_text('#!/bin/sh\ncd -- "$(dirname -- "$0")/usr/lib/dicodeping" || exit 1\nexec ./DicodePing "$@"\n')
-        launcher.chmod(0o755)
+        stage_linux_appimage(root, appdir)
         env = {**os.environ, "ARCH": "x86_64", "APPIMAGE_EXTRACT_AND_RUN": "1"}
         tool = str(pathlib.Path(os.environ["DICODE_APPIMAGETOOL"]).resolve())
         subprocess.run([tool, "-u", APPIMAGE_UPDATE_INFO, str(appdir), str(image)], env=env, check=True)

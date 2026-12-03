@@ -14,11 +14,11 @@ public class Release490Tests
         typeof(ServiceLib.ViewModels.MainWindowViewModel).GetField("_connectionDesired", BindingFlags.Instance | BindingFlags.NonPublic)!.SetValue(model, true);
         using var gate = new SemaphoreSlim(1, 1);
         typeof(ServiceLib.ViewModels.MainWindowViewModel).GetField("_reloadSemaphore", BindingFlags.Instance | BindingFlags.NonPublic)!.SetValue(model, gate);
-        await gate.WaitAsync();
+        await gate.WaitAsync(TestContext.Current.CancellationToken);
         var connection = model.Reload(forceStart: true);
         try { Assert.False(connection.IsCompleted); }
         finally { gate.Release(); }
-        await connection.WaitAsync(TimeSpan.FromSeconds(3));
+        await connection.WaitAsync(TimeSpan.FromSeconds(3), TestContext.Current.CancellationToken);
         Assert.Equal(1, gate.CurrentCount);
     }
 
@@ -73,8 +73,8 @@ public class Release490Tests
             Assert.NotEqual(occupied, port); Assert.Equal(occupied, config.Inbound[0].LocalPort);
             Assert.Equal(occupied, result.MainResult.Context.RequestedLocalPort);
             if (result.PreSocksResult is not null) Assert.Equal(port, result.PreSocksResult.Context.Node.Port);
-            using var stillAvailable = new TcpClient(); await stillAvailable.ConnectAsync(IPAddress.Loopback, occupied);
-            using var accepted = await listener.AcceptTcpClientAsync(); Assert.True(accepted.Connected);
+            using var stillAvailable = new TcpClient(); await stillAvailable.ConnectAsync(IPAddress.Loopback, occupied, TestContext.Current.CancellationToken);
+            using var accepted = await listener.AcceptTcpClientAsync(TestContext.Current.CancellationToken); Assert.True(accepted.Connected);
         } finally { listener.Stop(); }
     }
 

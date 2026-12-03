@@ -23,7 +23,7 @@ internal object ProxyThroughputProbe {
                 .proxy(Proxy(if (authenticated) Proxy.Type.HTTP else Proxy.Type.SOCKS, InetSocketAddress("127.0.0.1", port)))
                 .proxyAuthenticator { _, response ->
                     if (!authenticated || response.request.header("Proxy-Authorization") != null) null
-                    else response.request.newBuilder().header("Proxy-Authorization", okhttp3.Credentials.basic(username!!, password!!)).build()
+                    else response.request.newBuilder().header("Proxy-Authorization", okhttp3.Credentials.basic(username, password)).build()
                 }
                 .followRedirects(false).followSslRedirects(false)
                 .callTimeout(10, TimeUnit.SECONDS).build()

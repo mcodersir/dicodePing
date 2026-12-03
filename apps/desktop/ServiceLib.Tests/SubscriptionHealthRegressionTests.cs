@@ -32,7 +32,8 @@ public class SubscriptionHealthRegressionTests
         using var certificate = request.CreateSelfSigned(DateTimeOffset.UtcNow.AddDays(-1), DateTimeOffset.UtcNow.AddDays(1));
         using var listener = new TcpListener(System.Net.IPAddress.Loopback, 0);
         listener.Start();
-        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(8));
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
+        timeout.CancelAfter(TimeSpan.FromSeconds(8));
         var server = Task.Run(async () =>
         {
             using var socket = await listener.AcceptTcpClientAsync(timeout.Token);
@@ -48,7 +49,7 @@ public class SubscriptionHealthRegressionTests
             {
                 // The client is expected to abort the handshake on trust failure.
             }
-        });
+        }, timeout.Token);
         var downloader = new DownloadService();
         var categorized = false;
         downloader.Error += (_, failure) => categorized |= SubscriptionHandler.IsSecureConnectionFailure(failure.GetException());

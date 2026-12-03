@@ -991,7 +991,8 @@ object AetherCoreManager {
         return entries.mapNotNull { entry ->
             val pid = entry.name.toIntOrNull() ?: return@mapNotNull null
             val argv = readNulSeparated(File(entry, "cmdline")) ?: return@mapNotNull null
-            if (argv.firstOrNull() !in helpers) return@mapNotNull null
+            val executable = argv.firstOrNull() ?: return@mapNotNull null
+            if (executable !in helpers) return@mapNotNull null
             pid to runCatching { File(entry, "stat").readText() }.getOrNull()?.let(::parentPidOf)
         }
     }

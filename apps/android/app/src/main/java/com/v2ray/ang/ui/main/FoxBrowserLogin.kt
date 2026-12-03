@@ -174,7 +174,6 @@ internal fun FoxBrowserLogin(onDismiss: () -> Unit, onComplete: (String) -> Unit
                         settings.javaScriptEnabled = true; settings.domStorageEnabled = true
                         settings.allowFileAccess = false; settings.allowContentAccess = false
                         settings.mixedContentMode = android.webkit.WebSettings.MIXED_CONTENT_NEVER_ALLOW
-                        settings.saveFormData = false
                         importantForAutofill = android.view.View.IMPORTANT_FOR_AUTOFILL_NO_EXCLUDE_DESCENDANTS
                         settings.userAgentString = "Mozilla/5.0 (Android 14; Mobile; rv:158.0) Gecko/158.0 Firefox/158.0"
                         android.webkit.CookieManager.getInstance().setAcceptCookie(true)

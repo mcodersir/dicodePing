@@ -137,11 +137,30 @@ var client = func() *http.Client {
 		panic(fmt.Sprintf("creating control plane cookie jar: %v", err))
 	}
 	return &http.Client{
-		Timeout:   clientTimeout,
-		Jar:       jar,
-		Transport: defaultTransport,
+		Timeout:       clientTimeout,
+		Jar:           jar,
+		Transport:     defaultTransport,
+		CheckRedirect: checkControlRedirect,
 	}
 }()
+
+// Keep credentials and replayable bodies on their original Mozilla origin.
+func checkControlRedirect(req *http.Request, via []*http.Request) error {
+	if len(via) == 0 {
+		return nil
+	}
+	switch via[0].URL.Hostname() {
+	case "vpn.mozilla.org", "accounts.firefox.com", "api.accounts.firefox.com",
+		"oauth.accounts.firefox.com", "firefox.settings.services.mozilla.com", "product-details.mozilla.org":
+		if !sameControlOrigin(via[0].URL, req.URL) {
+			return http.ErrUseLastResponse
+		}
+	}
+	if len(via) >= 10 {
+		return errors.New("stopped after 10 redirects")
+	}
+	return nil
+}
 
 var directHTTP2Client = &http.Client{
 	Jar:     client.Jar,

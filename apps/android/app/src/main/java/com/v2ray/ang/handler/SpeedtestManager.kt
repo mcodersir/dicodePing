@@ -69,7 +69,7 @@ object SpeedtestManager {
                 InetSocketAddress("127.0.0.1", if (authenticated) SettingsManager.getHttpPort() else port)))
             .proxyAuthenticator { _, response ->
                 if (!authenticated || response.request.header("Proxy-Authorization") != null) null
-                else response.request.newBuilder().header("Proxy-Authorization", okhttp3.Credentials.basic(username!!, password!!)).build()
+                else response.request.newBuilder().header("Proxy-Authorization", okhttp3.Credentials.basic(username, password)).build()
             }
             .followRedirects(false).followSslRedirects(false)
             .callTimeout(3, java.util.concurrent.TimeUnit.SECONDS).build()

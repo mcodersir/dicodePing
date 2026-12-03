@@ -44,6 +44,7 @@ type Request struct {
 	BindInterface    string `json:"bind_interface,omitempty"`
 	Roots            string `json:"ca_bundle,omitempty"`
 	ConfigCache      string `json:"config_cache,omitempty"`
+	DirectOnly       bool   `json:"direct_only,omitempty"`
 	Operation        string `json:"operation"`
 	Email            string `json:"email,omitempty"`
 	Password         string `json:"password,omitempty"`
@@ -248,11 +249,13 @@ func configure(req Request) error {
 		controlplane.SetRoots(roots)
 		proxy.SetUpstreamRoots(roots)
 	}
-	r, err := resolver.New([]string{"https://1.1.1.1/dns-query", "https://8.8.8.8/dns-query"}, true)
+	// Quad9's two secure DoH addresses avoid a bootstrap DNS dependency.
+	r, err := resolver.New([]string{"https://9.9.9.9/dns-query", "https://149.112.112.112/dns-query"}, true)
 	if err != nil {
 		return err
 	}
 	resolver.Set(r)
+	controlplane.SetDirectOnly(req.DirectOnly)
 	controlplane.ConfigureRemote(req.ConfigCache)
 	proxy.SetUpstreamIPVersion("auto")
 	return nil

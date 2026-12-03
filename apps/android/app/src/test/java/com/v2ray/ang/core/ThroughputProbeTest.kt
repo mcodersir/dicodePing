@@ -62,7 +62,7 @@ class ThroughputProbeTest {
             val loop = thread(isDaemon = true) {
                 server.accept().use { socket ->
                     val reader = socket.getInputStream().bufferedReader()
-                    while (reader.readLine()?.isNotEmpty() == true) Unit
+                    while (reader.readLine()?.isNotEmpty() == true) { /* Discard request headers. */ }
                     socket.getOutputStream().write(("HTTP/1.1 200 OK\r\nContent-Type: application/octet-stream\r\nContent-Length: 131072\r\n\r\n" + "a".repeat(65536)).toByteArray())
                     socket.getOutputStream().flush()
                     Thread.sleep(1000)
