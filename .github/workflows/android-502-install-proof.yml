@@ -38,7 +38,8 @@ jobs:
             curl -fsSL --retry 3 "$url" -o "install-check/$dest"
             printf '%s  %s\n' "$sha" "install-check/$dest" | sha256sum --strict -c -
           done
-      - run: sudo chmod a+rw /dev/kvm
+      - name: Enable hardware acceleration on the QA runner
+        run: sudo chmod a+rw /dev/kvm
       - name: Install published APK clean and over published 5.0.2
         env:
           DICODE_INSTALL_TARGET: ${{ matrix.target }}
