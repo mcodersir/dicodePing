@@ -1,0 +1,90 @@
+#!/usr/bin/env python3
+"""Stage only byte-pinned, officially signed APKs for disposable Android upgrade testing."""
+import argparse
+import concurrent.futures
+import hashlib
+import json
+import os
+import pathlib
+import re
+import subprocess
+
+ROOT = pathlib.Path(__file__).resolve().parents[1]
+HEX = re.compile(r"[0-9a-f]{64}")
+LABEL = re.compile(r"5\.[01]\.[0-9]-(arm64-v8a|optimized|full-universal)")
+VERS = re.compile(r"5\.[01]\.[0-9]")
+APKS = {
+    "arm64-v8a": "arm64-v8a",
+    "optimized": "android-optimized-universal",
+    "full-universal": "universal",
+}
+
+
+def baseline_map(config):
+    if (config.get("repository") != "mcodersir/dicodePing" or
+        config.get("package") != "ir.dicode.ping.fdroid" or
+        not HEX.fullmatch(config.get("signer_sha256", ""))):
+        raise ValueError("unapproved baseline application or signer")
+    selection = {}
+    for entry in config.get("baselines", []):
+        label, version = entry["label"], entry["version"]
+        match = LABEL.fullmatch(label)
+        if not match or label in selection or not VERS.fullmatch(version) or not label.startswith(version + "-"):
+            raise ValueError("invalid or duplicate upgrade fixture label")
+        if (entry["asset"] != f"DicodePing-{version}-{APKS[match[1]]}.apk" or
+            not HEX.fullmatch(entry["sha256"]) or not 1 <= entry["size"] <= 300_000_000):
+            raise ValueError("unapproved baseline asset name, digest, or length")
+        selection[label] = entry
+    return selection
+
+
+def fetch_verified(entry, config, out, tools):
+    version, asset = entry["version"], entry["asset"]
+    download = f"https://github.com/mcodersir/dicodePing/releases/download/v{version}/{asset}"
+    path = out / (entry["label"] + ".apk")
+    partial = path.with_suffix(".apk.partial")
+    try:
+        if path.exists():
+            raise ValueError(f"{path.name}: refuse to replace an already staged baseline")
+        subprocess.run(["curl", "--fail", "--location", "--proto", "=https", "--proto-redir", "=https",
+                        "--retry", "3", "--max-filesize", str(entry["size"]), "--output", str(partial), download],
+                       check=True, timeout=360)
+        with partial.open("rb") as stream:
+            digest = hashlib.file_digest(stream, "sha256").hexdigest()
+        if partial.stat().st_size != entry["size"] or digest != entry["sha256"]:
+            raise ValueError(f"{asset}: differs from signed-release baseline metadata")
+        cert = subprocess.run([str(tools / "apksigner"), "verify", "--print-certs", str(partial)],
+                              check=True, capture_output=True, text=True, timeout=90).stdout
+        signers = re.findall(r"^Signer #[0-9]+ certificate SHA-256 digest: ([0-9a-fA-F]+)$", cert, re.M)
+        if [signer.lower() for signer in signers] != [config["signer_sha256"]]:
+            raise ValueError(f"{asset}: baseline certificate does not match the candidate upgrade signer")
+        badging = subprocess.run([str(tools / "aapt2"), "dump", "badging", str(partial)],
+                                 check=True, capture_output=True, text=True, timeout=60).stdout
+        version_code = re.search(r"^package: name='ir\.dicode\.ping\.fdroid' versionCode='([0-9]+)' versionName='([^']+)'",
+                                 badging, re.M)
+        if not version_code or version_code[2] != version or int(version_code[1]) >= 55100300:
+            raise ValueError(f"{asset}: baseline application ID or version is incompatible")
+        partial.rename(path)
+        print(f"PASS pinned official upgrade baseline {asset} (versionCode {version_code[1]})", flush=True)
+    finally:
+        partial.unlink(missing_ok=True)
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--out", type=pathlib.Path, default=pathlib.Path("install-check"))
+    parser.add_argument("labels", nargs="*")
+    args = parser.parse_args()
+    config = json.loads((ROOT / "scripts/android-upgrade-baselines-5.1.3.json").read_text())
+    known = baseline_map(config)
+    labels = args.labels or list(known)
+    if len(labels) != len(set(labels)) or not set(labels) <= known.keys():
+        parser.error("select an exact approved upgrade baseline")
+    args.out.mkdir(parents=True, exist_ok=True)
+    tools = pathlib.Path(os.environ["ANDROID_HOME"]) / "build-tools" / "37.0.0"
+    with concurrent.futures.ThreadPoolExecutor(max_workers=2) as pool:
+        list(pool.map(lambda label: fetch_verified(known[label], config, args.out, tools), labels))
+
+
+if __name__ == "__main__":
+    main()
