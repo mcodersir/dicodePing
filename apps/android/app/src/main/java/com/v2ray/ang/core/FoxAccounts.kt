@@ -191,7 +191,10 @@ internal object FoxAccounts {
 }
 
 /** Private stdin/stdout protocol. Tokens never reach logcat or process arguments. */
-internal class FoxProcess(private val context: Context) : AutoCloseable {
+internal class FoxProcess(
+    private val context: Context,
+    private val automaticWarpOwner: FoxAutomaticWarpOwner? = null,
+) : AutoCloseable {
     @Volatile private var process: Process? = null
     val isAlive: Boolean get() = process?.isAlive == true
     @Volatile private var stopped = false
@@ -220,10 +223,31 @@ internal class FoxProcess(private val context: Context) : AutoCloseable {
         val child = process!!
         val timer = thread(isDaemon = true) { try { Thread.sleep(when(operation) { "serve" -> 165000L; "browser_login" -> 910000L; else -> 100000L }); child.destroyForcibly() } catch (_: InterruptedException) { } }
         try {
-            val line = reader.readLine() ?: throw FoxError("helper_exit", "Fox helper ended before readiness: " + synchronized(errorTail) { errorTail.joinToString("; ") })
-            val result = JSONObject(line)
-            if (!result.optBoolean("ok")) throw FoxError(result.optString("error", "helper"), result.optString("message", "Fox helper did not start"))
-            return result
+            var handoffReady = false
+            var handoffSeen = false
+            while (true) {
+                val line = reader.readLine() ?: throw FoxError("helper_exit", "Fox helper ended before readiness: " + synchronized(errorTail) { errorTail.joinToString("; ") })
+                val result = JSONObject(line)
+                if (result.optString("event") == FoxAutomaticWarpOwner.EVENT) {
+                    if (operation != "serve" || automaticWarpOwner == null || handoffSeen || stopped) {
+                        throw FoxError("helper", "Unexpected Fox provider handoff")
+                    }
+                    handoffSeen = true
+                    val reply = automaticWarpOwner.prepare(result)
+                    if (stopped || !child.isAlive) throw FoxError("helper_exit", "Fox start cancelled")
+                    handoffReady = reply.optBoolean("ready")
+                    child.outputStream.bufferedWriter().apply { write(reply.toString()); newLine(); flush() }
+                    continue
+                }
+                if (!result.optBoolean("ok")) throw FoxError(result.optString("error", "helper"), result.optString("message", "Fox helper did not start"))
+                if (operation == "serve" && automaticWarpOwner != null) {
+                    val expected = if (handoffReady) "fox-via-warp" else "fox-direct"
+                    if ((handoffSeen && !handoffReady) || result.opt("entry_route") != expected) {
+                        throw FoxError("helper", "Invalid Fox connection route")
+                    }
+                }
+                return result
+            }
         } finally { timer.interrupt() }
     }
     fun execute(request: JSONObject): JSONObject = launch(request).use { response(it) }
@@ -232,7 +256,19 @@ internal class FoxProcess(private val context: Context) : AutoCloseable {
         val account = FoxAccounts.get(context, id)
         // The child keeps the OS-assigned socket open. Probing a free port and
         // closing it before launch has a race with other apps and test workers.
-        val reader = launch(JSONObject().put("operation", "serve").put("state", account.state).put("country", country).put("listen", "127.0.0.1:0"))
+        val request = JSONObject().put("operation", "serve").put("state", account.state).put("country", country).put("listen", "127.0.0.1:0")
+        if (automaticWarpOwner != null) request.put("automatic_warp", true)
+        val reader = launch(request)
+        return try {
+            finishStart(reader, id, onExit)
+        } catch (failure: Exception) {
+            cancel()
+            runCatching { reader.close() }
+            throw failure
+        }
+    }
+
+    private fun finishStart(reader: java.io.BufferedReader, id: String, onExit: (() -> Unit)?): Int {
         val result = response(reader)
         val address = java.net.URI("socks://" + result.getString("listen"))
         if (address.host != "127.0.0.1" || address.port !in 1..65535) throw FoxError("helper", "Invalid Fox listener")
@@ -251,13 +287,14 @@ internal class FoxProcess(private val context: Context) : AutoCloseable {
                 if (event.optString("event") == "state") { FoxAccounts.updateSession(context, id, event.getJSONObject("state")) }
                 if (event.optString("event") == "quota") { FoxAccounts.updateQuota(context, id, event.getJSONObject("account")) }
             } } }
+            automaticWarpOwner?.close()
             runCatching { process?.waitFor() }; if (!stopped) onExit?.invoke()
         }
         return boundPort
     }
     fun measure(port: Int, url: String): Long = AetherDelayTester.requestDelay(port, url)
 
-    fun cancel() { stopped = true; process?.destroy() }
+    fun cancel() { stopped = true; process?.destroy(); automaticWarpOwner?.close() }
 
-    override fun close() { stopped = true; process?.let { child -> runCatching { child.outputStream.close() }; child.destroy(); if (!child.waitFor(2, TimeUnit.SECONDS)) { child.destroyForcibly(); child.waitFor(2, TimeUnit.SECONDS) } }; process = null }
+    override fun close() { stopped = true; automaticWarpOwner?.close(); process?.let { child -> runCatching { child.outputStream.close() }; child.destroy(); if (!child.waitFor(2, TimeUnit.SECONDS)) { child.destroyForcibly(); child.waitFor(2, TimeUnit.SECONDS) } }; process = null }
 }

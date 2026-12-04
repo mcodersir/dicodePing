@@ -1,0 +1,240 @@
+diff --git a/aether/src/bin/fox_owned_provider.rs b/aether/src/bin/fox_owned_provider.rs
+index 9beba4c..45d811e 100644
+--- a/aether/src/bin/fox_owned_provider.rs
++++ b/aether/src/bin/fox_owned_provider.rs
+@@ -180,10 +180,20 @@ mod owned {
+     fn invalid() -> io::Error { io::Error::other("protected Fox provider unavailable") }
+ }
+ 
++#[cfg(any(target_os = "android", target_os = "linux", target_os = "windows"))]
++#[path = "fox_owned_provider/enroll_pipe.rs"]
++mod enroll_pipe;
++
+ #[cfg(any(target_os = "android", target_os = "linux", target_os = "windows"))]
+ #[tokio::main]
+ async fn main() {
+     // Don't log provider settings, identity data, endpoint parameters or native details.
++    if std::env::args_os().nth(1).is_some_and(|arg| arg == "--enroll") {
++        if std::env::args_os().len() != 2 { std::process::exit(1); }
++        std::panic::set_hook(Box::new(|_| {}));
++        if enroll_pipe::run().await.is_err() { std::process::exit(1); }
++        return;
++    }
+     if owned::run().await.is_err() { std::process::exit(1); }
+ }
+ 
+diff --git a/aether/src/bin/fox_owned_provider/enroll_pipe.rs b/aether/src/bin/fox_owned_provider/enroll_pipe.rs
+new file mode 100644
+index 0000000..3f6c917
+--- /dev/null
++++ b/aether/src/bin/fox_owned_provider/enroll_pipe.rs
+@@ -0,0 +1,209 @@
++//! Private one-shot pre-VPN enrollment IPC. No ambient trust paths or tokens.
++//! Stdin: DFE1 + u32be CA length + reviewed CA PEM. Keep stdin open; any
++//! further byte or EOF revokes the owner. Stdout success only: DFI1 + u32be
++//! identity length + secret bytes. Parent must drain and require exit zero
++//! before atomically committing the complete response, never a partial frame.
++
++use std::{
++    io::{self, Read, Write},
++    time::Duration,
++};
++
++use aether::{account::fox_owned_identity::enroll_consumer, fox_owned_enrollment::OwnedEnrollment};
++use tokio::sync::{oneshot, watch};
++
++const REQUEST_MAGIC: [u8; 4] = *b"DFE1";
++const IDENTITY_MAGIC: [u8; 4] = *b"DFI1";
++const MAX_CA: usize = 2 * 1024 * 1024;
++const MAX_IDENTITY: usize = 32 * 1024;
++const HEADER_TIMEOUT: Duration = Duration::from_secs(10);
++const OUTPUT_TIMEOUT: Duration = Duration::from_secs(10);
++
++pub async fn run() -> io::Result<()> {
++    // Checking handle types excludes terminals, redirect-to-file, and default
++    // stdio. The platform owner must still supply private anonymous pipes.
++    if !stdio_are_pipes() {
++        return Err(unavailable());
++    }
++    let (frame, roots) = oneshot::channel();
++    let (revoke, cancelled) = watch::channel(false);
++    std::thread::Builder::new().name("fox-enrollment-owner".into()).spawn(move || {
++        read_and_watch(io::stdin().lock(), frame, revoke);
++    }).map_err(|_| unavailable())?;
++    let roots = tokio::time::timeout(HEADER_TIMEOUT, roots).await
++        .map_err(|_| unavailable())?.map_err(|_| unavailable())??;
++    check_owner(&cancelled)?;
++    let transport = OwnedEnrollment::new(&roots).map_err(|_| unavailable())?;
++    let identity = enroll_consumer(&transport, cancelled.clone()).await
++        .map_err(|_| unavailable())?.into_owner_toml().map_err(|_| unavailable())?;
++    check_owner(&cancelled)?;
++
++    // A non-draining reader cannot keep the process alive. If the owner
++    // disappears or writing stalls, main exits nonzero and the reader must
++    // discard even an otherwise valid-looking response.
++    let (output, written) = oneshot::channel();
++    let before_write = cancelled.clone();
++    std::thread::Builder::new().name("fox-enrollment-result".into()).spawn(move || {
++        let result = check_owner(&before_write)
++            .and_then(|_| write_identity(io::stdout().lock(), &identity));
++        let _ = output.send(result);
++    }).map_err(|_| unavailable())?;
++    let mut output_cancel = cancelled.clone();
++    tokio::select! {
++        biased;
++        _ = output_cancel.wait_for(|requested| *requested) => Err(unavailable()),
++        outcome = tokio::time::timeout(OUTPUT_TIMEOUT, written) => {
++            outcome.map_err(|_| unavailable())?.map_err(|_| unavailable())??;
++            check_owner(&cancelled)
++        }
++    }
++}
++
++fn check_owner(owner: &watch::Receiver<bool>) -> io::Result<()> {
++    if *owner.borrow() || owner.has_changed().is_err() { Err(unavailable()) } else { Ok(()) }
++}
++
++fn unavailable() -> io::Error {
++    io::Error::other("protected Fox enrollment unavailable")
++}
++
++fn read_request(mut input: impl Read) -> io::Result<Vec<u8>> {
++    let mut magic = [0; 4];
++    input.read_exact(&mut magic).map_err(|_| unavailable())?;
++    if magic != REQUEST_MAGIC {
++        return Err(unavailable());
++    }
++    let mut len = [0; 4];
++    input.read_exact(&mut len).map_err(|_| unavailable())?;
++    let len = u32::from_be_bytes(len) as usize;
++    if !(1..=MAX_CA).contains(&len) {
++        return Err(unavailable());
++    }
++    let mut roots = vec![0; len];
++    input.read_exact(&mut roots).map_err(|_| unavailable())?;
++    Ok(roots)
++}
++
++fn read_and_watch(
++    mut input: impl Read,
++    frame: oneshot::Sender<io::Result<Vec<u8>>>,
++    revoke: watch::Sender<bool>,
++) {
++    match read_request(&mut input) {
++        Ok(roots) => {
++            if frame.send(Ok(roots)).is_ok() {
++                let mut unexpected = [0; 1];
++                // An additional byte, read error, or clean EOF means the
++                // owner gave up; never accept a second command on this pipe.
++                let _ = input.read(&mut unexpected);
++            }
++        }
++        Err(error) => { let _ = frame.send(Err(error)); }
++    }
++    let _ = revoke.send(true);
++}
++
++fn write_identity(mut output: impl Write, identity: &[u8]) -> io::Result<()> {
++    if !(1..=MAX_IDENTITY).contains(&identity.len()) {
++        return Err(unavailable());
++    }
++    output.write_all(&IDENTITY_MAGIC).map_err(|_| unavailable())?;
++    output.write_all(&(identity.len() as u32).to_be_bytes()).map_err(|_| unavailable())?;
++    output.write_all(identity).map_err(|_| unavailable())?;
++    output.flush().map_err(|_| unavailable())
++}
++
++#[cfg(unix)]
++fn stdio_are_pipes() -> bool {
++    use std::mem::MaybeUninit;
++    fn is_pipe(fd: libc::c_int) -> bool {
++        let mut info = MaybeUninit::<libc::stat>::uninit();
++        // SAFETY: the OS writes a stat record and success initializes it.
++        unsafe {
++            libc::fstat(fd, info.as_mut_ptr()) == 0 &&
++                info.assume_init().st_mode & libc::S_IFMT == libc::S_IFIFO
++        }
++    }
++    is_pipe(libc::STDIN_FILENO) && is_pipe(libc::STDOUT_FILENO)
++}
++
++#[cfg(windows)]
++fn stdio_are_pipes() -> bool {
++    use std::ffi::c_void;
++    #[link(name = "kernel32")]
++    unsafe extern "system" {
++        fn GetStdHandle(kind: u32) -> *mut c_void;
++        fn GetFileType(handle: *mut c_void) -> u32;
++    }
++    const PIPE: u32 = 3;
++    // SAFETY: inspect pre-inherited standard handles only; no ownership transfer.
++    unsafe {
++        GetFileType(GetStdHandle((-10_i32) as u32)) == PIPE &&
++            GetFileType(GetStdHandle((-11_i32) as u32)) == PIPE
++    }
++}
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++    use std::io::Cursor;
++
++    fn frame(magic: [u8; 4], bytes: &[u8]) -> Vec<u8> {
++        [magic.as_slice(), &(bytes.len() as u32).to_be_bytes(), bytes].concat()
++    }
++
++    #[test]
++    fn rejects_bad_magic_truncation_empty_and_oversize_before_body_read() {
++        let valid = frame(REQUEST_MAGIC, b"synthetic ca");
++        assert_eq!(read_request(Cursor::new(&valid)).unwrap(), b"synthetic ca");
++        for size in 0..valid.len() {
++            assert!(read_request(Cursor::new(&valid[..size])).is_err());
++        }
++        for invalid in [frame(*b"DFX1", b"fixture"), frame(REQUEST_MAGIC, b""),
++                        [REQUEST_MAGIC.as_slice(), &((MAX_CA + 1) as u32).to_be_bytes()].concat()] {
++            assert!(read_request(Cursor::new(invalid)).is_err());
++        }
++    }
++
++    #[test]
++    fn exact_result_frame_and_no_output_on_invalid_length() {
++        let mut output = Vec::new();
++        write_identity(&mut output, b"synthetic identity").unwrap();
++        assert_eq!(output, frame(IDENTITY_MAGIC, b"synthetic identity"));
++        for size in [0, MAX_IDENTITY + 1] {
++            let mut output = Vec::new();
++            assert!(write_identity(&mut output, &vec![0; size]).is_err());
++            assert!(output.is_empty());
++        }
++    }
++
++    #[tokio::test]
++    async fn owner_eof_and_unexpected_bytes_both_revoke() {
++        for extra in [false, true] {
++            let mut input = frame(REQUEST_MAGIC, b"synthetic ca");
++            if extra { input.push(0x99); }
++            let (send, received) = oneshot::channel();
++            let (revoke, mut owner) = watch::channel(false);
++            read_and_watch(Cursor::new(input), send, revoke);
++            assert_eq!(received.await.unwrap().unwrap(), b"synthetic ca");
++            assert!(check_owner(&owner).is_err());
++            assert!(*owner.wait_for(|requested| *requested).await.unwrap());
++        }
++    }
++
++    #[cfg(unix)]
++    #[tokio::test]
++    async fn retains_ownership_only_until_an_idle_owner_closes() {
++        use std::os::unix::net::UnixStream;
++        let (reader, mut writer) = UnixStream::pair().unwrap();
++        let (send, received) = oneshot::channel();
++        let (revoke, mut owner) = watch::channel(false);
++        let reader = std::thread::spawn(move || read_and_watch(reader, send, revoke));
++        writer.write_all(&frame(REQUEST_MAGIC, b"synthetic ca")).unwrap();
++        assert_eq!(received.await.unwrap().unwrap(), b"synthetic ca");
++        assert!(check_owner(&owner).is_ok());
++        drop(writer);
++        assert!(*tokio::time::timeout(Duration::from_secs(2), owner.wait_for(|requested| *requested)).await.unwrap().unwrap());
++        reader.join().unwrap();
++    }
++}

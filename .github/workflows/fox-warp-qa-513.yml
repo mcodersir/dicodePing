@@ -96,6 +96,23 @@ jobs:
           git -C "$scratch" apply "$identity"
           cargo +1.95.0 test --locked --lib --features fox-owned-entry fox_owned_identity -- --nocapture | tee "$RUNNER_TEMP/fox-enrollment-identity.log"
           grep -Eq '^test result: ok\. 3 passed; 0 failed;' "$RUNNER_TEMP/fox-enrollment-identity.log"
+      - name: Check framed enrollment mode without contacting WARP
+        shell: bash
+        run: |
+          scratch="$RUNNER_TEMP/fox-warp-qa"
+          cd "$GITHUB_WORKSPACE/tools/qa/fox-warp"
+          printf '%s\n' \
+            'ab6075acd0f259979f97c8bc27e4170ad001078693d53ec48e6888b51f698285  aether-windows-owned-entry.patch' \
+            '6dabcb796523cd997c1868a99b8412b301f0daade203a84d726e1cb2dd4cd9ba  aether-windows-owned-launch.patch' \
+            '6af90aaf91424c18b88eff859f6204a96ec468f449993fff9ba8798caaac07f0  aether-owned-enrollment-pipe.patch' | sha256sum --check
+          for name in aether-windows-owned-entry aether-windows-owned-launch aether-owned-enrollment-pipe; do
+            patch="$GITHUB_WORKSPACE/tools/qa/fox-warp/$name.patch"
+            git -C "$scratch" apply --check "$patch"
+            git -C "$scratch" apply "$patch"
+          done
+          cd "$scratch/aether"
+          cargo +1.95.0 test --locked --features fox-owned-entry --bin dicode-fox-owned-provider enroll_pipe -- --nocapture | tee "$RUNNER_TEMP/fox-enrollment-pipe.log"
+          grep -Eq '^test result: ok\. 4 passed; 0 failed;' "$RUNNER_TEMP/fox-enrollment-pipe.log"
       - name: Scope of the test
         run: echo "This verifies a standalone defensive prototype only. No package is built for users, no app code is replaced, and no live WARP, Telecom or Fox connection is attempted."
 
