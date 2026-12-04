@@ -1,0 +1,43 @@
+name: Android optional split lifecycle (synthetic only)
+on:
+  workflow_dispatch:
+  push:
+    branches: [codex/dev-5.1.3]
+    paths:
+      - .github/workflows/android-optional-split-runtime-513.yml
+      - tools/qa/android-optional-split-runtime.sh
+permissions:
+  contents: read
+jobs:
+  signed-split-lifecycle:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - api: 28
+            target: default
+          - api: 36
+            target: google_apis
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: android-actions/setup-android@v4
+      - name: Install Android fixture build tools
+        run: sdkmanager 'platforms;android-37.0' 'build-tools;37.0.0'
+      - name: Enable accelerator on disposable emulator runner
+        run: sudo chmod a+rw /dev/kvm
+      - name: Verify the Android package-owned split lifecycle (no app consent UI)
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ matrix.api }}
+          target: ${{ matrix.target }}
+          arch: x86_64
+          disable-animations: true
+          script: bash tools/qa/android-optional-split-runtime.sh

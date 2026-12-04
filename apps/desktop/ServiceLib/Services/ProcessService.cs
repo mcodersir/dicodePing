@@ -17,6 +17,15 @@ public class ProcessService : IDisposable
     public bool HasExited => _process.HasExited;
     public string? TemporaryConfigPath { get; set; }
     public bool StopRequested { get; private set; }
+    private volatile string? _foxEntryRoute;
+    public string? FoxEntryRoute => _foxEntryRoute;
+
+    internal void ConfirmFoxReadyRoute(JsonObject validated)
+    {
+        if (_automaticWarpOwner is null || StopRequested || HasExited) return;
+        var route = FoxAutomaticWindowsWarpOwner.ReadString(validated, "entry_route");
+        if (route is "fox-direct" or "fox-via-warp") _foxEntryRoute = route;
+    }
     public event Action<int>? Exited;
 
     /// <summary>Last captured output lines (oldest first) for failure diagnostics.</summary>
@@ -169,6 +178,7 @@ public class ProcessService : IDisposable
 
     private async Task CloseWarpOwnerAsync()
     {
+        _foxEntryRoute = null;
         var owner = Interlocked.Exchange(ref _automaticWarpOwner, null);
         if (owner is not null)
         {

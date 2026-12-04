@@ -4,6 +4,15 @@
 		<OutputType>Library</OutputType>
 	</PropertyGroup>
 
+    <!-- Only the dedicated, verified packaging lane can populate this build-time capability. -->
+    <ItemGroup Condition="'$(DicodeFoxOwnedProviderSha256)' != ''">
+        <AssemblyMetadata Include="DicodeFoxOwnedProviderSha256" Value="$(DicodeFoxOwnedProviderSha256)" />
+    </ItemGroup>
+    <Target Name="ValidateFoxOwnedProviderPin" BeforeTargets="CoreCompile" Condition="'$(DicodeFoxOwnedProviderSha256)' != ''">
+        <Error Condition="!$([System.Text.RegularExpressions.Regex]::IsMatch('$(DicodeFoxOwnedProviderSha256)', '^[0-9a-f]{64}$'))"
+               Text="An exact lowercase SHA-256 pin is required for the dedicated Fox WARP provider." />
+    </Target>
+
 	<ItemGroup>
 		<PackageReference Include="System.Security.Cryptography.ProtectedData" />
 		<PackageReference Include="Downloader" />

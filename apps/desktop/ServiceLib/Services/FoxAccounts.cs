@@ -210,6 +210,7 @@ public static class FoxAccounts
             }, token, automaticWarpOwner);
             var listener = new Uri("socks://" + result["listen"]?.ToString());
             if (listener.Host != "127.0.0.1" || listener.Port is < 1 or > 65535) throw new FoxException("helper", "Invalid helper listener");
+            process.ConfirmFoxReadyRoute(result);
             listenerReady?.Invoke(listener.Port);
             await UpdateSessionAsync(id, result["state"]!.AsObject(), result["account"] as JsonObject);
             await FoxProfiles.UpdateQuotaAsync(await GetAsync(id));
