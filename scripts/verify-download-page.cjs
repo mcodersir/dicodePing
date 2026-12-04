@@ -1,15 +1,53 @@
 const fs=require('fs');const path=require('path');const http=require('http');const {chromium}=require('playwright');
-(async()=>{const root=path.resolve('web');const server=http.createServer((req,res)=>{const file=path.join(root,(req.url==='/'?'index.html':req.url).split('?')[0]);try{const data=fs.readFileSync(file);res.setHeader('Content-Type',file.endsWith('.css')?'text/css':file.endsWith('.js')?'application/javascript':file.endsWith('.svg')?'image/svg+xml':file.endsWith('.html')?'text/html':'application/octet-stream');res.end(data)}catch{res.writeHead(404);res.end()}});await new Promise(r=>server.listen(8765,'127.0.0.1',r));const browser=await chromium.launch({executablePath:process.env.CHROMIUM_EXECUTABLE,headless:true,args:['--no-sandbox']});try{for(const width of [1440,390,320]){const page=await browser.newPage({viewport:{width,height:950}});let errors=[];page.on('pageerror',e=>errors.push(String(e)));await page.route('https://api.github.com/**',r=>r.abort());await page.goto('http://127.0.0.1:8765');const support=page.locator('header a[href="https://daramet.com/dicode"]');const telegram=page.locator('header a[href="https://t.me/dicodeping"] svg');const packageNote=page.locator('[data-i18n="androidPackageNote"]');if(await support.innerText()!=='حمایت'||!(await telegram.isVisible())||!(await packageNote.innerText()).includes('نسخهٔ پشتیبان'))throw Error('Missing header links or Persian Android package guidance');const downloadLinks=await page.locator('.asset').evaluateAll(nodes=>nodes.map(n=>({href:n.href,asset:n.dataset.asset})));if(downloadLinks.length!==33||new Set(downloadLinks.map(x=>x.asset)).size!==33||downloadLinks.some(x=>!x.href.includes('/v5.1.2/DicodePing-5.1.2-')))throw Error('Release download assets are incomplete or stale');await page.locator('#android-tab').click();if(!(await page.locator('#android-panel').isVisible()))throw Error('Android tab did not open');await page.locator('#cli-tab').click();if(!(await page.locator('#cli-panel').isVisible()))throw Error('CLI tab did not open');await page.locator('#optimized-tab').click();if(!(await page.locator('#optimized-panel').isVisible()))throw Error('Optimized download panel did not open');await page.locator('#desktop-tab').click();await page.locator('#theme').click();let overflow=await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth);if(overflow)throw Error('Horizontal overflow at '+width);await page.screenshot({path:'web-qa-'+width+'.png',fullPage:true});await page.locator('#language').click();if(await page.locator('html').getAttribute('lang')!=='en')throw Error('Language failed');if(await support.innerText()!=='Support'||!(await packageNote.innerText()).includes('back up'))throw Error('English download guidance missing');if(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth))throw Error('English overflow at '+width);if(errors.length)throw Error(errors.join('\n'));console.log('PASS web viewport '+width+', tabs, theme, English and no runtime error');await page.close()}
-for(const fixture of [{tag:'v4.9.99',complete:true,expected:'5.1.2'},{tag:'v4.9.985',complete:true,expected:'5.1.2'},{tag:'v4.9.983',complete:true,expected:'5.1.2'},{tag:'v4.8.0',complete:true,expected:'5.1.2'},{tag:'v4.10.0',complete:false,expected:'5.1.2'},{tag:'v4.10.0',complete:true,expected:'5.1.2'},{tag:'v5.0.3',complete:true,expected:'5.1.2'},{tag:'v5.0.8',complete:true,expected:'5.1.2'},{tag:'v5.1.1',complete:true,expected:'5.1.2'},{tag:'v5.1.2',complete:true,expected:'5.1.2'}]){
+(async()=>{const root=path.resolve('web');const server=http.createServer((req,res)=>{const file=path.join(root,(req.url==='/'?'index.html':req.url).split('?')[0]);try{const data=fs.readFileSync(file);res.setHeader('Content-Type',file.endsWith('.css')?'text/css':file.endsWith('.js')?'application/javascript':file.endsWith('.svg')?'image/svg+xml':file.endsWith('.html')?'text/html':'application/octet-stream');res.end(data)}catch{res.writeHead(404);res.end()}});await new Promise(r=>server.listen(8765,'127.0.0.1',r));const browser=await chromium.launch({executablePath:process.env.CHROMIUM_EXECUTABLE,headless:true,args:['--no-sandbox']});try{for(const width of [1440,390,320]){const page=await browser.newPage({viewport:{width,height:950}});let errors=[];page.on('pageerror',e=>errors.push(String(e)));await page.route('https://api.github.com/**',r=>r.abort());await page.goto('http://127.0.0.1:8765');const support=page.locator('header a[href="https://daramet.com/dicode"]');const telegram=page.locator('header a[href="https://t.me/dicodeping"] svg');const packageNote=page.locator('[data-i18n="androidPackageNote"]');if(await support.innerText()!=='حمایت'||!(await telegram.isVisible())||!(await packageNote.innerText()).includes('نسخهٔ پشتیبان'))throw Error('Missing header links or Persian Android package guidance');const downloadLinks=await page.locator('.asset').evaluateAll(nodes=>nodes.map(n=>({href:n.href,asset:n.dataset.asset})));if(downloadLinks.length!==33||new Set(downloadLinks.map(x=>x.asset)).size!==33||downloadLinks.some(x=>!x.href.includes('/v5.1.2/DicodePing-5.1.2-')))throw Error('Release download assets are incomplete or stale');
+const assert=require('node:assert/strict');
+const tabs=page.locator('[role=tablist] [role=tab]');
+assert.deepEqual(await tabs.evaluateAll(els=>els.map(el=>el.id)),['desktop-tab','android-tab','cli-tab']);
+const expectedOptimized=['windows-x64-optimized.zip','linux-x64-optimized.zip','macos-arm64-optimized.zip','macos-x64-optimized.zip'];
+const assets=await page.locator('[data-asset]').evaluateAll(els=>els.map(el=>el.dataset.asset));
+assert.equal(assets.length,33);assert.equal(new Set(assets).size,33);
+for(const language of ['fa','en']){
+ if(language==='en')await page.locator('#language').click();
+ assert.equal(await page.locator('html').getAttribute('dir'),language==='fa'?'rtl':'ltr');
+ await page.locator('#desktop-tab').click();
+ assert.deepEqual((await page.locator('#desktop-panel .primary[data-asset]').evaluateAll(els=>els.map(el=>el.dataset.asset))).sort(),expectedOptimized.sort());
+ assert.equal(await page.locator('[role=tabpanel]:visible').count(),1);
+ await page.locator('#desktop-tab').focus();
+ await page.keyboard.press(language==='fa'?'ArrowLeft':'ArrowRight');
+ assert.equal(await page.locator('#android-tab').getAttribute('aria-selected'),'true');
+ assert.equal(await page.locator('#android-tab').evaluate(el=>el===document.activeElement),true);
+ assert.equal(await page.locator('#android-panel .primary[data-asset="android-optimized-universal.apk"]').isVisible(),true);
+ assert.equal(await page.locator('#android9').isVisible(),true);
+ assert.equal(await page.locator('#android9 a').count(),0);
+ const help=page.locator('#android-panel .android-install-help');
+ await help.evaluate(el=>{el.open=true});
+ assert.match(await help.innerText(),language==='fa'?/حذف نکن/:/do not uninstall/i);
+ assert.match(await help.innerText(),/arm64-v8a\.apk.*universal\.apk.*-tv-/s);
+ assert.match(await page.locator('#android-panel .package-note').innerText(),language==='fa'?/نسخهٔ پشتیبان/:/back up/i);
+ assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false,'Android overflow at '+width);
+ await page.locator('#android-tab').focus();await page.keyboard.press('End');
+ assert.equal(await page.locator('#cli-tab').getAttribute('aria-selected'),'true');
+ assert.equal(await page.locator('#cli-panel [data-asset$="-cli.zip"]:visible').count(),4);
+ await page.keyboard.press('Home');
+ assert.equal(await page.locator('#desktop-tab').getAttribute('aria-selected'),'true');
+ assert.equal(await page.locator('#routers').isVisible(),true);
+ assert.equal(await page.locator('#routers').evaluate(e=>e.closest('[role=tabpanel]')===null),true);
+ assert.equal(await page.locator('#routers [data-asset]').count(),2);
+}
+await page.locator('#theme').click();let overflow=await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth);if(overflow)throw Error('Horizontal overflow at '+width);await page.screenshot({path:'web-qa-'+width+'.png',fullPage:true});if(await page.locator('html').getAttribute('lang')!=='en')throw Error('Language failed');if(await support.innerText()!=='Support'||!(await packageNote.innerText()).includes('back up'))throw Error('English download guidance missing');if(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth))throw Error('English overflow at '+width);if(errors.length)throw Error(errors.join('\n'));console.log('PASS web viewport '+width+', tabs, theme, English and no runtime error');await page.close()}
+for(const fixture of [{tag:'v4.9.99',complete:true,expected:'5.1.2'},{tag:'v4.9.985',complete:true,expected:'5.1.2'},{tag:'v4.9.983',complete:true,expected:'5.1.2'},{tag:'v4.8.0',complete:true,expected:'5.1.2'},{tag:'v4.10.0',complete:false,expected:'5.1.2'},{tag:'v4.10.0',complete:true,expected:'5.1.2'},{tag:'v5.0.3',complete:true,expected:'5.1.2'},{tag:'v5.0.8',complete:true,expected:'5.1.2'},{tag:'v5.1.1',complete:true,expected:'5.1.2'},{tag:'v5.1.2',complete:true,expected:'5.1.2'},{tag:'v5.1.4',complete:true,expected:'5.1.2'},{tag:'v5.1.4-rc.1',complete:true,prerelease:true,expected:'5.1.2'}]){
  const page=await browser.newPage();
+ let metadataRequests=0;
  await page.route('https://api.github.com/**',async route=>{
+  metadataRequests++;
   const html=fs.readFileSync(path.join(root,'index.html'),'utf8');
   const names=[...html.matchAll(/data-asset="([^"]+)"/g)].map(m=>m[1]);
   const version=fixture.tag.slice(1);
   const assets=(fixture.complete?names:names.slice(0,1)).map(suffix=>{const name=`DicodePing-${version}-${suffix}`;return {name,size:1048576,browser_download_url:`https://github.com/mcodersir/dicodePing/releases/download/${fixture.tag}/${name}`}});
-  await route.fulfill({json:{tag_name:fixture.tag,draft:false,prerelease:false,html_url:`https://github.com/mcodersir/dicodePing/releases/tag/${fixture.tag}`,assets}});
+  await route.fulfill({json:{tag_name:fixture.tag,draft:false,prerelease:fixture.prerelease??false,html_url:`https://github.com/mcodersir/dicodePing/releases/tag/${fixture.tag}`,assets}});
  });
- await page.goto('http://127.0.0.1:8765');await page.waitForTimeout(150);
+ await page.goto('http://127.0.0.1:8765');await page.waitForLoadState('networkidle');
+ if(metadataRequests!==0)throw Error('Pinned stable links must not consume mutable release metadata');
  const versions=await page.locator('.version').allTextContents();if(versions.some(v=>v!==fixture.expected))throw Error('Stale or incomplete metadata overwrote pinned release');
  const hrefs=await page.locator('.asset').evaluateAll(nodes=>nodes.map(n=>n.href));if(hrefs.some(h=>!h.includes(`/${'v'+fixture.expected}/DicodePing-${fixture.expected}-`)))throw Error('Download editions mixed after API response');
  await page.close();console.log('PASS release metadata guard '+fixture.tag+' complete='+fixture.complete);
