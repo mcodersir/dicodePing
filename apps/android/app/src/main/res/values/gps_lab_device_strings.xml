@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="gps_lab_device_heading">Device GPS (one-time reading)</string>
+    <string name="gps_lab_mock_heading">Test position (simulated)</string>
+    <string name="gps_lab_device_privacy">Reads one new satellite fix only when you tap. The app does not save it, copy it or send it. This is separate from your IP or browser location.</string>
+    <string name="gps_lab_device_blocked">Stop the simulated position before reading device GPS.</string>
+    <string name="gps_lab_device_read">Read device GPS</string>
+    <string name="gps_lab_device_result">Device GPS: %1$s</string>
+    <string name="gps_lab_device_reading">Waiting for a fresh satellite fix…</string>
+    <string name="gps_lab_device_permission">Precise location permission is required for a satellite fix.</string>
+    <string name="gps_lab_device_unavailable">Device GPS is unavailable. Check that location is enabled.</string>
+    <string name="gps_lab_device_timeout">No fresh satellite fix in 12 seconds. Try again with a clearer view of the sky.</string>
+    <string name="gps_lab_device_mocked">Android flagged this reading as simulated. No actual location is shown.</string>
+</resources>

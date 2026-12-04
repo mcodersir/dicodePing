@@ -195,7 +195,8 @@ internal fun MockLocationPreference(icon: Painter? = null, summary: String? = nu
                 Modifier.heightIn(max = 350.dp).verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                Text(stringResource(R.string.gps_lab_real_not_read), style = MaterialTheme.typography.titleSmall)
+                LocalDeviceGpsCard(blockedByMock = active || cleanupRequired)
+                Text(stringResource(R.string.gps_lab_mock_heading), style = MaterialTheme.typography.titleSmall)
                 Text(stringResource(R.string.gps_lab_synthetic_scope))
                 Text(stringResource(R.string.dicode_mock_gps_instructions))
                 if (!active) {
