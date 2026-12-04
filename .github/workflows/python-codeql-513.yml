@@ -1,0 +1,63 @@
+name: DicodePing 5.1.3 Python security verification
+on:
+  push:
+    branches: [codex/dev-5.1.3]
+    paths: ['**/*.py', '.github/workflows/python-codeql-513.yml']
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: github/codeql-action/init@v4
+        with:
+          languages: python
+          build-mode: none
+          config: |
+            disable-default-queries: true
+            queries:
+              - uses: security-extended
+            query-filters:
+              - include:
+                  id:
+                    - py/clear-text-logging-sensitive-data
+                    - py/insecure-protocol
+                    - py/overly-large-range
+      - uses: github/codeql-action/analyze@v4
+        with:
+          upload: never
+          upload-database: false
+          wait-for-processing: false
+          output: ${{ runner.temp }}/dicode-codeql
+      - name: Confirm the historical Python rule families on the candidate
+        env:
+          RESULTS: ${{ runner.temp }}/dicode-codeql
+        run: |
+          python3 - <<'PY'
+          import json, os, pathlib, sys
+          expected = {
+              "py/clear-text-logging-sensitive-data",
+              "py/insecure-protocol",
+              "py/overly-large-range",
+          }
+          files = list(pathlib.Path(os.environ["RESULTS"]).glob("*.sarif"))
+          rules, matched = set(), set()
+          for f in files:
+              for run in json.loads(f.read_text(encoding="utf-8"))["runs"]:
+                  rules.update(rule["id"] for rule in run["tool"]["driver"].get("rules", []))
+                  matched.update(result.get("ruleId") for result in run.get("results", []))
+          if not expected <= rules:
+              sys.exit("CodeQL did not report all three expected rule definitions.")
+          if expected & matched:
+              sys.exit("A targeted Python security rule matched; review securely before publishing.")
+          print("PASS all three targeted Python security rules; no results.")
+          PY
+      - name: Remove local scan results
+        if: always()
+        run: rm -rf -- "$RUNNER_TEMP/dicode-codeql"
