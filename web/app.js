@@ -8,8 +8,8 @@ const dictionary = {
 };
 Object.assign(dictionary,{quickLabel:'Quick download',quickTitle:'The right build for your device',quickHint:'Choose your device and download the file directly.',deviceLabel:'Your device',quickAction:'Download directly',downloadNote:'Version 5.1.2 brings Liquid Glass (beta) to desktop, Android and Android TV. The classic style is available in Settings. Universal is recommended for phones.'});
 Object.assign(dictionary, {
- phoneDownloads: 'Android downloads', phoneCompatibility: 'Android 10 or newer. Install over your current app to upgrade.',
- universal507: 'Universal · Recommended', arm507: 'ARM64 · 64-bit Android', other507: 'Other architectures',
+ phoneDownloads: 'Android downloads', phoneCompatibility: 'For phones and tablets running Android 10 or newer. When updating, keep the same edition and download source.',
+ universal507: 'Universal · Phone and tablet', arm507: 'ARM64 · 64-bit phone and tablet', other507: 'Other architectures',
  tv507: 'Smaller remote-friendly builds. Check your TV’s supported architecture.',
  nvGuide507: 'Direct connection guide', browserMode507: 'Optional browser profiles · v24',
  browserModeDetails507: 'Separate from the default subscription. On Android it is for compatible browsers and requires your personal certificate.',
@@ -30,6 +30,8 @@ Object.assign(dictionary, {
 });
 Object.assign(dictionary, {
  navTelegram: 'Telegram', navSupport: 'Support',
+ androidInstallHelpTitle: 'APK will not install?',
+ androidInstallHelp: 'A phone APK ends in <bdi dir="ltr">arm64-v8a.apk</bdi> or <bdi dir="ltr">universal.apk</bdi> and does not have <bdi dir="ltr">-tv-</bdi> in the name. If unsure, get the phone Universal package from this page. If an installed copy conflicts, do not uninstall it. When reporting, include the full APK filename, exact installer error, Android/One UI version and the source of the installed copy.',
  androidPackageTitle: 'Before downloading Android: full or optimized?',
  androidPackageNote: 'Full includes more cores. Optimized is smaller and includes Fox and Xray. For a regular update, keep the same package type. If Android rejects installing the optimized APK over the full edition, do not uninstall the app; back up your settings and subscriptions first.',
  optimizedAndroidIntro: 'Includes Fox and Xray. Get the signed full edition from Settings if you need more cores.',

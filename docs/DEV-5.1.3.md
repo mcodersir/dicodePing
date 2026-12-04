@@ -21,6 +21,8 @@ Development only, based on the public v5.1.2 tag. No public tag, release, or Pag
 
 - [PattNG and PattN compatibility checklist (Persian)](PATT-COMPATIBILITY-5.1.3.md): covers the current issue inventory and records tests still needed on both platforms.
 
+- [ ] **Galaxy A25 5G ARM64 APK installation report:** exact APK filename/hash, installer error, Android/One UI, clean install vs existing package and previous install source required. Published 5.1.2 ARM64 was accepted by an Android 16 emulator advertising ARM64, not tested on the physical Galaxy. Candidate install qualification remains open; see the linked Persian checklist.
+
 ## Still open before a broader or signed build
 
 - Run authorized live Community Configs connectivity checks, without publishing subscription credentials.
