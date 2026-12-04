@@ -519,10 +519,17 @@ internal static class DesktopLiveLanguage
     }
 
     /// <summary>Observe locale changes only while the owning view is active.</summary>
-    internal static IDisposable WatchCaptions(Control owner, Action refresh) =>
-        owner.GetResourceObservable("DicodeLoc.Culture")
-            .Where(value => value is CultureInfo)
-            .Subscribe(_ => refresh());
+    internal static IDisposable WatchCaptions(Control owner, Action refresh)
+    {
+        string? lastCultureName = null;
+        return owner.GetResourceObservable("DicodeLoc.Culture").Subscribe(value =>
+        {
+            // Avalonia can invalidate an observable while an unrelated resource changes.
+            if (value is not CultureInfo culture || culture.Name == lastCultureName) return;
+            lastCultureName = culture.Name;
+            refresh();
+        });
+    }
 
     internal static void UpdateCaptions(CultureInfo culture)
     {
