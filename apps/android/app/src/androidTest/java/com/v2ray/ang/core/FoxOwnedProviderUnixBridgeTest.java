@@ -79,18 +79,20 @@ public final class FoxOwnedProviderUnixBridgeTest {
             assertEquals(0, provider.adoptions.get());
         }
 
-        try (Fixture provider = new Fixture();
-                FoxOwnedProviderUnixBridge owner = FoxOwnedProviderUnixBridge.forFixture(provider, Process.myUid())) {
-            owner.authorizeAndRun(Process.myPid(), 2000);
-            try (LocalSocket fox = connect(owner)) {
-                assertEquals(0x46, fox.getInputStream().read());
-                owner.close();
-                try { assertEquals(-1, fox.getInputStream().read()); }
-                catch (IOException closed) { }
-                assertTrue(provider.closed.await(2, TimeUnit.SECONDS));
-                assertEquals(1, provider.adoptions.get());
-                assertEquals(1, provider.closeCalls.get());
-            }
+        try (Fixture provider = new Fixture()) {
+            FoxOwnedProviderUnixBridge owner = FoxOwnedProviderUnixBridge.forFixture(provider, Process.myUid());
+            try {
+                owner.authorizeAndRun(Process.myPid(), 2000);
+                try (LocalSocket fox = connect(owner)) {
+                    assertEquals(0x46, fox.getInputStream().read());
+                    owner.close();
+                    try { assertEquals(-1, fox.getInputStream().read()); }
+                    catch (IOException closed) { }
+                    assertTrue(provider.closed.await(2, TimeUnit.SECONDS));
+                    assertEquals(1, provider.adoptions.get());
+                    assertEquals(1, provider.closeCalls.get());
+                }
+            } finally { owner.close(); }
         }
     }
 
