@@ -1,5 +1,6 @@
 package com.v2ray.ang.ui.main
 
+import com.v2ray.ang.ui.compose.AppLoadingPlaceholder
 import android.annotation.SuppressLint
 import android.net.Uri
 import android.webkit.WebView
@@ -148,7 +149,7 @@ internal fun FoxBrowserLogin(onDismiss: () -> Unit, onComplete: (String) -> Unit
                     Text("accounts.firefox.com", modifier = Modifier.padding(vertical = 16.dp))
                     TextButton(onClick = onDismiss) { Text(if (fa) "بازگشت" else "Back") }
                 }
-                if (busy || connectingRoute) LinearProgressIndicator(Modifier.fillMaxWidth())
+                if (busy || connectingRoute) AppLoadingPlaceholder(Modifier.fillMaxWidth().padding(horizontal = 12.dp))
                 if (status.isNotBlank()) {
                     Text(status, modifier = Modifier.padding(12.dp))
                     TextButton(onClick = {

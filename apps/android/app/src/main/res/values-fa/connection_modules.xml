@@ -3,7 +3,7 @@
     <string name="connection_modules_intro">پیش از اتصال ابزارهای موردنیازت را انتخاب کن. پس از تغییر مسدودکننده، دوباره وصل شو.</string>
     <string name="connection_modules_ad_block_title">مسدودکردن دامنه‌های رایج تبلیغات</string>
     <string name="connection_modules_ad_block_summary">دامنه‌های منتخب شبکه‌های تبلیغاتی را در مسیرهای داخلی Xray و روباه پس از اتصال مجدد می‌بندد. تبلیغات درون ویدیوی یوتیوب را نمی‌توان با این روش مطمئن حذف کرد؛ دامنه‌های پخش و کانفیگ JSON سفارشی دست‌نخورده می‌مانند.</string>
-    <string name="connection_modules_mock_summary">موقعیت آزمایشی اندروید را تا ۳۰ ثانیه و فقط با بازبودن این پنجره اجرا کن. پیش از اتصال هم می‌شود شروع کرد.</string>
+    <string name="connection_modules_mock_summary">موقعیت آزمایشی اندروید را برای ۱، ۵ یا ۱۵ دقیقه و تا وقتی پنجره باز است اجرا کنید. قبل از اتصال هم می‌توانید شروع کنید.</string>
     <string name="connection_modules_save_failed">تنظیم ذخیره نشد. دوباره تلاش کن.</string>
     <string name="connection_modules_trackers_title">مسدودسازی ردیاب‌های منتخب</string>
     <string name="connection_modules_trackers_summary">پس از اتصال مجدد، چند دامنهٔ شناخته‌شدهٔ تحلیل رفتار را در مسیرهای مدیریت‌شدهٔ Xray و روباه مسدود می‌کند. همهٔ ردیاب‌ها را پوشش نمی‌دهد و JSON سفارشی را تغییر نمی‌دهد.</string>

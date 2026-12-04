@@ -62,7 +62,6 @@ fun MainScreen(
     val groups = uiState.groups
     val isLoading by mainViewModel.isLoading.collectAsStateWithLifecycle()
     val isRunning = uiState.isRunning
-    val displayText = mainViewModel.formatStatus(uiState.status)
     fun dispatchAction(action: MainAction) {
         if (action is MainAction.ToggleService || action is MainAction.ConnectServer || action is MainAction.RestartService || action is MainAction.SelectServer) {
             mainViewModel.cancelAllPing()
@@ -261,11 +260,24 @@ fun MainScreen(
                 )
             },
             bottomBar = {
-                MainBottomBar(
-                    pingText = displayText,
-                    locationText = "",
+                val currentResult = (uiState.status as? MainStatus.ConnectionTest)?.result
+                val compactStatus = when (uiState.status) {
+                    MainStatus.Connected -> stringResource(R.string.connection_status_connected_short)
+                    is MainStatus.Connecting -> stringResource(R.string.connection_status_connecting_short)
+                    is MainStatus.ConnectionTest -> stringResource(
+                        if ((currentResult?.delayMillis ?: -1L) >= 0)
+                            R.string.connection_status_connected_short else R.string.connection_status_test_failed_short
+                    )
+                    else -> mainViewModel.formatStatus(uiState.status)
+                }
+                MainConnectionStatus(
+                    compactStatus = compactStatus,
+                    fullStatus = mainViewModel.formatStatus(uiState.status),
+                    result = currentResult,
                     trafficText = if (isRunning) "↑ ${uiState.trafficUplink.toTrafficString()}  ↓ ${uiState.trafficDownlink.toTrafficString()}" else "",
-                    onClick = { dispatchAction(MainAction.TestCurrentServer) }
+                    isRunning = isRunning,
+                    isTesting = uiState.isTesting || uiState.status is MainStatus.Connecting,
+                    onTest = { dispatchAction(MainAction.TestCurrentServer) },
                 )
             },
             floatingActionButton = {

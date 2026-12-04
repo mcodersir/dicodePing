@@ -915,4 +915,14 @@
     <string name="dicode_notice_success">Success</string>
     <string name="dicode_notice_warning">Warning</string>
     <string name="dicode_notice_error">Error</string>
+    <string name="connection_status_details">Connection details</string>
+    <string name="connection_status_connected_short">Connected</string>
+    <string name="connection_status_connecting_short">Connecting…</string>
+    <string name="connection_status_test_failed_short">Check failed</string>
+    <string name="connection_status_country_format">Country code: %1$s</string>
+    <string name="connection_status_exit_ip">Public exit IP</string>
+    <string name="connection_status_copy_ip">Copy IP address</string>
+    <string name="connection_status_no_ip">Run a connection check to look up this route’s exit IP.</string>
+    <string name="connection_status_retest">Check again</string>
+    <string name="connection_status_connect_test">Connect and check</string>
 </resources>

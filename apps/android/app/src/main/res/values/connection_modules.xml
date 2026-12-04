@@ -3,7 +3,7 @@
     <string name="connection_modules_intro">Choose what you want to use before connecting. Reconnect after changing the ad filter.</string>
     <string name="connection_modules_ad_block_title">Block common ad domains</string>
     <string name="connection_modules_ad_block_summary">Blocks selected ad network domains on app-managed Xray and Fox routes after reconnecting. Domain filtering does not reliably remove YouTube video ads; video delivery domains and custom JSON are left unchanged.</string>
-    <string name="connection_modules_mock_summary">Run an Android test location for up to 30 seconds with this dialog open. You can start while disconnected.</string>
+    <string name="connection_modules_mock_summary">Run an Android test location for 1, 5 or 15 minutes while this dialog is open. You can start while disconnected.</string>
     <string name="connection_modules_save_failed">The setting could not be saved. Try again.</string>
     <string name="connection_modules_trackers_title">Block selected trackers</string>
     <string name="connection_modules_trackers_summary">Blocks a small list of third-party analytics domains on managed Xray and Fox routes after reconnect. Does not cover every tracker or alter custom JSON.</string>

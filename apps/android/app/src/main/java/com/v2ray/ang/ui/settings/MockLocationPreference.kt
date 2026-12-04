@@ -10,13 +10,17 @@ import android.os.Build
 import android.os.SystemClock
 import android.provider.Settings
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -88,13 +92,22 @@ internal fun MockLocationPreference(icon: Painter? = null, summary: String? = nu
     var status by remember { mutableStateOf<MockGpsSession.Result?>(null) }
     var showPresets by remember { mutableStateOf(false) }
     var presetQuery by remember { mutableStateOf("") }
-    val persian = LocalConfiguration.current.locales[0].language == "fa"
+    val locale = LocalConfiguration.current.locales[0]
+    val persian = locale.language == "fa"
+    var duration by remember { mutableStateOf(MockGpsDuration.default) }
+    var durationMenu by remember { mutableStateOf(false) }
+    var remainingSeconds by remember { mutableStateOf(0L) }
     var invalid by remember { mutableStateOf(false) }
     var unavailableSettings by remember { mutableStateOf(false) }
-    val session = remember(context) { MockGpsSession(AndroidMockGpsBackend(context.applicationContext)) }
+    val session = remember(context.applicationContext) {
+        MockGpsSession(AndroidMockGpsBackend(context.applicationContext), SystemClock::elapsedRealtime)
+    }
     val active = status == MockGpsSession.Result.Started
     val cleanupRequired = status == MockGpsSession.Result.CleanupRequired
-    val stop = { status = session.stop() }
+    val stop = {
+        status = session.stop()
+        remainingSeconds = 0L
+    }
 
     DisposableEffect(owner, session) {
         val observer = LifecycleEventObserver { _, event ->
@@ -108,18 +121,15 @@ internal fun MockLocationPreference(icon: Painter? = null, summary: String? = nu
         }
     }
 
-    LaunchedEffect(active) {
+    LaunchedEffect(session, active) {
         if (!active) return@LaunchedEffect
-        repeat(29) {
-            delay(1_000)
-            val result = session.refresh()
-            if (result != MockGpsSession.Result.Started) {
-                status = result
-                return@LaunchedEffect
-            }
+        while (status == MockGpsSession.Result.Started) {
+            delay(session.remainingMillis().coerceIn(1L, 1_000L))
+            // A lifecycle stop can run while suspended; do not overwrite its result.
+            if (status != MockGpsSession.Result.Started) break
+            status = session.refresh()
+            remainingSeconds = session.remainingSeconds()
         }
-        delay(1_000)
-        stop()
     }
 
     SettingsMenuItem(
@@ -133,6 +143,7 @@ internal fun MockLocationPreference(icon: Painter? = null, summary: String? = nu
         stop()
         if (status != MockGpsSession.Result.CleanupRequired) {
             show = false
+            durationMenu = false
             showPresets = false
             presetQuery = ""
         }
@@ -158,6 +169,23 @@ internal fun MockLocationPreference(icon: Painter? = null, summary: String? = nu
                     }) { Text(stringResource(R.string.dicode_mock_gps_open_developer)) }
                 }
                 if (!active && !cleanupRequired) {
+                    val durationText = stringResource(R.string.dicode_mock_gps_duration_minutes, duration.minutes)
+                    Box {
+                        OutlinedButton(onClick = { durationMenu = true }) {
+                            Text(stringResource(R.string.dicode_mock_gps_duration_label, durationText))
+                        }
+                        DropdownMenu(expanded = durationMenu, onDismissRequest = { durationMenu = false }) {
+                            MockGpsDuration.entries.forEach { option ->
+                                DropdownMenuItem(
+                                    text = { Text(stringResource(R.string.dicode_mock_gps_duration_minutes, option.minutes)) },
+                                    onClick = {
+                                        duration = option
+                                        durationMenu = false
+                                    },
+                                )
+                            }
+                        }
+                    }
                     TextButton(onClick = { showPresets = !showPresets }) {
                         Text(stringResource(if (showPresets) R.string.dicode_mock_gps_hide_presets
                             else R.string.dicode_mock_gps_show_presets))
@@ -212,6 +240,7 @@ internal fun MockLocationPreference(icon: Painter? = null, summary: String? = nu
                     else -> when (status) {
                         MockGpsSession.Result.Started -> R.string.dicode_mock_gps_active
                         MockGpsSession.Result.Stopped -> R.string.dicode_mock_gps_stopped
+                        MockGpsSession.Result.Expired -> R.string.dicode_mock_gps_expired
                         MockGpsSession.Result.SelectApp -> R.string.dicode_mock_gps_no_permission
                         MockGpsSession.Result.Unavailable -> R.string.dicode_mock_gps_unavailable
                         MockGpsSession.Result.CleanupRequired -> R.string.dicode_mock_gps_cleanup
@@ -221,6 +250,13 @@ internal fun MockLocationPreference(icon: Painter? = null, summary: String? = nu
                 if (message != null) Text(stringResource(message),
                     color = if (invalid || cleanupRequired) MaterialTheme.colorScheme.error
                     else MaterialTheme.colorScheme.onSurface)
+                if (active) {
+                    val countdown = String.format(locale, "%d:%02d", remainingSeconds / 60, remainingSeconds % 60)
+                    Text(
+                        stringResource(R.string.dicode_mock_gps_remaining, countdown),
+                        style = MaterialTheme.typography.titleMedium,
+                    )
+                }
             }
         },
         confirmButton = {
@@ -231,7 +267,10 @@ internal fun MockLocationPreference(icon: Painter? = null, summary: String? = nu
                     val point = MockGpsPoint.parse(latitude, longitude)
                     invalid = point == null
                     unavailableSettings = false
-                    if (point != null) status = session.start(point)
+                    if (point != null) {
+                        status = session.start(point, duration)
+                        remainingSeconds = session.remainingSeconds()
+                    }
                 }
             }) { Text(stringResource(if (active || cleanupRequired) R.string.dicode_mock_gps_stop
                     else R.string.dicode_mock_gps_start)) }

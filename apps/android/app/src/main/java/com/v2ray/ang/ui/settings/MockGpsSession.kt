@@ -32,19 +32,38 @@ internal interface MockGpsBackend {
     fun remove()
 }
 
-/** The owner must close this short, foreground-only session, including on lifecycle stop. */
-internal class MockGpsSession(private val backend: MockGpsBackend) {
-    enum class Result { Started, Stopped, SelectApp, Unavailable, CleanupRequired }
+internal enum class MockGpsDuration(val minutes: Int) {
+    OneMinute(1), FiveMinutes(5), FifteenMinutes(15);
+
+    val millis: Long get() = minutes * 60_000L
+
+    companion object {
+        val default = FiveMinutes
+    }
+}
+
+/** The owner must tick this foreground-only session and close it on lifecycle stop. */
+internal class MockGpsSession(
+    private val backend: MockGpsBackend,
+    private val elapsedMillis: () -> Long,
+) {
+    enum class Result { Started, Stopped, Expired, SelectApp, Unavailable, CleanupRequired }
 
     private var installed = false
     private var currentPoint: MockGpsPoint? = null
+    private var deadlineMillis: Long? = null
 
-    fun start(point: MockGpsPoint): Result {
+    fun remainingMillis(): Long = deadlineMillis?.let { (it - elapsedMillis()).coerceAtLeast(0L) } ?: 0L
+
+    fun remainingSeconds(): Long = (remainingMillis() + 999L) / 1_000L
+
+    fun start(point: MockGpsPoint, duration: MockGpsDuration = MockGpsDuration.default): Result {
         if (installed) return Result.CleanupRequired
         return try {
             backend.install()
             installed = true
             currentPoint = point
+            deadlineMillis = elapsedMillis() + duration.millis
             refresh()
         } catch (_: SecurityException) {
             Result.SelectApp
@@ -55,6 +74,10 @@ internal class MockGpsSession(private val backend: MockGpsBackend) {
 
     fun refresh(): Result {
         val point = currentPoint ?: return Result.Stopped
+        if (remainingMillis() == 0L) {
+            val cleanup = stop()
+            return if (cleanup == Result.Stopped) Result.Expired else cleanup
+        }
         return try {
             backend.publish(point)
             Result.Started
@@ -69,6 +92,7 @@ internal class MockGpsSession(private val backend: MockGpsBackend) {
 
     fun stop(): Result {
         currentPoint = null
+        deadlineMillis = null
         if (!installed) return Result.Stopped
         return try {
             backend.remove()

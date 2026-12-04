@@ -4,7 +4,9 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -20,13 +22,17 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import com.v2ray.ang.R
 import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.HazeStyle
 import dev.chrisbanes.haze.HazeTint
@@ -82,25 +88,44 @@ internal fun Modifier.glassPanel(
     return material.border(1.dp, edge, shape)
 }
 
+/** Static placeholders, never a partial progress bar. Real measurements use determinate indicators. */
 @Composable
 internal fun AppLoadingPlaceholder(modifier: Modifier = Modifier, compact: Boolean = false) {
-    if (LocalGlassAppearance.current) {
-        val shape = RoundedCornerShape(50)
-        val colors = MaterialTheme.colorScheme
-        Box(
-            modifier.height(6.dp)
-                .clip(shape)
-                .background(colors.surfaceContainerHighest)
-                .border(1.dp, colors.outline, shape)
-                .semantics { progressBarRangeInfo = ProgressBarRangeInfo.Indeterminate },
-        ) {
-            Box(Modifier.fillMaxWidth(0.35f).height(6.dp).padding(1.dp)
-                .background(colors.onSurfaceVariant.copy(alpha = 0.7f), shape))
+    if (!LocalGlassAppearance.current) {
+        if (compact) CircularProgressIndicator(modifier = modifier, strokeWidth = 2.dp)
+        else LinearProgressIndicator(modifier = modifier, color = MaterialTheme.colorScheme.secondary)
+        return
+    }
+
+    val shape = RoundedCornerShape(percent = 50)
+    val colors = MaterialTheme.colorScheme
+    val caption = stringResource(R.string.dicode_glass_loading)
+    val announced = modifier.semantics {
+        contentDescription = caption
+        progressBarRangeInfo = ProgressBarRangeInfo.Indeterminate
+    }
+    if (compact) {
+        val mark = colors.onSurfaceVariant.copy(alpha = 0.88f)
+        Canvas(announced) {
+            val radius = minOf(size.width / 10f, size.height * 0.28f, 2.dp.toPx())
+            val centerY = size.height / 2f
+            drawCircle(mark, radius, Offset(size.width * 0.23f, centerY))
+            drawCircle(mark, radius, Offset(size.width * 0.5f, centerY))
+            drawCircle(mark, radius, Offset(size.width * 0.77f, centerY))
         }
-    } else if (compact) {
-        CircularProgressIndicator(modifier = modifier, strokeWidth = 2.dp)
     } else {
-        LinearProgressIndicator(modifier = modifier, color = MaterialTheme.colorScheme.secondary)
+        Column(
+            announced.fillMaxWidth().padding(vertical = 3.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+            horizontalAlignment = Alignment.Start,
+        ) {
+            for ((width, tint) in listOf(
+                0.65f to colors.onSurfaceVariant.copy(alpha = 0.28f),
+                0.38f to colors.onSurfaceVariant.copy(alpha = 0.20f),
+            )) {
+                Box(Modifier.fillMaxWidth(width).height(5.dp).background(tint, shape))
+            }
+        }
     }
 }
 

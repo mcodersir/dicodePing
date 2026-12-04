@@ -2,11 +2,11 @@
 <resources>
     <string name="dicode_mock_gps_title">موقعیت آزمایشی GPS</string>
     <string name="dicode_mock_gps_summary">برای تست برنامه‌ها، موقعیت موقت و آزمایشی GPS را تنظیم کنید.</string>
-    <string name="dicode_mock_gps_instructions">در گزینه‌های توسعه‌دهندهٔ اندروید، دیکد پینگ را در «انتخاب برنامهٔ موقعیت ساختگی» انتخاب کنید. مختصات اعشاری وارد کنید. آزمایش بعد از ۳۰ ثانیه یا با رفتن این صفحه به پس‌زمینه متوقف می‌شود. اندروید موقعیت را آزمایشی علامت می‌زند.</string>
+    <string name="dicode_mock_gps_instructions">در گزینه‌های توسعه‌دهندهٔ اندروید، دیکد پینگ را در «انتخاب برنامهٔ موقعیت ساختگی» انتخاب کنید. مدت آزمایش را مشخص کنید. با پایان زمان یا رفتن این صفحه به پس‌زمینه، آزمایش متوقف می‌شود. اندروید موقعیت را آزمایشی علامت می‌زند.</string>
     <string name="dicode_mock_gps_open_developer">بازکردن گزینه‌های توسعه‌دهنده</string>
     <string name="dicode_mock_gps_latitude">عرض جغرافیایی (۹۰− تا ۹۰)</string>
     <string name="dicode_mock_gps_longitude">طول جغرافیایی (۱۸۰− تا ۱۸۰)</string>
-    <string name="dicode_mock_gps_start">شروع آزمایش ۳۰ ثانیه‌ای</string>
+    <string name="dicode_mock_gps_start">شروع آزمایش</string>
     <string name="dicode_mock_gps_stop">توقف آزمایش</string>
     <string name="dicode_mock_gps_invalid">عرض و طول جغرافیایی معتبر و اعشاری وارد کنید.</string>
     <string name="dicode_mock_gps_active">موقعیت آزمایشی فعال است. این صفحه را باز نگه دارید.</string>
@@ -20,4 +20,8 @@
     <string name="dicode_mock_gps_search_presets">جست‌وجوی شهر یا کشور</string>
     <string name="dicode_mock_gps_no_presets">شهری با این نام پیدا نشد.</string>
     <string name="dicode_mock_gps_more_presets">برای پیدا کردن شهرهای دیگر، نامشان را جست‌وجو کنید.</string>
+    <string name="dicode_mock_gps_duration_minutes">%1$d دقیقه</string>
+    <string name="dicode_mock_gps_duration_label">مدت آزمایش: %1$s</string>
+    <string name="dicode_mock_gps_remaining">زمان باقی‌مانده: %1$s</string>
+    <string name="dicode_mock_gps_expired">زمان تمام شد و موقعیت آزمایشی پاک شد.</string>
 </resources>

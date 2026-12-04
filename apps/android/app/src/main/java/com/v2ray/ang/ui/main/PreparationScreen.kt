@@ -1,5 +1,6 @@
 package com.v2ray.ang.ui.main
 
+import com.v2ray.ang.ui.compose.AppLoadingPlaceholder
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -36,7 +37,7 @@ internal fun PreparationScreen(state: MainUiState, onSkip: () -> Unit) {
                         else -> R.string.preparation_refresh
                     }), style = MaterialTheme.typography.titleMedium)
                     val fraction = preparationFraction(state.preparationProgress)
-                    if (fraction == null) LinearProgressIndicator(Modifier.fillMaxWidth())
+                    if (fraction == null) AppLoadingPlaceholder(Modifier.fillMaxWidth())
                     else LinearProgressIndicator(progress = { fraction }, modifier = Modifier.fillMaxWidth())
                     if (state.preparationProgress.isNotBlank()) Text(state.preparationProgress,
                         style = MaterialTheme.typography.bodyMedium)

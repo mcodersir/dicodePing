@@ -1,5 +1,6 @@
 package com.v2ray.ang.ui.server
 
+import com.v2ray.ang.ui.compose.AppLoadingPlaceholder
 import android.content.Context
 import android.content.Intent
 import android.os.Bundle
@@ -26,7 +27,6 @@ import com.v2ray.ang.ui.compose.GlassAlertDialog
 import com.v2ray.ang.ui.compose.ToastType
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
@@ -792,11 +792,9 @@ private fun AetherKeysMissingDialog(anywayText: String, onGetKeys: () -> Unit, o
 
 @Composable
 internal fun ProgressMark() {
-    CircularProgressIndicator(
-        modifier = Modifier
-            .padding(end = 8.dp)
-            .size(18.dp),
-        strokeWidth = 2.dp
+    AppLoadingPlaceholder(
+        modifier = Modifier.padding(end = 8.dp).size(20.dp, 18.dp),
+        compact = true,
     )
 }
 

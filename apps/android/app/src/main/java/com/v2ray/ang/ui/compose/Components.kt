@@ -5,6 +5,7 @@ import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -80,14 +81,22 @@ fun AppTopBar(
     Column(modifier = Modifier.then(if (glass) Modifier.fillMaxWidth() else Modifier).then(chrome)) {
         TopAppBar(
             title = {
-                if (isSearchActive) {
-                    SearchInputField(
-                        query = searchQuery,
-                        onQueryChange = onSearchQueryChange,
-                        placeholder = searchPlaceholder
-                    )
-                } else {
-                    Text(text = title, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Box(Modifier.weight(1f)) {
+                        if (isSearchActive) {
+                            SearchInputField(
+                                query = searchQuery,
+                                onQueryChange = onSearchQueryChange,
+                                placeholder = searchPlaceholder
+                            )
+                        } else {
+                            Text(text = title, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
+                        }
+                    }
+                    // Keep the header height constant and avoid pushing content down on refresh.
+                    if (glass && isLoading) {
+                        AppLoadingPlaceholder(Modifier.padding(start = 4.dp).size(22.dp, 12.dp), compact = true)
+                    }
                 }
             },
             navigationIcon = {
@@ -112,9 +121,7 @@ fun AppTopBar(
                 actionIconContentColor = MaterialTheme.colorScheme.onSurface
             )
         )
-        if (glass) {
-            if (isLoading) AppLoadingPlaceholder(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp))
-        } else {
+        if (!glass) {
             AnimatedVisibility(visible = isLoading, enter = expandVertically(), exit = shrinkVertically()) {
                 AppLoadingPlaceholder(Modifier.fillMaxWidth())
             }

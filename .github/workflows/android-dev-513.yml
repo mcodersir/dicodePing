@@ -3,6 +3,8 @@ on:
   push:
     branches: [codex/dev-5.1.3]
     paths: ['apps/android/**', 'apps/fox-helper/**', 'scripts/**', '.github/workflows/android-dev-513.yml']
+env:
+  DICODE_GEODATA_PINS: scripts/geodata-pins-5.0.9.json
 permissions:
   contents: read
 concurrency:
@@ -114,5 +116,5 @@ jobs:
         target: google_apis
         ram-size: 4096M
         disable-animations: true
-        script: cd apps/android && ./gradlew connectedFdroidDebugAndroidTest --no-daemon -Pandroid.testInstrumentationRunnerArguments.class=com.v2ray.ang.ui.main.MainGlassChromeTest,com.v2ray.ang.receiver.VpnNotificationActionNativeTest
+        script: cd apps/android && ./gradlew connectedFdroidDebugAndroidTest --no-daemon -Pandroid.testInstrumentationRunnerArguments.class=com.v2ray.ang.ui.main.MainGlassChromeTest,com.v2ray.ang.receiver.VpnNotificationActionNativeTest,com.v2ray.ang.ui.compose.GlassLoadingTest,com.v2ray.ang.ui.main.MainConnectionStatusTest
     timeout-minutes: 60

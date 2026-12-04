@@ -912,4 +912,14 @@
     <string name="dicode_notice_success">موفق</string>
     <string name="dicode_notice_warning">هشدار</string>
     <string name="dicode_notice_error">خطا</string>
+    <string name="connection_status_details">جزئیات اتصال</string>
+    <string name="connection_status_connected_short">متصل</string>
+    <string name="connection_status_connecting_short">در حال اتصال…</string>
+    <string name="connection_status_test_failed_short">بررسی ناموفق</string>
+    <string name="connection_status_country_format">کد کشور: %1$s</string>
+    <string name="connection_status_exit_ip">آی‌پی عمومی خروجی</string>
+    <string name="connection_status_copy_ip">کپی آدرس آی‌پی</string>
+    <string name="connection_status_no_ip">برای پیدا کردن آی‌پی خروجی این مسیر، اتصال را بررسی کنید.</string>
+    <string name="connection_status_retest">بررسی دوباره</string>
+    <string name="connection_status_connect_test">اتصال و بررسی</string>
 </resources>

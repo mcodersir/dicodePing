@@ -2,11 +2,11 @@
 <resources>
     <string name="dicode_mock_gps_title">GPS test location</string>
     <string name="dicode_mock_gps_summary">Set a temporary mock GPS position for app testing.</string>
-    <string name="dicode_mock_gps_instructions">In Android Developer options, select DicodePing under Select mock location app. Enter decimal coordinates. The test stops after 30 seconds or when this screen goes into the background. Android marks the location as mock.</string>
+    <string name="dicode_mock_gps_instructions">In Android Developer options, select DicodePing under Select mock location app. Choose a duration. The test stops when time runs out or this screen goes into the background. Android marks the location as mock.</string>
     <string name="dicode_mock_gps_open_developer">Open Developer options</string>
     <string name="dicode_mock_gps_latitude">Latitude (−90 to 90)</string>
     <string name="dicode_mock_gps_longitude">Longitude (−180 to 180)</string>
-    <string name="dicode_mock_gps_start">Start 30-second test</string>
+    <string name="dicode_mock_gps_start">Start test</string>
     <string name="dicode_mock_gps_stop">Stop test</string>
     <string name="dicode_mock_gps_invalid">Enter valid decimal latitude and longitude.</string>
     <string name="dicode_mock_gps_active">Test position active. Keep this screen visible.</string>
@@ -20,4 +20,8 @@
     <string name="dicode_mock_gps_search_presets">Search cities or countries</string>
     <string name="dicode_mock_gps_no_presets">No matching city.</string>
     <string name="dicode_mock_gps_more_presets">Search by name to find more cities.</string>
+    <string name="dicode_mock_gps_duration_minutes">%1$d min</string>
+    <string name="dicode_mock_gps_duration_label">Test duration: %1$s</string>
+    <string name="dicode_mock_gps_remaining">Time left: %1$s</string>
+    <string name="dicode_mock_gps_expired">Time is up. The test location was cleared.</string>
 </resources>

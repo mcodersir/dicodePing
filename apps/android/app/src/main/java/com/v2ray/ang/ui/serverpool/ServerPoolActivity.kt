@@ -1,5 +1,6 @@
 package com.v2ray.ang.ui.serverpool
 
+import com.v2ray.ang.ui.compose.AppLoadingPlaceholder
 import android.app.Application
 import android.net.VpnService
 import androidx.activity.result.contract.ActivityResultContracts
@@ -182,7 +183,7 @@ class ServerPoolActivity : HelperBaseComponentActivity() {
                             Text(if (state.progress.stage == "جمع‌آوری")
                                 "${state.progress.completed}/${state.progress.total} · ${PoolStrings.t("کاندید", "Candidates")}: ${state.progress.passed} · ${PoolStrings.t("خطا", "Errors")}: ${state.progress.failed}"
                             else "${state.progress.completed}/${state.progress.total} · ${PoolStrings.t("موفق", "Passed")}: ${state.progress.passed}${if (state.progress.target > 0) "/${state.progress.target}" else ""} · ${PoolStrings.t("ناموفق", "Failed")}: ${state.progress.failed}")
-                        } else if (state.busy) LinearProgressIndicator(Modifier.fillMaxWidth())
+                        } else if (state.busy) AppLoadingPlaceholder(Modifier.fillMaxWidth())
                     }
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

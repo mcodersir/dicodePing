@@ -40,7 +40,7 @@ class MockGpsSessionTest {
     @Test
     fun blockedPermissionDoesNotPublishOrRemoveAnything() {
         val backend = Backend().apply { canInstall = false }
-        val session = MockGpsSession(backend)
+        val session = MockGpsSession(backend) { 0L }
         assertEquals(MockGpsSession.Result.SelectApp, session.start(point))
         assertEquals(MockGpsSession.Result.Stopped, session.stop())
         assertEquals(listOf("install"), backend.actions)
@@ -49,7 +49,7 @@ class MockGpsSessionTest {
     @Test
     fun failedInitialPublishRollsBackProvider() {
         val backend = Backend().apply { canPublish = false }
-        val session = MockGpsSession(backend)
+        val session = MockGpsSession(backend) { 0L }
         assertEquals(MockGpsSession.Result.Unavailable, session.start(point))
         assertEquals(MockGpsSession.Result.Stopped, session.refresh())
         assertEquals(listOf("install", "publish", "remove"), backend.actions)
@@ -58,7 +58,7 @@ class MockGpsSessionTest {
     @Test
     fun stopIsIdempotentAndDoesNotPublishAgain() {
         val backend = Backend()
-        val session = MockGpsSession(backend)
+        val session = MockGpsSession(backend) { 0L }
         assertEquals(MockGpsSession.Result.Started, session.start(point))
         assertEquals(MockGpsSession.Result.Started, session.refresh())
         assertEquals(MockGpsSession.Result.Stopped, session.stop())
@@ -70,7 +70,7 @@ class MockGpsSessionTest {
     @Test
     fun cleanupFailureDoesNotPublishAndCanBeRetried() {
         val backend = Backend().apply { canRemove = false }
-        val session = MockGpsSession(backend)
+        val session = MockGpsSession(backend) { 0L }
         assertEquals(MockGpsSession.Result.Started, session.start(point))
         assertEquals(MockGpsSession.Result.CleanupRequired, session.stop())
         assertEquals(MockGpsSession.Result.CleanupRequired, session.start(point))
@@ -78,5 +78,53 @@ class MockGpsSessionTest {
         backend.canRemove = true
         assertEquals(MockGpsSession.Result.Stopped, session.stop())
         assertEquals(listOf("install", "publish", "remove", "remove"), backend.actions)
+    }
+
+    @Test
+    fun onlyBoundedDurationsAreAvailableAndFiveMinutesIsDefault() {
+        assertEquals(listOf(1, 5, 15), MockGpsDuration.entries.map { it.minutes })
+        val backend = Backend()
+        val session = MockGpsSession(backend) { 200L }
+        assertEquals(MockGpsSession.Result.Started, session.start(point))
+        assertEquals(300_000L, session.remainingMillis())
+        assertEquals(300L, session.remainingSeconds())
+    }
+
+    @Test
+    fun expiryUsesElapsedTimeAndNeverPublishesAtTheDeadline() {
+        for (duration in MockGpsDuration.entries) {
+            var elapsed = 150_000L
+            val backend = Backend()
+            val session = MockGpsSession(backend) { elapsed }
+            assertEquals(MockGpsSession.Result.Started, session.start(point, duration))
+            elapsed += duration.millis - 1L // UI may wake after a long scheduling delay.
+            assertEquals(1L, session.remainingMillis())
+            assertEquals(1L, session.remainingSeconds())
+            assertEquals(MockGpsSession.Result.Started, session.refresh())
+            elapsed++
+            assertEquals(MockGpsSession.Result.Expired, session.refresh())
+            assertEquals(0L, session.remainingMillis())
+            assertEquals(0L, session.remainingSeconds())
+            assertEquals(listOf("install", "publish", "publish", "remove"), backend.actions)
+            assertEquals(MockGpsSession.Result.Stopped, session.refresh())
+        }
+    }
+
+    @Test
+    fun expiryDoesNotClaimSuccessWhenProviderRemovalFailed() {
+        var elapsed = 0L
+        val backend = Backend()
+        val session = MockGpsSession(backend) { elapsed }
+        assertEquals(MockGpsSession.Result.Started, session.start(point, MockGpsDuration.OneMinute))
+        backend.canRemove = false
+        elapsed += 70_000L
+        assertEquals(MockGpsSession.Result.CleanupRequired, session.refresh())
+        assertEquals(0L, session.remainingSeconds())
+        assertEquals(MockGpsSession.Result.CleanupRequired, session.start(point))
+        assertEquals(listOf("install", "publish", "remove"), backend.actions)
+        backend.canRemove = true
+        assertEquals(MockGpsSession.Result.Stopped, session.stop())
+        assertEquals(MockGpsSession.Result.Started, session.start(point))
+        assertEquals(300L, session.remainingSeconds())
     }
 }

@@ -2,11 +2,11 @@
 <resources>
     <string name="dicode_mock_gps_title">موقع GPS تجريبي</string>
     <string name="dicode_mock_gps_summary">عيّن موقع GPS وهميًا مؤقتًا لاختبار التطبيقات.</string>
-    <string name="dicode_mock_gps_instructions">اختر DicodePing ضمن «اختيار تطبيق الموقع الوهمي» في خيارات المطوّر. أدخل إحداثيات عشرية. يتوقف الاختبار بعد ٣٠ ثانية أو عند انتقال هذه الشاشة إلى الخلفية. يشير Android إلى أن الموقع وهمي.</string>
+    <string name="dicode_mock_gps_instructions">في خيارات المطوّر في Android، اختر DicodePing ضمن اختيار تطبيق الموقع الوهمي. حدّد مدة الاختبار. ينتهي الاختبار عند انتهاء الوقت أو انتقال هذه الشاشة إلى الخلفية. يميّز Android الموقع على أنه وهمي.</string>
     <string name="dicode_mock_gps_open_developer">فتح خيارات المطوّر</string>
     <string name="dicode_mock_gps_latitude">خط العرض (من ‎−٩٠ إلى ٩٠)</string>
     <string name="dicode_mock_gps_longitude">خط الطول (من ‎−١٨٠ إلى ١٨٠)</string>
-    <string name="dicode_mock_gps_start">بدء اختبار لمدة ٣٠ ثانية</string>
+    <string name="dicode_mock_gps_start">بدء الاختبار</string>
     <string name="dicode_mock_gps_stop">إيقاف الاختبار</string>
     <string name="dicode_mock_gps_invalid">أدخل خط عرض وخط طول عشريين صالحين.</string>
     <string name="dicode_mock_gps_active">موقع الاختبار نشط. أبقِ هذه الشاشة ظاهرة.</string>
@@ -15,4 +15,8 @@
     <string name="dicode_mock_gps_unavailable">موفّر موقع GPS التجريبي غير متاح على هذا الجهاز.</string>
     <string name="dicode_mock_gps_cleanup">لم يؤكد Android إزالة موقع الاختبار. حاول إيقافه مجددًا أو ألغِ اختيار تطبيق الموقع الوهمي في خيارات المطوّر.</string>
     <string name="dicode_mock_gps_no_settings">تعذّر فتح خيارات المطوّر. افتحها من إعدادات Android.</string>
+    <string name="dicode_mock_gps_duration_minutes">%1$d د</string>
+    <string name="dicode_mock_gps_duration_label">مدة الاختبار: %1$s</string>
+    <string name="dicode_mock_gps_remaining">الوقت المتبقي: %1$s</string>
+    <string name="dicode_mock_gps_expired">انتهى الوقت وأُزيل موقع الاختبار.</string>
 </resources>

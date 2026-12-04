@@ -85,7 +85,7 @@ class MainGlassChromeTest {
                     Box(Modifier.width(320.dp)) {
                         MainBottomBar(
                             pingText = "Connected",
-                            locationText = "",
+                            countryCode = null,
                             trafficText = "↑ 100.0 MB  ↓ 100.0 MB",
                             onClick = { taps++ },
                         )
