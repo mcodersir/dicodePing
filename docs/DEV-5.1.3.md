@@ -12,7 +12,7 @@ Development only, based on public v5.1.2. The maintainer's latest direction is a
 - [ ] Android optional cores: availability, progress and cancel integrated. Additional cores still arrive together in the signed full APK, not as individual downloads; run the installer path on device.
 - [x] Searchable bilingual GPS presets and narrowly scoped advertising filters. Tests passed for presets/rules; desktop picker verified at 320px in both directions. Android device UI still needs testing. In-stream YouTube ads cannot reliably be separated from video by domain rules alone.
 - [ ] Re-run CodeQL and check the five historical alerts. The private notification actions passed Android emulator instrumentation; the old alert paths are absent and 40 current Python files were checked for explicit obsolete TLS/SSL settings. This is not a fresh CodeQL scan. The alert dashboard was not accessible, so no old alerts were dismissed.
-- [ ] Qualify Android 9 and below optimized build. Current application and native binding floor is API 29; a lower manifest alone is not qualified. Require signed install and actual normal/Fox connectivity before claiming support.
+- [ ] Qualify Android 9 and below optimized build. The app floor remains API 29. Standalone ARM64 Xray and Fox API 28 link/alignment checks passed; these are not an API 28 APK or an install/connectivity test. A lower manifest alone is not qualified. Require signed install and actual normal/Fox connectivity before claiming support.
 - [x] Replace fake-percent loading with static glass cues in desktop and Android. Narrow RTL loading and Android header-height regression tests passed; measured progress remains determinate.
 - [x] Keep connected status compact: a short state, country flag/code and traffic. Emulator tests passed at 320 dp and 1.7× font scale, and verified the Persian details dialog, full IPv6 visibility only in details, the copy action's presence and the retest flow.
 - [x] Android GPS session lengths of 1, 5 (default) and 15 minutes. Deadline and cleanup logic passed unit tests; real device mock-provider behavior remains open. Desktop remains scoped to its offline test page.
@@ -23,10 +23,10 @@ Development only, based on public v5.1.2. The maintainer's latest direction is a
 
 - [ ] **Galaxy A25 5G ARM64 APK installation report:** exact APK filename/hash, installer error, Android/One UI, clean install vs existing package and previous install source required. Published 5.1.2 ARM64 was accepted by an Android 16 emulator advertising ARM64, not tested on the physical Galaxy. Candidate install qualification remains open; see the linked Persian checklist.
 
-## Fox on Telecom networks and private test builds
+## Fox on Telecom networks and prerelease gates
 
 - [ ] **Optional WARP entry from the Fox screen:** keep the existing Fox connection as the default. Do not silently substitute a WARP exit for Mozilla. Check the [Arman v1.0.22 reference](https://github.com/armanlife/arman-vpn-client/releases/tag/v1.0.22) and the [regression gates in Persian](FOX-WARP-5.1.3.md). No claim of working on a real Telecom connection.
-- [ ] **Private preview files:** Windows x64 portable and Android ARM64 test APK, delivered only to the requesting user. Publish no release or Pages changes. Record the exact source SHA and checksum separately; note any signer incompatibility before Android installation.
+- [ ] **One complete prerelease only:** no separate Windows or Android previews. Record exact source SHA, asset checksums, package identity and signer compatibility; keep the stable release and download website unchanged. Publish the prerelease only after every required gate passes.
 
 ## Latest test evidence (development builds only)
 
@@ -35,8 +35,10 @@ Development only, based on public v5.1.2. The maintainer's latest direction is a
 - [Isolated WARP TLS tests](https://github.com/mcodersir/dicodePing/actions/runs/47265915083) both passed with real BoringSSL. This is not a live WARP route and does not change Fox or other bundled cores.
 - [Both pinned Linux TUN engines](https://github.com/mcodersir/dicodePing/actions/runs/47267236482) passed controlled loopback with real tunnel interfaces. This is not a test of a user ISP, a Windows TUN deployment or Linux distributions in general.
 
-## Still open before a broader or signed build
+## Still open before prerelease
 
-- Run authorized live Community Configs connectivity checks, without publishing subscription credentials.
+- Run authorized live Community Configs connectivity checks, without publishing subscription credentials. Controlled native Xray WS/XHTTP routing on Linux does not substitute for the live Windows case.
+- Qualify the packaged Windows installer, native startup and tunnel; CI desktop/UI coverage does not substitute for the production package or driver check.
 - Qualify signed Android install/upgrade and the optional-core full APK installation/cancel path on supported Android; no claim of Android 9 support.
 - Verify the original CodeQL alerts through an authenticated current scan before closing anything.
+- Complete real WARP integration and approved Telecom testing on both clients without changing the existing Fox connection or exit. Standalone TLS and local transport tests are not product integration.
