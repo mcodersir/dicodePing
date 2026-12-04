@@ -28,6 +28,13 @@ Development only, based on public v5.1.2. The maintainer's latest direction is a
 - [ ] **Optional WARP entry from the Fox screen:** keep the existing Fox connection as the default. Do not silently substitute a WARP exit for Mozilla. Check the [Arman v1.0.22 reference](https://github.com/armanlife/arman-vpn-client/releases/tag/v1.0.22) and the [regression gates in Persian](FOX-WARP-5.1.3.md). No claim of working on a real Telecom connection.
 - [ ] **Private preview files:** Windows x64 portable and Android ARM64 test APK, delivered only to the requesting user. Publish no release or Pages changes. Record the exact source SHA and checksum separately; note any signer incompatibility before Android installation.
 
+## Latest test evidence (development builds only)
+
+- [Android emulator run](https://github.com/mcodersir/dicodePing/actions/runs/47264828900): 11 scenarios passed, including the optional-core panel. Fresh test APK install, wrong-signer rejection, same-signer in-place 5.1.2 → 5.1.3-dev with retained data, and downgrade rejection all passed using disposable debug certificates on the emulator.
+- An ARM64-only debug build from the same Android source passed 934 local JVM tests (one release-only case skipped), package identity, signature consistency and 16 KB alignment. A physical Galaxy A25, stable signer qualification and a production upgrade remain open.
+- [Isolated WARP TLS tests](https://github.com/mcodersir/dicodePing/actions/runs/47265915083) both passed with real BoringSSL. This is not a live WARP route and does not change Fox or other bundled cores.
+- Linux TUN is being checked independently for pinned Xray and sing-box in controlled loopback; an emulator/runner is not an end-user network.
+
 ## Still open before a broader or signed build
 
 - Run authorized live Community Configs connectivity checks, without publishing subscription credentials.
