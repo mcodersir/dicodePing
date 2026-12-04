@@ -170,35 +170,29 @@ class BackupViewModel(application: Application) : BaseViewModel(application) {
             Locale.getDefault()
         ).format(System.currentTimeMillis())
         val folderName = "${appName}_$dateFormatted"
-        val backupDir = cacheDir.absolutePath + "/$folderName"
-        val outputZipFilePath = "${cacheDir.absolutePath}/$folderName.zip"
-
-        val count = MMKV.backupAllToDirectory(backupDir)
-        if (count <= 0) {
-            return Pair(false, "")
-        }
-
-        return if (ZipUtil.zipFromFolder(backupDir, outputZipFilePath)) {
-            Pair(true, outputZipFilePath)
-        } else {
-            Pair(false, "")
+        val backupDir = File(cacheDir, folderName)
+        val outputZip = File(cacheDir, "$folderName.zip")
+        var saved = false
+        try {
+            saved = MMKV.backupAllToDirectory(backupDir.absolutePath) > 0 &&
+                ZipUtil.zipFromFolder(backupDir.absolutePath, outputZip.absolutePath)
+            return if (saved) Pair(true, outputZip.absolutePath) else Pair(false, "")
+        } finally {
+            // Keep the requested archive for sharing, not its raw staging files.
+            backupDir.deleteRecursively()
+            if (!saved) outputZip.delete()
         }
     }
 
     private suspend fun performRestore(cacheDir: File, zipFile: File): Boolean =
         withContext(Dispatchers.IO) {
-            val backupDir = File(cacheDir, "restore_${System.nanoTime()}")
-            try {
-                if (!ZipUtil.unzipToFolder(zipFile, backupDir.absolutePath)) {
-                    return@withContext false
-                }
-
-                val count = MMKV.restoreAllFromDirectory(backupDir.absolutePath)
+            restoreLocalBackup(
+                cacheDir = cacheDir,
+                zipFile = zipFile,
+                restoreStores = { directory -> MMKV.restoreAllFromDirectory(directory) },
+            ) {
                 SettingsChangeManager.makeSetupGroupTab()
                 SettingsChangeManager.makeRestartService()
-                count > 0
-            } finally {
-                backupDir.deleteRecursively()
             }
         }
 }
