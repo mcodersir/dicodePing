@@ -17,7 +17,7 @@ import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.selection.SelectionContainer
@@ -43,6 +43,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.LayoutDirection
@@ -151,9 +152,19 @@ private fun StatusSummary(status: String, countryCode: String?, latencyText: Str
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                 if (countryCode != null) {
                     FoxFlag(countryCode, width = 17.dp, height = 12.dp, announce = false)
-                    Text(countryCode, modifier = Modifier.widthIn(min = 32.dp),
+                    // An exact, font-scaled slot keeps the flag/code pair predictable
+                    // in RTL and avoids measuring the code against the full row width.
+                    val codeWidth = 28.dp * LocalDensity.current.fontScale.coerceIn(1f, 3f)
+                    Text(
+                        text = countryCode,
+                        modifier = Modifier.width(codeWidth),
                         style = MaterialTheme.typography.labelSmall.copy(textDirection = TextDirection.Ltr),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        textAlign = TextAlign.Center,
+                        softWrap = false,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
                 }
                 if (latencyText != null) {
                     Text(latencyText, modifier = Modifier.weight(1f), style = MaterialTheme.typography.labelSmall,
