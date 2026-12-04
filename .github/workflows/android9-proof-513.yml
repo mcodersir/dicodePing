@@ -20,6 +20,7 @@ jobs:
     env:
       NDK_HOME: /usr/local/lib/android/sdk/ndk/29.0.14206865
       ANDROID_NDK_HOME: /usr/local/lib/android/sdk/ndk/29.0.14206865
+      DICODE_GEODATA_PINS: scripts/geodata-pins-5.0.9.json
       DICODE_ANDROID_XRAY_WRAPPER: 31b8ca3bdab48f1726cbe6951ed83b7edd0a1431
       DICODE_ANDROID_XRAY_CORE: 15494e07126ff81ca9fbd898aabfeabb9690aa4e
       DICODE_XRAY_ANDROID_API: '28'
