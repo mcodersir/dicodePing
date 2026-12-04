@@ -49,6 +49,16 @@ jobs:
           dotnet-version: 10.0.x
       - run: dotnet build apps/desktop/v2rayN.Desktop/v2rayN.Desktop.csproj -c Release -p:Version=5.0.5
 
+      - name: Render isolated desktop layout groups in both directions and themes
+        timeout-minutes: 30
+        run: dotnet run --project apps/desktop/DicodeUi.Smoke -c Release
+      - name: Verify 5.1.4 desktop onboarding and settings preservation
+        if: github.ref == 'refs/heads/codex/dev-5.1.4'
+        run: dotnet run --project apps/desktop/DicodeUi.Smoke -c Release -- --desktop-onboarding-514
+      - name: Verify 5.1.4 desktop module routing capability and settings safety
+        if: github.ref == 'refs/heads/codex/dev-5.1.4'
+        run: dotnet run --project apps/desktop/DicodeUi.Smoke -c Release -- --desktop-module-capabilities
+
       - name: Install Linux browser smoke dependencies
         timeout-minutes: 14
         run: |
@@ -76,16 +86,8 @@ jobs:
         run: |
           dotnet build apps/desktop/DicodePing.Cli/DicodePing.Cli.csproj -c Release
           python scripts/test-cli-profile-persistence.py apps/desktop/DicodePing.Cli/bin/Release/net10.0/dicodeping.dll
-      - name: Render desktop layout in both directions and themes
-        timeout-minutes: 30
-        run: dotnet run --project apps/desktop/DicodeUi.Smoke -c Release
-      - name: Verify 5.1.4 desktop onboarding and settings preservation
-        if: github.ref == 'refs/heads/codex/dev-5.1.4'
-        run: dotnet run --project apps/desktop/DicodeUi.Smoke -c Release -- --desktop-onboarding-514
-      - name: Verify 5.1.4 desktop module routing capability and settings safety
-        if: github.ref == 'refs/heads/codex/dev-5.1.4'
-        run: dotnet run --project apps/desktop/DicodeUi.Smoke -c Release -- --desktop-module-capabilities
       - uses: actions/upload-artifact@v7
+        if: always()
         with:
           name: desktop-ui-checks
           path: desktop-qa/*.png
