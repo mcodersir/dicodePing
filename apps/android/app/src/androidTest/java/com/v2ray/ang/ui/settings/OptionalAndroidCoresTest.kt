@@ -1,6 +1,5 @@
 package com.v2ray.ang.ui.settings
 
-import android.app.DownloadManager
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.MaterialTheme
@@ -19,99 +18,70 @@ import androidx.compose.ui.unit.dp
 import androidx.test.platform.app.InstrumentationRegistry
 import com.v2ray.ang.R
 import com.v2ray.ang.ui.compose.LocalGlassAppearance
-import java.io.File
-import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 
 class OptionalAndroidCoresTest {
     @get:Rule val compose = createComposeRule()
-
     private val context get() = InstrumentationRegistry.getInstrumentation().targetContext
+    private fun text(id: Int) = compose.onNodeWithText(context.getString(id))
 
     @Test
-    fun cancelOnlyRemovesPendingDownloadAndKeepsInstalledCore() {
-        val root = File(context.cacheDir, "optional-core-ui-fixture-${System.nanoTime()}").apply { mkdirs() }
-        val onDiskCore = File(root, "fixture-core").apply { writeBytes(byteArrayOf(1, 7, 42)) }
-        val staged = File(root, "pending.apk").apply { writeBytes(byteArrayOf(2, 3)) }
-        val transfer = mutableStateOf(OptionalCoreTransfer(id = 91, status = DownloadManager.STATUS_RUNNING, fraction = 0.4f))
-        val calls = mutableListOf<Long>()
-        try {
-            compose.setContent {
-                MaterialTheme {
-                    CompositionLocalProvider(
-                        LocalGlassAppearance provides true,
-                        LocalLayoutDirection provides LayoutDirection.Rtl,
-                    ) {
-                        Box(Modifier.width(320.dp)) {
-                            OptionalCoreDownloadCard(
-                                singBoxInstalled = onDiskCore.isFile,
-                                aetherInstalled = false,
-                                transfer = transfer.value,
-                                onPrimaryAction = { error("Disabled action invoked") },
-                                onCancel = {
-                                    cancelOptionalDownload(transfer.value.id, {
-                                        calls += it
-                                        if (staged.delete()) 1 else 0
-                                    }) { transfer.value = OptionalCoreTransfer(canceled = true) }
-                                },
-                            )
-                        }
+    fun rtlCancelOnlyStopsAetherTransferAndThenAllowsRetry() {
+        val phase = mutableStateOf(OptionalCorePhase.DOWNLOADING)
+        var cancelCalls = 0
+        compose.setContent {
+            MaterialTheme {
+                CompositionLocalProvider(
+                    LocalGlassAppearance provides true,
+                    LocalLayoutDirection provides LayoutDirection.Rtl,
+                ) {
+                    Box(Modifier.width(320.dp)) {
+                        OptionalCoreDownloadCard(
+                            OptionalCoreOffer.AVAILABLE, phase.value, 0.4f,
+                            onPrimaryAction = { error("Disabled primary action") },
+                            onCancel = { cancelCalls++; phase.value = OptionalCorePhase.CANCELED },
+                        )
                     }
                 }
             }
-            val installed = context.getString(R.string.dicode_optional_core_installed, "sing-box")
-            compose.onNodeWithText(installed).assertIsDisplayed()
-            compose.onNodeWithText(context.getString(R.string.dicode_optional_progress, 40)).assertIsDisplayed()
-            compose.onNodeWithText(context.getString(R.string.optional_cores_downloading)).assertIsNotEnabled()
-            val cancel = context.getString(R.string.dicode_optional_cancel)
-            compose.onNodeWithText(cancel).assertIsDisplayed().performClick()
-            compose.onNodeWithText(cancel).assertDoesNotExist()
-            compose.onNodeWithText(context.getString(R.string.dicode_optional_canceled)).assertIsDisplayed()
-            compose.onNodeWithText(context.getString(R.string.dicode_optional_download_full)).assertIsEnabled()
-            compose.onNodeWithText(installed).assertIsDisplayed()
-            compose.runOnIdle {
-                assertEquals(listOf(91L), calls)
-                assertEquals(false, staged.exists())
-                assertArrayEquals(byteArrayOf(1, 7, 42), onDiskCore.readBytes())
-            }
-        } finally {
-            root.deleteRecursively()
         }
+        compose.onNodeWithText(context.getString(R.string.dicode_optional_progress, 40)).assertIsDisplayed()
+        text(R.string.optional_split_downloading).assertIsNotEnabled()
+        text(R.string.dicode_optional_cancel).assertIsDisplayed().performClick()
+        text(R.string.dicode_optional_cancel).assertDoesNotExist()
+        text(R.string.dicode_optional_canceled).assertIsDisplayed()
+        text(R.string.optional_split_download).assertIsEnabled()
+        text(R.string.dicode_optional_download_full).assertDoesNotExist()
+        compose.runOnIdle { assertEquals(1, cancelCalls) }
     }
 
     @Test
-    fun verificationFailureHidesInstallerAndAllowsRetry() {
-        val transfer = mutableStateOf(OptionalCoreTransfer(id = 91, status = DownloadManager.STATUS_SUCCESSFUL))
-        var verifiedAttempts = 0
-        var retries = 0
+    fun onlyVerifiedSupportedArtifactCanOfferInstallAction() {
+        val offer = mutableStateOf(OptionalCoreOffer.NOT_PUBLISHED)
+        val phase = mutableStateOf(OptionalCorePhase.READY)
+        var installs = 0
         compose.setContent {
             MaterialTheme {
                 OptionalCoreDownloadCard(
-                    singBoxInstalled = false,
-                    aetherInstalled = false,
-                    transfer = transfer.value,
-                    onPrimaryAction = {
-                        if (transfer.value.ready) {
-                            verifiedAttempts++
-                            transfer.value = transfer.value.copy(rejected = true)
-                        } else {
-                            retries++
-                        }
-                    },
-                    onCancel = { error("No active transfer") },
+                    offer.value, phase.value, 1f,
+                    onPrimaryAction = { installs++; phase.value = OptionalCorePhase.FAILED },
+                    onCancel = { error("Unexpected cancellation") },
                 )
             }
         }
-        val installer = context.getString(R.string.dicode_optional_open_installer)
-        compose.onNodeWithText(installer).assertIsDisplayed().performClick()
-        compose.onNodeWithText(installer).assertDoesNotExist()
-        compose.onNodeWithText(context.getString(R.string.dicode_optional_rejected)).assertIsDisplayed()
-        compose.onNodeWithText(context.getString(R.string.dicode_optional_retry)).assertIsDisplayed().performClick()
-        compose.runOnIdle {
-            assertEquals(1, verifiedAttempts)
-            assertEquals(1, retries)
-        }
+        text(R.string.optional_split_not_published).assertIsDisplayed()
+        text(R.string.optional_split_confirm_action).assertDoesNotExist()
+        text(R.string.dicode_optional_download_full).assertDoesNotExist()
+        compose.runOnIdle { offer.value = OptionalCoreOffer.INCOMPATIBLE }
+        text(R.string.optional_split_incompatible).assertIsDisplayed()
+        text(R.string.optional_split_confirm_action).assertDoesNotExist()
+        compose.runOnIdle { offer.value = OptionalCoreOffer.AVAILABLE }
+        text(R.string.optional_split_confirm_action).assertIsDisplayed().performClick()
+        text(R.string.optional_split_confirm_action).assertDoesNotExist()
+        text(R.string.optional_split_failed).assertIsDisplayed()
+        text(R.string.optional_split_retry).assertIsEnabled()
+        compose.runOnIdle { assertEquals(1, installs) }
     }
 }

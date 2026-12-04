@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="optional_split_description">Aether اختیاری است. هسته‌های اصلی اتصال از قبل در برنامه هستند.</string>
+    <string name="optional_split_updates_summary">Aether جدا از به‌روزرسانی برنامه است. نصب آن نسخهٔ برنامه را تغییر نمی‌دهد.</string>
+    <string name="optional_split_installed">Aether · نصب شده</string>
+    <string name="optional_split_incompatible">برای نسخهٔ اندروید یا پردازندهٔ این دستگاه، بستهٔ تأییدشدهٔ Aether وجود ندارد.</string>
+    <string name="optional_split_not_published">دانلود تأییدشدهٔ Aether برای این نسخه در دسترس نیست.</string>
+    <string name="optional_split_download">دریافت Aether</string>
+    <string name="optional_split_downloading">در حال دریافت Aether…</string>
+    <string name="optional_split_installing">در انتظار نصب‌کنندهٔ اندروید…</string>
+    <string name="optional_split_retry">تلاش دوباره برای دریافت Aether</string>
+    <string name="optional_split_ready">فایل دریافت‌شده تأیید شد. حالا می‌توانید Aether را نصب کنید.</string>
+    <string name="optional_split_failed">تأیید یا نصب Aether انجام نشد. برنامهٔ فعلی جایگزین نشده است.</string>
+    <string name="optional_split_declined">نصب لغو شد. فایل تأییدشده هنوز در دسترس است.</string>
+    <string name="optional_split_permission">در تنظیمات اندروید، نصب از این برنامه را مجاز کنید. سپس برگردید و دوباره روی «نصب Aether» بزنید.</string>
+    <string name="optional_split_confirm_title">Aether اضافه شود؟</string>
+    <string name="optional_split_confirm_body">اندروید فقط برای نصب بستهٔ امضاشدهٔ Aether تأیید می‌خواهد. نسخهٔ برنامه و کانفیگ‌های ذخیره‌شده تغییر نمی‌کنند.</string>
+    <string name="optional_split_confirm_action">نصب Aether</string>
+    <string name="optional_split_discard">حذف فایل دریافت‌شده</string>
+</resources>

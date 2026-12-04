@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="optional_split_description">Aether is optional. Your main connection engines are already part of the app.</string>
+    <string name="optional_split_updates_summary">Aether is separate from app updates. Adding it does not change the app version.</string>
+    <string name="optional_split_installed">Aether · Installed</string>
+    <string name="optional_split_incompatible">Aether has no approved package for this Android version or processor.</string>
+    <string name="optional_split_not_published">No verified Aether download is available for this build.</string>
+    <string name="optional_split_download">Download Aether</string>
+    <string name="optional_split_downloading">Downloading Aether…</string>
+    <string name="optional_split_installing">Waiting for Android installer…</string>
+    <string name="optional_split_retry">Retry Aether download</string>
+    <string name="optional_split_ready">Download verified. You can now install Aether.</string>
+    <string name="optional_split_failed">Could not verify or install Aether. Your existing app was not replaced.</string>
+    <string name="optional_split_declined">Installation canceled. The verified download is still available.</string>
+    <string name="optional_split_permission">In Android Settings, allow installs from this app. Then return and tap Install Aether again.</string>
+    <string name="optional_split_confirm_title">Add Aether?</string>
+    <string name="optional_split_confirm_body">Android will ask you to install only the signed Aether component. Your app version and saved configurations stay the same.</string>
+    <string name="optional_split_confirm_action">Install Aether</string>
+    <string name="optional_split_discard">Discard download</string>
+</resources>
