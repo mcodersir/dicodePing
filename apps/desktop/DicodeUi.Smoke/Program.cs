@@ -19,6 +19,15 @@ using ServiceLib.Enums;
 using System.Reflection;
 using v2rayN.Desktop.Views;
 
+if (args.FirstOrDefault() == DicodeProbePersistenceSmoke.ChildMode)
+{
+    DicodeProbePersistenceSmoke.Run(args).GetAwaiter().GetResult();
+    return;
+}
+if (args.Length == 0 || args.Contains(DicodeProbePersistenceSmoke.ParentMode))
+    DicodeProbePersistenceSmoke.Verify().GetAwaiter().GetResult();
+if (args.Contains(DicodeProbePersistenceSmoke.ParentMode)) return;
+
 // The privacy check owns the process-wide logger briefly. Run it before
 // constructing windows that can start background jobs or apply log preferences.
 if (args.Length == 0 || args.Contains("--persistent-log-privacy"))
