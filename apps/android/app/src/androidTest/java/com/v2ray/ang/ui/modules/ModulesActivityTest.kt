@@ -22,14 +22,14 @@ class ModulesActivityTest {
             settings.encode(key, false)
             ActivityScenario.launch(ModulesActivity::class.java).use { scenario ->
                 compose.onNodeWithTag("modules-search").performTextInput("۴۴۳")
-                val udp = compose.onNodeWithTag("modules-Udp443")
+                val udp = compose.onNodeWithTag("modules-switch-Udp443")
                 udp.performScrollTo()
                     .assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Switch))
                     .assertIsOff().performClick().assertIsOn()
-                compose.onNodeWithTag("modules-Ads").assertDoesNotExist()
+                compose.onNodeWithTag("modules-switch-Ads").assertDoesNotExist()
                 assertTrue(settings.decodeBool(key))
                 scenario.recreate()
-                compose.onNodeWithTag("modules-Udp443").performScrollTo().assertIsOn()
+                compose.onNodeWithTag("modules-switch-Udp443").performScrollTo().assertIsOn()
             }
         } finally {
             if (prior == null) settings.removeValueForKey(key) else settings.encode(key, prior)
