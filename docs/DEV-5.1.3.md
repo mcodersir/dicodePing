@@ -12,7 +12,7 @@ Development only, based on public v5.1.2. The maintainer's latest direction is a
 - [ ] Android optional cores: availability, progress and cancel integrated. Additional cores still arrive together in the signed full APK, not as individual downloads; run the installer path on device.
 - [x] Searchable bilingual GPS presets and narrowly scoped advertising filters. Tests passed for presets/rules; desktop picker verified at 320px in both directions. Android device UI still needs testing. In-stream YouTube ads cannot reliably be separated from video by domain rules alone.
 - [ ] Re-run CodeQL and check the five historical alerts. The private notification actions passed Android emulator instrumentation; the old alert paths are absent and 40 current Python files were checked for explicit obsolete TLS/SSL settings. This is not a fresh CodeQL scan. The alert dashboard was not accessible, so no old alerts were dismissed.
-- [ ] Qualify Android 9 and below optimized build. The app floor remains API 29. Standalone ARM64 Xray and Fox API 28 link/alignment checks passed; these are not an API 28 APK or an install/connectivity test. A lower manifest alone is not qualified. Require signed install and actual normal/Fox connectivity before claiming support.
+- [ ] Qualify Android 9 and below optimized build. The app floor remains API 29. Standalone ARM64 Xray, Fox and sing-box API 28 link/alignment checks passed; these are not an API 28 APK or an install/connectivity test. A lower manifest alone is not qualified. Require signed install and actual normal/Fox connectivity before claiming support.
 - [x] Replace fake-percent loading with static glass cues in desktop and Android. Narrow RTL loading and Android header-height regression tests passed; measured progress remains determinate.
 - [x] Keep connected status compact: a short state, country flag/code and traffic. Emulator tests passed at 320 dp and 1.7× font scale, and verified the Persian details dialog, full IPv6 visibility only in details, the copy action's presence and the retest flow.
 - [x] Android GPS session lengths of 1, 5 (default) and 15 minutes. Deadline and cleanup logic passed unit tests; real device mock-provider behavior remains open. Desktop remains scoped to its offline test page.
@@ -34,6 +34,9 @@ Development only, based on public v5.1.2. The maintainer's latest direction is a
 - An ARM64-only debug build from the same Android source passed 934 local JVM tests (one release-only case skipped), package identity, signature consistency and 16 KB alignment. A physical Galaxy A25, stable signer qualification and a production upgrade remain open.
 - [Isolated WARP TLS tests](https://github.com/mcodersir/dicodePing/actions/runs/47265915083) both passed with real BoringSSL. This is not a live WARP route and does not change Fox or other bundled cores.
 - [Both pinned Linux TUN engines](https://github.com/mcodersir/dicodePing/actions/runs/47267236482) passed controlled loopback with real tunnel interfaces. This is not a test of a user ISP, a Windows TUN deployment or Linux distributions in general.
+
+- [Windows isolated native startup](https://github.com/mcodersir/dicodePing/actions/runs/47270745151/job/144832450494) passed with clean settings. This does not qualify the signed installer, driver or a user's PC.
+- [Android backup regression and emulator](https://github.com/mcodersir/dicodePing/actions/runs/47270677174) passed: empty restored store count does not trigger a configuration refresh or service restart. Local ZIP handling and mock restore count covered; a full MMKV roundtrip still needs validation.
 
 ## Still open before prerelease
 
