@@ -119,14 +119,14 @@ internal fun MainBottomBar(
             contentAlignment = Alignment.CenterStart,
         ) {
             val stacked = trafficText.isNotEmpty() &&
-                (maxWidth < 252.dp || LocalDensity.current.fontScale >= 1.45f)
+                (maxWidth < 320.dp || LocalDensity.current.fontScale >= 1.30f)
             if (stacked) {
-                Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         StatusSummary(pingText, countryCode, latencyText, Modifier.weight(1f))
                         ConnectionDetailsIndicator()
                     }
-                    ConnectionTraffic(trafficText, Alignment.Start)
+                    ConnectionTraffic(trafficText, Alignment.Start, Modifier.fillMaxWidth())
                 }
             } else {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -144,8 +144,8 @@ internal fun MainBottomBar(
 @Composable
 private fun StatusSummary(status: String, countryCode: String?, latencyText: String?, modifier: Modifier) {
     Column(modifier) {
-        Text(status, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface,
-            maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(status, modifier = Modifier.fillMaxWidth(), style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurface, maxLines = 2, overflow = TextOverflow.Ellipsis)
         if (countryCode != null || latencyText != null) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                 if (countryCode != null) {

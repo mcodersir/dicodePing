@@ -117,6 +117,8 @@ class MainConnectionStatusTest {
                 assertTrue("No layout result for $text", it(result))
             }
         assertTrue("No layout result for $text", result.isNotEmpty())
-        assertFalse("Text overflow at 320dp: $text", result.any { it.hasVisualOverflow })
+        val metrics = result.joinToString { "size=${it.size}, constraints=${it.layoutInput.constraints}, " +
+            "widthOverflow=${it.didOverflowWidth}, heightOverflow=${it.didOverflowHeight}" }
+        assertFalse("Text overflow at 320dp: $text ($metrics)", result.any { it.hasVisualOverflow })
     }
 }
