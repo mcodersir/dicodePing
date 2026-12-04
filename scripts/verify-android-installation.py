@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Exercise the signed public release via Android PackageInstaller (no test/downgrade flags)."""
-import argparse,pathlib,subprocess,json,time
+import argparse,pathlib,subprocess,json,time,re
 parser=argparse.ArgumentParser()
 parser.add_argument('--candidate',type=pathlib.Path)
 parser.add_argument('--alternate',type=pathlib.Path)
@@ -10,13 +10,21 @@ parser.add_argument('--baselines', nargs='*', default=['4.8.0','4.9.0','4.9.1','
 parser.add_argument('--package', default='ir.dicode.ping.fdroid')
 parser.add_argument('--remote', action='store_true')
 parser.add_argument('--no-data-fixture', action='store_true')
+parser.add_argument('--upgrade-data-fixture', type=pathlib.Path)
 args=parser.parse_args()
 root=pathlib.Path('install-check'); root.mkdir(exist_ok=True); package=args.package; results=[]
+if args.upgrade_data_fixture and (not args.candidate or package != 'ir.dicode.ping.fdroid' or args.no_data_fixture):
+    parser.error('real data fixture needs the signed sideload candidate and a disposable retained-data test')
 needs_data_fixture = bool(args.baselines or args.alternate) and not args.no_data_fixture
 def adb(*args):
     r=subprocess.run(['adb',*args],text=True,encoding='utf-8',errors='replace',stdout=subprocess.PIPE,stderr=subprocess.STDOUT,timeout=100)
     print('adb',' '.join(args),'exit',r.returncode,'\n'+r.stdout,flush=True)
     return r
+def real_data(phase, receipt):
+    subprocess.run(['bash','tools/qa/android-upgrade-data/run.sh',phase,str(receipt)],check=True,timeout=140)
+    results.append({'scenario': f'{phase} synthetic encrypted Fox vault/MMKV/subscription/profile: {receipt.stem}', 'success': True})
+
+last_verified_receipt = None
 try:
     adb('shell','getprop')
     page_size = adb('shell','getconf','PAGE_SIZE').stdout.strip()
@@ -30,6 +38,11 @@ try:
     for previous in [None]+args.baselines:
         adb('uninstall',package)
         marker='/data/user/0/'+package+'/files/upgrade-fixture'
+        receipt = None
+        if args.upgrade_data_fixture and previous and re.fullmatch(r'5\.1\.[012](?:-[A-Za-z0-9-]+)?', previous):
+            receipt = root / ('upgrade-data-' + previous + '.txt')
+            assert args.upgrade_data_fixture.is_file() and not receipt.exists()
+
         if previous:
             r=adb('install','--no-streaming',str(root/(previous+'.apk')))
             results.append({'scenario':'baseline '+previous,'success':r.returncode==0,'output':r.stdout})
@@ -38,6 +51,11 @@ try:
                 adb('shell','am','force-stop',package)
                 r=adb('shell','sh','-c',f"'mkdir -p {marker.rsplit('/',1)[0]} && echo keep-my-data > {marker}'")
                 assert r.returncode==0,'Cannot create upgrade preservation fixture'
+                if receipt:
+                    fixture_install = adb('install','--no-streaming','-r',str(args.upgrade_data_fixture))
+                    assert fixture_install.returncode == 0, 'Install the separate officially signed test APK'
+                    real_data('seed', receipt)
+
         r=adb('install','--no-streaming','-r',str(args.candidate or root/'4.9.2.apk'))
         results.append({'scenario':args.version+' '+('fresh' if previous is None else 'upgrade from '+previous),'success':r.returncode==0,'output':r.stdout})
         if r.returncode==0:
@@ -46,6 +64,10 @@ try:
                 assert f'versionCode={args.code} ' in info.stdout and f'versionName={args.version}' in info.stdout
                 if previous and needs_data_fixture:
                     assert 'keep-my-data' in adb('shell','cat',marker).stdout,'Upgrade lost existing app data'
+                if receipt:
+                    real_data('verify', receipt)
+                    last_verified_receipt = receipt
+
             if args.candidate and previous is None and needs_data_fixture:
                 r=adb('shell','sh','-c',f"'mkdir -p {marker.rsplit('/',1)[0]} && echo keep-my-data > {marker}'")
                 assert r.returncode==0, 'Cannot create fresh-install data fixture'
@@ -83,6 +105,10 @@ try:
         r=adb('install','--no-streaming','-r',str(args.alternate))
         results.append({'scenario':'switch APK architecture without downgrade','success':r.returncode==0,'output':r.stdout})
         assert r.returncode==0 and 'keep-my-data' in adb('shell','cat',marker).stdout
+        # This is the same installation as the last successful baseline, not a reset.
+        if args.upgrade_data_fixture and last_verified_receipt and receipt == last_verified_receipt:
+            real_data('verify', last_verified_receipt)
+
 finally:
     (root/'installation-results.json').write_text(json.dumps(results,indent=2))
     log=subprocess.run(['adb','logcat','-d'],text=True,encoding='utf-8',errors='replace',stdout=subprocess.PIPE,stderr=subprocess.STDOUT,timeout=60);(root/'package-manager-logcat.txt').write_text(log.stdout)

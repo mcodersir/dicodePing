@@ -21,6 +21,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
+        baseline: ['fresh', '5.0.2', '5.1.0', '5.1.1', '5.1.2']
         include:
         - runner: windows-latest
           rid: win-x64
@@ -61,9 +62,23 @@ jobs:
       run: |
         dotnet run --project apps/desktop/DicodeBrowser.Smoke -c Release
         if ($LASTEXITCODE -ne 0) { throw 'Native browser sign-in handoff failed' }
+    - uses: ilammy/setup-nasm@v1
+      if: runner.os == 'Windows'
+    - name: Stage the reviewed Windows owned provider
+      if: runner.os == 'Windows'
+      shell: bash
+      run: |
+        set -euo pipefail
+        output="$RUNNER_TEMP/dicode-owned-warp"
+        bash tools/qa/fox-warp/stage-windows-provider.sh "$output"
+        printf 'DICODE_OWNED_WARP_SHA=%s\n' "$(cat "$output/owned-warp.sha256")" >> "$GITHUB_ENV"
     - name: Publish DicodePing desktop
-      run: dotnet publish apps/desktop/v2rayN.Desktop/v2rayN.Desktop.csproj -c Release -r ${{ matrix.rid }} --self-contained
-        true -p:Version=5.1.3 -p:FileVersion=5.1.3.0 -p:InformationalVersion=5.1.3 -o publish
+      shell: pwsh
+      run: |
+        $pin = @()
+        if ($env:DICODE_OWNED_WARP_SHA) { $pin = @("-p:DicodeFoxOwnedProviderSha256=$env:DICODE_OWNED_WARP_SHA") }
+        dotnet publish apps/desktop/v2rayN.Desktop/v2rayN.Desktop.csproj -c Release -r ${{ matrix.rid }} --self-contained true -p:Version=5.1.3 -p:FileVersion=5.1.3.0 -p:InformationalVersion=5.1.3 -o publish @pin
+        if ($LASTEXITCODE -ne 0) { throw 'Desktop publish failed' }
     - name: Publish the standalone desktop updater
       shell: pwsh
       run: |
@@ -206,10 +221,27 @@ jobs:
     - name: Exercise Windows native VLESS TUN with TLS and WebSocket
       if: runner.os == 'Windows'
       run: python scripts/verify-windows-v2ray.py --root cli-publish
+    - name: Place the pinned owned provider in the desktop edition only
+      if: runner.os == 'Windows'
+      shell: pwsh
+      run: |
+        if ($env:DICODE_OWNED_WARP_SHA -notmatch '^[a-f0-9]{64}$') { throw 'Owned provider pin missing' }
+        Copy-Item "$env:RUNNER_TEMP/dicode-owned-warp/dicode-fox-owned-provider.exe" publish/bin/fox/
+        Copy-Item "$env:RUNNER_TEMP/dicode-owned-warp/owned-warp.sha256" publish/bin/fox/
     - name: Stage the optimized primary tree and independently downloadable runtimes
-      run: python scripts/package-optional-cores.py --platform ${{ matrix.artifact }} --version 5.1.3 --stage-primary optimized-publish
+      shell: pwsh
+      run: |
+        $warp = @()
+        if ($env:DICODE_OWNED_WARP_SHA) { $warp = @('--owned-warp-sha256', $env:DICODE_OWNED_WARP_SHA) }
+        python scripts/package-optional-cores.py --platform ${{ matrix.artifact }} --version 5.1.3 --stage-primary optimized-publish @warp
+        if ($LASTEXITCODE -ne 0) { throw 'Optimized primary staging failed' }
     - name: Archive the optimized tree under the existing updater-compatible portable name
-      run: python scripts/package-desktop.py --version 5.1.3 --platform ${{ matrix.artifact }} --root optimized-publish
+      shell: pwsh
+      run: |
+        $warp = @()
+        if ($env:DICODE_OWNED_WARP_SHA) { $warp = @('--owned-warp-sha256', $env:DICODE_OWNED_WARP_SHA) }
+        python scripts/package-desktop.py --version 5.1.3 --platform ${{ matrix.artifact }} --root optimized-publish @warp
+        if ($LASTEXITCODE -ne 0) { throw 'Optimized desktop packaging failed' }
     - name: Build Windows installer
       if: runner.os == 'Windows'
       shell: pwsh
@@ -218,7 +250,18 @@ jobs:
         & 'C:\Program Files (x86)\Inno Setup 6\ISCC.exe' /DMyAppVersion=5.1.3 '/DMySourceDir=..\..\optimized-publish' .github\installer\DicodePing.iss
         $installer = Get-Item dist\DicodePing-5.1.3-windows-x64-installer.exe
         Add-Content dist\SHA256SUMS-windows-x64.txt ("{0}  {1}" -f (Get-FileHash $installer -Algorithm SHA256).Hash.ToLower(), $installer.Name)
+    - name: Verify the optimized installer upgrades the previous installation in place
+      if: runner.os == 'Windows' && matrix.baseline != 'fresh'
+      shell: pwsh
+      run: |
+        $installer = Resolve-Path 'dist/DicodePing-5.1.3-windows-x64-installer.exe'
+        $portable = Resolve-Path 'dist/DicodePing-5.1.3-windows-x64-portable.zip'
+        & ./tools/qa/verify-windows-optimized-upgrade.ps1 -BaselineVersion '${{ matrix.baseline }}' `
+          -CandidateInstaller $installer -CandidateInstallerSha256 (Get-FileHash $installer -Algorithm SHA256).Hash `
+          -CandidatePortable $portable -CandidatePortableSha256 (Get-FileHash $portable -Algorithm SHA256).Hash `
+          -EnableDisposableRunner
     - name: Install Windows candidate in the disposable runner
+      if: runner.os == 'Windows' && matrix.baseline == 'fresh'
       shell: pwsh
       run: |
         $installer = (Resolve-Path dist/DicodePing-5.1.3-windows-x64-installer.exe).Path
@@ -229,6 +272,10 @@ jobs:
         if ($setup.ExitCode -ne 0) { throw "Installer exit code: $($setup.ExitCode)" }
         foreach ($required in @('bin/fox/dicode-fox.exe','bin/xray/xray.exe','bin/sing_box/sing-box.exe','wintun.dll','bin/xray/wintun.dll')) {
           if (-not (Test-Path (Join-Path $target $required) -PathType Leaf)) { throw "Optimized installer omitted $required" }
+        }
+        $owned = Join-Path $target 'bin/fox/dicode-fox-owned-provider.exe'
+        if ((Get-FileHash $owned -Algorithm SHA256).Hash.ToLowerInvariant() -ne $env:DICODE_OWNED_WARP_SHA) {
+          throw 'Installed owned Fox provider differs from the verified build'
         }
         foreach ($optional in @('bin/aether','bin/mihomo')) {
           if (Test-Path (Join-Path $target $optional)) { throw "Optimized installer still includes $optional" }
@@ -350,6 +397,14 @@ jobs:
         ./gradlew testFdroidDebugUnitTest --no-daemon -PdicodeVersion=5.1.3
         ./gradlew assembleFdroidRelease --no-daemon -PdicodeVersion=5.1.3
         ./gradlew assembleTvRelease --no-daemon -PdicodeVersion=5.1.3
+        cd "$GITHUB_WORKSPACE"
+        mkdir -p install-check
+        bash tools/qa/android-upgrade-data/build.sh install-check/upgrade-data-unsigned.apk
+        "$ANDROID_HOME/build-tools/37.0.0/apksigner" sign \
+          --ks "$DICODE_KEYSTORE_PATH" --ks-pass env:DICODE_KEYSTORE_PASSWORD \
+          --ks-key-alias "$DICODE_KEY_ALIAS" --key-pass env:DICODE_KEY_PASSWORD \
+          --out install-check/upgrade-data.apk install-check/upgrade-data-unsigned.apk
+        rm -f install-check/upgrade-data-unsigned.apk
     - name: Stage APK and checksums
       run: |
         mkdir -p dist-android
@@ -394,5 +449,5 @@ jobs:
           python3 scripts/verify-android-installation.py --version 5.1.3 --code 55100300
           --baselines 5.0.2-arm64-v8a 5.1.0-arm64-v8a 5.1.1-arm64-v8a 5.1.2-arm64-v8a 5.1.2-optimized 5.1.2-full-universal
           --candidate dist-android/DicodePing-5.1.3-arm64-v8a.apk
-          --alternate dist-android/DicodePing-5.1.3-universal.apk
+          --alternate dist-android/DicodePing-5.1.3-universal.apk --upgrade-data-fixture install-check/upgrade-data.apk
     timeout-minutes: 60
