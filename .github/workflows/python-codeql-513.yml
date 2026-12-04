@@ -38,6 +38,7 @@ jobs:
       - name: Confirm the historical Python rule families on the candidate
         env:
           RESULTS: ${{ runner.temp }}/dicode-codeql
+          DATABASE_RESULTS: ${{ runner.temp }}/codeql_databases/python/results/codeql/python-queries/Security
         run: |
           python3 - <<'PY'
           import json, os, pathlib, sys
@@ -47,13 +48,22 @@ jobs:
               "py/overly-large-range",
           }
           files = list(pathlib.Path(os.environ["RESULTS"]).glob("*.sarif"))
-          rules, matched = set(), set()
+          query_results = pathlib.Path(os.environ["DATABASE_RESULTS"])
+          expected_bqrs = (
+              "CWE-020/OverlyLargeRange.bqrs",
+              "CWE-312/CleartextLogging.bqrs",
+              "CWE-327/InsecureProtocol.bqrs",
+          )
+          if not files or not all((query_results / path).is_file() for path in expected_bqrs):
+              sys.exit("CodeQL did not produce all three expected query outputs and SARIF.")
+          matched = set()
+          saw_run = False
           for f in files:
               for run in json.loads(f.read_text(encoding="utf-8"))["runs"]:
-                  rules.update(rule["id"] for rule in run["tool"]["driver"].get("rules", []))
+                  saw_run = True
                   matched.update(result.get("ruleId") for result in run.get("results", []))
-          if not expected <= rules:
-              sys.exit("CodeQL did not report all three expected rule definitions.")
+          if not saw_run:
+              sys.exit("No CodeQL analysis run in SARIF.")
           if expected & matched:
               sys.exit("A targeted Python security rule matched; review securely before publishing.")
           print("PASS all three targeted Python security rules; no results.")
