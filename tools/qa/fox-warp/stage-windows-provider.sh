@@ -18,5 +18,15 @@ test -f "$source_path"
 mkdir -p "$stage"
 cp "$source_path" "$stage/dicode-fox-owned-provider.exe"
 cp "$scratch/LICENSE" "$stage/LICENSE-Aether-AGPL.txt"
-sha256sum "$stage/dicode-fox-owned-provider.exe" | cut -d' ' -f1 > "$stage/owned-warp.sha256"
-test "$(wc -c < "$stage/owned-warp.sha256")" -eq 65
+# Hash bytes, not a DOS filename: GNU checksum output escapes backslashes.
+digest_line=$(sha256sum < "$stage/dicode-fox-owned-provider.exe")
+digest=${digest_line%% *}
+if [[ ! "$digest" =~ ^[0-9a-f]{64}$ ]]; then
+  printf '%s\n' 'Windows owned provider: invalid SHA-256 output' >&2
+  exit 1
+fi
+printf '%s\n' "$digest" > "$stage/owned-warp.sha256"
+if [[ $(wc -c < "$stage/owned-warp.sha256") -ne 65 ]]; then
+  printf '%s\n' 'Windows owned provider: digest sidecar must contain 64 hex digits and one LF' >&2
+  exit 1
+fi

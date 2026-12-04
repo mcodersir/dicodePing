@@ -1,8 +1,8 @@
 package com.v2ray.ang.core
 
-import org.junit.Assert.assertArrayEquals
-import org.junit.Assert.assertNull
-import org.junit.Test
+import org.junit.jupiter.api.Assertions.assertArrayEquals
+import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Test
 
 class FoxWarpInstallTest {
     private val sha = "0123456789abcdef".repeat(4)
