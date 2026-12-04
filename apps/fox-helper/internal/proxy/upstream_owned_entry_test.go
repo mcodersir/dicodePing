@@ -20,12 +20,13 @@ func TestOwnedFoxEntryCarriesExistingAuthenticatedH2Connect(t *testing.T) {
 		if framed {
 			name = "private provider channel"
 		}
-		t.Run(name, func(t *testing.T) { verifyOwnedFoxH2Fixture(t, framed) })
+		t.Run(name, func(t *testing.T) { verifyOwnedFoxH2Fixture(t, framed, "443") })
 	}
+	t.Run("legacy Fox port over private channel", func(t *testing.T) { verifyOwnedFoxH2Fixture(t, true, "2499") })
 }
 
-func verifyOwnedFoxH2Fixture(t *testing.T, framed bool) {
-	const authority = "example.com:443"
+func verifyOwnedFoxH2Fixture(t *testing.T, framed bool, port string) {
+	authority := net.JoinHostPort("example.com", port)
 	const payload = "authenticated Fox exit fixture"
 	const credential = "owned-entry-fixture-token"
 	var requests atomic.Int32
@@ -61,7 +62,7 @@ func verifyOwnedFoxH2Fixture(t *testing.T, framed bool) {
 		}
 		return (&net.Dialer{}).DialContext(ctx, "tcp", fixture.Listener.Addr().String())
 	}
-	session, err := dialOwnedEntryH2(life, &url.URL{Scheme: "https", Host: "example.com"}, credential, 4*time.Second, via)
+	session, err := dialOwnedEntryH2(life, &url.URL{Scheme: "https", Host: authority}, credential, 4*time.Second, via)
 	if err != nil {
 		t.Fatal(err)
 	}

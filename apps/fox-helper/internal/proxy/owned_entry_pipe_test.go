@@ -33,7 +33,7 @@ func TestOwnedEntryPipeUnsafeAuthorityNeverStarts(t *testing.T) {
 			t.Errorf("authority accepted: %q", value)
 		}
 	}
-	if !ownedPipeAuthority("regional.example.com:443") {
+	if !ownedPipeAuthority("regional.example.com:443") || !ownedPipeAuthority("legacy.example.com:2499") {
 		t.Fatal("valid authority refused")
 	}
 }

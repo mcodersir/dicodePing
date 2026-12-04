@@ -23,12 +23,16 @@ var errOwnedEntryUnavailable = errors.New("owned Fox entry is unavailable")
 func dialOwnedEntryH2(lifetime context.Context, proxyURL *url.URL, token string, timeout time.Duration, dial ownedEntryDial) (*h2ProxySession, error) {
 	if dial == nil || proxyURL == nil || proxyURL.Scheme != "https" ||
 		proxyURL.User != nil || proxyURL.Opaque != "" || proxyURL.Hostname() == "" ||
-		(proxyURL.Port() != "" && proxyURL.Port() != "443") ||
+		(proxyURL.Port() != "" && proxyURL.Port() != "443" && proxyURL.Port() != "2499") ||
 		strings.TrimSpace(token) == "" || timeout <= 0 {
 		return nil, errOwnedEntryUnavailable
 	}
 	host := proxyURL.Hostname()
-	authority := net.JoinHostPort(host, "443")
+	port := proxyURL.Port()
+	if port == "" {
+		port = "443"
+	}
+	authority := net.JoinHostPort(host, port)
 	setup, cancel := context.WithTimeout(lifetime, timeout)
 	defer cancel()
 

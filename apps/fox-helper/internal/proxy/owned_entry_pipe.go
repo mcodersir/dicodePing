@@ -180,7 +180,7 @@ func writeEntryAll(w io.Writer, b []byte) error {
 
 func ownedPipeAuthority(authority string) bool {
 	host, port, err := net.SplitHostPort(authority)
-	if err != nil || port != "443" || len(host) == 0 || len(host) > 253 ||
+	if err != nil || (port != "443" && port != "2499") || len(host) == 0 || len(host) > 253 ||
 		net.ParseIP(host) != nil || host != strings.ToLower(host) {
 		return false
 	}
