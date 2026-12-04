@@ -35,16 +35,29 @@ class SettingsLanguageActivityTest {
             }).getString(id)
         val previous = MmkvManager.decodeSettingsString(AppConfig.PREF_LANGUAGE) ?: "auto"
         val previousTheme = MmkvManager.decodeSettingsString(AppConfig.PREF_UI_MODE_NIGHT)
-        instrumentation.runOnMainSync { AppLocaleManager.setApplicationLanguage("en") }
-        try {
-            ActivityScenario.launch(SettingsActivity::class.java).use { scenario ->
-                compose.onNodeWithText(label("en", R.string.dicode_settings_basic)).performClick()
+        ActivityScenario.launch(SettingsActivity::class.java).use { scenario ->
+            try {
+                // AppCompat needs a started delegate to apply the per-app locale on Android 13+.
+                // Set the English fixture after launch, not before any Activity exists.
+                scenario.onActivity { AppLocaleManager.setApplicationLanguage("en") }
+                val basic = compose.onNodeWithText(label("en", R.string.dicode_settings_basic))
+                compose.waitUntil(10_000) {
+                    basic.runCatching { fetchSemanticsNode(); true }.getOrDefault(false)
+                }
+                assertEquals("English setup did not persist the explicit locale", "en",
+                    MmkvManager.decodeSettingsString(AppConfig.PREF_LANGUAGE))
+                basic.performClick()
                 val picker = compose.onNodeWithTag("settings-language")
                 picker.performScrollTo()
                     .assertTextContains(label("en", R.string.title_language))
                     .performClick()
                 val en = compose.onNodeWithTag("settings-language-en")
-                en.performScrollTo().assertIsSelected().assertTextContains("English").assertTextContains("en")
+                en.performScrollTo().assertTextContains("English").assertTextContains("en")
+                try {
+                    en.assertIsSelected()
+                } catch (error: AssertionError) {
+                    throw AssertionError("Picker did not mark the explicit English fixture as selected", error)
+                }
                 compose.onNodeWithTag("locale-marker-neutral-en", useUnmergedTree = true).assertIsDisplayed()
 
                 val fa = compose.onNodeWithTag("settings-language-fa")
@@ -69,10 +82,15 @@ class SettingsLanguageActivityTest {
                 assertEquals("fa", MmkvManager.decodeSettingsString(AppConfig.PREF_LANGUAGE))
                 assertEquals(previousTheme, MmkvManager.decodeSettingsString(AppConfig.PREF_UI_MODE_NIGHT))
                 picker.performClick()
-                compose.onNodeWithTag("settings-language-fa").performScrollTo().assertIsSelected()
+                val persianSelection = compose.onNodeWithTag("settings-language-fa").performScrollTo()
+                try {
+                    persianSelection.assertIsSelected()
+                } catch (error: AssertionError) {
+                    throw AssertionError("Reopened picker did not mark Persian as selected", error)
+                }
+            } finally {
+                scenario.onActivity { AppLocaleManager.setApplicationLanguage(previous) }
             }
-        } finally {
-            instrumentation.runOnMainSync { AppLocaleManager.setApplicationLanguage(previous) }
         }
     }
 }
