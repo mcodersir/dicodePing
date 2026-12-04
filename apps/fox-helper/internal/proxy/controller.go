@@ -39,10 +39,13 @@ type ControllerConfig struct {
 	Pass     *guardian.ProxyPassInfo
 	UseH3    bool
 	// UseH1 is proxy.transport "h1": a TLS connection per tunnel.
-	UseH1      bool
-	Sessions   int
-	StatusFile string
-	Accounts   *AccountPool // optional; multi-account mode with threshold failover
+	UseH1 bool
+	// ownedDirect keeps verification failures from becoming reachability
+	// errors when Automatic WARP is considering an entry handoff.
+	ownedDirect bool
+	Sessions    int
+	StatusFile  string
+	Accounts    *AccountPool // optional; multi-account mode with threshold failover
 	// ChosenLocation is set when the user chose the location (a country,
 	// not the recommended location or the fastest one): a refusal that a
 	// new pass does not cure is then reported as LocationRefusedError.
@@ -131,6 +134,10 @@ func NewController(cfg ControllerConfig) (*Controller, error) {
 	} else if cfg.UseH1 {
 		baseFactory = func(target *url.URL, token string) (proxySession, error) {
 			return newH1ProxySession(target, token, cfg.Timeout)
+		}
+	} else if cfg.ownedDirect {
+		baseFactory = func(target *url.URL, token string) (proxySession, error) {
+			return dialH2ProxySessionVia(target, token, cfg.Timeout, dialOwnedDirectTLS)
 		}
 	} else {
 		baseFactory = func(target *url.URL, token string) (proxySession, error) {

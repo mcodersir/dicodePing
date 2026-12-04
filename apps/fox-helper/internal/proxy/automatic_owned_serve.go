@@ -69,6 +69,7 @@ func ConnectAutomaticFox(life, setup context.Context, cfg ControllerConfig, sele
 		func(_, attempt context.Context) (io.Closer, error) {
 			cfg.UseH1 = false
 			cfg.UseH3 = false
+			cfg.ownedDirect = true
 			cfg.Sessions = 1
 			cfg.Timeout = 5 * time.Second
 			if deadline, ok := attempt.Deadline(); ok && time.Until(deadline) < cfg.Timeout {
@@ -79,7 +80,7 @@ func ConnectAutomaticFox(life, setup context.Context, cfg ControllerConfig, sele
 			}
 			current, e := NewController(cfg)
 			if e != nil {
-				if osDirectUnreachable(e) || errors.Is(e, context.DeadlineExceeded) {
+				if canTryOwnedCarrier(e) {
 					return nil, errInitialEntryReachableOnly
 				}
 				return nil, e
@@ -132,7 +133,16 @@ func ConnectAutomaticFox(life, setup context.Context, cfg ControllerConfig, sele
 	return &AutomaticFoxConnection{Route: string(route), opener: opener, closer: conn, direct: stagedDirect}, nil
 }
 
-func osDirectUnreachable(e error) bool {
-	return errors.Is(e, syscall.ENETUNREACH) || errors.Is(e, syscall.EHOSTUNREACH) ||
-		errors.Is(e, syscall.ECONNREFUSED)
+func canTryOwnedCarrier(e error) bool {
+	if certificateRejected(e) {
+		return false
+	}
+	var tlsFailure *upstreamHandshakeError
+	if errors.As(e, &tlsFailure) {
+		// In the TLS phase, a socket refusal/RST is not known to be
+		// a TCP-dial refusal. Only a genuine typed setup timeout qualifies.
+		return errors.Is(e, context.DeadlineExceeded)
+	}
+	return errors.Is(e, context.DeadlineExceeded) || errors.Is(e, syscall.ENETUNREACH) ||
+		errors.Is(e, syscall.EHOSTUNREACH) || errors.Is(e, syscall.ECONNREFUSED)
 }

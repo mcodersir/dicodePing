@@ -88,6 +88,12 @@ func newH2ProxySession(proxyURL *url.URL, token string, timeout time.Duration) (
 // dialH2ProxySession establishes an HTTP/2 session without logging it; the
 // latency measurement opens one per location.
 func dialH2ProxySession(proxyURL *url.URL, token string, timeout time.Duration) (*h2ProxySession, error) {
+	return dialH2ProxySessionVia(proxyURL, token, timeout, dialUpstreamTLS)
+}
+
+func dialH2ProxySessionVia(proxyURL *url.URL, token string, timeout time.Duration,
+	dialTLS func(context.Context, *url.URL, string) (net.Conn, *watchedConn, error),
+) (*h2ProxySession, error) {
 	proxyHost := proxyURL.Host
 	if proxyURL.Port() == "" {
 		proxyHost = proxyURL.Hostname() + ":443"
@@ -100,7 +106,7 @@ func dialH2ProxySession(proxyURL *url.URL, token string, timeout time.Duration) 
 		dialCtx, cancelDial = context.WithTimeout(context.Background(), timeout)
 	}
 	defer cancelDial()
-	proxyTLS, raw, err := dialUpstreamTLS(dialCtx, proxyURL, proxyHost)
+	proxyTLS, raw, err := dialTLS(dialCtx, proxyURL, proxyHost)
 	if err != nil {
 		return nil, err
 	}

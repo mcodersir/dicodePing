@@ -6,6 +6,7 @@ on:
     paths:
       - .github/workflows/android-optional-split-runtime-513.yml
       - tools/qa/android-optional-split-runtime.sh
+      - tools/qa/android-optional-split-runtime/**
 permissions:
   contents: read
 jobs:
@@ -33,11 +34,11 @@ jobs:
         run: sdkmanager 'platforms;android-37.0' 'build-tools;37.0.0'
       - name: Enable accelerator on disposable emulator runner
         run: sudo chmod a+rw /dev/kvm
-      - name: Verify the Android package-owned split lifecycle (no app consent UI)
+      - name: Verify split lifecycle and Android installer consent
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: ${{ matrix.api }}
           target: ${{ matrix.target }}
           arch: x86_64
           disable-animations: true
-          script: bash tools/qa/android-optional-split-runtime.sh
+          script: bash tools/qa/android-optional-split-runtime.sh && bash tools/qa/android-optional-split-runtime.sh consent
