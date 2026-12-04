@@ -149,7 +149,13 @@ androidComponents {
         val tvPrefix = if (distribution == "tv") "tv-" else ""
         variant.outputs.forEach { output ->
             val abi = output.filters.singleOrNull { it.filterType == FilterConfiguration.FilterType.ABI }?.identifier ?: "universal"
-            val code = output.versionCode.get()
+            // The emulator upgrade lane needs a larger code without changing any release build.
+            val developmentCode = if (distribution == "fdroid" && variant.buildType == "debug") {
+                project.providers.gradleProperty("dicodeDebugVersionCode").orNull?.let {
+                    it.toInt().also { value -> require(value in 1..21_000_000) }
+                }
+            } else null
+            val code = developmentCode ?: output.versionCode.get()
             val name = output.versionName.get()
             output.outputFileName.set("DicodePing-${name}-${tvPrefix}${abi}.apk")
             // Preserve all published version codes across build systems and architecture choices.
