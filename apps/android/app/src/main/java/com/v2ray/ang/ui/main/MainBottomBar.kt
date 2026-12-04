@@ -214,8 +214,18 @@ internal fun MainConnectionDetails(
     val scope = rememberCoroutineScope()
     val address = result?.ipAddress?.takeIf { it.isNotBlank() }
     val country = connectionCountryCode(result?.country)
+    // Resolve in the host composition: the platform Dialog has a separate window
+    // and may otherwise select resources from the current device locale.
+    val title = stringResource(R.string.connection_status_details)
+    val countryLabel = if (country != null) stringResource(R.string.connection_status_country_format, country) else null
+    val trafficLabel = stringResource(R.string.traffic_current_session_label)
+    val exitIpLabel = stringResource(R.string.connection_status_exit_ip)
+    val copyLabel = stringResource(R.string.connection_status_copy_ip)
+    val noIpLabel = stringResource(R.string.connection_status_no_ip)
+    val closeLabel = stringResource(R.string.action_close)
+    val testLabel = stringResource(if (isRunning) R.string.connection_status_retest else R.string.connection_status_connect_test)
     GlassAlertDialog(
-        title = { Text(stringResource(R.string.connection_status_details)) },
+        title = { Text(title) },
         onDismissRequest = onDismiss,
         kind = if (result != null && result.delayMillis < 0) ToastType.WARNING else null,
         text = {
@@ -227,15 +237,15 @@ internal fun MainConnectionDetails(
                 if (country != null) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
                         FoxFlag(country, width = 20.dp, height = 14.dp, announce = false)
-                        Text(stringResource(R.string.connection_status_country_format, country))
+                        Text(countryLabel.orEmpty())
                     }
                 }
                 if (trafficText.isNotBlank()) {
-                    Text(stringResource(R.string.traffic_current_session_label), style = MaterialTheme.typography.labelMedium)
+                    Text(trafficLabel, style = MaterialTheme.typography.labelMedium)
                     Text(trafficText, style = MaterialTheme.typography.bodyMedium.copy(textDirection = TextDirection.Ltr))
                 }
                 if (address != null) {
-                    Text(stringResource(R.string.connection_status_exit_ip), style = MaterialTheme.typography.labelMedium)
+                    Text(exitIpLabel, style = MaterialTheme.typography.labelMedium)
                     SelectionContainer {
                         Text(
                             address,
@@ -245,7 +255,6 @@ internal fun MainConnectionDetails(
                             ),
                         )
                     }
-                    val copyLabel = stringResource(R.string.connection_status_copy_ip)
                     TextButton(onClick = {
                         scope.launch {
                             val data = ClipData.newPlainText(copyLabel, address)
@@ -257,15 +266,15 @@ internal fun MainConnectionDetails(
                         }
                     }) { Text(copyLabel) }
                 } else if (isRunning && !isTesting) {
-                    Text(stringResource(R.string.connection_status_no_ip),
+                    Text(noIpLabel,
                         color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
         },
-        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_close)) } },
+        confirmButton = { TextButton(onClick = onDismiss) { Text(closeLabel) } },
         dismissButton = {
             TextButton(onClick = onTest, enabled = !isTesting) {
-                Text(stringResource(if (isRunning) R.string.connection_status_retest else R.string.connection_status_connect_test))
+                Text(testLabel)
             }
         },
     )
