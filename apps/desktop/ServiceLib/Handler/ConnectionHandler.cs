@@ -80,16 +80,50 @@ public static class ConnectionHandler
         return string.Format(ResUI.TestMeOutput, result.Delay, result.Location?.ToString() ?? Global.None);
     }
 
-    public static async Task<(int Delay, IpInfoResult? Location)> RunAvailabilityCheckDetailed()
+    public static Task<(int Delay, IpInfoResult? Location)> RunAvailabilityCheckDetailed() =>
+        RunAvailabilityCheckDetailed(ConnectionHealthTrigger.Manual);
+
+    internal static async Task<(int Delay, IpInfoResult? Location)> RunAvailabilityCheckDetailed(ConnectionHealthTrigger trigger)
     {
-        if (!CoreManager.Instance.IsRunning) return (-1, null);
-        var session = CoreManager.Instance.SessionId;
-        var webProxy = await GetWebProxy();
-        var ping = GetRealPingTime(webProxy);
-        var location = GetIPInfo(webProxy);
-        await Task.WhenAll(ping, location);
-        return session == CoreManager.Instance.SessionId && CoreManager.Instance.IsRunning
-            ? (await ping, await location) : (-1, null);
+        var core = CoreManager.Instance;
+        if (!core.IsRunning)
+        {
+            ConnectionHealthDiagnostics.Record(trigger, ConnectionHealthStage.Availability, ConnectionHealthRoute.Inactive,
+                ConnectionHealthOutcome.NotConnected, 0);
+            return (-1, null);
+        }
+
+        var session = core.SessionId;
+        var route = ConnectionHealthDiagnostics.ClassifyRoute(core.ActiveFoxAccountId is not null, core.ActiveFoxEntryRoute);
+        var started = Stopwatch.GetTimestamp();
+        var outcome = ConnectionHealthOutcome.Error;
+        try
+        {
+            var webProxy = await GetWebProxy();
+            var ping = ConnectionHealthDiagnostics.ObserveAsync(trigger, ConnectionHealthStage.ProxiedHttp, route,
+                () => GetRealPingTime(webProxy), delay => delay > 0);
+            var location = ConnectionHealthDiagnostics.ObserveAsync(trigger, ConnectionHealthStage.ExitLookup, route,
+                () => GetIPInfo(webProxy), info => info is not null);
+            await Task.WhenAll(ping, location);
+            if (session != core.SessionId || !core.IsRunning)
+            {
+                outcome = ConnectionHealthOutcome.SessionChanged;
+                return (-1, null);
+            }
+            var results = (Delay: await ping, Location: await location);
+            outcome = results.Delay > 0 ? ConnectionHealthOutcome.Passed : ConnectionHealthOutcome.NoResult;
+            return results;
+        }
+        catch (OperationCanceledException)
+        {
+            outcome = ConnectionHealthOutcome.Cancelled;
+            throw;
+        }
+        finally
+        {
+            ConnectionHealthDiagnostics.Record(trigger, ConnectionHealthStage.Availability, route, outcome,
+                (long)Stopwatch.GetElapsedTime(started).TotalMilliseconds);
+        }
     }
 
     /// <summary>

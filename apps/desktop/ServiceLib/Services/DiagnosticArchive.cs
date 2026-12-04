@@ -121,6 +121,7 @@ public static class DiagnosticArchive
             using var reader = new StreamReader(stream, Encoding.UTF8, true);
             Add("logs/" + Path.GetFileName(file), reader.ReadToEnd());
         }
-        Add("README.txt", "Application logs and system versions only. No account vault, database, subscriptions or raw proxy configurations are included. Review before sharing.");
+        Add("connection-health.tsv", ConnectionHealthDiagnostics.Snapshot());
+        Add("README.txt", "Application logs, system versions and recent availability check timings. connection-health.tsv contains only trigger, stage, route category, outcome and milliseconds; it does not measure video throughput. No account vault, database, subscriptions or raw proxy configurations are included. Review before sharing.");
     }
 }

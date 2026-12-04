@@ -973,7 +973,7 @@ public partial class MainWindowViewModel : MyReactiveObject
                 {
                     if (!_connectionDesired || intentVersion != Interlocked.Read(ref _connectionIntentVersion)) return;
                     var session = CoreManager.Instance.SessionId;
-                    var result = await StatusBarViewModel.TestServerAvailability();
+                    var result = await StatusBarViewModel.TestServerAvailability(ConnectionHealthTrigger.AutoCheck);
                     if (result == null || profileItem.IndexId.IsNullOrEmpty() || session != CoreManager.Instance.SessionId
                         || !_connectionDesired || intentVersion != Interlocked.Read(ref _connectionIntentVersion))
                     {

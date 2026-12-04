@@ -38,6 +38,29 @@ def baseline_map(config):
     return selection
 
 
+
+SIGNER_CERT = re.compile(
+    r"(?:Signer #[1-9][0-9]* |V(?:1(?:\.0)?|2(?:\.0)?|3(?:\.[012])?) Signer(?: #[1-9][0-9]*)?: )"
+    r"certificate SHA-256 digest: ([0-9a-fA-F]{64})"
+)
+
+
+def has_expected_signer(report, expected):
+    counts = re.findall(r"^Number of signers: ([0-9]+)$", report, re.M)
+    if counts != ["1"] or not HEX.fullmatch(expected):
+        return False
+    digests = []
+    for line in report.splitlines():
+        # Public-key digests are not certificate digests. Unknown certificate
+        # output is rejected rather than ignored to avoid accepting contenders.
+        if "certificate SHA-256 digest:" not in line:
+            continue
+        cert = SIGNER_CERT.fullmatch(line)
+        if not cert:
+            return False
+        digests.append(cert[1].lower())
+    return bool(digests) and set(digests) == {expected}
+
 def fetch_verified(entry, config, out, tools):
     version, asset = entry["version"], entry["asset"]
     download = f"https://github.com/mcodersir/dicodePing/releases/download/v{version}/{asset}"
@@ -53,10 +76,9 @@ def fetch_verified(entry, config, out, tools):
             digest = hashlib.file_digest(stream, "sha256").hexdigest()
         if partial.stat().st_size != entry["size"] or digest != entry["sha256"]:
             raise ValueError(f"{asset}: differs from signed-release baseline metadata")
-        cert = subprocess.run([str(tools / "apksigner"), "verify", "--print-certs", str(partial)],
+        cert = subprocess.run([str(tools / "apksigner"), "verify", "--verbose", "--print-certs", str(partial)],
                               check=True, capture_output=True, text=True, timeout=90).stdout
-        signers = re.findall(r"^Signer #[0-9]+ certificate SHA-256 digest: ([0-9a-fA-F]+)$", cert, re.M)
-        if [signer.lower() for signer in signers] != [config["signer_sha256"]]:
+        if not has_expected_signer(cert, config["signer_sha256"]):
             raise ValueError(f"{asset}: baseline certificate does not match the candidate upgrade signer")
         badging = subprocess.run([str(tools / "aapt2"), "dump", "badging", str(partial)],
                                  check=True, capture_output=True, text=True, timeout=60).stdout

@@ -369,7 +369,9 @@ public partial class StatusBarViewModel : MyReactiveObject
         SetDefaultServerRequested.Publish(SelectedServer.ID);
     }
 
-    public async Task<AvailabilityCheckResult?> TestServerAvailability()
+    public Task<AvailabilityCheckResult?> TestServerAvailability() => TestServerAvailability(ConnectionHealthTrigger.Manual);
+
+    internal async Task<AvailabilityCheckResult?> TestServerAvailability(ConnectionHealthTrigger trigger)
     {
         var item = await ConfigHandler.GetDefaultServer(_config);
         if (item == null)
@@ -380,7 +382,7 @@ public partial class StatusBarViewModel : MyReactiveObject
         await TestServerAvailabilitySub(ResUI.Speedtesting);
 
         var session = CoreManager.Instance.SessionId;
-        var result = await Task.Run(ConnectionHandler.RunAvailabilityCheckDetailed);
+        var result = await Task.Run(() => ConnectionHandler.RunAvailabilityCheckDetailed(trigger));
         if (!CoreManager.Instance.IsRunning || session != CoreManager.Instance.SessionId) return null;
         var country = result.Location?.Country;
         PingDisplay = result.Delay > 0 ? $"{ResUI.DicodePingLabel}: {result.Delay} ms" : ResUI.DicodePingFailed;

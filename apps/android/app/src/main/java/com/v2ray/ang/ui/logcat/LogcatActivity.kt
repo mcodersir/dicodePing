@@ -51,7 +51,6 @@ import com.v2ray.ang.util.Utils
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -75,14 +74,8 @@ class LogcatActivity : BaseComponentActivity() {
 
     private fun shareLogcat() {
         lifecycleScope.launch(Dispatchers.IO) {
-            val logText = viewModel.filteredLogs.value.joinToString("\n")
-
             val result = try {
-                val shareDir = File(cacheDir, "shared_logs").apply {
-                    mkdirs()
-                }
-
-                val logFile = com.v2ray.ang.util.DiagnosticArchive.create(this@LogcatActivity, viewModel.allLogs())
+                val logFile = com.v2ray.ang.util.DiagnosticArchive.createConnectionReport(this@LogcatActivity)
 
                 val uri = FileProvider.getUriForFile(
                     this@LogcatActivity,
@@ -112,7 +105,7 @@ class LogcatActivity : BaseComponentActivity() {
                 startActivity(
                     Intent.createChooser(
                         shareIntent,
-                        getString(R.string.logcat_share)
+                        getString(R.string.connection_report_share)
                     )
                 )
             }
@@ -174,7 +167,7 @@ fun LogcatScreen(
                     IconButton(onClick = { onShareLogcat() }) {
                         Icon(
                             painterResource(R.drawable.ic_share_24dp),
-                            contentDescription = stringResource(R.string.acc_share_log)
+                            contentDescription = stringResource(R.string.connection_report_share)
                         )
                     }
                     IconButton(onClick = {

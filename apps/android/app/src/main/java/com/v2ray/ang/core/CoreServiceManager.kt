@@ -32,6 +32,9 @@ import com.v2ray.ang.helper.MessageHelper
 import com.v2ray.ang.service.DialerNativeService
 import com.v2ray.ang.service.DialerWebviewService
 import com.v2ray.ang.service.NetworkMonitor
+import com.v2ray.ang.util.ConnectionDiagnosticEvent
+import com.v2ray.ang.util.DiagnosticArchive
+import com.v2ray.ang.util.DiagnosticEntryRoute
 import com.v2ray.ang.util.LogUtil
 import com.v2ray.ang.util.Utils
 import kotlinx.coroutines.CoroutineScope
@@ -278,6 +281,7 @@ object CoreServiceManager {
                 val boundPort = helper.start(id, result.foxCountry, result.foxPort) {
                     service.mainExecutor.execute {
                         if (foxProcess === helper && isServiceRunning()) {
+                            recordConnectionDiagnostic(ConnectionDiagnosticEvent.FOX_HELPER_EXITED)
                             LogUtil.e(AppConfig.TAG, "Fox stopped; stopping VPN without a direct fallback")
                             serviceControl?.get()?.stopService()
                         }
@@ -404,8 +408,14 @@ object CoreServiceManager {
     // Core/TUN readiness and Internet reachability are separate. A blocked or
     // unavailable test URL must never tear down a healthy VPN session. Explicit
     // latency tests still validate real HTTP responses through the selected route.
+    private fun recordConnectionDiagnostic(event: ConnectionDiagnosticEvent, durationMillis: Long? = null) {
+        val fox = foxProcess
+        DiagnosticArchive.recordConnection(event, DiagnosticEntryRoute.fromFoxState(fox != null, fox?.entryRoute), durationMillis)
+    }
+
     private fun announceStarted(service: Service, isReload: Boolean, guid: String, startVersion: String) {
         if (!isRunning()) return
+        recordConnectionDiagnostic(ConnectionDiagnosticEvent.READY)
         if (LauncherManager.isConnectionRequestCurrent(startVersion)) {
             // Save actual daemon readiness; shortcut history never blocks VPN startup.
             runCatching { RouteShortcutStore.recordReady(guid) }
@@ -455,6 +465,7 @@ object CoreServiceManager {
         // onDestroy may be delivered after a replacement service has started.
         // An old teardown must never kill its successor or broadcast a false disconnect.
         if (owner != null && !sessionOwner.release(owner)) return false
+        if (isServiceRunning()) recordConnectionDiagnostic(ConnectionDiagnosticEvent.STOPPING)
         isStarting = false
         foxProcess?.close(); foxProcess = null
         singBoxProcess?.close(); singBoxProcess = null
@@ -535,6 +546,7 @@ object CoreServiceManager {
 
             isReloading = true
             connectionTestScope.coroutineContext.cancelChildren()
+            recordConnectionDiagnostic(ConnectionDiagnosticEvent.RELOAD_STARTED)
             LogUtil.i(AppConfig.TAG, "StartCore-Manager: Core reload start...")
 
             coreController.stopLoop()
@@ -543,6 +555,7 @@ object CoreServiceManager {
             LogUtil.i(AppConfig.TAG, "StartCore-Manager: Core reload finished")
         } catch (e: Exception) {
             val message = e.message?.takeUnless { it.isBlank() } ?: e.javaClass.simpleName
+            if (networkMonitor === monitor) recordConnectionDiagnostic(ConnectionDiagnosticEvent.RELOAD_FAILED)
             LogUtil.e(AppConfig.TAG, "StartCore-Manager: Failed to reload core: $message", e)
             // After a stop the screen has been told of it, and after a new start its state is that start's to report.
             if (networkMonitor === monitor) {
@@ -666,10 +679,14 @@ object CoreServiceManager {
 
         connectionTestScope.coroutineContext.cancelChildren()
         connectionTestScope.launch {
+            val manual = automaticVersion == null
+            val checkStarted = android.os.SystemClock.elapsedRealtime()
             // The same budget every other profile's probe gets; a tunnel still scanning past it is reported, not waited for.
             if (currentAether != null && !AetherCoreManager.awaitListening(AetherDelayTester.TEST_BUDGET_MS)) {
                 val reason = if (AetherCoreManager.isRunning) R.string.aether_core_connecting else R.string.aether_core_stopped
                 val stalled = ConnectionTestResult(delayMillis = -1L, errorMessage = service.getString(reason))
+                ensureActive()
+                if (manual) recordConnectionDiagnostic(ConnectionDiagnosticEvent.MANUAL_DELAY_CORE_NOT_READY, android.os.SystemClock.elapsedRealtime() - checkStarted)
                 withContext(Dispatchers.Main.immediate) {
                     MessageHelper.sendMsg2UI(service, AppConfig.MSG_MEASURE_DELAY_RESULT, stalled, requestId)
                 }
@@ -684,6 +701,7 @@ object CoreServiceManager {
             var time = -1L
             var errorStr = ""
 
+            val probeStarted = android.os.SystemClock.elapsedRealtime()
             try {
                 time = coreController.measureDelay(SettingsManager.getDelayTestUrl())
             } catch (e: Exception) {
@@ -692,6 +710,10 @@ object CoreServiceManager {
             }
 
             ensureActive()
+            if (manual) recordConnectionDiagnostic(
+                if (time >= 0L) ConnectionDiagnosticEvent.MANUAL_DELAY_SUCCEEDED else ConnectionDiagnosticEvent.MANUAL_DELAY_FAILED,
+                android.os.SystemClock.elapsedRealtime() - probeStarted,
+            )
             val endpoint = exitLookup?.await()
             val result = ConnectionTestResult(
                 delayMillis = time,

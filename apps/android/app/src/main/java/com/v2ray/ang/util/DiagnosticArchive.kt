@@ -38,19 +38,74 @@ object DiagnosticArchive {
             file.appendText("${java.time.Instant.now()} ${redact(message).take(16384)}\n")
         } }
     }
-    fun create(context: Context, logs: String): File {
+    private const val CONNECTION_TRACE = "connection.events"
+    private const val CONNECTION_TRACE_BYTES = 64 * 1024L
+    private const val CONNECTION_TRACE_RECORDS = 300
+
+    internal fun recordConnection(
+        event: ConnectionDiagnosticEvent,
+        route: DiagnosticEntryRoute,
+        durationMillis: Long? = null,
+    ) {
+        val dir = directory ?: return
+        val line = ConnectionDiagnosticRecord.format(android.os.SystemClock.elapsedRealtime(), event, route, durationMillis)
+        runCatching { synchronized(lock) {
+            val trace = File(dir, CONNECTION_TRACE)
+            if (trace.length() + line.length + 1 > CONNECTION_TRACE_BYTES) {
+                val retained = trace.useLines {
+                    ConnectionDiagnosticRecord.retainedRecords(it, CONNECTION_TRACE_RECORDS)
+                }
+                trace.writeText(retained.joinToString("\n", postfix = "\n"))
+            }
+            trace.appendText(line + "\n")
+        } }
+    }
+
+    /** A user-initiated export of allowlisted fields only, never raw logcat. */
+    fun createConnectionReport(context: Context): File {
         val dir = File(context.cacheDir, "shared_logs").apply { mkdirs() }
         dir.listFiles()?.filter { System.currentTimeMillis() - it.lastModified() > 86400000 }?.forEach { it.delete() }
-        val file = File(dir, "DicodePing-diagnostics-${java.time.ZonedDateTime.now().format(java.time.format.DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss-SSS"))}.zip")
+        val stamp = java.time.ZonedDateTime.now().format(java.time.format.DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss-SSS"))
+        val file = File(dir, "DicodePing-connection-report-$stamp.zip")
+        val trace = directory?.let { File(it, CONNECTION_TRACE) }
+        val records = runCatching {
+            if (trace?.isFile == true && trace.length() <= CONNECTION_TRACE_BYTES) {
+                trace.useLines { ConnectionDiagnosticRecord.retainedRecords(it, CONNECTION_TRACE_RECORDS) }
+            } else emptyList()
+        }.getOrDefault(emptyList())
         ZipOutputStream(file.outputStream()).use { zip ->
-            fun entry(name: String, content: String) { zip.putNextEntry(ZipEntry(name)); zip.write(redact(content).toByteArray()); zip.closeEntry() }
-            val systemMemory = android.app.ActivityManager.MemoryInfo().also { (context.getSystemService(Context.ACTIVITY_SERVICE) as android.app.ActivityManager).getMemoryInfo(it) }
-            entry("manifest.json", org.json.JSONObject().put("schema", 3).put("created_utc", java.time.Instant.now().toString()).put("timezone", java.util.TimeZone.getDefault().id).put("version", BuildConfig.VERSION_NAME).put("code", BuildConfig.VERSION_CODE).put("sdk", Build.VERSION.SDK_INT).put("available_memory_bytes", systemMemory.availMem).put("system_low_memory", systemMemory.lowMemory).put("heap_free_bytes", Runtime.getRuntime().freeMemory()).put("heap_max_bytes", Runtime.getRuntime().maxMemory()).toString())
-            entry("device.txt", "version=${BuildConfig.VERSION_NAME}\ncode=${BuildConfig.VERSION_CODE}\nmanufacturer=${Build.MANUFACTURER}\nmodel=${Build.MODEL}\nandroid=${Build.VERSION.RELEASE}\nsdk=${Build.VERSION.SDK_INT}\nabis=${Build.SUPPORTED_ABIS.joinToString()}\ncores=${runCatching { com.v2ray.ang.core.CoreNativeManager.getLibVersion() }.getOrDefault("unavailable")}\n")
-            entry("logcat.txt", logs.takeLast(2 * 1024 * 1024))
-            synchronized(lock) { directory?.listFiles()?.filter { it.extension == "log" }?.forEach { entry(it.name, it.readText().takeLast(1024 * 1024)) } }
-            entry("README.txt", "App diagnostics only. Account vaults, subscriptions and raw proxy configurations are excluded. Review the archive before sharing.")
+            fun entry(name: String, content: String) {
+                zip.putNextEntry(ZipEntry(name)); zip.write(content.toByteArray()); zip.closeEntry()
+            }
+            entry("summary.txt", "schema=1\napp_version=${BuildConfig.VERSION_NAME}\nandroid_sdk=${Build.VERSION.SDK_INT}\n" +
+                "exported_utc=${java.time.Instant.now()}\nexport_elapsed_since_boot_ms=${android.os.SystemClock.elapsedRealtime()}\n" +
+                appVisibleNetwork(context))
+            entry("connection-events.txt", records.joinToString("\n"))
+            entry("README.txt", "READY is the state reported to the app, not an end-to-end traffic check. " +
+                "Manual delay events report only the existing manual connection check; they do not measure site speed or break down DNS/TLS. " +
+                "The Android network snapshot is app-visible and may show the underlying link instead of the tunnel. " +
+                "Elapsed timestamps reset on reboot. This report excludes raw logs, addresses, URLs and account data.")
         }
         return file
+    }
+
+    private fun appVisibleNetwork(context: Context): String {
+        val manager = context.getSystemService(android.net.ConnectivityManager::class.java)
+            ?: return "app_visible_network=unavailable\n"
+        return try {
+            val network = manager.activeNetwork ?: return "app_visible_network=none\n"
+            val caps = manager.getNetworkCapabilities(network) ?: return "app_visible_network=unknown\n"
+            val transport = when {
+                caps.hasTransport(android.net.NetworkCapabilities.TRANSPORT_VPN) -> "vpn_visible"
+                caps.hasTransport(android.net.NetworkCapabilities.TRANSPORT_WIFI) -> "wifi"
+                caps.hasTransport(android.net.NetworkCapabilities.TRANSPORT_CELLULAR) -> "cellular"
+                caps.hasTransport(android.net.NetworkCapabilities.TRANSPORT_ETHERNET) -> "ethernet"
+                else -> "other"
+            }
+            "app_visible_network=$transport\nandroid_validated=" +
+                "${caps.hasCapability(android.net.NetworkCapabilities.NET_CAPABILITY_VALIDATED)}\n"
+        } catch (_: SecurityException) {
+            "app_visible_network=unavailable\n"
+        }
     }
 }

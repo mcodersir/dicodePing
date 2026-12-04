@@ -169,11 +169,40 @@ public class ProcessService : IDisposable
             throw new FoxException("helper", "Invalid Fox connection route");
         if (onEvent is not null) _ = Task.Run(async () => {
             try {
-                while (await _process.StandardOutput.ReadLineAsync() is { } next)
-                    if (JsonNode.Parse(next) is JsonObject message) await onEvent(message);
+                await DrainFoxSessionEventsAsync(_process.StandardOutput, onEvent,
+                    allowMalformedLegacyLine: automaticWarpOwner is null);
             } catch (Exception) { /* Stopping an owned helper closes the private pipe. */ }
         });
         return result;
+    }
+
+    private static async Task DrainFoxSessionEventsAsync(TextReader output, Func<JsonObject, Task> onEvent,
+        bool allowMalformedLegacyLine)
+    {
+        while (await output.ReadLineAsync() is { } line)
+        {
+            JsonNode? parsed;
+            try { parsed = JsonNode.Parse(line); }
+            catch (System.Text.Json.JsonException) when (allowMalformedLegacyLine) { continue; }
+            if (parsed is not JsonObject message) continue;
+
+            var kind = FoxAutomaticWindowsWarpOwner.ReadString(message, "event");
+            if (kind is not ("state" or "quota"))
+            {
+                await onEvent(message);
+                continue;
+            }
+            if (message[kind == "state" ? "state" : "account"] is not JsonObject) continue;
+
+            try { await onEvent(message); }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException
+                or System.Security.Cryptography.CryptographicException or System.Text.Json.JsonException
+                || ex is FoxException { Code: "vault_unreadable" })
+            {
+                // A failed post-ready vault update must not abandon the helper's pipe.
+                // Neither the line nor the exception may be logged: both can contain private data.
+            }
+        }
     }
 
     private async Task CloseWarpOwnerAsync()

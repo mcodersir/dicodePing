@@ -9,6 +9,7 @@ import com.v2ray.ang.dto.entities.ProfileItem
 import com.v2ray.ang.dto.entities.SubscriptionItem
 import com.v2ray.ang.enums.EConfigType
 import com.v2ray.ang.handler.MmkvManager
+import com.v2ray.ang.util.LogUtil
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
@@ -285,13 +286,23 @@ internal class FoxProcess(
         FoxAccounts.updateQuota(context, id)
         entryRoute = if (automaticWarpOwner != null && !stopped) result.optString("entry_route") else null
         thread(isDaemon = true, name = "FoxSessionEvents") {
-            runCatching { reader.useLines { lines -> lines.forEach { line ->
-                val event = JSONObject(line)
-                if (event.optString("event") == "state") { FoxAccounts.updateSession(context, id, event.getJSONObject("state")) }
-                if (event.optString("event") == "quota") { FoxAccounts.updateQuota(context, id, event.getJSONObject("account")) }
-            } } }
-            entryRoute = null
-            automaticWarpOwner?.close()
+            try {
+                drainFoxSessionEvents(reader, isStopped = { stopped }, onRejected = {
+                    LogUtil.w(message = "Fox session event discarded")
+                }) { line ->
+                    val event = JSONObject(line)
+                    when (event.optString("event")) {
+                        "state" -> FoxAccounts.updateSession(context, id, event.getJSONObject("state"))
+                        "quota" -> FoxAccounts.updateQuota(context, id, event.getJSONObject("account"))
+                        else -> Unit
+                    }
+                }
+            } catch (_: java.io.IOException) {
+                if (!stopped) LogUtil.w(message = "Fox session event stream closed with an I/O error")
+            } finally {
+                entryRoute = null
+                automaticWarpOwner?.close()
+            }
             runCatching { process?.waitFor() }; if (!stopped) onExit?.invoke()
         }
         return boundPort

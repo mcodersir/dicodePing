@@ -28,17 +28,26 @@ class FoxNativeTest {
 
     @Test fun diagnosticArchiveContainsFailureDetailsWithoutCredentials() {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
-        com.v2ray.ang.util.DiagnosticArchive.append("Fox startup fixture password=sentinel-secret Bearer sentinel-token")
-        val file = com.v2ray.ang.util.DiagnosticArchive.create(context, "native failure account@example.com")
+        val archive = com.v2ray.ang.util.DiagnosticArchive
+        val privateFixture = "Fox raw fixture password=sentinel-secret Bearer sentinel-token account@example.invalid https://example.invalid/watch 203.0.113.57"
+        archive.append(privateFixture)
+        archive.recordConnection(
+            com.v2ray.ang.util.ConnectionDiagnosticEvent.MANUAL_DELAY_FAILED,
+            com.v2ray.ang.util.DiagnosticEntryRoute.FOX_VIA_WARP,
+            durationMillis = 1234,
+        )
+        val file = archive.createConnectionReport(context)
         try {
             java.util.zip.ZipFile(file).use { zip ->
-                assertNotNull(zip.getEntry("device.txt"))
-                assertNotNull(zip.getEntry("application.log"))
-                val all = zip.entries().asSequence().map { zip.getInputStream(it).bufferedReader().readText() }.joinToString("\n")
-                assertTrue(all.contains("Fox startup fixture"))
-                assertFalse(all.contains("sentinel-secret"))
-                assertFalse(all.contains("sentinel-token"))
-                assertFalse(all.contains("account@example.com"))
+                assertEquals(setOf("summary.txt", "connection-events.txt", "README.txt"), zip.entries().asSequence().map { it.name }.toSet())
+                val events = zip.getInputStream(zip.getEntry("connection-events.txt")).bufferedReader().use { it.readText() }
+                assertTrue(events.contains("event=MANUAL_DELAY_FAILED entry=FOX_VIA_WARP duration_ms=1234"))
+                val summary = zip.getInputStream(zip.getEntry("summary.txt")).bufferedReader().use { it.readText() }
+                assertTrue(summary.contains("app_visible_network="))
+                val all = zip.entries().asSequence().map { zip.getInputStream(it).bufferedReader().use { reader -> reader.readText() } }.joinToString("\n")
+                for (raw in listOf("Fox raw fixture", "sentinel-secret", "sentinel-token", "account@example.invalid", "https://example.invalid/watch", "203.0.113.57")) {
+                    assertFalse("Unexpected raw data in the shared report", all.contains(raw))
+                }
             }
         } finally { file.delete() }
     }
