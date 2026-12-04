@@ -155,20 +155,7 @@ public partial class BackupAndRestoreViewModel : MyReactiveObject
         }
     }
 
-    private async Task<bool> CreateZipFileFromDirectory(string fileName)
-    {
-        if (fileName.IsNullOrEmpty())
-        {
-            return false;
-        }
-
-        var configDir = Utils.GetConfigPath();
-        var configDirZipTemp = Utils.GetTempPath($"v2rayN_{DateTime.Now:yyyyMMdd-HHmmss-fff}");
-        var configDirTemp = Path.Combine(configDirZipTemp, _guiConfigs);
-
-        FileUtils.CopyDirectory(configDir, configDirTemp, false, true, "");
-        var ret = FileUtils.CreateFromDirectory(configDirZipTemp, fileName);
-        Directory.Delete(configDirZipTemp, true);
-        return await Task.FromResult(ret);
-    }
+    private Task<bool> CreateZipFileFromDirectory(string fileName) =>
+        Task.Run(() => !fileName.IsNullOrEmpty() &&
+            ConfigurationBackupArchive.Create(Utils.GetConfigPath(), fileName, _guiConfigs, DateTime.Now));
 }
