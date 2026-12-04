@@ -11,6 +11,7 @@ internal static class DesktopLayoutSuite
     {
         // Run the locale/tray/editor check even if a heavier layout later fails.
         yield return ["--desktop-513"];
+        yield return ["--desktop-smart-preview"];
         yield return [DicodeProbePersistenceSmoke.ParentMode];
         yield return ["--persistent-log-privacy"];
         yield return ["--desktop-busy-cues"];

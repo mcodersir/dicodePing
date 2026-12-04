@@ -16,6 +16,14 @@ internal sealed class ConnectionModulesView : UserControl
     private readonly TextBlock _active = new() { TextWrapping = TextWrapping.Wrap };
     private DesktopModuleCapability _capability = new(null, null, false, false, Unknown: true);
     private bool _syncing;
+    private (string? Selected, bool Tun) _qualifiedRoute;
+    private long _capabilityRequest;
+
+    private (string? Selected, bool Tun) SelectedRoute =>
+        (_config.IndexId, _config.TunModeItem?.EnableTun == true);
+
+    private DesktopModuleCapability CurrentCapability =>
+        _qualifiedRoute == SelectedRoute ? _capability : new(null, null, SelectedRoute.Tun, false, Unknown: true);
 
     public ConnectionModulesView(Config config, CheckBox basicCheck)
     {
@@ -47,6 +55,30 @@ internal sealed class ConnectionModulesView : UserControl
         var refresh = new Button { Name = "modulesRefresh", Content = FoxUi.T("بررسی سازگاری مسیر انتخابی", "Refresh selected-route compatibility") };
         Avalonia.Automation.AutomationProperties.SetName(search, search.PlaceholderText);
         Avalonia.Automation.AutomationProperties.SetName(filters, FoxUi.T("فیلتر ماژول‌ها", "Filter modules"));
+        var smartProfiles = new (DesktopSmartEngineProfile Mode, string Name)[]
+        {
+            (DesktopSmartEngineProfile.Performance, FoxUi.T("کارایی", "Performance")),
+            (DesktopSmartEngineProfile.Balanced, FoxUi.T("متعادل", "Balanced")),
+            (DesktopSmartEngineProfile.Security, FoxUi.T("امنیت", "Security")),
+            (DesktopSmartEngineProfile.Stability, FoxUi.T("پایداری", "Stability")),
+            (DesktopSmartEngineProfile.Custom, FoxUi.T("سفارشی", "Custom")),
+        };
+        var smartMode = new ComboBox
+        {
+            Name = "modulesSmartProfile",
+            MinHeight = 40,
+            HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Stretch,
+            ItemsSource = smartProfiles.Select(profile => profile.Name).ToArray(),
+            SelectedIndex = smartProfiles.Length - 1,
+        };
+        var smartSummary = new TextBlock { Name = "modulesSmartSummary", TextWrapping = TextWrapping.Wrap, FontSize = 13 };
+        var smartRows = new StackPanel { Name = "modulesSmartRows", Spacing = 6 };
+        var smartCard = Card("◎", "پیشنهاد هوشمند ماژول‌ها", "Smart Engine preview",
+            "انتخاب حالت فقط پیشنهادها را نشان می‌دهد. برای تغییر هر گزینه از سوییچ همان ماژول استفاده کنید. انتخاب حالت تنظیمی را ذخیره نمی‌کند یا اتصال را تغییر نمی‌دهد.",
+            "Choosing a profile only previews suggestions. Use each module’s own switch to make a change. Selecting a profile never saves preferences or changes the connection.",
+            smartMode);
+        ((StackPanel)smartCard.Child!).Children.Add(smartSummary);
+        ((StackPanel)smartCard.Child!).Children.Add(smartRows);
         var privacyHeading = Text("حریم خصوصی", "Privacy", 17);
         var routeHeading = Text("اتصال", "Connection", 17);
         var labHeading = Text("ابزار آزمایشی", "Experimental tool", 17);
@@ -73,7 +105,7 @@ internal sealed class ConnectionModulesView : UserControl
             "مختصات دلخواه را در صفحهٔ آزمایش داخلی امتحان کنید. این ابزار GPS سیستم، مرورگر اصلی یا IP را تغییر نمی‌دهد.",
             "Test custom coordinates in a local browser fixture. This does not change system GPS, your main browser, or your IP.", locationLab);
         var stack = new StackPanel { MaxWidth = 720, Spacing = 10, Margin = new Thickness(4, 6, 8, 12),
-            Children = { title, _active, search, filters, refresh, privacyHeading } };
+            Children = { title, _active, search, filters, refresh, smartCard, privacyHeading } };
         foreach (var card in privacy) stack.Children.Add(card.Card);
         stack.Children.Add(routeHeading);
         foreach (var card in route) stack.Children.Add(card.Card);
@@ -93,7 +125,7 @@ internal sealed class ConnectionModulesView : UserControl
                     (query.Length == 0 || item.Search.Contains(query, StringComparison.OrdinalIgnoreCase)) &&
                     (filters.SelectedIndex switch
                     {
-                        1 => _capability.Evaluate(item.Id) is DesktopModuleCompatibility.Supported or DesktopModuleCompatibility.AlreadyEnforced,
+                        1 => CurrentCapability.Evaluate(item.Id) is DesktopModuleCompatibility.Supported or DesktopModuleCompatibility.AlreadyEnforced,
                         2 => Read(item.Id),
                         _ => true,
                     });
@@ -114,11 +146,50 @@ internal sealed class ConnectionModulesView : UserControl
             return (id, card, SearchKey($"{fa} {en} {faInfo} {enInfo}"));
         }
 
-        void UpdateAndFilter() { UpdateStatus(); Filter(); }
+        void UpdateAndFilter()
+        {
+            UpdateStatus();
+            Filter();
+            smartMode.IsEnabled = refresh.IsEnabled = !_syncing;
+
+            var index = smartMode.SelectedIndex;
+            var mode = index >= 0 && index < smartProfiles.Length ? smartProfiles[index].Mode : DesktopSmartEngineProfile.Custom;
+            var preview = DesktopSmartEnginePlanner.Preview(mode, new(
+                Read(DesktopConnectionModule.Advertising), Read(DesktopConnectionModule.Tracking),
+                Read(DesktopConnectionModule.RouteCheck), Read(DesktopConnectionModule.Udp443)), CurrentCapability);
+
+            smartSummary.Text = preview.Rows.Any(row => row.EligibleChange.HasValue)
+                ? FoxUi.T("پیشنهادهای قابل تغییر برای مسیر بررسی‌شده. وضعیت فعلی اتصال اندازه‌گیری نشده است.",
+                    "Suggestions available for the checked route. Current connection effects have not been measured.")
+                : FoxUi.T("برای مسیر بررسی‌شده تغییری پیشنهاد نمی‌شود.", "No changes are suggested for the checked route.");
+            smartRows.Children.Clear();
+            foreach (var row in preview.Rows)
+            {
+                var line = new TextBlock
+                {
+                    Name = $"modulesSmart{row.Module}",
+                    Text = FormatSmartRow(row),
+                    TextWrapping = TextWrapping.Wrap,
+                    FontSize = 13,
+                };
+                smartRows.Children.Add(line);
+            }
+        }
+
+        async Task RefreshAndUpdate()
+        {
+            if (_syncing) return;
+            var task = RefreshCapability();
+            UpdateAndFilter();
+            await task;
+            UpdateAndFilter();
+        }
+
         search.TextChanged += (_, _) => Filter();
         filters.SelectionChanged += (_, _) => Filter();
-        refresh.Click += async (_, _) => { await RefreshCapability(); UpdateAndFilter(); };
-        AttachedToVisualTree += async (_, _) => { await RefreshCapability(); UpdateAndFilter(); };
+        smartMode.SelectionChanged += async (_, _) => await RefreshAndUpdate();
+        refresh.Click += async (_, _) => await RefreshAndUpdate();
+        AttachedToVisualTree += async (_, _) => await RefreshAndUpdate();
         foreach (var (module, control) in _switches)
             control.IsCheckedChanged += async (_, _) => await Change(module, control.IsChecked == true, UpdateAndFilter);
         _basicCheck.IsCheckedChanged += async (_, _) => await Change(DesktopConnectionModule.RouteCheck, _basicCheck.IsChecked == true, UpdateAndFilter);
@@ -130,24 +201,27 @@ internal sealed class ConnectionModulesView : UserControl
 
     private async Task RefreshCapability()
     {
-        var selected = _config.IndexId;
-        var tun = _config.TunModeItem?.EnableTun == true;
+        var route = SelectedRoute;
+        var (selected, tun) = route;
+        var request = ++_capabilityRequest;
+        _qualifiedRoute = route;
+        _capability = new(null, null, tun, false, Unknown: true);
         try
         {
             var app = AppManager.Instance;
             var item = await app.GetProfileItem(selected);
             var core = item is null ? default(ECoreType?) : app.GetCoreType(item, item.ConfigType);
             var template = core is ECoreType.Xray or ECoreType.sing_box ? await app.GetFullConfigTemplateItem(core.Value) : null;
-            if (_config.IndexId != selected || (_config.TunModeItem?.EnableTun == true) != tun)
-                _capability = new(null, null, tun, false, true);
-            else
+            if (request == _capabilityRequest && SelectedRoute == route &&
+                (item is null || app.GetCoreType(item, item.ConfigType) == core))
                 _capability = new(item?.ConfigType, core, tun,
                     template is { Enabled: true } && !string.IsNullOrWhiteSpace(tun ? template.TunConfig : template.Config));
         }
         catch (Exception)
         {
             // A missing/inaccessible profile store is not a supported path.
-            _capability = new(null, null, tun, false, true);
+            if (request == _capabilityRequest)
+                _capability = new(null, null, tun, false, Unknown: true);
         }
     }
 
@@ -179,18 +253,8 @@ internal sealed class ConnectionModulesView : UserControl
                 "No active connection. Preferences apply to the next compatible connection.");
         foreach (var (module, badge) in _badges)
         {
-            var compatibility = _capability.Evaluate(module);
-            var reason = compatibility switch
-            {
-                DesktopModuleCompatibility.NoSelection => FoxUi.T("ابتدا یک پروفایل انتخاب کنید.", "Select a profile first."),
-                DesktopModuleCompatibility.ImportedJson => FoxUi.T("JSON یا قالب سفارشی تغییر نمی‌کند.", "Imported JSON or a custom template is not modified."),
-                DesktopModuleCompatibility.ComplexRoute => FoxUi.T("زنجیرهٔ پراکسی یا گروه مسیر تأیید نشده است.", "Proxy chains and route groups are not qualified."),
-                DesktopModuleCompatibility.OtherCore => FoxUi.T("فقط مسیرهای داخلی Xray و sing-box پشتیبانی می‌شوند.", "Only app-generated Xray and sing-box routes are supported."),
-                DesktopModuleCompatibility.AlreadyEnforced => FoxUi.T("TUN سازگار از قبل UDP/443 را مسدود می‌کند؛ این گزینه در TUN تغییری ایجاد نمی‌کند.",
-                    "The managed TUN route already blocks UDP/443; this preference does not change it."),
-                DesktopModuleCompatibility.UnknownContext => FoxUi.T("سازگاری مسیر مشخص نیست. دوباره بررسی کنید.", "Selected-route compatibility is unknown. Refresh to try again."),
-                _ => FoxUi.T("مسیر انتخابی برای اتصال بعدی سازگار است.", "Selected route is compatible for the next connection."),
-            };
+            var compatibility = CurrentCapability.Evaluate(module);
+            var reason = CapabilityReason(compatibility);
             badge.Text = (Read(module) ? FoxUi.T("تنظیم ذخیره‌شده: روشن", "Saved preference: on") :
                 FoxUi.T("تنظیم ذخیره‌شده: خاموش", "Saved preference: off")) + " · " + reason;
             _switches[module].IsEnabled = !_syncing && (Read(module) || compatibility == DesktopModuleCompatibility.Supported);
@@ -214,7 +278,7 @@ internal sealed class ConnectionModulesView : UserControl
         {
             refreshView();
             await RefreshCapability();
-            if (!enabled || _capability.Evaluate(module) == DesktopModuleCompatibility.Supported)
+            if (!enabled || CurrentCapability.Evaluate(module) == DesktopModuleCompatibility.Supported)
             {
                 Write(module, enabled);
                 _error.IsVisible = await ConfigHandler.SaveConfig(_config) != 0;
@@ -227,6 +291,47 @@ internal sealed class ConnectionModulesView : UserControl
             _syncing = false;
             refreshView();
         }
+    }
+
+    private static string CapabilityReason(DesktopModuleCompatibility compatibility) => compatibility switch
+    {
+        DesktopModuleCompatibility.NoSelection => FoxUi.T("ابتدا یک پروفایل انتخاب کنید.", "Select a profile first."),
+        DesktopModuleCompatibility.ImportedJson => FoxUi.T("JSON یا قالب سفارشی تغییر نمی‌کند.", "Imported JSON or a custom template is not modified."),
+        DesktopModuleCompatibility.ComplexRoute => FoxUi.T("زنجیرهٔ پراکسی یا گروه مسیر تأیید نشده است.", "Proxy chains and route groups are not qualified."),
+        DesktopModuleCompatibility.OtherCore => FoxUi.T("فقط مسیرهای داخلی Xray و sing-box پشتیبانی می‌شوند.", "Only app-generated Xray and sing-box routes are supported."),
+        DesktopModuleCompatibility.AlreadyEnforced => FoxUi.T("TUN سازگار از قبل UDP/443 را مسدود می‌کند؛ این گزینه در TUN تغییری ایجاد نمی‌کند.",
+            "The managed TUN route already blocks UDP/443; this preference does not change it."),
+        DesktopModuleCompatibility.UnknownContext => FoxUi.T("سازگاری مسیر مشخص نیست. دوباره بررسی کنید.", "Selected-route compatibility is unknown. Refresh to try again."),
+        _ => FoxUi.T("مسیر انتخابی برای اتصال بعدی سازگار است.", "Selected route is compatible for the next connection."),
+    };
+
+    private static string FormatSmartRow(DesktopSmartEngineProposalRow row)
+    {
+        var name = row.Module switch
+        {
+            DesktopConnectionModule.Advertising => FoxUi.T("دامنه‌های تبلیغاتی", "Advertising domains"),
+            DesktopConnectionModule.Tracking => FoxUi.T("ردیاب‌های منتخب", "Selected trackers"),
+            DesktopConnectionModule.RouteCheck => FoxUi.T("بررسی اختیاری مسیر", "Optional route check"),
+            _ => "UDP/443",
+        };
+        var saved = FoxUi.T("ذخیره‌شده", "Saved") + ": " + OnOff(row.Saved);
+        var change = row switch
+        {
+            { EligibleChange: bool enabled, Timing: DesktopSmartEngineTiming.NextGeneratedConnection } =>
+                FoxUi.T("پیشنهاد", "Suggested") + ": " + OnOff(enabled) + " · " +
+                FoxUi.T("در اتصال داخلی بعدی", "Next app-generated connection"),
+            { EligibleChange: bool enabled, Timing: DesktopSmartEngineTiming.NextRouteReady } =>
+                FoxUi.T("پیشنهاد", "Suggested") + ": " + OnOff(enabled) + " · " +
+                FoxUi.T("در بررسی اختیاری اتصال بعدی", "Next connection’s optional route check"),
+            { Requested: bool requested, Compatibility: not DesktopModuleCompatibility.Supported } =>
+                FoxUi.T("پیشنهاد در دسترس نیست", "Suggestion unavailable") + " (" + OnOff(requested) + ") · " +
+                CapabilityReason(row.Compatibility),
+            { Requested: not null } => FoxUi.T("از قبل مطابق پیشنهاد است", "Already matches suggestion"),
+            _ => FoxUi.T("بدون تغییر", "Keep current preference"),
+        };
+        return $"{name} · {saved} · {change}";
+
+        static string OnOff(bool value) => value ? FoxUi.T("روشن", "On") : FoxUi.T("خاموش", "Off");
     }
 
     private static string SearchKey(string? text) =>
