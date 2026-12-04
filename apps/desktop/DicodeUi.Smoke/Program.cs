@@ -531,11 +531,26 @@ static void VerifyHomeMaterial()
 
 static void VerifyOptionSettings()
 {
+    // SetupWithoutStarting has no desktop lifetime startup. Seed the same live
+    // palette and localized captions that App.OnFrameworkInitializationCompleted
+    // applies before a real settings view opens; other process shards cannot do it for us.
+    ServiceLib.Resx.ResUI.Culture = CultureInfo.GetCultureInfo("fa");
+    typeof(v2rayN.Desktop.ViewModels.ThemeSettingViewModel)
+        .GetMethod("RefreshAppearance", BindingFlags.Static | BindingFlags.NonPublic)!
+        .Invoke(null, null);
+    var expectedHeader = ServiceLib.Resx.ResUI.TbSettingsCore;
+    if (!Application.Current!.TryFindResource("DicodeLoc.TbSettingsCore", out var caption)
+        || !Equals(caption, expectedHeader))
+        throw new Exception("Startup localization did not publish the real settings tab caption");
+
     foreach (var width in new[] { 320, 640, 1180 }) {
         var view = new OptionSettingView { Width = width, Height = 640, FlowDirection = Avalonia.Media.FlowDirection.RightToLeft };
         var window = new Window { Width = width, Height = 640, Content = view };
         window.Show(); Avalonia.Threading.Dispatcher.UIThread.RunJobs();
         Thread.Sleep(100); Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+        var tab = view.GetVisualDescendants().OfType<TabControl>().Single();
+        if (tab.Items.OfType<TabItem>().First().Header is not string title || title != expectedHeader)
+            throw new Exception("The actual Core settings tab did not resolve its Persian caption");
         var port = view.FindControl<TextBox>("txtlocalPort")!;
         if (width < 620 && (Grid.GetColumn(port) != 0 || port.Bounds.Width > width)) throw new Exception("Settings input did not adapt to narrow viewport");
         using var bitmap = new RenderTargetBitmap(new PixelSize(width, 640)); bitmap.Render(view);
