@@ -117,17 +117,17 @@ func TestOwnedUnixHandshakeRequiresKernelPeerBeforeAck(t *testing.T) {
 }
 
 func ownedUnixAddressForFixture(id [16]byte) string {
-	return fmt.Sprintf("%s%x-%x-%x-%x-%x", ownedUnixPrefix, id[:4], id[4:6], id[6:8], id[8:10], id[10:])
+	return fmt.Sprintf("%s%x-%x-%x-%x-%x", ownedAppChannelPrefix, id[:4], id[4:6], id[6:8], id[8:10], id[10:])
 }
 
 func TestOwnedUnixNameIsAbstractFixedGeneration(t *testing.T) {
 	const name = "dicode-fox-stream-01234567-89ab-cdef-0123-456789abcdef"
-	if !validOwnedUnixName(name) {
+	if !validOwnedAppChannelName(name) {
 		t.Fatal("valid private name rejected")
 	}
 	for _, bad := range []string{"@" + name, "/tmp/" + name, name + "a", name + "\x00",
 		"dicode-fox-stream-01234567-89ab-cdef-0123-456789ABCDEF", "dicode-fox-protect-01234567-89ab-cdef-0123-456789abcdef"} {
-		if validOwnedUnixName(bad) {
+		if validOwnedAppChannelName(bad) {
 			t.Fatalf("unapproved socket name: %q", bad)
 		}
 	}

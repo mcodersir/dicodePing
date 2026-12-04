@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"net"
 	"os"
+	"runtime"
 	"time"
 
 	"dicodeping/fox/internal/proxy"
@@ -47,8 +48,16 @@ func requestOwnedFoxChannel(life, setup context.Context, reader *json.Decoder, t
 }
 
 func validOwnedFoxReply(reply ownedFoxHandoff) bool {
-	return reply.Operation == "owned_warp_handoff" && reply.Ready && reply.Channel == "android-unix" &&
-		reply.OwnerPID > 0 && reply.OwnerUID != nil && *reply.OwnerUID >= 0 && len(reply.SocketName) == 54 && reply.OwnerPID != os.Getpid()
+	if reply.Operation != "owned_warp_handoff" || !reply.Ready || reply.OwnerPID <= 0 ||
+		len(reply.SocketName) != 54 || reply.OwnerPID == os.Getpid() {
+		return false
+	}
+	switch runtime.GOOS {
+	case "windows":
+		return reply.Channel == "windows-pipe" && reply.OwnerUID == nil
+	default:
+		return reply.Channel == "android-unix" && reply.OwnerUID != nil && *reply.OwnerUID >= 0
+	}
 }
 
 // Only application owners that explicitly support the private handoff call

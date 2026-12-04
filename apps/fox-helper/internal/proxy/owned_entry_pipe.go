@@ -200,3 +200,25 @@ func ownedPipeAuthority(authority string) bool {
 	}
 	return true
 }
+
+const ownedAppChannelPrefix = "dicode-fox-stream-"
+
+func validOwnedAppChannelName(name string) bool {
+	if !strings.HasPrefix(name, ownedAppChannelPrefix) {
+		return false
+	}
+	id := strings.TrimPrefix(name, ownedAppChannelPrefix)
+	if len(id) != 36 {
+		return false
+	}
+	for i, b := range []byte(id) {
+		if i == 8 || i == 13 || i == 18 || i == 23 {
+			if b != '-' {
+				return false
+			}
+		} else if !((b >= '0' && b <= '9') || (b >= 'a' && b <= 'f')) {
+			return false
+		}
+	}
+	return true
+}

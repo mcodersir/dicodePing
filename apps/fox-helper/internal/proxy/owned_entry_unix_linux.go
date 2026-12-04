@@ -5,20 +5,18 @@ import (
 	"io"
 	"net"
 	"os"
-	"strings"
 	"time"
 
 	"golang.org/x/sys/unix"
 )
 
 const ownedUnixAck byte = 0x46
-const ownedUnixPrefix = "dicode-fox-stream-"
 
 // openOwnedUnixEntry has no network dial or TCP listener. Android owns the
 // matching per-attempt abstract socket and must already know this child's PID.
 // The Go side accepts bytes only from that exact Android owner.
 func openOwnedUnixEntry(setup, life context.Context, name string, ownerPID, ownerUID int) (*ownedEntryPipe, error) {
-	if !validOwnedUnixName(name) || ownerPID <= 0 || ownerPID == os.Getpid() || ownerUID != os.Getuid() {
+	if !validOwnedAppChannelName(name) || ownerPID <= 0 || ownerPID == os.Getpid() || ownerUID != os.Getuid() {
 		return nil, errEntryProtocol
 	}
 	if err := life.Err(); err != nil {
@@ -107,24 +105,4 @@ func verifyOwnedUnixPeer(conn *net.UnixConn, pid, uid int) error {
 		return errEntryProtocol
 	}
 	return nil
-}
-
-func validOwnedUnixName(name string) bool {
-	if !strings.HasPrefix(name, ownedUnixPrefix) {
-		return false
-	}
-	id := strings.TrimPrefix(name, ownedUnixPrefix)
-	if len(id) != 36 {
-		return false
-	}
-	for i, b := range []byte(id) {
-		if i == 8 || i == 13 || i == 18 || i == 23 {
-			if b != '-' {
-				return false
-			}
-		} else if !((b >= '0' && b <= '9') || (b >= 'a' && b <= 'f')) {
-			return false
-		}
-	}
-	return true
 }
