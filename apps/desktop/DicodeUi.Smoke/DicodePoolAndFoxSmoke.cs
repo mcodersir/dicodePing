@@ -156,8 +156,25 @@ internal static class DicodePoolAndFoxSmoke
         }
     }
 
+    private static void VerifyAutomaticWarpCard()
+    {
+        var calls = 0;
+        var enabled = false;
+        void Set(bool value) { calls++; enabled = value; }
+        if (FoxAutomaticWarpCard.Build(false, true, FoxEntryPresentation.ConnectedWarp, Set).IsVisible)
+            throw new Exception("Unavailable WARP capability must never expose an active control");
+        var card = (Border)FoxAutomaticWarpCard.Build(true, false, FoxEntryPresentation.TryingWarp, Set);
+        var panel = (StackPanel)card.Child!;
+        var toggle = panel.Children.OfType<ToggleSwitch>().Single();
+        if (toggle.IsChecked != false || calls != 0 || !panel.Children.OfType<TextBlock>().Any(x => x.Name == "FoxAutomaticWarpStatus" && x.IsVisible))
+            throw new Exception("WARP card did not render preference and independent route state");
+        toggle.IsChecked = true;
+        if (!enabled || calls != 1) throw new Exception("WARP card toggle must update the next connection exactly once");
+    }
+
     internal static void VerifyReopenedFox()
     {
+        VerifyAutomaticWarpCard();
         AppManager.Instance.Config.UiItem.CurrentLanguage = "en";
         ServiceLib.Resx.ResUI.Culture = new CultureInfo("en-US");
         var first = new FoxAccount();
