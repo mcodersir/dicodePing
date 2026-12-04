@@ -187,7 +187,7 @@ index 0caa18e..eadf185 100644
 +        cert.set_not_after(&Asn1Time::days_from_now(1).unwrap()).unwrap();
 +        let san = SubjectAlternativeName::new().dns("fixture.example")
 +            .build(&cert.x509v3_context(None, None)).unwrap();
-+        cert.append_extension(san).unwrap();
++        cert.append_extension(&san).unwrap();
 +        cert.sign(&key, MessageDigest::sha256()).unwrap();
 +        let cert = cert.build();
 +        assert!(certificate_matches_hostname(&cert, &CString::new("fixture.example").unwrap()));
