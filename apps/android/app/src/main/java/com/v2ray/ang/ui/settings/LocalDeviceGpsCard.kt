@@ -37,7 +37,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withTimeoutOrNull
 
-private sealed interface DeviceGpsReading {
+internal sealed interface DeviceGpsReading {
     data object Idle : DeviceGpsReading
     data object Reading : DeviceGpsReading
     data object Permission : DeviceGpsReading
@@ -107,7 +107,22 @@ private suspend fun readSingleGpsFix(context: Context): DeviceGpsReading {
 
 @Composable
 internal fun LocalDeviceGpsCard(blockedByMock: Boolean) {
-    val context = LocalContext.current
+    val context = LocalContext.current.applicationContext
+    LocalDeviceGpsCard(
+        blockedByMock = blockedByMock,
+        hasPrecisePermission = { hasPrecisePermission(context) },
+        readFix = { readSingleGpsFix(context) },
+    )
+}
+
+// Keep the real Activity Result permission contract; only the permission check and fix supplier
+// may be substituted by local instrumentation fixtures.
+@Composable
+internal fun LocalDeviceGpsCard(
+    blockedByMock: Boolean,
+    hasPrecisePermission: () -> Boolean,
+    readFix: suspend () -> DeviceGpsReading,
+) {
     val owner = LocalLifecycleOwner.current
     val scope = rememberCoroutineScope()
     var job by remember { mutableStateOf<Job?>(null) }
@@ -123,7 +138,7 @@ internal fun LocalDeviceGpsCard(blockedByMock: Boolean) {
         if (blockedByMock || !owner.lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED) ||
             reading == DeviceGpsReading.Reading) return
         reading = DeviceGpsReading.Reading
-        job = scope.launch { reading = readSingleGpsFix(context.applicationContext) }
+        job = scope.launch { reading = readFix() }
     }
     DisposableEffect(owner) {
         val observer = LifecycleEventObserver { _, event -> if (event == Lifecycle.Event.ON_STOP) clear() }
@@ -137,7 +152,7 @@ internal fun LocalDeviceGpsCard(blockedByMock: Boolean) {
         if (waitingForPermission) {
             waitingForPermission = false
             if (owner.lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED) && !blockedByMock) {
-                if (hasPrecisePermission(context)) requestReading()
+                if (hasPrecisePermission()) requestReading()
                 else reading = DeviceGpsReading.Permission
             }
         }
@@ -153,7 +168,7 @@ internal fun LocalDeviceGpsCard(blockedByMock: Boolean) {
     OutlinedButton(
         enabled = !waitingForPermission && reading != DeviceGpsReading.Reading,
         onClick = {
-            if (hasPrecisePermission(context)) {
+            if (hasPrecisePermission()) {
                 requestReading()
             } else {
                 waitingForPermission = true
