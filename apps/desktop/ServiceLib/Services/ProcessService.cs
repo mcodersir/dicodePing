@@ -9,6 +9,7 @@ public class ProcessService : IDisposable
     private readonly Queue<string> _recentOutput = new();
     private readonly object _outputLock = new();
 
+    private FoxAutomaticWindowsWarpOwner? _automaticWarpOwner;
     private int _startupCompleted;
     public bool StartupCompleted => Volatile.Read(ref _startupCompleted) == 1;
     public int Id => _process.Id;
@@ -72,6 +73,7 @@ public class ProcessService : IDisposable
         {
             var exitCode = -1;
             try { exitCode = _process.ExitCode; } catch { }
+            _ = CloseWarpOwnerAsync();
             Exited?.Invoke(exitCode);
         };
 
@@ -98,9 +100,34 @@ public class ProcessService : IDisposable
         }
     }
 
-    public async Task<JsonObject> StartPrivateProtocolAsync(JsonObject request, Func<JsonObject, Task>? onEvent, CancellationToken token)
+    public Task<JsonObject> StartPrivateProtocolAsync(JsonObject request, Func<JsonObject, Task>? onEvent, CancellationToken token)
+        => StartPrivateProtocolAsync(request, onEvent, token, automaticWarpOwner: null);
+
+    internal async Task<JsonObject> StartPrivateProtocolAsync(JsonObject request, Func<JsonObject, Task>? onEvent,
+        CancellationToken token, FoxAutomaticWindowsWarpOwner? automaticWarpOwner)
     {
         if (!_privateProtocol) throw new InvalidOperationException("Not a private helper process");
+        if (automaticWarpOwner is not null)
+        {
+            if (FoxAutomaticWindowsWarpOwner.ReadString(request, "operation") != "serve" ||
+                Interlocked.CompareExchange(ref _automaticWarpOwner, automaticWarpOwner, null) is not null)
+                throw new InvalidOperationException("Fox WARP requires a dedicated serve request");
+            request["automatic_warp"] = true;
+        }
+        try
+        {
+            return await RunPrivateProtocolAsync(request, onEvent, token, automaticWarpOwner);
+        }
+        catch
+        {
+            await CloseWarpOwnerAsync();
+            throw;
+        }
+    }
+
+    private async Task<JsonObject> RunPrivateProtocolAsync(JsonObject request, Func<JsonObject, Task>? onEvent,
+        CancellationToken token, FoxAutomaticWindowsWarpOwner? automaticWarpOwner)
+    {
         _process.Start();
         request["config_cache"] = Path.Combine(FoxAccounts.Folder, "foxy_config.json");
         Directory.CreateDirectory(FoxAccounts.Folder);
@@ -108,10 +135,29 @@ public class ProcessService : IDisposable
         await _process.StandardInput.FlushAsync(token);
         // Never forward protocol output to UI logs: it carries account tokens.
         _ = Task.Run(async () => { try { while (await _process.StandardError.ReadLineAsync() is { }) { } } catch (Exception) { /* Owned private pipe closed. */ } });
-        var line = await _process.StandardOutput.ReadLineAsync(token);
-        var result = JsonNode.Parse(line ?? "{}") as JsonObject ?? new JsonObject();
+        bool handoffSeen = false, handoffReady = false;
+        JsonObject result;
+        while (true)
+        {
+            var line = await _process.StandardOutput.ReadLineAsync(token);
+            result = JsonNode.Parse(line ?? "{}") as JsonObject ?? new JsonObject();
+            if (FoxAutomaticWindowsWarpOwner.ReadString(result, "event") != FoxAutomaticWindowsWarpOwner.EventName) break;
+            if (automaticWarpOwner is null || handoffSeen || StopRequested)
+                throw new FoxException("helper", "Unexpected Fox provider handoff");
+            handoffSeen = true;
+            var reply = await automaticWarpOwner.PrepareAsync(result, _process, token);
+            token.ThrowIfCancellationRequested();
+            if (StopRequested || _process.HasExited) throw new FoxException("helper", "Fox start cancelled");
+            handoffReady = reply["ready"]?.GetValue<bool>() == true;
+            await _process.StandardInput.WriteLineAsync(reply.ToJsonString().AsMemory(), token);
+            await _process.StandardInput.FlushAsync(token);
+        }
         if (result["ok"]?.GetValue<bool>() != true)
             throw new FoxException(result["error"]?.ToString() ?? "helper", result["message"]?.ToString() ?? "Fox helper did not start");
+        if (automaticWarpOwner is not null &&
+            ((handoffSeen && !handoffReady) || FoxAutomaticWindowsWarpOwner.ReadString(result, "entry_route") !=
+                (handoffReady ? "fox-via-warp" : "fox-direct")))
+            throw new FoxException("helper", "Invalid Fox connection route");
         if (onEvent is not null) _ = Task.Run(async () => {
             try {
                 while (await _process.StandardOutput.ReadLineAsync() is { } next)
@@ -119,6 +165,16 @@ public class ProcessService : IDisposable
             } catch (Exception) { /* Stopping an owned helper closes the private pipe. */ }
         });
         return result;
+    }
+
+    private async Task CloseWarpOwnerAsync()
+    {
+        var owner = Interlocked.Exchange(ref _automaticWarpOwner, null);
+        if (owner is not null)
+        {
+            try { await owner.DisposeAsync(); }
+            catch (Exception) { /* Never log private provider state. */ }
+        }
     }
 
     public async Task WaitForStartupAsync(TimeSpan timeout)
@@ -133,6 +189,7 @@ public class ProcessService : IDisposable
     public async Task StopAsync()
     {
         StopRequested = true;
+        await CloseWarpOwnerAsync();
         if (_privateProtocol) { try { _process.StandardInput.Close(); } catch { } }
         try { if (_process.HasExited) return; }
         catch (InvalidOperationException) { return; }
@@ -230,6 +287,7 @@ public class ProcessService : IDisposable
             return;
         }
 
+        _ = CloseWarpOwnerAsync();
         try
         {
             if (!_process.HasExited)
