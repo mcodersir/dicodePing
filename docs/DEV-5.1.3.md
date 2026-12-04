@@ -17,6 +17,10 @@ Development only, based on the public v5.1.2 tag. No public tag, release, or Pag
 - [x] Keep connected status compact: a short state, country flag/code and traffic. Emulator tests passed at 320 dp and 1.7× font scale, and verified the Persian details dialog, full IPv6 visibility only in details, the copy action's presence and the retest flow.
 - [x] Android GPS session lengths of 1, 5 (default) and 15 minutes. Deadline and cleanup logic passed unit tests; real device mock-provider behavior remains open. Desktop remains scoped to its offline test page.
 
+## Upstream regression review
+
+- [PattNG and PattN compatibility checklist (Persian)](PATT-COMPATIBILITY-5.1.3.md): covers the current issue inventory and records tests still needed on both platforms.
+
 ## Still open before a broader or signed build
 
 - Run authorized live Community Configs connectivity checks, without publishing subscription credentials.
