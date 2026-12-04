@@ -23,6 +23,11 @@ Development only, based on the public v5.1.2 tag. No public tag, release, or Pag
 
 - [ ] **Galaxy A25 5G ARM64 APK installation report:** exact APK filename/hash, installer error, Android/One UI, clean install vs existing package and previous install source required. Published 5.1.2 ARM64 was accepted by an Android 16 emulator advertising ARM64, not tested on the physical Galaxy. Candidate install qualification remains open; see the linked Persian checklist.
 
+## Fox on Telecom networks and private test builds
+
+- [ ] **Optional WARP entry from the Fox screen:** keep the existing Fox connection as the default. Do not silently substitute a WARP exit for Mozilla. Check the [Arman v1.0.22 reference](https://github.com/armanlife/arman-vpn-client/releases/tag/v1.0.22) and the [regression gates in Persian](FOX-WARP-5.1.3.md). No claim of working on a real Telecom connection.
+- [ ] **Private preview files:** Windows x64 portable and Android ARM64 test APK, delivered only to the requesting user. Publish no release or Pages changes. Record the exact source SHA and checksum separately; note any signer incompatibility before Android installation.
+
 ## Still open before a broader or signed build
 
 - Run authorized live Community Configs connectivity checks, without publishing subscription credentials.

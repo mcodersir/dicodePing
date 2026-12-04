@@ -106,15 +106,100 @@ internal fun OptionalAndroidCores(showInstalledPackage: Boolean = false) {
         }
     }
 
-    val ready = download.status == DownloadManager.STATUS_SUCCESSFUL && !rejected
-    val downloading = downloadId >= 0 && !ready && download.status != DownloadManager.STATUS_FAILED && !rejected
+    val transfer = OptionalCoreTransfer(
+        id = downloadId, status = download.status, fraction = download.fraction, canceled = canceled,
+        rejected = rejected, opening = opening, canceling = canceling,
+    )
     val title = stringResource(R.string.optional_cores_android)
+    OptionalCoreDownloadCard(
+        singBoxInstalled, aetherInstalled, transfer,
+        onPrimaryAction = {
+            if (!opening && !canceling && transfer.canUsePrimary) {
+                if (transfer.ready) {
+                    val id = downloadId
+                    opening = true
+                    scope.launch {
+                        try {
+                            if (!openVerifiedOptionalPackage(context, downloadManager, id, version)) rejected = true
+                        } catch (cancelled: CancellationException) {
+                            throw cancelled
+                        } catch (_: RuntimeException) {
+                            context.toastError(R.string.dicode_upgrade_installer_failed)
+                        } finally {
+                            opening = false
+                        }
+                    }
+                } else {
+                    try {
+                        // A unique destination makes retry independent of an earlier transfer.
+                        val name = "optional-${UUID.randomUUID()}.apk"
+                        val url = "https://github.com/mcodersir/dicodePing/releases/download/v$version/DicodePing-$version-universal.apk"
+                        val before = downloadId
+                        downloadId = downloadManager.enqueue(DownloadManager.Request(url.toUri())
+                            .setTitle(title)
+                            .setMimeType(DownloadMime)
+                            .setDestinationInExternalFilesDir(context, Environment.DIRECTORY_DOWNLOADS, name)
+                            .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE))
+                        preferences.edit().putLong("id", downloadId).apply()
+                        canceled = false
+                        rejected = false
+                        if (before >= 0) runCatching { downloadManager.remove(before) }
+                    } catch (_: RuntimeException) {
+                        context.toastError(R.string.optional_cores_download_failed)
+                    }
+                }
+            }
+        },
+        onCancel = {
+            if (!canceling && downloadId >= 0 && transfer.canCancel) {
+                canceling = true
+                // Scope cancellation to the tracked APK transfer, not the installed app or core files.
+                try {
+                    cancelOptionalDownload(downloadId, { id -> downloadManager.remove(id) }) {
+                        preferences.edit().remove("id").apply()
+                        downloadId = -1
+                        canceled = true
+                    }
+                } catch (_: RuntimeException) {
+                    context.toastError(R.string.dicode_optional_cancel_failed)
+                } finally {
+                    canceling = false
+                }
+            }
+        },
+    )
+}
+
+internal data class OptionalCoreTransfer(
+    val id: Long = -1,
+    val status: Int = 0,
+    val fraction: Float? = null,
+    val canceled: Boolean = false,
+    val rejected: Boolean = false,
+    val opening: Boolean = false,
+    val canceling: Boolean = false,
+) {
+    val ready: Boolean get() = id >= 0 && status == DownloadManager.STATUS_SUCCESSFUL && !rejected
+    val failed: Boolean get() = id >= 0 && (status == DownloadManager.STATUS_FAILED || rejected)
+    val downloading: Boolean get() = id >= 0 && !ready && !failed
+    val canUsePrimary: Boolean get() = !downloading && !opening && !canceling
+    val canCancel: Boolean get() = downloading && !canceling
+}
+
+@Composable
+internal fun OptionalCoreDownloadCard(
+    singBoxInstalled: Boolean,
+    aetherInstalled: Boolean,
+    transfer: OptionalCoreTransfer,
+    onPrimaryAction: () -> Unit,
+    onCancel: () -> Unit,
+) {
     Column(
         Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp)
             .then(if (LocalGlassAppearance.current) Modifier.glassPanel() else Modifier)
     ) {
         Text(
-            text = title,
+            text = stringResource(R.string.optional_cores_android),
             style = MaterialTheme.typography.titleMedium,
             modifier = Modifier.padding(start = 16.dp, top = 14.dp, end = 16.dp)
                 .semantics { heading() },
@@ -126,92 +211,37 @@ internal fun OptionalAndroidCores(showInstalledPackage: Boolean = false) {
             modifier = Modifier.padding(start = 16.dp, top = 5.dp, end = 16.dp),
         )
         OptionalCoreAvailability(singBoxInstalled, aetherInstalled, Modifier.padding(start = 16.dp, top = 10.dp, end = 16.dp))
-        val percent = download.fraction?.let { (it * 100).toInt() }
-        val failed = download.status == DownloadManager.STATUS_FAILED || rejected
+        val percent = transfer.fraction?.let { (it * 100).toInt() }
         val action = when {
-            canceling -> R.string.dicode_optional_canceling
-            opening -> R.string.dicode_upgrade_checking_package
-            ready -> R.string.dicode_optional_open_installer
-            downloading -> R.string.optional_cores_downloading
-            failed -> R.string.dicode_optional_retry
+            transfer.canceling -> R.string.dicode_optional_canceling
+            transfer.opening -> R.string.dicode_upgrade_checking_package
+            transfer.ready -> R.string.dicode_optional_open_installer
+            transfer.downloading -> R.string.optional_cores_downloading
+            transfer.failed -> R.string.dicode_optional_retry
             else -> R.string.dicode_optional_download_full
         }
         val status = when {
-            ready -> stringResource(R.string.dicode_optional_ready)
-            downloading && percent != null -> stringResource(R.string.dicode_optional_progress, percent)
-            rejected -> stringResource(R.string.dicode_optional_rejected)
-            failed -> stringResource(R.string.optional_cores_download_failed)
-            canceled -> stringResource(R.string.dicode_optional_canceled)
+            transfer.ready -> stringResource(R.string.dicode_optional_ready)
+            transfer.downloading && percent != null -> stringResource(R.string.dicode_optional_progress, percent)
+            transfer.failed && transfer.rejected -> stringResource(R.string.dicode_optional_rejected)
+            transfer.failed -> stringResource(R.string.optional_cores_download_failed)
+            transfer.canceled -> stringResource(R.string.dicode_optional_canceled)
             else -> null
         }
         SettingsMenuItem(
             title = stringResource(action),
             subtitle = status,
-            enabled = !downloading && !opening && !canceling,
-            onClick = {
-                if (!downloading && !opening && !canceling) {
-                    if (ready) {
-                        val id = downloadId
-                        opening = true
-                        scope.launch {
-                            try {
-                                if (!openVerifiedOptionalPackage(context, downloadManager, id, version)) rejected = true
-                            } catch (cancelled: CancellationException) {
-                                throw cancelled
-                            } catch (_: RuntimeException) {
-                                context.toastError(R.string.dicode_upgrade_installer_failed)
-                            } finally {
-                                opening = false
-                            }
-                        }
-                    } else {
-                        try {
-                            // A unique destination makes retry independent of an earlier transfer.
-                            val name = "optional-${UUID.randomUUID()}.apk"
-                            val url = "https://github.com/mcodersir/dicodePing/releases/download/v$version/DicodePing-$version-universal.apk"
-                            val before = downloadId
-                            downloadId = downloadManager.enqueue(DownloadManager.Request(url.toUri())
-                                .setTitle(title)
-                                .setMimeType(DownloadMime)
-                                .setDestinationInExternalFilesDir(context, Environment.DIRECTORY_DOWNLOADS, name)
-                                .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE))
-                            preferences.edit().putLong("id", downloadId).apply()
-                            canceled = false
-                            rejected = false
-                            if (before >= 0) runCatching { downloadManager.remove(before) }
-                        } catch (_: RuntimeException) {
-                            context.toastError(R.string.optional_cores_download_failed)
-                        }
-                    }
-                }
-            },
+            enabled = transfer.canUsePrimary,
+            onClick = onPrimaryAction,
         )
-        if (downloading) {
+        if (transfer.downloading) {
             SettingsMenuItem(
                 title = stringResource(R.string.dicode_optional_cancel),
-                enabled = !canceling,
-                onClick = {
-                    val id = downloadId
-                    if (!canceling && id >= 0) {
-                        canceling = true
-                        // DownloadManager removes this job and its partial file; installed APKs are untouched.
-                        try {
-                            downloadManager.remove(id)
-                            preferences.edit().remove("id").apply()
-                            downloadId = -1
-                            canceled = true
-                        } catch (_: RuntimeException) {
-                            context.toastError(R.string.dicode_optional_cancel_failed)
-                        } finally {
-                            canceling = false
-                        }
-                    }
-                },
+                enabled = transfer.canCancel,
+                onClick = onCancel,
             )
-        }
-        if (downloading) {
             val modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp)
-            val fraction = download.fraction
+            val fraction = transfer.fraction
             if (fraction == null) AppLoadingPlaceholder(modifier)
             else LinearProgressIndicator(progress = { fraction }, modifier = modifier)
         }

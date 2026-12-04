@@ -13,7 +13,6 @@ import androidx.core.net.toUri
 import java.io.File
 import java.io.IOException
 import java.security.MessageDigest
-import java.util.zip.ZipFile
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
@@ -80,9 +79,7 @@ private suspend fun stageVerifiedOptionalPackage(
                 version, candidate.versionName, app.coreSignerDigests(), candidate.coreSignerDigests(),
             )
         ) return@withContext null
-        verified = ZipFile(file).use { zip ->
-            OptionalCorePackagePolicy.hasFullCores(Build.SUPPORTED_ABIS) { (zip.getEntry(it)?.size ?: 0) > 0 }
-        }
+        verified = OptionalCorePackagePolicy.archiveIncludesFullCores(file, Build.SUPPORTED_ABIS)
         if (verified) file else null
     } catch (_: IOException) {
         null
