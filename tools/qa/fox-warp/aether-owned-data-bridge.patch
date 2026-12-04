@@ -1,0 +1,405 @@
+diff --git a/aether/src/bin/fox_owned_provider.rs b/aether/src/bin/fox_owned_provider.rs
+index 27ed3b1..81f028c 100644
+--- a/aether/src/bin/fox_owned_provider.rs
++++ b/aether/src/bin/fox_owned_provider.rs
+@@ -2,8 +2,9 @@
+ #[cfg(any(target_os = "android", target_os = "linux"))]
+ mod owned {
+     use aether::{config, consts, fox_owned_entry::GatewayProtection, masque_h2, netstack, quic};
+-    use std::{io::{self, Read, Write}, net::SocketAddr};
+-    use tokio::sync::{mpsc, oneshot};
++    use aether::fox_bridge_wire::{self as wire, Frame, PinnedFoxRoute};
++    use std::{io::{self, Read, Write}, net::SocketAddr, time::Duration};
++    use tokio::{io::AsyncWriteExt, sync::{mpsc, oneshot}};
+ 
+     const MAGIC: u32 = 0x44504631;
+     const GO: u8 = 0x44;
+@@ -11,9 +12,10 @@ mod owned {
+ 
+     pub async fn run() -> Result<(), Box<dyn std::error::Error>> {
+         let args: Vec<String> = std::env::args().skip(1).collect();
+-        if args.len() != 4 { return Err(invalid().into()); }
++        if args.len() != 6 { return Err(invalid().into()); }
+         let edge: SocketAddr = args[2].parse()?;
+         let protection = GatewayProtection::new(&args[0], args[1].parse()?, edge)?;
++        let route = PinnedFoxRoute::from_owner(&args[4], args[5].parse()?)?;
+         let identity = config::load(&args[3])?.ok_or_else(invalid)?;
+         if identity.refused || !identity.has_masque_credentials() { return Err(invalid().into()); }
+         let local_ipv4 = identity.ipv4.split('/').next().ok_or_else(invalid)?.parse()?;
+@@ -25,30 +27,38 @@ mod owned {
+             out.write_all(&std::process::id().to_be_bytes())?;
+             out.flush()?;
+         }
+-        let mut go = [0];
+-        io::stdin().read_exact(&mut go)?;
+-        if go[0] != GO { return Err(invalid().into()); }
+-
+-        let (stop, stopped) = oneshot::channel();
++        let destination = {
++            let mut input = io::stdin().lock();
++            let mut go = [0];
++            input.read_exact(&mut go)?;
++            if go[0] != GO { return Err(invalid().into()); }
++            route.authorize(wire::read_frame(&mut input)?)?
++        };
++        let (owner_tx, mut owner_rx) = mpsc::channel::<io::Result<Frame>>(4);
+         std::thread::spawn(move || {
+-            // The owning app holds this inherited pipe open during the session.
+-            // Any additional byte or EOF revokes the process.
+-            let mut signal = [0];
+-            let _ = io::stdin().read(&mut signal);
+-            let _ = stop.send(());
++            // Inherited input is watched during setup and data. A bounded queue
++            // applies backpressure instead of accepting arbitrary memory growth.
++            let mut input = io::stdin().lock();
++            loop {
++                let frame = wire::read_frame(&mut input);
++                let terminal = !matches!(&frame, Ok(Frame::Data(_)));
++                if owner_tx.blocking_send(frame).is_err() || terminal { return; }
++            }
+         });
+ 
+         let (quic::Channels { outbound_tx, inbound_rx, ctrl_tx }, internals) = quic::channels();
+         let _keep_control = ctrl_tx;
+         let stack = netstack::spawn(&identity.ipv4, &identity.ipv6, 1280, inbound_rx, outbound_tx)?;
+-        let (address_tx, mut address_rx) = mpsc::channel::<quic::AssignedAddr>(8);
++        let (address_tx, mut address_rx) = mpsc::channel(8);
++        let addressing = stack.clone();
+         let address_task = tokio::spawn(async move {
+-            while let Some(address) = address_rx.recv().await {
+-                let ok = match address.ip {
+-                    std::net::IpAddr::V4(v4) => stack.set_addrs(Some((v4, address.prefix)), None).await,
+-                    std::net::IpAddr::V6(v6) => stack.set_addrs(None, Some((v6, address.prefix))).await,
++            use std::net::IpAddr;
++            while let Some(quic::AssignedAddr { ip, prefix }) = address_rx.recv().await {
++                let change = match ip {
++                    IpAddr::V4(v4) => addressing.set_addrs(Some((v4, prefix)), None).await,
++                    IpAddr::V6(v6) => addressing.set_addrs(None, Some((v6, prefix))).await,
+                 };
+-                if ok.is_err() { break; }
++                if change.is_err() { return; }
+             }
+         });
+         let (ready_tx, ready_rx) = oneshot::channel();
+@@ -65,31 +75,73 @@ mod owned {
+             expected_pins: consts::MASQUE_PINS,
+             ech_config_list: None,
+         };
+-        let report_ready = async {
+-            ready_rx.await.map_err(|_| invalid())?;
+-            let mut out = io::stdout().lock();
+-            out.write_all(&[READY])?;
+-            out.flush()?;
+-            Ok::<_, io::Error>(())
+-        };
++        // One active negotiated carrier, retained until the exact stream closes.
+         let h2 = masque_h2::run_owned_fox_h2(cfg, internals, Some(address_tx), Some(ready_tx), &protection);
+         tokio::pin!(h2);
+-        tokio::pin!(stopped);
+-        let result = tokio::select! {
+-            result = &mut h2 => result.map_err(|_| invalid()),
+-            _ = &mut stopped => Ok(()),
+-            ready = report_ready => match ready {
+-                Err(e) => Err(e),
+-                Ok(()) => tokio::select! {
+-                    result = &mut h2 => result.map_err(|_| invalid()),
+-                    _ = &mut stopped => Ok(()),
+-                },
+-            },
+-        };
++        let result = async {
++            let startup = async {
++                ready_rx.await.map_err(|_| invalid())?;
++                // This sends the TCP handshake through the real userspace stack,
++                // never a host dial, and returns only once TCP is established.
++                stack.open_tcp(destination).await.map_err(|_| invalid())
++            };
++            let stream = tokio::select! {
++                biased;
++                _ = &mut h2 => return Err(invalid()),
++                _ = owner_rx.recv() => return Err(invalid()),
++                result = tokio::time::timeout(Duration::from_secs(12), startup) => result.map_err(|_| invalid())??,
++            };
++            {
++                let mut out = io::stdout().lock();
++                out.write_all(&[READY])?;
++                out.flush()?;
++            }
++            // Reuse the exact stream that earned READY. Fox still establishes
++            // and authenticates its own TLS over these unmodified bytes.
++            tokio::select! {
++                biased;
++                _ = &mut h2 => Err(invalid()),
++                result = forward(stream, &mut owner_rx) => result,
++            }
++        }.await;
+         address_task.abort();
+         result.map_err(Into::into)
+     }
+ 
++    async fn forward(stream: netstack::TcpConn, input: &mut mpsc::Receiver<io::Result<Frame>>) -> io::Result<()> {
++        let (socket, mut incoming) = stream.into_split();
++        let mut output = tokio::io::stdout();
++        let send = async {
++            loop {
++                match input.recv().await {
++                    Some(Ok(Frame::Data(bytes))) => {
++                        tokio::time::timeout(Duration::from_secs(5), socket.send(bytes)).await
++                            .map_err(|_| invalid())?.map_err(|_| invalid())?;
++                    }
++                    Some(Ok(Frame::Close)) | None => return Ok(()),
++                    _ => return Err(invalid()),
++                }
++            }
++        };
++        let receive = async {
++            while let Some(bytes) = incoming.recv().await {
++                for part in bytes.chunks(wire::MAX_DATA) {
++                    let mut frame = Vec::with_capacity(part.len() + 3);
++                    wire::write_frame(&mut frame, Frame::Data(part.to_vec()))?;
++                    output.write_all(&frame).await?;
++                    output.flush().await?;
++                }
++            }
++            let mut close = Vec::with_capacity(3);
++            wire::write_frame(&mut close, Frame::Close)?;
++            output.write_all(&close).await?;
++            output.flush().await
++        };
++        let result = tokio::select! { result = send => result, result = receive => result };
++        let _ = tokio::time::timeout(Duration::from_millis(200), socket.close()).await;
++        result
++    }
++
+     fn invalid() -> io::Error { io::Error::other("protected Fox provider unavailable") }
+ }
+ 
+diff --git a/aether/src/fox_bridge_wire.rs b/aether/src/fox_bridge_wire.rs
+new file mode 100644
+index 0000000..f2ce0a7
+--- /dev/null
++++ b/aether/src/fox_bridge_wire.rs
+@@ -0,0 +1,133 @@
++//! One owned Fox stream. Neither this module nor the native bridge resolves
++//! names or provides a generic proxy. All rates/bytes below are framing bounds.
++use std::{io::{self, Read, Write}, net::{IpAddr, SocketAddr}};
++
++pub const OPEN: u8 = 0x50;
++pub const DATA: u8 = 0x51;
++pub const CLOSE: u8 = 0x52;
++pub const MAX_DATA: usize = 16_384;
++const MAX_AUTHORITY: usize = 260;
++
++#[derive(Debug, PartialEq, Eq)]
++pub enum Frame { Open(Vec<u8>), Data(Vec<u8>), Close }
++
++pub fn read_frame(input: &mut impl Read) -> io::Result<Frame> {
++    let mut tag = [0];
++    match input.read(&mut tag)? {
++        0 => return Ok(Frame::Close),
++        1 => {},
++        _ => unreachable!(),
++    }
++    let mut number = [0; 2];
++    input.read_exact(&mut number)?;
++    let len = u16::from_be_bytes(number) as usize;
++    let valid = match tag[0] {
++        OPEN => (1..=MAX_AUTHORITY).contains(&len),
++        DATA => (1..=MAX_DATA).contains(&len),
++        CLOSE => len == 0,
++        _ => false,
++    };
++    if !valid { return Err(invalid()); }
++    let mut bytes = vec![0; len];
++    input.read_exact(&mut bytes)?;
++    Ok(match tag[0] {
++        OPEN => Frame::Open(bytes),
++        DATA => Frame::Data(bytes),
++        CLOSE => Frame::Close,
++        _ => unreachable!(),
++    })
++}
++
++pub fn write_frame(output: &mut impl Write, frame: Frame) -> io::Result<()> {
++    let (tag, bytes) = match frame {
++        Frame::Open(d) if (1..=MAX_AUTHORITY).contains(&d.len()) => (OPEN, d),
++        Frame::Data(d) if (1..=MAX_DATA).contains(&d.len()) => (DATA, d),
++        Frame::Close => (CLOSE, Vec::new()),
++        _ => return Err(invalid()),
++    };
++    output.write_all(&[tag])?;
++    output.write_all(&(bytes.len() as u16).to_be_bytes())?;
++    output.write_all(&bytes)?;
++    output.flush()
++}
++
++pub struct PinnedFoxRoute { authority: String, address: SocketAddr }
++impl PinnedFoxRoute {
++    /// Owner passed this exact name and literal from an authenticated Fox
++    /// endpoint selection. The Fox caller still controls end-to-end TLS/SNI.
++    pub fn from_owner(authority: &str, address: SocketAddr) -> io::Result<Self> {
++        let (host, port) = authority.rsplit_once(':').ok_or_else(invalid)?;
++        if !valid_hostname(host) || port != address.port().to_string() ||
++            !matches!(address.port(), 443 | 2499) || !valid_remote(address.ip())
++        { return Err(invalid()); }
++        Ok(Self { authority: authority.to_string(), address })
++    }
++
++    pub fn authorize(&self, frame: Frame) -> io::Result<SocketAddr> {
++        match frame {
++            Frame::Open(bytes) if bytes == self.authority.as_bytes() => Ok(self.address),
++            _ => Err(invalid()),
++        }
++    }
++}
++
++fn valid_hostname(host: &str) -> bool {
++    host.contains('.') && host.len() <= 253 && host.parse::<IpAddr>().is_err()
++        && host.split('.').all(|label| {
++            (1..=63).contains(&label.len()) && !label.starts_with('-') && !label.ends_with('-')
++                && label.bytes().all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == b'-')
++        })
++}
++
++fn valid_remote(ip: IpAddr) -> bool {
++    match ip {
++        IpAddr::V4(v) => !v.is_unspecified() && !v.is_loopback() && !v.is_multicast()
++            && !v.is_private() && !v.is_link_local() && !v.is_broadcast()
++            && v.octets()[0] != 0 && v.octets()[0] < 224,
++        IpAddr::V6(v) => !v.is_unspecified() && !v.is_loopback() && !v.is_multicast()
++            && !v.is_unicast_link_local() && !v.is_unique_local() && v.to_ipv4_mapped().is_none()
++            && (v.segments()[0] & 0xE000) == 0x2000,
++    }
++}
++
++pub fn invalid() -> io::Error {
++    io::Error::new(io::ErrorKind::InvalidData, "invalid private Fox bridge frame")
++}
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++    use std::io::Cursor;
++    #[test]
++    fn fox_bridge_frames_are_bounded_and_round_trip() {
++        let mut bytes = Vec::new();
++        write_frame(&mut bytes, Frame::Open(b"fox.fixture.test:443".to_vec())).unwrap();
++        write_frame(&mut bytes, Frame::Data(vec![0x16; MAX_DATA])).unwrap();
++        write_frame(&mut bytes, Frame::Close).unwrap();
++        let mut transport = Cursor::new(bytes);
++        assert_eq!(read_frame(&mut transport).unwrap(), Frame::Open(b"fox.fixture.test:443".to_vec()));
++        assert_eq!(read_frame(&mut transport).unwrap(), Frame::Data(vec![0x16; MAX_DATA]));
++        assert_eq!(read_frame(&mut transport).unwrap(), Frame::Close);
++        for malformed in [vec![DATA, 0, 0], vec![DATA, 64, 1], vec![CLOSE, 0, 1], vec![0, 0, 0],
++                          vec![DATA, 0], vec![DATA, 0, 3, 0], vec![OPEN, 1, 5]] {
++            assert!(read_frame(&mut Cursor::new(malformed)).is_err());
++        }
++        assert!(write_frame(&mut Vec::new(), Frame::Data(vec![0; MAX_DATA + 1])).is_err());
++    }
++
++    #[test]
++    fn fox_bridge_only_opens_the_exact_verified_fox_authority() {
++        let address = "198.51.100.27:443".parse().unwrap();
++        let route = PinnedFoxRoute::from_owner("fox.fixture.test:443", address).unwrap();
++        assert_eq!(route.authorize(Frame::Open(b"fox.fixture.test:443".to_vec())).unwrap(), address);
++        for wrong in [b"sub.fox.fixture.test:443".as_slice(), b"Fox.fixture.test:443",
++                      b"fox.fixture.test:0443", b"fox.fixture.test:80", b"198.51.100.27:443"] {
++            assert!(route.authorize(Frame::Open(wrong.to_vec())).is_err());
++        }
++        assert!(route.authorize(Frame::Data(b"fox.fixture.test:443".to_vec())).is_err());
++        for wrong in ["127.0.0.1:443", "169.254.10.2:443", "[fc00::1]:443",
++                      "[::ffff:198.51.100.27]:443", "198.51.100.27:80"] {
++            assert!(PinnedFoxRoute::from_owner("fox.fixture.test:443", wrong.parse().unwrap()).is_err());
++        }
++    }
++}
+diff --git a/aether/src/lib.rs b/aether/src/lib.rs
+index 8ba3f01..79a231d 100644
+--- a/aether/src/lib.rs
++++ b/aether/src/lib.rs
+@@ -13,6 +13,8 @@ pub mod exitloc;
+ pub mod ffi;
+ #[cfg(all(feature = "fox-owned-entry", any(target_os = "android", target_os = "linux")))]
+ pub mod fox_owned_entry;
++#[cfg(feature = "fox-owned-entry")]
++pub mod fox_bridge_wire;
+ pub mod fragment;
+ pub mod https;
+ pub mod lastconn;
+diff --git a/aether/src/netstack.rs b/aether/src/netstack.rs
+index f6ea77a..94ae77d 100644
+--- a/aether/src/netstack.rs
++++ b/aether/src/netstack.rs
+@@ -1139,6 +1139,72 @@ mod tests {
+         ip
+     }
+ 
++    #[cfg(feature = "fox-owned-entry")]
++    #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
++    async fn fox_bridge_pinned_frames_traverse_the_real_netstack() {
++        use crate::fox_bridge_wire::{self as wire, Frame, PinnedFoxRoute};
++        let local = Ipv4Addr::new(198, 18, 0, 1);
++        let remote = Ipv4Addr::new(198, 51, 100, 27);
++        let remote_port = 443u16;
++        let (inbound_tx, inbound_rx) = mpsc::channel::<Vec<u8>>(64);
++        let (outbound_tx, mut outbound_rx) = mpsc::channel::<Vec<u8>>(256);
++        let stack = spawn("198.18.0.1", "fd00::1", 1280, inbound_rx, outbound_tx).unwrap();
++        let route = PinnedFoxRoute::from_owner("fox.fixture.test:443", (remote, remote_port).into()).unwrap();
++        let mut open = Vec::new();
++        wire::write_frame(&mut open, Frame::Open(b"fox.fixture.test:443".to_vec())).unwrap();
++        let destination = route.authorize(wire::read_frame(&mut open.as_slice()).unwrap()).unwrap();
++        let pending = tokio::spawn(async move { stack.open_tcp(destination).await });
++        let deadline = tokio::time::Instant::now() + StdDuration::from_secs(5);
++        let (client_port, seq) = loop {
++            let packet = tokio::time::timeout_at(deadline, outbound_rx.recv()).await.unwrap().unwrap();
++            if let Some(tcp) = parse_tcp(&packet) {
++                if tcp.dst_port == remote_port && tcp.flags & 0x12 == 0x02 {
++                    break (tcp.src_port, tcp.seq);
++                }
++            }
++        };
++        assert!(!pending.is_finished()); // SYN alone cannot signal through-path readiness.
++        let peer_seq = 5100u32;
++        inbound_tx.send(build_tcp((remote, remote_port), (local, client_port),
++            peer_seq, seq.wrapping_add(1), 0x12)).await.unwrap();
++        let connection = tokio::time::timeout_at(deadline, pending).await.unwrap().unwrap().unwrap();
++        let (sender, mut received) = connection.into_split();
++        let mut owner = Vec::new();
++        wire::write_frame(&mut owner, Frame::Data(b"ping".to_vec())).unwrap();
++        let Frame::Data(payload) = wire::read_frame(&mut owner.as_slice()).unwrap() else { panic!("no frame") };
++        sender.send(payload).await.unwrap();
++        loop {
++            let packet = tokio::time::timeout_at(deadline, outbound_rx.recv()).await.unwrap().unwrap();
++            if parse_tcp(&packet).is_some_and(|p| p.dst_port == remote_port) && packet.ends_with(b"ping") {
++                break;
++            }
++        }
++        let mut response = build_tcp((remote, remote_port), (local, client_port),
++            peer_seq.wrapping_add(1), seq.wrapping_add(5), 0x18);
++        response.extend_from_slice(b"pong");
++        let length = response.len() as u16;
++        response[2..4].copy_from_slice(&length.to_be_bytes());
++        response[10..12].fill(0);
++        let sum = checksum16(&response[..20], 0);
++        response[10..12].copy_from_slice(&sum.to_be_bytes());
++        response[36..38].fill(0);
++        let mut pseudo = Vec::new();
++        pseudo.extend_from_slice(&remote.octets());
++        pseudo.extend_from_slice(&local.octets());
++        pseudo.extend_from_slice(&[0, 6]);
++        pseudo.extend_from_slice(&(length - 20).to_be_bytes());
++        pseudo.extend_from_slice(&response[20..]);
++        let sum = checksum16(&pseudo, 0);
++        response[36..38].copy_from_slice(&sum.to_be_bytes());
++        inbound_tx.send(response).await.unwrap();
++        let reply = tokio::time::timeout_at(deadline, received.recv()).await.unwrap().unwrap();
++        let mut provider = Vec::new();
++        wire::write_frame(&mut provider, Frame::Data(reply)).unwrap();
++        assert_eq!(wire::read_frame(&mut provider.as_slice()).unwrap(), Frame::Data(b"pong".to_vec()));
++        sender.close().await;
++    }
++
++
+     #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+     async fn a_vanished_app_makes_the_netstack_tear_the_connection_down() {
+         let local = Ipv4Addr::new(198, 18, 0, 1);

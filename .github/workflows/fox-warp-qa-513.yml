@@ -60,6 +60,12 @@ jobs:
           git -C "$scratch" apply --check "$patch"
           git -C "$scratch" apply "$patch"
           cd "$scratch/aether"
+          bridge="$GITHUB_WORKSPACE/tools/qa/fox-warp/aether-owned-data-bridge.patch"
+          echo "6e2f874b852b5e9601a460856d0b32c6f96f83e60d5fe36747d1952c24e401e6  $bridge" | sha256sum --check
+          git -C "$scratch" apply --check "$bridge"
+          git -C "$scratch" apply "$bridge"
+          cargo +1.95.0 test --locked --lib --features fox-owned-entry fox_bridge_ -- --nocapture | tee "$RUNNER_TEMP/fox-bridge.log"
+          grep -q 'fox_bridge_pinned_frames_traverse_the_real_netstack .* ok' "$RUNNER_TEMP/fox-bridge.log"
           cargo +1.95.0 build --locked --features fox-owned-entry --bin dicode-fox-owned-provider
           test -x target/debug/dicode-fox-owned-provider
       - name: Verify the Android provider lifecycle with an actual local child

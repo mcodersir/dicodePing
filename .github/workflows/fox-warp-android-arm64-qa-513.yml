@@ -7,6 +7,7 @@ on:
       - 'tools/qa/fox-warp/aether-fail-closed.patch'
       - 'tools/qa/fox-warp/aether-owned-entry.patch'
       - 'tools/qa/fox-warp/aether-owned-launch.patch'
+      - 'tools/qa/fox-warp/aether-owned-data-bridge.patch'
       - 'tools/qa/fox-warp/verify_android_owned_provider.py'
       - 'tools/qa/fox-warp/test_verify_android_owned_provider.py'
       - 'scripts/verify_elf_alignment.py'
@@ -38,7 +39,7 @@ jobs:
           git -C "$scratch" fetch --no-tags --depth 1 origin refs/tags/arman-v2.4.0-1
           git -C "$scratch" checkout --quiet --detach FETCH_HEAD
           test "$(git -C "$scratch" rev-parse HEAD)" = "$PINNED_AETHER"
-          for name in aether-fail-closed aether-owned-entry aether-owned-launch; do
+          for name in aether-fail-closed aether-owned-entry aether-owned-launch aether-owned-data-bridge; do
             patch="$GITHUB_WORKSPACE/tools/qa/fox-warp/$name.patch"
             test -s "$patch"
             git -C "$scratch" apply --check "$patch"
