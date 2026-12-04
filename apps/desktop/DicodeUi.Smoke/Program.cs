@@ -414,8 +414,9 @@ foreach (var dark in new[] { false, true })
     AppManager.Instance.Config.UiItem.AppearanceStyle = "glass";
     Application.Current!.RequestedThemeVariant = dark ? ThemeVariant.Dark : ThemeVariant.Light;
     ServiceLib.Resx.ResUI.Culture = new CultureInfo(rtl ? "fa-IR" : "en-US");
-    var owner = new MainWindow();
-    var fox = new FoxWindow(owner.ViewModel!) { Width = width, Height = 500, FlowDirection = rtl ? Avalonia.Media.FlowDirection.RightToLeft : Avalonia.Media.FlowDirection.LeftToRight };
+    // This layout fixture never activates account/connect actions; the old hidden
+    // MainWindow's ViewModel was null, so do not allocate another unused shell.
+    var fox = new FoxWindow(null!) { Width = width, Height = 500, FlowDirection = rtl ? Avalonia.Media.FlowDirection.RightToLeft : Avalonia.Media.FlowDirection.LeftToRight };
     fox.Show();
     foreach (var code in new string?[] { null, "", " ", "REC", "de", "NL", "ZZ", "invalid" }) {
         var item = FoxUi.CountryTemplate().Build(code);
@@ -453,7 +454,7 @@ foreach (var dark in new[] { false, true })
         if (control.Bounds.Width > width) throw new Exception("Fox input overflowed its viewport");
     using var bitmap = new RenderTargetBitmap(new PixelSize(width,500)); bitmap.Render(fox);
     bitmap.Save($"desktop-qa/fox-{width}-{(rtl ? "rtl" : "ltr")}-{(dark ? "dark" : "light")}.png", PngBitmapEncoderOptions.Default);
-    fox.Close(); owner.Hide(); Console.WriteLine($"PASS Fox tabs {width}px / RTL={rtl} / dark={dark}");
+    fox.Close(); Console.WriteLine($"PASS Fox tabs {width}px / RTL={rtl} / dark={dark}");
 }
 
 VerifyOnboarding514();
