@@ -117,4 +117,30 @@ jobs:
         ram-size: 4096M
         disable-animations: true
         script: cd apps/android && ./gradlew connectedFdroidDebugAndroidTest --no-daemon -Pandroid.testInstrumentationRunnerArguments.class=com.v2ray.ang.ui.main.MainGlassChromeTest,com.v2ray.ang.receiver.VpnNotificationActionNativeTest,com.v2ray.ang.ui.compose.GlassLoadingTest,com.v2ray.ang.ui.main.MainConnectionStatusTest
+    - name: Summarize Android emulator test results
+      if: always()
+      run: |
+        python - <<'PY'
+        import pathlib
+        import xml.etree.ElementTree as ET
+        root = pathlib.Path("apps/android/app/build/outputs/androidTest-results")
+        files = sorted(root.rglob("TEST-*.xml"))
+        print(f"Android test result files: {len(files)}")
+        for path in files:
+            try:
+                result = ET.parse(path).getroot()
+            except ET.ParseError:
+                print("Incomplete JUnit result; see Gradle's runner status.")
+                continue
+            for case in result.iter("testcase"):
+                failure = case.find("failure")
+                if failure is None:
+                    failure = case.find("error")
+                name = f"{case.get('classname', '')}.{case.get('name', '')}"
+                if failure is not None:
+                    line = (failure.get("message") or (failure.text or "").strip() or "No assertion message").splitlines()[0]
+                    print(f"FAIL {name}: {line[:600]}")
+                else:
+                    print(f"{'SKIP' if case.find('skipped') is not None else 'PASS'} {name}")
+        PY
     timeout-minutes: 60

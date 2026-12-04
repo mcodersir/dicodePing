@@ -6,7 +6,7 @@ Development only, based on the public v5.1.2 tag. No public tag, release, or Pag
 - [x] CLI displays its actual development version in both help languages and documents traffic output. Built and checked the help/version entry points; packaged network fixture still needs to run.
 - [x] RouterOS container adds a local status command with no account secrets or provider request; focused tests pass. Container image and physical RouterOS not yet qualified.
 - [x] Desktop Liquid Glass migration, localized presets, severity icons, search/select/cancel of subscriptions, and clipping edge fades. Focused Avalonia tests passed; the full integrated desktop matrix is still a gate.
-- [ ] Android Liquid Glass scenes and message styles: integrated with native instrumentation; await a debug build and emulator tests.
+- [ ] Android Liquid Glass scenes and message styles: integrated with native instrumentation; the debug app builds; at least one emulator assertion failed, with per-test reporting added for the next run.
 - [x] Fix the desktop ping completion card and automatic Xray selection for incompatible Community-style shared profiles. Targeted regression and headless UI tests passed; this does not prove a live Community route on the reporter's network.
 - [x] Desktop optional cores: individual downloads, selected-only shared bundle fallback, verification, progress and cancellation. Tested in 320px RTL and with local HTTP ZIP fixtures. Real release assets have not been produced.
 - [ ] Android optional cores: availability, progress and cancel integrated. Additional cores still arrive together in the signed full APK, not as individual downloads; run the installer path on device.
