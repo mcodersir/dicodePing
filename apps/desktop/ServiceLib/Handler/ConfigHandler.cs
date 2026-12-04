@@ -6,6 +6,15 @@ public static class ConfigHandler
 {
     private static readonly string _configRes = Global.ConfigFileName;
     private static readonly string _tag = "ConfigHandler";
+    private static readonly AtomicConfigFile _configFile = new();
+    // Same JSON formatting and null semantics as the previous JsonUtils call,
+    // but serialization exceptions are handled here without logging their contents.
+    private static readonly JsonSerializerOptions _configSaveJson = new()
+    {
+        WriteIndented = true,
+        DefaultIgnoreCondition = JsonIgnoreCondition.Never,
+        Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping
+    };
 
     #region ConfigHandler
 
@@ -239,29 +248,23 @@ public static class ConfigHandler
     /// <returns>0 if successful, -1 if failed</returns>
     public static async Task<int> SaveConfig(Config config)
     {
-        try
+        if (config is null)
         {
-            //save temp file
-            var resPath = Utils.GetConfigPath(_configRes);
-            var tempPath = $"{resPath}_temp";
-
-            var content = JsonUtils.Serialize(config, true, true);
-            if (content.IsNullOrEmpty())
-            {
-                return -1;
-            }
-            await File.WriteAllTextAsync(tempPath, content);
-
-            //rename
-            File.Move(tempPath, resPath, true);
-        }
-        catch (Exception ex)
-        {
-            Logging.SaveLog(_tag, ex);
             return -1;
         }
 
-        return 0;
+        try
+        {
+            var saved = await _configFile.WriteAsync(
+                Utils.GetConfigPath(_configRes), () => JsonSerializer.Serialize((object)config, _configSaveJson)).ConfigureAwait(false);
+            return saved ? 0 : -1;
+        }
+        catch (Exception)
+        {
+            // Neither a serialization message nor a filesystem path is safe to log here.
+            Logging.SaveLog("SaveConfig failed; the replacement did not complete.");
+            return -1;
+        }
     }
 
     #endregion ConfigHandler
