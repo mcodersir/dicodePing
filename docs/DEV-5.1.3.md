@@ -1,6 +1,6 @@
 # DicodePing 5.1.3 development checklist
 
-Development only, based on the public v5.1.2 tag. No public tag, release, or Pages deployment until the maintainer explicitly requests release. The download-page preview keeps the public v5.1.2 artifact links.
+Development only, based on public v5.1.2. The maintainer's latest direction is a prerelease only after the full checklist and required tests are verified. No partial previews or downloads are to be delivered. Do not publish a stable release or deploy the download site under this instruction.
 
 - [x] Add support and Telegram header links; explain full vs optimized Android packages and back up before uninstalling. Verified in both languages, narrow and wide Chromium viewports.
 - [x] CLI displays its actual development version in both help languages and documents traffic output. Built and checked the help/version entry points; packaged network fixture still needs to run.
