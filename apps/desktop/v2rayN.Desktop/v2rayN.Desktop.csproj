@@ -11,6 +11,11 @@
 		<CETCompat>false</CETCompat>
 	</PropertyGroup>
 
+	<!-- RC packages must pass the exact tag at publish time; stable packages leave it unset. -->
+	<ItemGroup Condition="'$(DicodeOptionalCoreReleaseTag)' != ''">
+		<AssemblyMetadata Include="DicodeOptionalCoreReleaseTag" Value="$(DicodeOptionalCoreReleaseTag)" />
+	</ItemGroup>
+
 	<ItemGroup>
         <PackageReference Include="NativeWebView" />
         <PackageReference Include="NativeWebView.Platform.Windows" />

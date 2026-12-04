@@ -23,6 +23,7 @@ internal static class DicodePackagingPrivacySmoke
     internal static void Run()
     {
         VerifyOptionalCoreArchive();
+        VerifyOptionalCoreReleasePin();
         VerifyOptionalCoreControls();
     }
 
@@ -44,7 +45,7 @@ internal static class DicodePackagingPrivacySmoke
             using var client = new HttpClient(handler);
             void Install(string[] folders, Action<double, bool, bool> progress, CancellationToken token = default) =>
                 Task.Run(async () => await (Task)install.Invoke(null,
-                    [temp.FullName, "5.1.3", "linux-x64", new HashSet<string>(folders), client, progress, token])!)
+                    [temp.FullName, "5.1.3", "linux-x64", new HashSet<string>(folders), client, progress, token, null])!)
                     .GetAwaiter().GetResult();
 
             using var cancellation = new CancellationTokenSource();
@@ -79,6 +80,63 @@ internal static class DicodePackagingPrivacySmoke
         finally { temp.Delete(true); }
     }
 
+    private static void VerifyOptionalCoreReleasePin()
+    {
+        const string rc = "v5.1.3-rc.2";
+        var install = typeof(MainWindow).Assembly.GetType("v2rayN.Desktop.Common.OptionalCoreInstaller")!
+            .GetMethod("InstallSelectedAsync", BindingFlags.Static | BindingFlags.NonPublic)!;
+        var payloads = new Dictionary<string, byte[]> { ["optional-aether"] = CreateArchive("aether") };
+
+        void Test(string? pin, string requestedTag, string? metadataTag = null, bool? prerelease = false, bool draft = false,
+            string? downloadTag = null, bool badDigest = false, bool succeeds = false, int expectRequests = 1)
+        {
+            var temp = Directory.CreateTempSubdirectory("dicode-runtime-pin-proof-");
+            try
+            {
+                using var handler = new OptionalFixture(payloads, requestedTag)
+                {
+                    MetadataTag = metadataTag, Prerelease = prerelease, Draft = draft,
+                    DownloadTag = downloadTag, BadDigest = badDigest,
+                };
+                using var client = new HttpClient(handler);
+                var arguments = new object?[]
+                {
+                    temp.FullName, "5.1.3", "linux-x64", new HashSet<string> { "aether" },
+                    client, (Action<double, bool, bool>)((_, _, _) => { }), CancellationToken.None, pin,
+                };
+                var installed = false;
+                try
+                {
+                    Task.Run(async () => await (Task)install.Invoke(null, arguments)!).GetAwaiter().GetResult();
+                    installed = true;
+                }
+                catch (InvalidDataException) when (!succeeds) { }
+                if (installed != succeeds ||
+                    File.Exists(Path.Combine(temp.FullName, "aether", Utils.GetExeName("aether"))) != succeeds ||
+                    handler.RequestUrls.Count != expectRequests ||
+                    (!succeeds && Directory.EnumerateFileSystemEntries(temp.FullName).Any()))
+                    throw new InvalidDataException("A release pin did not enforce the exact tag, state, or ZIP digest.");
+            }
+            finally { temp.Delete(true); }
+        }
+
+        Test(null, "v5.1.3", succeeds: true, expectRequests: 2);
+        Test(rc, rc, prerelease: true, succeeds: true, expectRequests: 2);
+        Test(rc, rc, metadataTag: "v5.1.3", prerelease: true);
+        Test(rc, rc, metadataTag: "v5.1.3-rc.3", prerelease: true);
+        Test(rc, rc, metadataTag: "v5.1.4-rc.2", prerelease: true);
+        Test(rc, rc, prerelease: false);
+        Test(rc, rc, prerelease: null);
+        Test(rc, rc, prerelease: true, draft: true);
+        Test(rc, rc, prerelease: true, downloadTag: "v5.1.3");
+        Test(rc, rc, prerelease: true, badDigest: true, expectRequests: 2);
+        Test(null, "v5.1.3", prerelease: true);
+        foreach (var invalid in new[] { "", "latest", "v5.1.3", "v5.1.4-rc.2", "v5.1.3-rc.0", "v5.1.3-rc.02",
+            "v5.1.3-rc.٢", "v5.1.3-rc2", "v5.1.3-rc.2?redirect", "v5.1.3-rc.2/path" })
+            Test(invalid, rc, prerelease: true, expectRequests: 0);
+        Console.WriteLine("PASS exact Desktop RC metadata pin, stable default, prerelease flags, URL, and SHA-256");
+    }
+
     private static byte[] CreateArchive(params string[] folders)
     {
         using var bytes = new MemoryStream();
@@ -94,29 +152,46 @@ internal static class DicodePackagingPrivacySmoke
         return bytes.ToArray();
     }
 
-    private sealed class OptionalFixture(Dictionary<string, byte[]> payloads) : HttpMessageHandler
+    private sealed class OptionalFixture(Dictionary<string, byte[]> payloads, string requestedTag = "v5.1.3") : HttpMessageHandler
     {
         private const string Prefix = "DicodePing-5.1.3-linux-x64-";
-        private const string Release = "https://github.com/mcodersir/dicodePing/releases/download/v5.1.3/";
+        private const string Downloads = "https://github.com/mcodersir/dicodePing/releases/download/";
+        public string? MetadataTag { get; init; }
+        public string? DownloadTag { get; init; }
+        public bool? Prerelease { get; init; } = false;
+        public bool Draft { get; init; }
+        public bool BadDigest { get; init; }
         public List<string> Requests { get; } = [];
+        public List<Uri> RequestUrls { get; } = [];
 
         protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
         {
             cancellationToken.ThrowIfCancellationRequested();
             var uri = request.RequestUri!;
+            RequestUrls.Add(uri);
             if (uri.Host == "api.github.com")
             {
+                if (uri.AbsoluteUri != $"https://api.github.com/repos/mcodersir/dicodePing/releases/tags/{requestedTag}")
+                    throw new InvalidOperationException("The optional runtime installer looked up a different release.");
                 var assets = payloads.Select(pair => new
                 {
                     name = $"{Prefix}{pair.Key}.zip",
                     size = pair.Value.Length,
-                    digest = $"sha256:{Convert.ToHexString(SHA256.HashData(pair.Value))}",
-                    browser_download_url = $"{Release}{Prefix}{pair.Key}.zip",
+                    digest = $"sha256:{(BadDigest ? new string('0', 64) : Convert.ToHexString(SHA256.HashData(pair.Value)))}",
+                    browser_download_url = $"{Downloads}{DownloadTag ?? requestedTag}/{Prefix}{pair.Key}.zip",
                 });
-                var json = JsonSerializer.Serialize(new { tag_name = "v5.1.3", draft = false, prerelease = false, assets });
+                var release = new Dictionary<string, object>
+                {
+                    ["tag_name"] = MetadataTag ?? requestedTag, ["draft"] = Draft, ["assets"] = assets,
+                };
+                if (Prerelease.HasValue)
+                    release.Add("prerelease", Prerelease.Value);
+                var json = JsonSerializer.Serialize(release);
                 return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(json) });
             }
             var key = Path.GetFileNameWithoutExtension(uri.AbsolutePath)[Prefix.Length..];
+            if (uri.AbsoluteUri != $"{Downloads}{requestedTag}/{Prefix}{key}.zip")
+                throw new InvalidOperationException("The optional runtime installer contacted a different download host or tag.");
             Requests.Add(key);
             return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = new ByteArrayContent(payloads[key]) });
         }

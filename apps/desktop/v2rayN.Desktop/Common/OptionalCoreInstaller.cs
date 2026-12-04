@@ -1,6 +1,7 @@
 using System.IO.Compression;
 using System.Net.Http;
 using System.Net.Http.Headers;
+using System.Reflection;
 using System.Runtime.InteropServices;
 using System.Security.Cryptography;
 using System.Text.Json;
@@ -19,6 +20,8 @@ internal static class OptionalCoreInstaller
 
     private const long MaximumDownload = 256L * 1024 * 1024;
     private const long MaximumExtractedSize = 512L * 1024 * 1024;
+    private const string ReleaseTagMetadata = "DicodeOptionalCoreReleaseTag";
+    private readonly record struct ReleaseReference(string Tag, bool Prerelease);
     private sealed record Payload(string Url, long Length, string Digest, HashSet<string> Folders, bool Shared);
     internal sealed record DownloadProgress(double Percent, bool Shared, bool Verifying);
 
@@ -37,17 +40,55 @@ internal static class OptionalCoreInstaller
             (false, false, Architecture.X64) when OperatingSystem.IsLinux() => "linux-x64",
             _ => throw new PlatformNotSupportedException(),
         };
-        var version = typeof(OptionalCoreInstaller).Assembly.GetName().Version!.ToString(3);
+        var assembly = typeof(OptionalCoreInstaller).Assembly;
+        var version = assembly.GetName().Version!.ToString(3);
+        var pin = ReadCompiledTag(assembly);
         using var http = new HttpClient();
         http.DefaultRequestHeaders.UserAgent.Add(new ProductInfoHeaderValue("DicodePing", version));
         await InstallSelectedAsync(Utils.GetBinPath(""), version, platform, requested, http,
-            (percent, shared, verifying) => progress.Report(new(percent, shared, verifying)), cancellationToken);
+            (percent, shared, verifying) => progress.Report(new(percent, shared, verifying)), cancellationToken, pin);
+    }
+
+    private static string? ReadCompiledTag(Assembly assembly)
+    {
+        var pins = assembly.GetCustomAttributes<AssemblyMetadataAttribute>()
+            .Where(item => item.Key == ReleaseTagMetadata).ToArray();
+        return pins.Length switch
+        {
+            0 => null,
+            1 when pins[0].Value is { } value => value,
+            _ => throw new InvalidDataException("Invalid optional runtime release pin in this build."),
+        };
+    }
+
+    private static ReleaseReference ResolveRelease(string version, string? compiledTag)
+    {
+        if (!Version.TryParse(version, out var assemblyVersion) || assemblyVersion.Build < 0 ||
+            assemblyVersion.Revision >= 0 || assemblyVersion.ToString(3) != version)
+            throw new InvalidDataException("Invalid optional runtime application version.");
+
+        var stable = $"v{version}";
+        if (compiledTag is null)
+            return new(stable, false);
+
+        var prefix = $"{stable}-rc.";
+        if (!compiledTag.StartsWith(prefix, StringComparison.Ordinal))
+            throw new InvalidDataException("Optional runtime prerelease pin does not match this build.");
+        var number = compiledTag.AsSpan(prefix.Length);
+        if (number.IsEmpty || number.Length > 9 || number[0] is < '1' or > '9')
+            throw new InvalidDataException("Invalid optional runtime prerelease number.");
+        foreach (var digit in number)
+            if (digit is < '0' or > '9')
+                throw new InvalidDataException("Invalid optional runtime prerelease number.");
+
+        return new(compiledTag, true);
     }
 
     private static async Task InstallSelectedAsync(
         string binDirectory, string version, string platform, HashSet<string> requested,
-        HttpClient http, Action<double, bool, bool> report, CancellationToken cancellationToken)
+        HttpClient http, Action<double, bool, bool> report, CancellationToken cancellationToken, string? compiledTag)
     {
+        var expectedRelease = ResolveRelease(version, compiledTag);
         var staging = Path.Combine(binDirectory, $".optional-{Guid.NewGuid():N}");
         await InstallLock.WaitAsync(cancellationToken);
         try
@@ -58,8 +99,8 @@ internal static class OptionalCoreInstaller
             timeout.CancelAfter(TimeSpan.FromMinutes(8));
             var token = timeout.Token;
             using var release = JsonDocument.Parse(await http.GetStringAsync(
-                $"https://api.github.com/repos/mcodersir/dicodePing/releases/tags/v{version}", token).ConfigureAwait(false));
-            var payloads = MakePlan(release.RootElement, version, platform, requested);
+                $"https://api.github.com/repos/mcodersir/dicodePing/releases/tags/{expectedRelease.Tag}", token).ConfigureAwait(false));
+            var payloads = MakePlan(release.RootElement, expectedRelease, version, platform, requested);
             var total = payloads.Sum(p => p.Length);
             var extraction = Path.Combine(staging, "runtime");
             Directory.CreateDirectory(staging);
@@ -93,17 +134,22 @@ internal static class OptionalCoreInstaller
         }
     }
 
-    private static List<Payload> MakePlan(JsonElement metadata, string version, string platform, HashSet<string> requested)
+    private static List<Payload> MakePlan(JsonElement metadata, ReleaseReference expectedRelease, string version,
+        string platform, HashSet<string> requested)
     {
-        if (metadata.GetProperty("tag_name").GetString() != $"v{version}" ||
-            metadata.GetProperty("draft").GetBoolean() || metadata.GetProperty("prerelease").GetBoolean())
-            throw new InvalidDataException("A matching stable runtime release is required.");
+        if (metadata.ValueKind != JsonValueKind.Object ||
+            !metadata.TryGetProperty("tag_name", out var tag) || tag.ValueKind != JsonValueKind.String ||
+            tag.GetString() != expectedRelease.Tag ||
+            !metadata.TryGetProperty("draft", out var draft) || draft.ValueKind != JsonValueKind.False ||
+            !metadata.TryGetProperty("prerelease", out var prerelease) ||
+            prerelease.ValueKind != (expectedRelease.Prerelease ? JsonValueKind.True : JsonValueKind.False))
+            throw new InvalidDataException("The optional runtime release does not match this build.");
 
         var assets = metadata.GetProperty("assets").EnumerateArray().ToArray();
         Payload? Find(string suffix, HashSet<string> folders, bool shared)
         {
             var name = $"DicodePing-{version}-{platform}-{suffix}.zip";
-            var url = $"https://github.com/mcodersir/dicodePing/releases/download/v{version}/{name}";
+            var url = $"https://github.com/mcodersir/dicodePing/releases/download/{expectedRelease.Tag}/{name}";
             var asset = assets.SingleOrDefault(x => x.GetProperty("name").GetString() == name);
             if (asset.ValueKind == JsonValueKind.Undefined) return null;
             var digest = asset.GetProperty("digest").GetString() ?? "";

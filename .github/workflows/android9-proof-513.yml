@@ -2,7 +2,7 @@ name: DicodePing 5.1.3 Android 9 proof (no publication)
 on:
   push:
     branches: [codex/dev-5.1.3]
-    paths: ['.github/workflows/android9-proof-513.yml', 'scripts/stage-android9-hev.sh', 'scripts/test-android9-proof.sh', 'scripts/verify-android9-release.py', 'apps/android/**']
+    paths: ['.github/workflows/android9-proof-513.yml', 'scripts/stage-android9-hev.sh', 'scripts/test-android9-proof.sh', 'scripts/verify-android9-release.py', 'scripts/collect-513-rc.py', 'apps/android/**']
 permissions:
   contents: read
 jobs:
@@ -130,3 +130,13 @@ jobs:
           pin=$(cat "$RUNNER_TEMP/fox-owned-legacy-android-stage/owned-warp.sha256")
           python tools/qa/fox-warp/stage_android_owned_provider.py verify-apk "$apk" --abi arm64-v8a --sha256 "$pin"
           sha256sum "$apk" > "$RUNNER_TEMP/android9-package-sha256.txt"
+      - name: Stage verified signed legacy package
+        if: matrix.abi == 'arm64-v8a' && github.repository == 'mcodersir/dicodePing' && contains(github.event.head_commit.message, '[collect 5.1.3-rc.1]')
+        run: python scripts/collect-513-rc.py --sha ${{ github.sha }} --run ${{ github.run_id }} --attempt ${{ github.run_attempt }} --out candidate/android9-arm64 stage --group android9-arm64 --from apps/android/app/build/outputs/apk/fdroid/release
+      - uses: actions/upload-artifact@v7
+        if: matrix.abi == 'arm64-v8a' && github.repository == 'mcodersir/dicodePing' && contains(github.event.head_commit.message, '[collect 5.1.3-rc.1]')
+        with:
+          name: rc513-android9-arm64-proof-${{ github.run_attempt }}
+          path: candidate/
+          if-no-files-found: error
+          retention-days: 7
