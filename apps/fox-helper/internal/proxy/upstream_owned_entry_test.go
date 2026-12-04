@@ -62,7 +62,33 @@ func verifyOwnedFoxH2Fixture(t *testing.T, framed bool, port string) {
 		}
 		return (&net.Dialer{}).DialContext(ctx, "tcp", fixture.Listener.Addr().String())
 	}
-	session, err := dialOwnedEntryH2(life, &url.URL{Scheme: "https", Host: authority}, credential, 4*time.Second, via)
+	target := &url.URL{Scheme: "https", Host: authority}
+	var session *h2ProxySession
+	var err error
+	if framed {
+		var selected io.Closer
+		var route entryRoute
+		selected, route, err = selectAutomaticOwnedEntry(life, true,
+			func(_, attempt context.Context) (io.Closer, error) {
+				<-attempt.Done()
+				return nil, attempt.Err()
+			},
+			func(lifetime, attempt context.Context) (io.Closer, error) {
+				conn, err := dialOwnedEntryH2WithSetup(lifetime, attempt, target, credential, 4*time.Second, via)
+				if err != nil {
+					return nil, err
+				}
+				return conn, nil
+			}, 15*time.Millisecond, 4*time.Second)
+		if route != entryWARP {
+			t.Fatalf("expected owned route after direct timeout, route=%s: %v", route, err)
+		}
+		if err == nil {
+			session = selected.(*h2ProxySession)
+		}
+	} else {
+		session, err = dialOwnedEntryH2(life, target, credential, 4*time.Second, via)
+	}
 	if err != nil {
 		t.Fatal(err)
 	}
