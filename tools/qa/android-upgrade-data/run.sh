@@ -21,11 +21,11 @@ else
     IFS=: read -r nonce profile subscription < "$receipt"
     [[ "$nonce" =~ $nonce_pattern && "$profile" =~ $guid_pattern && "$subscription" =~ $guid_pattern ]]
 fi
-out=$(timeout 120 adb -s "$serial" shell am instrument -w -e phase "$phase" -e nonce "$nonce" \
+out=$(timeout 120 adb -s "$serial" shell am instrument -w -r -e phase "$phase" -e nonce "$nonce" \
     -e profile "${profile:-none}" -e subscription "${subscription:-none}" "$comp" | tr -d '\r')
 pattern="^PASS_UPGRADE_DATA:$phase:$nonce:([A-Za-z0-9_-]{1,128}):([A-Za-z0-9_-]{1,128})$"
 matched=$(printf '%s\n' "$out" | grep -E "$pattern" || true)
-if ! [[ "$matched" =~ $pattern ]] || ! grep -Fxq 'INSTRUMENTATION_CODE: -1' <<<"$out"; then
+if ! [[ "$matched" =~ $pattern ]] || [[ "$(grep -E '^INSTRUMENTATION_CODE: ' <<<"$out" || true)" != 'INSTRUMENTATION_CODE: -1' ]]; then
     # Deliberately do not dump process stdout, stack traces or the app's account state.
     grep -E '^FAIL_UPGRADE_DATA:[A-Za-z0-9_-]+:[A-Za-z0-9_-]+$' <<<"$out" >&2 || true
     echo "Real Android upgrade-data fixture failed ($phase)" >&2
