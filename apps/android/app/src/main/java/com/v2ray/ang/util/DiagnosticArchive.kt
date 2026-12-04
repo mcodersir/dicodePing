@@ -82,6 +82,7 @@ object DiagnosticArchive {
                 appVisibleNetwork(context))
             entry("connection-events.txt", records.joinToString("\n"))
             entry("README.txt", "READY is the state reported to the app, not an end-to-end traffic check. " +
+                "A READY duration, when present, measures preparation of the owned core, not total connection time or site speed. " +
                 "Manual delay events report only the existing manual connection check; they do not measure site speed or break down DNS/TLS. " +
                 "The Android network snapshot is app-visible and may show the underlying link instead of the tunnel. " +
                 "Elapsed timestamps reset on reboot. This report excludes raw logs, addresses, URLs and account data.")

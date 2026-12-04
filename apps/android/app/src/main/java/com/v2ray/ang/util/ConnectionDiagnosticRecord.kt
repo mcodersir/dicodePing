@@ -26,6 +26,12 @@ internal object ConnectionDiagnosticRecord {
         "elapsed_since_boot_ms=[0-9]{1,19} event=(?:$events) entry=(?:$routes)(?: duration_ms=[0-9]{1,6})?"
     )
 
+    /** Time spent in the owned core launch, not DNS, site reachability or total connection time. */
+    fun coreLaunchDuration(startElapsedMs: Long, readyElapsedMs: Long): Long? {
+        if (startElapsedMs < 0 || readyElapsedMs < startElapsedMs) return null
+        return (readyElapsedMs - startElapsedMs).takeIf { it <= MAX_DURATION_MS }
+    }
+
     fun format(
         elapsedSinceBootMs: Long,
         event: ConnectionDiagnosticEvent,

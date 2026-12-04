@@ -1,6 +1,7 @@
 package com.v2ray.ang.util
 
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Test
 
 class ConnectionDiagnosticRecordTest {
@@ -23,6 +24,19 @@ class ConnectionDiagnosticRecordTest {
             third, "72.1.1.1 authentication=secret", "elapsed_since_boot_ms=12 event=READY entry="
         )
         assertEquals(listOf(second, third), ConnectionDiagnosticRecord.retainedRecords(source, 2))
+    }
+
+    @Test
+    fun readinessDurationReportsOnlyBoundedMonotonicPreparation() {
+        val duration = ConnectionDiagnosticRecord.coreLaunchDuration(100L, 345L)
+        val record = ConnectionDiagnosticRecord.format(345L, ConnectionDiagnosticEvent.READY, DiagnosticEntryRoute.NON_FOX, duration)
+        assertEquals("elapsed_since_boot_ms=345 event=READY entry=NON_FOX duration_ms=245", record)
+        assertEquals(listOf(record), ConnectionDiagnosticRecord.retainedRecords(sequenceOf(record), 1))
+        assertEquals(0L, ConnectionDiagnosticRecord.coreLaunchDuration(100L, 100L))
+        assertEquals(600_000L, ConnectionDiagnosticRecord.coreLaunchDuration(100L, 600_100L))
+        assertNull(ConnectionDiagnosticRecord.coreLaunchDuration(100L, 99L))
+        assertNull(ConnectionDiagnosticRecord.coreLaunchDuration(100L, 600_101L))
+        assertNull(ConnectionDiagnosticRecord.coreLaunchDuration(Long.MIN_VALUE, Long.MAX_VALUE))
     }
 
     @Test

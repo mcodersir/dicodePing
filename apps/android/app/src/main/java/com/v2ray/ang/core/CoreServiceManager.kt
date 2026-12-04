@@ -33,6 +33,7 @@ import com.v2ray.ang.service.DialerNativeService
 import com.v2ray.ang.service.DialerWebviewService
 import com.v2ray.ang.service.NetworkMonitor
 import com.v2ray.ang.util.ConnectionDiagnosticEvent
+import com.v2ray.ang.util.ConnectionDiagnosticRecord
 import com.v2ray.ang.util.DiagnosticArchive
 import com.v2ray.ang.util.DiagnosticEntryRoute
 import com.v2ray.ang.util.LogUtil
@@ -210,6 +211,7 @@ object CoreServiceManager {
         isReload: Boolean = false,
         startVersion: String = LauncherManager.connectionRequestVersion(),
     ) {
+        val coreLaunchStartedAt = android.os.SystemClock.elapsedRealtime()
         // Geo loaders stat/mmap files directly. Do not wait for the main screen's
         // asynchronous preload: a tile, widget or first Connect can start before it.
         SettingsManager.initAssets(service, service.assets)
@@ -294,7 +296,7 @@ object CoreServiceManager {
                 result.content = bridge.toString()
             }
 
-            launchNativeCore(service, guid, config, aether, result.content, vpnInterface, isReload, startVersion)
+            launchNativeCore(service, guid, config, aether, result.content, vpnInterface, isReload, startVersion, coreLaunchStartedAt)
             if (result.foxAccountId != null && foxProcess?.isAlive != true) throw StartFailure("Fox helper stopped during connection startup")
             foxProcess?.entryRoute?.let { FoxAutomaticWarpActivation.publishActiveRoute(service, it) }
             if (result.singBoxConfig != null && singBoxProcess?.isAlive != true) throw StartFailure("sing-box stopped during connection startup")
@@ -318,6 +320,7 @@ object CoreServiceManager {
         vpnInterface: ParcelFileDescriptor?,
         isReload: Boolean,
         startVersion: String,
+        coreLaunchStartedAt: Long,
     ) {
         currentConfig = config
         currentAether = aether
@@ -369,9 +372,9 @@ object CoreServiceManager {
         }
 
         if (aether != null) {
-            announceAetherWarmUp(service, guid, isReload, startVersion)
+            announceAetherWarmUp(service, guid, isReload, startVersion, coreLaunchStartedAt)
         } else {
-            announceStarted(service, isReload, guid, startVersion)
+            announceStarted(service, isReload, guid, startVersion, coreLaunchStartedAt)
         }
         NotificationManager.startSpeedNotification()
         LogUtil.i(AppConfig.TAG, "StartCore-Manager: Core started successfully")
@@ -383,7 +386,7 @@ object CoreServiceManager {
      * running right away, the main screen and the notification show the connecting state, and the
      * start-success signal follows once the Aether SOCKS listener accepts connections.
      */
-    private fun announceAetherWarmUp(service: Service, guid: String, isReload: Boolean, startVersion: String) {
+    private fun announceAetherWarmUp(service: Service, guid: String, isReload: Boolean, startVersion: String, coreLaunchStartedAt: Long) {
         val connecting = service.getString(R.string.aether_core_connecting)
         MessageHelper.sendMsg2UI(service, AppConfig.MSG_STATE_RUNNING, "")
         MessageHelper.sendMsg2UI(service, AppConfig.MSG_STATE_CONNECTING, connecting)
@@ -399,7 +402,7 @@ object CoreServiceManager {
                 AetherCoreManager.WarmUpOutcome.CORE_EXITED -> onAetherExit(guid)
                 AetherCoreManager.WarmUpOutcome.LISTENING -> {
                     NotificationManager.setStatusLine(null)
-                    announceStarted(service, isReload, guid, startVersion)
+                    announceStarted(service, isReload, guid, startVersion, coreLaunchStartedAt)
                 }
             }
         }
@@ -413,10 +416,14 @@ object CoreServiceManager {
         DiagnosticArchive.recordConnection(event, DiagnosticEntryRoute.fromFoxState(fox != null, fox?.entryRoute), durationMillis)
     }
 
-    private fun announceStarted(service: Service, isReload: Boolean, guid: String, startVersion: String) {
+    private fun announceStarted(service: Service, isReload: Boolean, guid: String, startVersion: String, coreLaunchStartedAt: Long) {
         if (!isRunning()) return
-        recordConnectionDiagnostic(ConnectionDiagnosticEvent.READY)
         if (LauncherManager.isConnectionRequestCurrent(startVersion)) {
+            // Measure this launch only; a superseded request cannot add a preparation sample.
+            recordConnectionDiagnostic(
+                ConnectionDiagnosticEvent.READY,
+                ConnectionDiagnosticRecord.coreLaunchDuration(coreLaunchStartedAt, android.os.SystemClock.elapsedRealtime()),
+            )
             // Save actual daemon readiness; shortcut history never blocks VPN startup.
             runCatching { RouteShortcutStore.recordReady(guid) }
         }
