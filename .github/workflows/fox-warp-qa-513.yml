@@ -90,6 +90,12 @@ jobs:
           cd "$scratch/aether"
           cargo +1.95.0 test --locked --lib --features fox-owned-entry fox_owned_enrollment -- --nocapture | tee "$RUNNER_TEMP/fox-enrollment.log"
           grep -Eq '^test result: ok\. 4 passed; 0 failed;' "$RUNNER_TEMP/fox-enrollment.log"
+          identity="$GITHUB_WORKSPACE/tools/qa/fox-warp/aether-owned-identity.patch"
+          echo "9c4548cc31cc956ef4b645df7d6baa562a4a9fc8c65912fd86e6cf525cd73191  $identity" | sha256sum --check
+          git -C "$scratch" apply --check "$identity"
+          git -C "$scratch" apply "$identity"
+          cargo +1.95.0 test --locked --lib --features fox-owned-entry fox_owned_identity -- --nocapture | tee "$RUNNER_TEMP/fox-enrollment-identity.log"
+          grep -Eq '^test result: ok\. 3 passed; 0 failed;' "$RUNNER_TEMP/fox-enrollment-identity.log"
       - name: Scope of the test
         run: echo "This verifies a standalone defensive prototype only. No package is built for users, no app code is replaced, and no live WARP, Telecom or Fox connection is attempted."
 
