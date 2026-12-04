@@ -9,7 +9,7 @@ permissions:
 
 concurrency:
   group: dicode-package-preflight-513
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 env:
   AVALONIA_TELEMETRY_OPTOUT: "1"
@@ -46,7 +46,7 @@ jobs:
       with:
         dotnet-version: 10.0.x
     - name: Restore and build the independent desktop client
-      run: dotnet build apps/desktop/v2rayN.Desktop/v2rayN.Desktop.csproj -c Release -p:Version=5.1.3
+      run: dotnet build apps/desktop/v2rayN.Desktop/v2rayN.Desktop.csproj -c Release -p:Version=5.1.3 -p:FileVersion=5.1.3.0 -p:InformationalVersion=5.1.3
     - name: Run desktop regression tests on isolated Windows
       if: runner.os == 'Windows'
       env:
@@ -63,7 +63,7 @@ jobs:
         if ($LASTEXITCODE -ne 0) { throw 'Native browser sign-in handoff failed' }
     - name: Publish DicodePing desktop
       run: dotnet publish apps/desktop/v2rayN.Desktop/v2rayN.Desktop.csproj -c Release -r ${{ matrix.rid }} --self-contained
-        true -p:Version=5.1.3 -o publish
+        true -p:Version=5.1.3 -p:FileVersion=5.1.3.0 -p:InformationalVersion=5.1.3 -o publish
     - name: Publish the standalone desktop updater
       shell: pwsh
       run: |
@@ -188,7 +188,7 @@ jobs:
     - name: Publish independent CLI with verified runtimes
       shell: pwsh
       run: |
-        dotnet publish apps/desktop/DicodePing.Cli/DicodePing.Cli.csproj -c Release -r ${{ matrix.rid }} --self-contained true -p:Version=5.1.3 -o cli-publish
+        dotnet publish apps/desktop/DicodePing.Cli/DicodePing.Cli.csproj -c Release -r ${{ matrix.rid }} --self-contained true -p:Version=5.1.3 -p:FileVersion=5.1.3.0 -p:InformationalVersion=5.1.3 -o cli-publish
         if ($LASTEXITCODE -ne 0) { throw 'CLI build failed' }
         Copy-Item publish/bin cli-publish/bin -Recurse -Force
         Copy-Item publish/runtime-versions.json cli-publish/runtime-versions.json
@@ -228,7 +228,7 @@ jobs:
         $setup = Start-Process $installer -ArgumentList $options -Wait -PassThru
         if ($setup.ExitCode -ne 0) { throw "Installer exit code: $($setup.ExitCode)" }
         $app = Get-Item (Join-Path $target 'DicodePing.exe')
-        if ($app.VersionInfo.ProductVersion -notmatch '^5\.1\.3(?:\b|\+)') { throw 'Installed executable has the wrong version' }
+        if ($app.VersionInfo.ProductVersion -notmatch '^5\.1\.3(?:\b|\+)') { throw "Installed executable has the wrong version: $($app.VersionInfo.ProductVersion)" }
         if (!(Test-Path (Join-Path $target 'bin/xray/wintun.dll'))) { throw 'Installed driver payload missing' }
         Write-Output 'PASS Windows 5.1.3 installer; expected executable and tunnel driver packaged'
   android:
