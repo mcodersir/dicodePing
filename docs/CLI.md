@@ -1,4 +1,4 @@
-# DicodePing CLI 4.6.0
+# DicodePing CLI
 
 نسخهٔ مستقل خط فرمان، همراه Xray، sing-box، Mihomo و ابزارهای Aether. فایل مخصوص سیستم خود را باز کنید و `dicodeping` (ویندوز: `dicodeping.exe`) را اجرا کنید. داده‌های CLI در پوشهٔ جدا از رابط گرافیکی نگهداری می‌شوند. با `--data PATH` پوشهٔ دلخواه را انتخاب کنید.
 
@@ -10,8 +10,8 @@ dicodeping refresh
 dicodeping ping
 dicodeping connect --best
 dicodeping connect PROFILE_ID
-dicodeping check profile.json --engine sing-box
-dicodeping run profile.json --engine sing-box
+dicodeping check profile.json --engine xray
+dicodeping run profile.json --engine xray
 dicodeping scan-cf cloudflare-ips.txt
 ```
 
@@ -21,9 +21,9 @@ dicodeping scan-cf cloudflare-ips.txt
 
 فرمان `scan-cf` تنها IPهای فایلی که به آن می‌دهید را آزمایش می‌کند، با درخواست HTTPS و اعتبارسنجی گواهی؛ نتیجهٔ موفق به معنای کارکرد همهٔ پروتکل‌ها و سرورها روی آن IP نیست.
 
-Snell، AnyTLS، SSH، OpenVPN و Cisco/OpenConnect از طریق JSON بومی sing-box قابل اجرا هستند. OpenVPN با گواهی کاربر، کلید یا tls-crypt به همان تنظیمات تکمیلی سرور در JSON نیاز دارد. IKEv2 و ابزارهای DNS/HTTP مستقل، هستهٔ داخلی CLI محسوب نمی‌شوند. اطلاعات حساس فایل کانفیگ و پروفایل‌ها را منتشر نکنید.
+`check` و `run` فایل را مستقیم به Xray یا Mihomo می‌دهند. برای JSON بومی sing-box از `import` و سپس `connect PROFILE_ID` استفاده کنید. OpenVPN با گواهی کاربر، کلید یا tls-crypt به همان تنظیمات تکمیلی سرور در JSON نیاز دارد. IKEv2 و ابزارهای DNS/HTTP مستقل، هستهٔ داخلی CLI محسوب نمی‌شوند. اطلاعات حساس فایل کانفیگ و پروفایل‌ها را منتشر نکنید.
 
-## Fox / روباه (4.6.0)
+## Fox / روباه
 
 `dicodeping fox login` prompts privately for your Mozilla account email and password. If verification is required, run `dicodeping fox verify <account-id>` and enter the code. Passwords are never stored; session tokens stay in the encrypted account vault. Do not put passwords or codes in command arguments.
 

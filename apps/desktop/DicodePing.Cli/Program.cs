@@ -51,7 +51,7 @@ if (args.Length == 0 || args.Contains("--help") || args[0] == "help")
         import <file>                Import share links or native JSON configurations
         refresh                      Update enabled subscriptions
         ping                         Test real latency and sort successful profiles first
-        connect [id | --best]         Run a profile until Ctrl+C; uses saved successful tests
+        connect [id | --best]         Run a profile until Ctrl+C; --best runs a fresh latency test
         check <file> --engine xray|mihomo
         run <file> --engine xray|mihomo
         scan-cf <file>                Test supplied Cloudflare IPs with verified HTTPS

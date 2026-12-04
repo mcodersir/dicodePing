@@ -69,7 +69,7 @@ jobs:
       - name: Build independent CLI
         run: |
           dotnet build apps/desktop/DicodePing.Cli/DicodePing.Cli.csproj -c Release
-          dotnet run --project apps/desktop/DicodePing.Cli -c Release --no-build -- --help
+          python scripts/test-cli-profile-persistence.py apps/desktop/DicodePing.Cli/bin/Release/net10.0/dicodeping.dll
       - name: Render desktop layout in both directions and themes
         run: dotnet run --project apps/desktop/DicodeUi.Smoke -c Release
       - uses: actions/upload-artifact@v7
