@@ -1,0 +1,74 @@
+name: Fox owned provider Android ARM64 qualification
+on:
+  push:
+    branches: [codex/dev-5.1.3]
+    paths:
+      - '.github/workflows/fox-warp-android-arm64-qa-513.yml'
+      - 'tools/qa/fox-warp/aether-fail-closed.patch'
+      - 'tools/qa/fox-warp/aether-owned-entry.patch'
+      - 'tools/qa/fox-warp/aether-owned-launch.patch'
+      - 'tools/qa/fox-warp/verify_android_owned_provider.py'
+      - 'tools/qa/fox-warp/test_verify_android_owned_provider.py'
+      - 'scripts/verify_elf_alignment.py'
+
+permissions:
+  contents: read
+
+jobs:
+  verify-provider:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      PINNED_AETHER: f129cc45ae1a190ea3546d4a571a3db4a52babfe
+      NDK_VERSION: 29.0.14206865
+      RUST_VERSION: 1.95.0
+      CARGO_NDK_VERSION: 4.1.2
+      PYTHONPATH: ${{ github.workspace }}/scripts
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - run: python3 tools/qa/fox-warp/test_verify_android_owned_provider.py
+      - name: Fetch and verify exact provider source and patches
+        run: |
+          set -euo pipefail
+          scratch="$RUNNER_TEMP/fox-owned-android"
+          git init -q "$scratch"
+          git -C "$scratch" remote add origin https://github.com/arman-org/Aether.git
+          git -C "$scratch" fetch --no-tags --depth 1 origin refs/tags/arman-v2.4.0-1
+          git -C "$scratch" checkout --quiet --detach FETCH_HEAD
+          test "$(git -C "$scratch" rev-parse HEAD)" = "$PINNED_AETHER"
+          for name in aether-fail-closed aether-owned-entry aether-owned-launch; do
+            patch="$GITHUB_WORKSPACE/tools/qa/fox-warp/$name.patch"
+            test -s "$patch"
+            git -C "$scratch" apply --check "$patch"
+            git -C "$scratch" apply "$patch"
+          done
+      - uses: android-actions/setup-android@v4
+      - name: Install pinned ARM64 cross toolchain
+        run: |
+          set -euo pipefail
+          sdkmanager "ndk;$NDK_VERSION"
+          rustup toolchain install "$RUST_VERSION" --profile minimal --target aarch64-linux-android
+          cargo +"$RUST_VERSION" install cargo-ndk --version "=$CARGO_NDK_VERSION" --locked
+          ndk="$ANDROID_HOME/ndk/$NDK_VERSION"
+          test -x "$ndk/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android28-clang"
+          echo "ANDROID_NDK_HOME=$ndk" >> "$GITHUB_ENV"
+          echo "ANDROID_NDK_ROOT=$ndk" >> "$GITHUB_ENV"
+      - name: Cross-build only the dedicated provider for Android 9 ARM64
+        env:
+          BORING_BSSL_RUST_CPPLIB_aarch64_linux_android: static:-bundle=c++
+          RUSTFLAGS: '-Clink-arg=-Wl,-z,max-page-size=16384 -Clink-arg=-Wl,-z,common-page-size=16384'
+          CARGO_TERM_COLOR: never
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/fox-owned-android/aether"
+          cargo +"$RUST_VERSION" ndk -t arm64-v8a --platform 28 build --locked --release --no-default-features --features fox-owned-entry --bin dicode-fox-owned-provider
+      - name: Check Android 9 ARM64 PIE, ELF imports and 16 KB alignment
+        run: |
+          set -euo pipefail
+          llvm="$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64"
+          exe="$RUNNER_TEMP/fox-owned-android/aether/target/aarch64-linux-android/release/dicode-fox-owned-provider"
+          python3 tools/qa/fox-warp/verify_android_owned_provider.py "$exe" "$llvm"
+      - name: State the scope of this development check
+        run: echo "This is binary/link qualification only. No APK, no upload, no device install, no live WARP, and no Fox traffic-path test."
