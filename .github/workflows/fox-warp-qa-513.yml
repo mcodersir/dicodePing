@@ -40,6 +40,17 @@ jobs:
             cargo +1.95.0 test --locked --lib "$case" -- --nocapture | tee "$RUNNER_TEMP/$case.log"
             grep -q '^test result: ok\. 1 passed; 0 failed;' "$RUNNER_TEMP/$case.log"
           done
+      - name: Compile and test protected H2 entry against pinned Aether
+        shell: bash
+        run: |
+          scratch="$RUNNER_TEMP/fox-warp-qa"
+          patch="$GITHUB_WORKSPACE/tools/qa/fox-warp/aether-owned-entry.patch"
+          echo "27577d51684c83d6e846d3823825f762c71ec1702dc93197d094f06b0f8818ac  $patch" | sha256sum --check
+          git -C "$scratch" apply --check "$patch"
+          git -C "$scratch" apply "$patch"
+          cd "$scratch/aether"
+          cargo +1.95.0 test --locked --lib --features fox-owned-entry fox_owned_entry -- --nocapture | tee "$RUNNER_TEMP/fox-owned-entry-test.log"
+          grep -Eq '^test result: ok\. [1-9][0-9]* passed; 0 failed;' "$RUNNER_TEMP/fox-owned-entry-test.log"
       - name: Scope of the test
         run: echo "This verifies a standalone defensive prototype only. No package is built for users, no app code is replaced, and no live WARP, Telecom or Fox connection is attempted."
 
