@@ -106,7 +106,7 @@ class CoreVpnService : VpnService(), ServiceControl {
                 startService()
                 if (stopRequested.get()) stopAllService()
             } catch (error: Exception) {
-                LogUtil.e(AppConfig.TAG, "StartCore-VPN: Startup failed", error)
+                LogUtil.e(AppConfig.TAG, "StartCore-VPN: Startup failed (${error.javaClass.simpleName})")
                 MessageHelper.sendMsg2UI(this, AppConfig.MSG_STATE_START_FAILURE, error.message.orEmpty())
                 stopAllService()
             } finally { unlockStart() }
@@ -187,7 +187,7 @@ class CoreVpnService : VpnService(), ServiceControl {
      * connected over a tunnel nothing reads.
      */
     private fun failTun2Socks(what: String) {
-        LogUtil.e(AppConfig.TAG, "StartCore-VPN: tun2socks $what, stopping the service, guid=${MmkvManager.getSelectServer()}")
+        LogUtil.e(AppConfig.TAG, "StartCore-VPN: tun2socks $what, stopping the service")
         MessageHelper.sendMsg2UI(this, AppConfig.MSG_STATE_START_FAILURE, "")
         stopAllService()
     }
@@ -216,7 +216,7 @@ class CoreVpnService : VpnService(), ServiceControl {
                     mInterface.close()
                 }
             } catch (e: Exception) {
-                LogUtil.w(AppConfig.TAG, "StartCore-VPN: closing the old VPN interface failed, guid=${MmkvManager.getSelectServer()}", e)
+                LogUtil.w(AppConfig.TAG, "StartCore-VPN: closing the old VPN interface failed (${e.javaClass.simpleName})")
             }
 
             // Configure platform-specific features
@@ -224,12 +224,12 @@ class CoreVpnService : VpnService(), ServiceControl {
 
             // Create a new interface using the builder and save the parameters
             mInterface = establishFallingBackToIpv4(ipv6, { builder.establish()!! }, ::establishWithoutIpv6) { e ->
-                LogUtil.w(AppConfig.TAG, "StartCore-VPN: establishing the VPN interface with IPv6 failed, trying without IPv6, guid=${MmkvManager.getSelectServer()}", e)
+                LogUtil.w(AppConfig.TAG, "StartCore-VPN: IPv6 establish failed (${e.javaClass.simpleName}), retrying with IPv4")
             }
             isRunning = true
             return true
         } catch (e: Exception) {
-            LogUtil.e(AppConfig.TAG, "StartCore-VPN: setting up the VPN interface failed, guid=${MmkvManager.getSelectServer()}", e)
+            LogUtil.e(AppConfig.TAG, "StartCore-VPN: setting up the VPN interface failed (${e.javaClass.simpleName})")
             stopAllService()
         }
         return false
@@ -298,8 +298,9 @@ class CoreVpnService : VpnService(), ServiceControl {
         //if (MmkvManager.decodeSettingsBool(AppConfig.PREF_LOCAL_DNS_ENABLED) == true) {
         //  builder.addDnsServer(PRIVATE_VLAN4_ROUTER)
         //} else {
-        addVpnDnsServers(SettingsManager.getVpnDnsServers(), ipv6, { builder.addDnsServer(it) }) { server, e ->
-            LogUtil.w(AppConfig.TAG, "StartCore-VPN: skipping the VPN DNS server $server, which Android refuses, guid=${MmkvManager.getSelectServer()}", e)
+        addVpnDnsServers(SettingsManager.getVpnDnsServers(), ipv6, { builder.addDnsServer(it) }) { _, e ->
+            // Android may include the address in the exception message; keep logs categorical.
+            LogUtil.w(AppConfig.TAG, "StartCore-VPN: Android rejected a configured DNS server (${e.javaClass.simpleName})")
         }
 
         //builder.setSession(V2RayServiceManager.getRunningServerName())
@@ -360,7 +361,7 @@ class CoreVpnService : VpnService(), ServiceControl {
                     builder.addAllowedApplication(it)
                 }
             } catch (e: PackageManager.NameNotFoundException) {
-                LogUtil.e(AppConfig.TAG, "StartCore-VPN: Failed to configure app", e)
+                LogUtil.e(AppConfig.TAG, "StartCore-VPN: Selected app is unavailable")
             }
         }
     }
@@ -417,7 +418,7 @@ class CoreVpnService : VpnService(), ServiceControl {
                     LogUtil.i(AppConfig.TAG, "StartCore-VPN: VPN interface closed")
                 }
             } catch (e: Exception) {
-                LogUtil.e(AppConfig.TAG, "StartCore-VPN: Failed to close interface", e)
+                LogUtil.e(AppConfig.TAG, "StartCore-VPN: Failed to close interface (${e.javaClass.simpleName})")
             }
         }
     }

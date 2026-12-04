@@ -145,6 +145,7 @@ jobs:
           grep -Fq '?: "5.1.2"' apps/android/app/build.gradle.kts
           test -f apps/android/app/src/main/java/com/v2ray/ang/ui/main/MainScreen.kt
           python scripts/test_elf_alignment.py
+          python scripts/test-android-vpn-log-privacy.py
 
   web-ui:
     # Playwright 1.56's browser dependencies support Ubuntu 24.04; the
