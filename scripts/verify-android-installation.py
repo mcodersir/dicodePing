@@ -101,12 +101,21 @@ try:
                         assert adb('shell','input','keyevent',key).returncode==0
                     assert adb('shell','pidof',package).returncode==0,'TV app crashed during remote navigation'
             adb('shell','am','force-stop',package)
+            if receipt:
+                # Language synchronization and startup migrations run in the real Activity.
+                real_data('verify', receipt)
     if args.alternate:
         r=adb('install','--no-streaming','-r',str(args.alternate))
         results.append({'scenario':'switch APK architecture without downgrade','success':r.returncode==0,'output':r.stdout})
         assert r.returncode==0 and 'keep-my-data' in adb('shell','cat',marker).stdout
         # This is the same installation as the last successful baseline, not a reset.
         if args.upgrade_data_fixture and last_verified_receipt and receipt == last_verified_receipt:
+            real_data('verify', last_verified_receipt)
+            launch=adb('shell','am','start','-W','-n',package+'/com.v2ray.ang.ui.main.MainActivity')
+            assert launch.returncode==0 and 'Status: ok' in launch.stdout, 'Replacement APK could not start'
+            time.sleep(3)
+            assert adb('shell','pidof',package).returncode==0, 'Replacement APK exited after launch'
+            adb('shell','am','force-stop',package)
             real_data('verify', last_verified_receipt)
 
 finally:

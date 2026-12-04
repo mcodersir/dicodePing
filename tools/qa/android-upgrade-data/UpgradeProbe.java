@@ -2,8 +2,11 @@ package ir.dicode.fixture.upgradedata;
 
 import android.app.Activity;
 import android.app.Instrumentation;
+import android.app.LocaleManager;
 import android.content.Context;
+import android.os.Build;
 import android.os.Bundle;
+import android.os.LocaleList;
 import android.os.Process;
 import java.lang.reflect.Method;
 import java.util.List;
@@ -15,6 +18,7 @@ public final class UpgradeProbe extends Instrumentation {
     private static final String APP = "ir.dicode.ping.fdroid";
     private static final String FOX = "com.v2ray.ang.core.FoxAccounts";
     private static final String ACCOUNT = "com.v2ray.ang.core.FoxAccount";
+    private static final String APP_LOCALE = "com.v2ray.ang.handler.AppLocaleManager";
     private static final String MMKV = "com.v2ray.ang.handler.MmkvManager";
     private static final Pattern NONCE = Pattern.compile("[0-9a-f]{32}");
     private static final Pattern GUID = Pattern.compile("[A-Za-z0-9_-]{1,128}");
@@ -62,8 +66,14 @@ public final class UpgradeProbe extends Instrumentation {
                 Object profile = required(call(mmkv, "decodeServerConfig", new Class<?>[]{String.class}, profileId));
                 subscriptionId = (String) getter(profile, "getSubscriptionId");
                 stage = "seed-real-settings";
-                check(Boolean.TRUE.equals(call(mmkv, "encodeSettings", new Class<?>[]{String.class, String.class},
-                    LANGUAGE_KEY, LANGUAGE)), "could not write language setting");
+                // The normal picker maintains both the app setting and Android's per-app language.
+                // This headless fixture has no active AppCompat delegate to forward the choice.
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                    target.getSystemService(LocaleManager.class)
+                        .setApplicationLocales(LocaleList.forLanguageTags(LANGUAGE));
+                }
+                call(singleton(loader, APP_LOCALE), "setApplicationLanguage",
+                    new Class<?>[]{String.class}, LANGUAGE);
             } else {
                 profileId = args.getString("profile", "");
                 subscriptionId = args.getString("subscription", "");
@@ -93,6 +103,12 @@ public final class UpgradeProbe extends Instrumentation {
 
         stage = "read-real-setting";
         check(LANGUAGE.equals(call(mmkv, "decodeSettingsString", new Class<?>[]{String.class}, LANGUAGE_KEY)), "language");
+
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            stage = "read-framework-app-locale";
+            LocaleList locales = target.getSystemService(LocaleManager.class).getApplicationLocales();
+            check(!locales.isEmpty() && LANGUAGE.equals(locales.get(0).getLanguage()), "framework language");
+        }
 
         stage = "read-real-subscription";
         Object subscription = required(call(mmkv, "decodeSubscription", new Class<?>[]{String.class}, subscriptionId));
