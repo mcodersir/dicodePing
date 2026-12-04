@@ -2,6 +2,12 @@
 set -euo pipefail
 project_root=$(cd "$(dirname "$0")/.." && pwd)
 native_root="$project_root/native-upstream/AndroidLibXrayLite"
+android_api=${DICODE_XRAY_ANDROID_API:-29}
+android_target=${DICODE_XRAY_ANDROID_TARGET:-android/arm,android/arm64,android/386,android/amd64}
+case "$android_api:$android_target" in
+    29:android/arm,android/arm64,android/386,android/amd64|28:android/arm64|28:android/amd64) ;;
+    *) echo "Unsupported Android Xray build target: $android_api:$android_target" >&2; exit 2 ;;
+esac
 wrapper_pin=${DICODE_ANDROID_XRAY_WRAPPER:-ff68169d2191455c0f93296d8a9867b9ae44fb1b}
 core_pin=${DICODE_ANDROID_XRAY_CORE:-40fd599029e19f439f192b77cf428ac500b3372a}
 git -C "$native_root" fetch --depth 1 origin "$wrapper_pin"
@@ -32,6 +38,6 @@ go install golang.org/x/mobile/cmd/gomobile@v0.0.0-20261011034528-197770444867
 export PATH="$(go env GOPATH)/bin:$PATH"
 gomobile init
 mkdir -p "$project_root/apps/android/app/libs"
-gomobile bind -target=android/arm,android/arm64,android/386,android/amd64 -androidapi 29 -trimpath \
+gomobile bind -target="$android_target" -androidapi "$android_api" -trimpath \
     -ldflags='-s -w -buildid= -checklinkname=0' -o "$project_root/apps/android/app/libs/libv2ray.aar" ./
 sha256sum "$project_root/apps/android/app/libs/libv2ray.aar"

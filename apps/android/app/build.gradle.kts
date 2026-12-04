@@ -6,13 +6,20 @@ plugins {
     id("com.jaredsburrows.license")
 }
 
+val android9Proof = providers.gradleProperty("dicodeAndroid9Proof").orNull == "true"
+if (android9Proof) {
+    require(providers.gradleProperty("ABI_FILTERS").orNull in setOf("arm64-v8a", "x86_64")) {
+        "Android 9 proof requires exactly one supported ABI: arm64-v8a or x86_64."
+    }
+}
+
 android {
     namespace = "com.v2ray.ang"
     compileSdk = 37
 
     defaultConfig {
         applicationId = "ir.dicode.ping"
-        minSdk = 29
+        minSdk = if (android9Proof) 28 else 29
         // Target the latest STABLE Android (16, API 36). Targeting a preview
         // SDK made installers on stable devices report compatibility problems.
         targetSdk = 36
@@ -144,6 +151,12 @@ kotlin {
 }
 
 androidComponents {
+    if (android9Proof) {
+        beforeVariants { variant ->
+            variant.enable = variant.buildType == "debug" &&
+                variant.productFlavors.any { it.first == "distribution" && it.second == "fdroid" }
+        }
+    }
     onVariants { variant ->
         val distribution = variant.productFlavors.single { it.first == "distribution" }.second
         val tvPrefix = if (distribution == "tv") "tv-" else ""
