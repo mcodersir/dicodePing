@@ -1,0 +1,11 @@
+{
+  "source_sha": "085b4732727f5c6934982b6b7b3b93f4c7575e75",
+  "operation": "verify-draft-then-prerelease",
+  "tag": "v5.1.3-rc.1",
+  "artifacts": {
+    "primary": 15885696579,
+    "android9": 15884191893
+  },
+  "warp_report_sha256": "0d1069d25307d904c73bc014a5c0d44a47cfcbf7cb1a6351c6a1f0b3bbd6afc6",
+  "notes_sha256": "7c17193134f60caa4e031f3341f6d707cca52b39faa2ec4f4a8322b0dea3c88f"
+}
