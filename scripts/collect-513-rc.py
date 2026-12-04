@@ -1,5 +1,10 @@
 #!/usr/bin/env python3
-"""Stage and verify the 5.1.3 RC's binaries; never contact GitHub or publish."""
+"""Stage and verify the 5.1.3 RC's binaries; never contact GitHub or publish.
+
+The main preflight and the separate API 28 proof must package the same source
+commit. Their run/attempt evidence is independent; keep both manifests until
+all file sizes and digests have been checked for the intended prerelease.
+"""
 
 import argparse
 import hashlib
