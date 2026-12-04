@@ -106,6 +106,31 @@ jobs:
           $manifest = Get-Content apps/desktop/v2rayN.Desktop/app.manifest -Raw
           if ($manifest -notmatch 'requireAdministrator') { throw 'TUN elevation manifest is missing' }
           if ((Get-Item isolated-publish/DicodePing.exe).Length -lt 1MB) { throw 'Published executable is unexpectedly small' }
+      - name: Launch the desktop executable with clean settings on Windows
+        if: github.ref == 'refs/heads/codex/dev-5.1.3'
+        timeout-minutes: 3
+        shell: pwsh
+        run: |
+          $package = (Resolve-Path isolated-publish).Path
+          $env:DICODE_DATA_DIR = Join-Path $env:RUNNER_TEMP ("dicode-startup-" + [guid]::NewGuid())
+          New-Item -ItemType Directory -Path $env:DICODE_DATA_DIR | Out-Null
+          $proc = Start-Process -FilePath (Join-Path $package 'DicodePing.exe') -WorkingDirectory $package -PassThru
+          try {
+            $deadline = [DateTime]::UtcNow.AddSeconds(35)
+            do {
+              Start-Sleep -Milliseconds 500
+              $proc.Refresh()
+              if ($proc.HasExited) { throw "Desktop executable exited during startup: $($proc.ExitCode)" }
+              if ($proc.MainWindowHandle -ne [IntPtr]::Zero) { break }
+            } while ([DateTime]::UtcNow -lt $deadline)
+            if ($proc.MainWindowHandle -eq [IntPtr]::Zero) { throw 'No native window appeared on the ephemeral Windows runner' }
+            Start-Sleep -Seconds 2
+            $proc.Refresh()
+            if ($proc.HasExited) { throw "Desktop exited after showing a window: $($proc.ExitCode)" }
+            Write-Output 'PASS Windows x64 fresh-data process and native window'
+          } finally {
+            if (!$proc.HasExited) { Stop-Process -Id $proc.Id -Force }
+          }
 
   android-source:
     runs-on: ubuntu-latest
