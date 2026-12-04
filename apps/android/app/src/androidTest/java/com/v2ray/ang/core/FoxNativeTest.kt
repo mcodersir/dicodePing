@@ -202,7 +202,7 @@ class FoxNativeTest {
                     while (System.nanoTime() < deadline && response != "vless-ok") {
                         response = runCatching {
                             val proxy = java.net.Proxy(java.net.Proxy.Type.SOCKS, java.net.InetSocketAddress("127.0.0.1", com.v2ray.ang.handler.SettingsManager.getSocksPort()))
-                            val connection = java.net.URL("http://1.1.1.1:${endpoint.localPort}/integration").openConnection(proxy)
+                            val connection = java.net.URL("http://192.0.2.10:${endpoint.localPort}/integration").openConnection(proxy)
                             connection.connectTimeout = 500; connection.readTimeout = 1000
                             connection.getInputStream().use { it.bufferedReader().readText() }
                         }.onFailure { failure ->

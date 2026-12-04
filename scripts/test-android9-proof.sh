@@ -14,4 +14,4 @@ native="$(dirname "$apk_path")/lib/x86_64/libdicodefox.so"
 adb shell run-as "$app" "$native" --version | grep -F 'DicodePing Fox 5.1.2 '
 ./gradlew :app:connectedFdroidDebugAndroidTest --no-daemon -PdicodeAndroid9Proof=true \
   -PdicodeVersion=5.1.3-api28-proof -PABI_FILTERS=x86_64 \
-  -Pandroid.testInstrumentationRunnerArguments.class='com.v2ray.ang.core.FoxNativeTest#nativeXrayBridgeMovesAnHttpRequestThroughTheSocksEndpoint'
+  -Pandroid.testInstrumentationRunnerArguments.class='com.v2ray.ang.core.FoxNativeTest#nativeXrayBridgeMovesAnHttpRequestThroughTheSocksEndpoint,com.v2ray.ang.core.FoxNativeTest#normalVlessVpnStartsPassesTrafficAndSurvivesASecondSession'

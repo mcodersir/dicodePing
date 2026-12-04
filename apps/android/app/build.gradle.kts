@@ -7,9 +7,21 @@ plugins {
 }
 
 val android9Proof = providers.gradleProperty("dicodeAndroid9Proof").orNull == "true"
-if (android9Proof) {
-    require(providers.gradleProperty("ABI_FILTERS").orNull in setOf("arm64-v8a", "x86_64")) {
-        "Android 9 proof requires exactly one supported ABI: arm64-v8a or x86_64."
+val android9Release = providers.gradleProperty("dicodeAndroid9Release").orNull == "true"
+require(!android9Proof || !android9Release) { "Select only one Android 9 build mode." }
+if (android9Proof || android9Release) {
+    val allowedAbis = if (android9Release) setOf("arm64-v8a") else setOf("arm64-v8a", "x86_64")
+    require(providers.gradleProperty("ABI_FILTERS").orNull in allowedAbis) {
+        "Android 9 build requires exactly one supported ABI: " + allowedAbis.joinToString()
+    }
+}
+if (android9Release) {
+    require(providers.gradleProperty("dicodeVersion").orNull == "5.1.3") {
+        "Android 9 release mode is scoped to the 5.1.3 preflight."
+    }
+    require(listOf("DICODE_KEYSTORE_PATH", "DICODE_KEYSTORE_PASSWORD", "DICODE_KEY_ALIAS",
+        "DICODE_KEY_PASSWORD").all { !System.getenv(it).isNullOrBlank() }) {
+        "An official release signer must be supplied by the release environment."
     }
 }
 
@@ -19,7 +31,7 @@ android {
 
     defaultConfig {
         applicationId = "ir.dicode.ping"
-        minSdk = if (android9Proof) 28 else 29
+        minSdk = if (android9Proof || android9Release) 28 else 29
         // Target the latest STABLE Android (16, API 36). Targeting a preview
         // SDK made installers on stable devices report compatibility problems.
         targetSdk = 36
@@ -43,7 +55,7 @@ android {
                         "x86"
                     )
                 }
-                isUniversalApk = true
+                isUniversalApk = !android9Release
             }
         }
 
@@ -151,9 +163,9 @@ kotlin {
 }
 
 androidComponents {
-    if (android9Proof) {
+    if (android9Proof || android9Release) {
         beforeVariants { variant ->
-            variant.enable = variant.buildType == "debug" &&
+            variant.enable = variant.buildType == (if (android9Release) "release" else "debug") &&
                 variant.productFlavors.any { it.first == "distribution" && it.second == "fdroid" }
         }
     }
@@ -170,7 +182,8 @@ androidComponents {
             } else null
             val code = developmentCode ?: output.versionCode.get()
             val name = output.versionName.get()
-            output.outputFileName.set("DicodePing-${name}-${tvPrefix}${abi}.apk")
+            val editionPrefix = if (android9Release) "android9-optimized-" else tvPrefix
+            output.outputFileName.set("DicodePing-${name}-${editionPrefix}${abi}.apk")
             // Preserve all published version codes across build systems and architecture choices.
             output.versionCode.set(if (distribution == "playstore") 4_000_000 + code else 100 * code + 5_000_000)
         }

@@ -2,7 +2,7 @@ name: DicodePing 5.1.3 Android 9 proof (no publication)
 on:
   push:
     branches: [codex/dev-5.1.3]
-    paths: ['.github/workflows/android9-proof-513.yml', 'scripts/stage-android9-hev.sh', 'apps/android/**']
+    paths: ['.github/workflows/android9-proof-513.yml', 'scripts/stage-android9-hev.sh', 'scripts/test-android9-proof.sh', 'scripts/verify-android9-release.py', 'apps/android/**']
 permissions:
   contents: read
 jobs:
@@ -101,3 +101,26 @@ jobs:
           ram-size: 4096M
           disable-animations: true
           script: bash scripts/test-android9-proof.sh
+
+      - name: Build signed optimized ARM64 API 28 preflight package
+        if: matrix.abi == 'arm64-v8a' && github.repository == 'mcodersir/dicodePing'
+        working-directory: apps/android
+        env:
+          DICODE_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          DICODE_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          DICODE_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          DICODE_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          test -n "$DICODE_KEYSTORE_BASE64"
+          umask 077
+          export DICODE_KEYSTORE_PATH="$(mktemp "$RUNNER_TEMP/dicodeping-legacy-signing.XXXXXX.jks")"
+          trap 'rm -f -- "$DICODE_KEYSTORE_PATH"' EXIT
+          printf '%s' "$DICODE_KEYSTORE_BASE64" | base64 --decode > "$DICODE_KEYSTORE_PATH"
+          unset DICODE_KEYSTORE_BASE64
+          ./gradlew :app:assembleFdroidRelease --no-daemon -PdicodeAndroid9Release=true -PdicodeVersion=5.1.3 -PABI_FILTERS=arm64-v8a
+      - name: Validate release identity and produce local checksums
+        if: matrix.abi == 'arm64-v8a' && github.repository == 'mcodersir/dicodePing'
+        run: |
+          apk="apps/android/app/build/outputs/apk/fdroid/release/DicodePing-5.1.3-android9-optimized-arm64-v8a.apk"
+          python scripts/verify-android9-release.py "$apk"
+          sha256sum "$apk" > "$RUNNER_TEMP/android9-package-sha256.txt"
