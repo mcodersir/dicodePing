@@ -37,15 +37,21 @@ def verify(apk):
     )
     certs = set(re.findall(r"certificate sha-256 digest: ([0-9a-f]{64})", signer.lower()))
     require(certs == {CERT}, "Android 9 APK does not have the official Android signing identity")
-    badging = subprocess.check_output([sdk_tools / "aapt2", "dump", "badging", apk], text=True)
+    badging = subprocess.check_output([sdk_tools / "aapt", "dump", "badging", apk], text=True)
     package = next((line for line in badging.splitlines() if line.startswith("package:")), "")
     require(all(token in package for token in (
         "name='ir.dicode.ping.fdroid'", "versionCode='55100300'", "versionName='5.1.3'",
     )) and "split=" not in package, "Legacy APK is not a standalone upgrade of DicodePing")
-    require("sdkVersion:'28'" in badging.splitlines()
-            and "targetSdkVersion:'36'" in badging.splitlines()
-            and f"native-code: '{ABI}'" in badging.splitlines()
-            and "application-debuggable" not in badging, "Incorrect legacy SDK, ABI or build type")
+    lines = [line.strip() for line in badging.splitlines()]
+    def field(name):
+        return next((line for line in lines if line.startswith(name + ":")), "<missing>")
+    for label, expected in {
+        "sdkVersion": "sdkVersion:'28'",
+        "targetSdkVersion": "targetSdkVersion:'36'",
+        "native-code": f"native-code: '{ABI}'",
+    }.items():
+        require(field(label) == expected, f"Incorrect legacy package {label}: {field(label)}")
+    require("application-debuggable" not in badging, "Legacy release APK is debuggable")
     subprocess.run([sdk_tools / "zipalign", "-c", "-P", "16", "4", apk], check=True)
 
     with zipfile.ZipFile(apk) as archive, tempfile.TemporaryDirectory() as work:
