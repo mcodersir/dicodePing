@@ -2,7 +2,7 @@ name: Fox WARP defensive prototype QA
 on:
   push:
     branches: [codex/dev-5.1.3]
-    paths: ['tools/qa/fox-warp/**', '.github/workflows/fox-warp-qa-513.yml']
+    paths: ['tools/qa/fox-warp/**', 'docs/experiments/fox-entry-loopback/**', '.github/workflows/fox-warp-qa-513.yml']
 permissions:
   contents: read
 
@@ -42,3 +42,33 @@ jobs:
           done
       - name: Scope of the test
         run: echo "This verifies a standalone defensive prototype only. No package is built for users, no app code is replaced, and no live WARP, Telecom or Fox connection is attempted."
+
+
+  verify-local-adapter:
+    name: Verify the local-only TCP entry adapter on ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@v6
+        with:
+          go-version: 1.27.3
+          cache: false
+      - name: Test fake-provider lifecycle and TLS with network dependency fetch disabled
+        shell: bash
+        working-directory: docs/experiments/fox-entry-loopback
+        env:
+          GOPROXY: "off"
+          GOSUMDB: "off"
+        run: |
+          if [ "$RUNNER_OS" = Linux ]; then
+            go test -race -v -count=3 ./...
+          else
+            go test -v -count=3 ./...
+          fi

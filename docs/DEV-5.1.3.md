@@ -33,7 +33,7 @@ Development only, based on public v5.1.2. The maintainer's latest direction is a
 - [Android emulator run](https://github.com/mcodersir/dicodePing/actions/runs/47264828900): 11 scenarios passed, including the optional-core panel. Fresh test APK install, wrong-signer rejection, same-signer in-place 5.1.2 → 5.1.3-dev with retained data, and downgrade rejection all passed using disposable debug certificates on the emulator.
 - An ARM64-only debug build from the same Android source passed 934 local JVM tests (one release-only case skipped), package identity, signature consistency and 16 KB alignment. A physical Galaxy A25, stable signer qualification and a production upgrade remain open.
 - [Isolated WARP TLS tests](https://github.com/mcodersir/dicodePing/actions/runs/47265915083) both passed with real BoringSSL. This is not a live WARP route and does not change Fox or other bundled cores.
-- Linux TUN is being checked independently for pinned Xray and sing-box in controlled loopback; an emulator/runner is not an end-user network.
+- [Both pinned Linux TUN engines](https://github.com/mcodersir/dicodePing/actions/runs/47267236482) passed controlled loopback with real tunnel interfaces. This is not a test of a user ISP, a Windows TUN deployment or Linux distributions in general.
 
 ## Still open before a broader or signed build
 

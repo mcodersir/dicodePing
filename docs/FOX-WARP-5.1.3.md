@@ -20,6 +20,8 @@
 
 نمونهٔ دفاعی مستقل در `tools/qa/fox-warp` برای صحت‌سنجی در برابر نسخهٔ دقیق Arman Aether اضافه شد. [هر دو آزمون واقعی Rust/BoringSSL](https://github.com/mcodersir/dicodePing/actions/runs/47265915083) روی پین نامعتبر و تطبیق نام گواهی پاس شدند. این نمونه در باینری روباه، تنظیمات، بسته‌بندی یا مسیر اتصال فعال وارد نشده است.
 
+[نمونهٔ جداگانهٔ مسیر TCP محلی](experiments/fox-entry-loopback/README.md) نیز سه بار با race checker پاس شده: احراز هویت SOCKS، رد مسیر مجازنشده و بستن سوکت‌ها با توقف ارائه‌دهنده. این نمونه فقط ارائه‌دهندهٔ ساختگی دارد. مالکیت فرایند واقعی و مسیرهای مستقل DNS، کنترل حساب و QUIC هنوز اثبات نشده‌اند.
+
 ## گزارش‌های مرجع
 
 - [عدم اتصال فیبر مخابرات #113](https://github.com/armanlife/arman-vpn-client/issues/113)، [خطای پینگ #143](https://github.com/armanlife/arman-vpn-client/issues/143)، [عدم اتصال #144](https://github.com/armanlife/arman-vpn-client/issues/144)، [افت سرعت #139](https://github.com/armanlife/arman-vpn-client/issues/139) و [قطع داده بعد از اتصال #120](https://github.com/armanlife/arman-vpn-client/issues/120): موفقیت ورود یا پینگ به تنهایی معادل عبور داده نیست.
