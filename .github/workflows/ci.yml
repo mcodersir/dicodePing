@@ -25,6 +25,9 @@ jobs:
       - name: Verify pinned Arman VPN core source
         run: |
           python scripts/verify-fox-upstream.py
+      - name: Verify the offline module manager contract
+        if: github.ref == 'refs/heads/codex/dev-5.1.4'
+        run: python -B tools/qa/module-manager/test_module_contract.py
       - name: Verify download website publication guard
         run: python scripts/test-website-release.py
       - name: Verify router status without an account or upstream traffic

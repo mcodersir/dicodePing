@@ -1,0 +1,1318 @@
+{
+  "schema_version": 1,
+  "profiles": [
+    "performance",
+    "balanced",
+    "security",
+    "stability",
+    "custom"
+  ],
+  "policy": {
+    "max_requested_modules": 64,
+    "max_health_work": 2,
+    "max_health_queue": 8,
+    "decision_history_max": 100,
+    "min_probe_interval_seconds": 30,
+    "health_timeout_seconds": 5,
+    "max_reconnect_attempts": 3,
+    "automatic_changes_per_tunnel_generation": 1,
+    "default_adaptive_mode": "manual"
+  },
+  "modules": [
+    {
+      "id": "smart_engine",
+      "version": 1,
+      "category": "smart_engine",
+      "lifecycle": "lazy",
+      "verification": "none",
+      "permissions": [],
+      "effect": "unimplemented",
+      "reconnect": "none",
+      "dependencies": [],
+      "conflicts": [],
+      "settings": {
+        "enabled": {
+          "type": "boolean",
+          "default": false
+        }
+      },
+      "support": [],
+      "notes": "Requested; no qualified Module Manager adapter."
+    },
+    {
+      "id": "successful_connection_memory",
+      "version": 1,
+      "category": "smart_engine",
+      "lifecycle": "lazy",
+      "verification": "none",
+      "permissions": [],
+      "effect": "unimplemented",
+      "reconnect": "none",
+      "dependencies": [],
+      "conflicts": [],
+      "settings": {
+        "enabled": {
+          "type": "boolean",
+          "default": false
+        }
+      },
+      "support": [],
+      "notes": "Requested; no qualified Module Manager adapter."
+    },
+    {
+      "id": "last_known_good",
+      "version": 1,
+      "category": "smart_engine",
+      "lifecycle": "lazy",
+      "verification": "none",
+      "permissions": [],
+      "effect": "unimplemented",
+      "reconnect": "none",
+      "dependencies": [],
+      "conflicts": [],
+      "settings": {
+        "enabled": {
+          "type": "boolean",
+          "default": false
+        }
+      },
+      "support": [],
+      "notes": "Requested; no qualified Module Manager adapter."
+    },
+    {
+      "id": "kill_switch",
+      "version": 1,
+      "category": "security",
+      "lifecycle": "lazy",
+      "verification": "none",
+      "permissions": [],
+      "effect": "unimplemented",
+      "reconnect": "none",
+      "dependencies": [],
+      "conflicts": [
+        "banking_mode"
+      ],
+      "settings": {
+        "enabled": {
+          "type": "boolean",
+          "default": false
+        }
+      },
+      "support": [],
+      "notes": "Requires observed OS enforcement across process death, route changes and deliberate cleanup; a TUN does not imply a kill switch."
+    },
+    {
+      "id": "dns_leak_protection",
+      "version": 1,
+      "category": "security",
+      "lifecycle": "lazy",
+      "verification": "none",
+      "permissions": [],
+      "effect": "unimplemented",
+      "reconnect": "none",
+      "dependencies": [],
+      "conflicts": [],
+      "settings": {
+        "enabled": {
+          "type": "boolean",
+          "default": false
+        }
+      },
+      "support": [],
+      "notes": "Requested; no qualified Module Manager adapter."
+    },
+    {
+      "id": "ipv6_leak_protection",
+      "version": 1,
+      "category": "security",
+      "lifecycle": "lazy",
+      "verification": "none",
+      "permissions": [],
+      "effect": "unimplemented",
+      "reconnect": "none",
+      "dependencies": [],
+      "conflicts": [],
+      "settings": {
+        "enabled": {
+          "type": "boolean",
+          "default": false
+        }
+      },
+      "support": [],
+      "notes": "Requested; no qualified Module Manager adapter."
+    },
+    {
+      "id": "secure_dns",
+      "version": 1,
+      "category": "security",
+      "lifecycle": "lazy",
+      "verification": "none",
+      "permissions": [],
+      "effect": "unimplemented",
+      "reconnect": "none",
+      "dependencies": [],
+      "conflicts": [],
+      "settings": {
+        "enabled": {
+          "type": "boolean",
+          "default": false
+        }
+      },
+      "support": [],
+      "notes": "Requested DoH/DoT/DoQ remain unqualified; no silent plaintext fallback."
+    },
+    {
+      "id": "threat_protection",
+      "version": 1,
+      "category": "security",
+      "lifecycle": "lazy",
+      "verification": "none",
+      "permissions": [],
+      "effect": "unimplemented",
+      "reconnect": "none",
+      "dependencies": [],
+      "conflicts": [],
+      "settings": {
+        "enabled": {
+          "type": "boolean",
+          "default": false
+        }
+      },
+      "support": [],
+      "notes": "Requested; no qualified Module Manager adapter."
+    },
+    {
+      "id": "ad_block",
+      "version": 1,
+      "category": "security",
+      "lifecycle": "lazy",
+      "verification": "source_inventory",
+      "permissions": [
+        "tun_permission"
+      ],
+      "effect": "managed_routing",
+      "reconnect": "next_connection",
+      "dependencies": [],
+      "conflicts": [],
+      "settings": {
+        "enabled": {
+          "type": "boolean",
+          "default": false
+        }
+      },
+      "support": [
+        {
+          "platform": [
+            "windows",
+            "linux",
+            "macos"
+          ],
+          "mode": [
+            "system_proxy"
+          ],
+          "ownership": [
+            "generated"
+          ],
+          "core": [
+            "xray",
+            "sing_box"
+          ],
+          "capabilities": [
+            "generated_route_editor"
+          ],
+          "result": "code_backed",
+          "reason": "existing_narrow_scope"
+        },
+        {
+          "platform": [
+            "windows",
+            "linux",
+            "macos"
+          ],
+          "mode": [
+            "tun"
+          ],
+          "ownership": [
+            "generated"
+          ],
+          "core": [
+            "xray",
+            "sing_box"
+          ],
+          "capabilities": [
+            "generated_route_editor",
+            "tun_permission"
+          ],
+          "result": "code_backed",
+          "reason": "existing_narrow_scope"
+        },
+        {
+          "platform": [
+            "android"
+          ],
+          "mode": [
+            "tun"
+          ],
+          "ownership": [
+            "generated",
+            "managed_fox_bridge"
+          ],
+          "core": [
+            "xray"
+          ],
+          "capabilities": [
+            "generated_route_editor",
+            "tun_permission"
+          ],
+          "result": "code_backed",
+          "reason": "existing_narrow_scope"
+        },
+        {
+          "platform": [
+            "android"
+          ],
+          "mode": [
+            "proxy_only"
+          ],
+          "ownership": [
+            "generated",
+            "managed_fox_bridge"
+          ],
+          "core": [
+            "xray"
+          ],
+          "capabilities": [
+            "generated_route_editor"
+          ],
+          "result": "code_backed",
+          "reason": "existing_narrow_scope"
+        }
+      ],
+      "notes": "Selected advertising domains only; no YouTube in-stream guarantee."
+    },
+    {
+      "id": "anti_tracking",
+      "version": 1,
+      "category": "security",
+      "lifecycle": "lazy",
+      "verification": "source_inventory",
+      "permissions": [
+        "tun_permission"
+      ],
+      "effect": "managed_routing",
+      "reconnect": "next_connection",
+      "dependencies": [],
+      "conflicts": [],
+      "settings": {
+        "enabled": {
+          "type": "boolean",
+          "default": false
+        }
+      },
+      "support": [
+        {
+          "platform": [
+            "windows",
+            "linux",
+            "macos"
+          ],
+          "mode": [
+            "system_proxy"
+          ],
+          "ownership": [
+            "generated"
+          ],
+          "core": [
+            "xray",
+            "sing_box"
+          ],
+          "capabilities": [
+            "generated_route_editor"
+          ],
+          "result": "code_backed",
+          "reason": "existing_narrow_scope"
+        },
+        {
+          "platform": [
+            "windows",
+            "linux",
+            "macos"
+          ],
+          "mode": [
+            "tun"
+          ],
+          "ownership": [
+            "generated"
+          ],
+          "core": [
+            "xray",
+            "sing_box"
+          ],
+          "capabilities": [
+            "generated_route_editor",
+            "tun_permission"
+          ],
+          "result": "code_backed",
+          "reason": "existing_narrow_scope"
+        },
+        {
+          "platform": [
+            "android"
+          ],
+          "mode": [
+            "tun"
+          ],
+          "ownership": [
+            "generated",
+            "managed_fox_bridge"
+          ],
+          "core": [
+            "xray"
+          ],
+          "capabilities": [
+            "generated_route_editor",
+            "tun_permission"
+          ],
+          "result": "code_backed",
+          "reason": "existing_narrow_scope"
+        },
+        {
+          "platform": [
+            "android"
+          ],
+          "mode": [
+            "proxy_only"
+          ],
+          "ownership": [
+            "generated",
+            "managed_fox_bridge"
+          ],
+          "core": [
+            "xray"
+          ],
+          "capabilities": [
+            "generated_route_editor"
+          ],
+          "result": "code_backed",
+          "reason": "existing_narrow_scope"
+        }
+      ],
+      "notes": "Selected analytics domains only; no assumption of comprehensive blocking or measured counts."
+    },
+    {
+      "id": "internal_firewall",
+      "version": 1,
+      "category": "security",
+      "lifecycle": "lazy",
+      "verification": "none",
+      "permissions": [],
+      "effect": "unimplemented",
+      "reconnect": "none",
+      "dependencies": [],
+      "conflicts": [],
+      "settings": {
+        "enabled": {
+          "type": "boolean",
+          "default": false
+        }
+      },
+      "support": [],
+      "notes": "Requested; no qualified Module Manager adapter."
+    },
+    {
+      "id": "public_wifi_protection",
+      "version": 1,
+      "category": "security",
+      "lifecycle": "lazy",
+      "verification": "none",
+      "permissions": [],
+      "effect": "unimplemented",
+      "reconnect": "none",
+      "dependencies": [],
+      "conflicts": [],
+      "settings": {
+        "enabled": {
+          "type": "boolean",
+          "default": false
+        }
+      },
+      "support": [],
+      "notes": "Requested; no qualified Module Manager adapter."
+    },
+    {
+      "id": "privacy_leak_test",
+      "version": 1,
+      "category": "security",
+      "lifecycle": "lazy",
+      "verification": "none",
+      "permissions": [],
+      "effect": "unimplemented",
+      "reconnect": "none",
+      "dependencies": [],
+      "conflicts": [],
+      "settings": {
+        "enabled": {
+          "type": "boolean",
+          "default": false
+        }
+      },
+      "support": [],
+      "notes": "Requested; no qualified Module Manager adapter."
+    },
+    {
+      "id": "adaptive_optimizer",
+      "version": 1,
+      "category": "stability",
+      "lifecycle": "lazy",
+      "verification": "none",
+      "permissions": [],
+      "effect": "unimplemented",
+      "reconnect": "none",
+      "dependencies": [
+        "connection_quality_history"
+      ],
+      "conflicts": [],
+      "settings": {
+        "enabled": {
+          "type": "boolean",
+          "default": false
+        }
+      },
+      "support": [],
+      "notes": "Requested; no qualified Module Manager adapter."
+    },
+    {
+      "id": "smart_auto_reconnect",
+      "version": 1,
+      "category": "stability",
+      "lifecycle": "lazy",
+      "verification": "none",
+      "permissions": [],
+      "effect": "unimplemented",
+      "reconnect": "none",
+      "dependencies": [],
+      "conflicts": [],
+      "settings": {
+        "enabled": {
+          "type": "boolean",
+          "default": false
+        }
+      },
+      "support": [],
+      "notes": "A reconnect primitive is not proof of bounded adaptive recovery."
+    },
+    {
+      "id": "smart_failover",
+      "version": 1,
+      "category": "stability",
+      "lifecycle": "lazy",
+      "verification": "none",
+      "permissions": [],
+      "effect": "unimplemented",
+      "reconnect": "none",
+      "dependencies": [
+        "core_health_monitor"
+      ],
+      "conflicts": [],
+      "settings": {
+        "enabled": {
+          "type": "boolean",
+          "default": false
+        }
+      },
+      "support": [],
+      "notes": "Requested; no qualified Module Manager adapter."
+    },
+    {
+      "id": "smart_load_balancing",
+      "version": 1,
+      "category": "stability",
+      "lifecycle": "lazy",
+      "verification": "none",
+      "permissions": [],
+      "effect": "unimplemented",
+      "reconnect": "none",
+      "dependencies": [
+        "core_health_monitor"
+      ],
+      "conflicts": [],
+      "settings": {
+        "enabled": {
+          "type": "boolean",
+          "default": false
+        }
+      },
+      "support": [],
+      "notes": "Requested; no qualified Module Manager adapter."
+    },
+    {
+      "id": "adaptive_mtu",
+      "version": 1,
+      "category": "stability",
+      "lifecycle": "lazy",
+      "verification": "none",
+      "permissions": [],
+      "effect": "unimplemented",
+      "reconnect": "none",
+      "dependencies": [],
+      "conflicts": [],
+      "settings": {
+        "enabled": {
+          "type": "boolean",
+          "default": false
+        }
+      },
+      "support": [],
+      "notes": "Requested; no qualified Module Manager adapter."
+    },
+    {
+      "id": "udp_443_block",
+      "version": 1,
+      "category": "stability",
+      "lifecycle": "lazy",
+      "verification": "source_inventory",
+      "permissions": [
+        "tun_permission"
+      ],
+      "effect": "managed_routing",
+      "reconnect": "next_connection",
+      "dependencies": [],
+      "conflicts": [],
+      "settings": {
+        "enabled": {
+          "type": "boolean",
+          "default": false
+        }
+      },
+      "support": [
+        {
+          "platform": [
+            "windows",
+            "linux",
+            "macos"
+          ],
+          "mode": [
+            "tun"
+          ],
+          "ownership": [
+            "generated"
+          ],
+          "core": [
+            "xray",
+            "sing_box"
+          ],
+          "capabilities": [
+            "tun_permission"
+          ],
+          "result": "already_enforced",
+          "reason": "desktop_tun_udp443_already_blocked"
+        },
+        {
+          "platform": [
+            "windows",
+            "linux",
+            "macos"
+          ],
+          "mode": [
+            "system_proxy"
+          ],
+          "ownership": [
+            "generated"
+          ],
+          "core": [
+            "xray",
+            "sing_box"
+          ],
+          "capabilities": [
+            "generated_route_editor"
+          ],
+          "result": "code_backed",
+          "reason": "existing_narrow_scope"
+        },
+        {
+          "platform": [
+            "android"
+          ],
+          "mode": [
+            "tun"
+          ],
+          "ownership": [
+            "generated",
+            "managed_fox_bridge"
+          ],
+          "core": [
+            "xray"
+          ],
+          "capabilities": [
+            "generated_route_editor",
+            "tun_permission"
+          ],
+          "result": "code_backed",
+          "reason": "existing_narrow_scope"
+        },
+        {
+          "platform": [
+            "android"
+          ],
+          "mode": [
+            "proxy_only"
+          ],
+          "ownership": [
+            "generated",
+            "managed_fox_bridge"
+          ],
+          "core": [
+            "xray"
+          ],
+          "capabilities": [
+            "generated_route_editor"
+          ],
+          "result": "code_backed",
+          "reason": "existing_narrow_scope"
+        }
+      ],
+      "notes": "Managed traffic only; can break QUIC/HTTP3 and other UDP/443 applications."
+    },
+    {
+      "id": "smart_udp_management",
+      "version": 1,
+      "category": "stability",
+      "lifecycle": "lazy",
+      "verification": "none",
+      "permissions": [],
+      "effect": "unimplemented",
+      "reconnect": "none",
+      "dependencies": [],
+      "conflicts": [],
+      "settings": {
+        "enabled": {
+          "type": "boolean",
+          "default": false
+        }
+      },
+      "support": [],
+      "notes": "Requested; no qualified Module Manager adapter."
+    },
+    {
+      "id": "adaptive_ip_stack",
+      "version": 1,
+      "category": "stability",
+      "lifecycle": "lazy",
+      "verification": "none",
+      "permissions": [],
+      "effect": "unimplemented",
+      "reconnect": "none",
+      "dependencies": [],
+      "conflicts": [],
+      "settings": {
+        "enabled": {
+          "type": "boolean",
+          "default": false
+        }
+      },
+      "support": [],
+      "notes": "Requested; no qualified Module Manager adapter."
+    },
+    {
+      "id": "network_handover",
+      "version": 1,
+      "category": "stability",
+      "lifecycle": "lazy",
+      "verification": "none",
+      "permissions": [],
+      "effect": "unimplemented",
+      "reconnect": "none",
+      "dependencies": [],
+      "conflicts": [],
+      "settings": {
+        "enabled": {
+          "type": "boolean",
+          "default": false
+        }
+      },
+      "support": [],
+      "notes": "Requested; no qualified Module Manager adapter."
+    },
+    {
+      "id": "battery_saver",
+      "version": 1,
+      "category": "stability",
+      "lifecycle": "lazy",
+      "verification": "none",
+      "permissions": [],
+      "effect": "unimplemented",
+      "reconnect": "none",
+      "dependencies": [],
+      "conflicts": [],
+      "settings": {
+        "enabled": {
+          "type": "boolean",
+          "default": false
+        }
+      },
+      "support": [],
+      "notes": "Requested; no qualified Module Manager adapter."
+    },
+    {
+      "id": "iran_smart_routing",
+      "version": 1,
+      "category": "iran",
+      "lifecycle": "lazy",
+      "verification": "none",
+      "permissions": [],
+      "effect": "unimplemented",
+      "reconnect": "none",
+      "dependencies": [],
+      "conflicts": [],
+      "settings": {
+        "enabled": {
+          "type": "boolean",
+          "default": false
+        }
+      },
+      "support": [],
+      "notes": "Requested; no qualified Module Manager adapter."
+    },
+    {
+      "id": "banking_mode",
+      "version": 1,
+      "category": "iran",
+      "lifecycle": "lazy",
+      "verification": "none",
+      "permissions": [],
+      "effect": "unimplemented",
+      "reconnect": "none",
+      "dependencies": [],
+      "conflicts": [
+        "kill_switch"
+      ],
+      "settings": {
+        "enabled": {
+          "type": "boolean",
+          "default": false
+        }
+      },
+      "support": [],
+      "notes": "Direct exceptions must be explicit, bounded and never bypass an effective strict privacy policy."
+    },
+    {
+      "id": "isp_profiles",
+      "version": 1,
+      "category": "iran",
+      "lifecycle": "lazy",
+      "verification": "none",
+      "permissions": [],
+      "effect": "unimplemented",
+      "reconnect": "none",
+      "dependencies": [],
+      "conflicts": [],
+      "settings": {
+        "enabled": {
+          "type": "boolean",
+          "default": false
+        }
+      },
+      "support": [],
+      "notes": "Requested; no qualified Module Manager adapter."
+    },
+    {
+      "id": "internet_disruption_detection",
+      "version": 1,
+      "category": "iran",
+      "lifecycle": "lazy",
+      "verification": "none",
+      "permissions": [],
+      "effect": "unimplemented",
+      "reconnect": "none",
+      "dependencies": [],
+      "conflicts": [],
+      "settings": {
+        "enabled": {
+          "type": "boolean",
+          "default": false
+        }
+      },
+      "support": [],
+      "notes": "Requested; no qualified Module Manager adapter."
+    },
+    {
+      "id": "smart_core_selection",
+      "version": 1,
+      "category": "iran",
+      "lifecycle": "lazy",
+      "verification": "none",
+      "permissions": [],
+      "effect": "unimplemented",
+      "reconnect": "none",
+      "dependencies": [
+        "core_health_monitor"
+      ],
+      "conflicts": [],
+      "settings": {
+        "enabled": {
+          "type": "boolean",
+          "default": false
+        }
+      },
+      "support": [],
+      "notes": "Requested; no qualified Module Manager adapter."
+    },
+    {
+      "id": "split_tunneling",
+      "version": 1,
+      "category": "traffic",
+      "lifecycle": "lazy",
+      "verification": "none",
+      "permissions": [],
+      "effect": "unimplemented",
+      "reconnect": "none",
+      "dependencies": [],
+      "conflicts": [],
+      "settings": {
+        "enabled": {
+          "type": "boolean",
+          "default": false
+        }
+      },
+      "support": [],
+      "notes": "Requested; no qualified Module Manager adapter."
+    },
+    {
+      "id": "routing_rules",
+      "version": 1,
+      "category": "traffic",
+      "lifecycle": "lazy",
+      "verification": "none",
+      "permissions": [],
+      "effect": "unimplemented",
+      "reconnect": "none",
+      "dependencies": [],
+      "conflicts": [],
+      "settings": {
+        "enabled": {
+          "type": "boolean",
+          "default": false
+        }
+      },
+      "support": [],
+      "notes": "Requested; no qualified Module Manager adapter."
+    },
+    {
+      "id": "local_network_access",
+      "version": 1,
+      "category": "traffic",
+      "lifecycle": "lazy",
+      "verification": "none",
+      "permissions": [],
+      "effect": "unimplemented",
+      "reconnect": "none",
+      "dependencies": [],
+      "conflicts": [],
+      "settings": {
+        "enabled": {
+          "type": "boolean",
+          "default": false
+        }
+      },
+      "support": [],
+      "notes": "Requested; no qualified Module Manager adapter."
+    },
+    {
+      "id": "gaming_mode",
+      "version": 1,
+      "category": "traffic",
+      "lifecycle": "lazy",
+      "verification": "none",
+      "permissions": [],
+      "effect": "unimplemented",
+      "reconnect": "none",
+      "dependencies": [
+        "connection_quality_history"
+      ],
+      "conflicts": [],
+      "settings": {
+        "enabled": {
+          "type": "boolean",
+          "default": false
+        }
+      },
+      "support": [],
+      "notes": "Requested; no qualified Module Manager adapter."
+    },
+    {
+      "id": "streaming_mode",
+      "version": 1,
+      "category": "traffic",
+      "lifecycle": "lazy",
+      "verification": "none",
+      "permissions": [],
+      "effect": "unimplemented",
+      "reconnect": "none",
+      "dependencies": [
+        "connection_quality_history"
+      ],
+      "conflicts": [],
+      "settings": {
+        "enabled": {
+          "type": "boolean",
+          "default": false
+        }
+      },
+      "support": [],
+      "notes": "Requested; no qualified Module Manager adapter."
+    },
+    {
+      "id": "per_app_traffic_stats",
+      "version": 1,
+      "category": "traffic",
+      "lifecycle": "lazy",
+      "verification": "none",
+      "permissions": [],
+      "effect": "unimplemented",
+      "reconnect": "none",
+      "dependencies": [],
+      "conflicts": [],
+      "settings": {
+        "enabled": {
+          "type": "boolean",
+          "default": false
+        }
+      },
+      "support": [],
+      "notes": "Requested; no qualified Module Manager adapter."
+    },
+    {
+      "id": "data_usage_limit",
+      "version": 1,
+      "category": "traffic",
+      "lifecycle": "lazy",
+      "verification": "none",
+      "permissions": [],
+      "effect": "unimplemented",
+      "reconnect": "none",
+      "dependencies": [],
+      "conflicts": [],
+      "settings": {
+        "enabled": {
+          "type": "boolean",
+          "default": false
+        }
+      },
+      "support": [],
+      "notes": "Requested; no qualified Module Manager adapter."
+    },
+    {
+      "id": "connection_sharing",
+      "version": 1,
+      "category": "traffic",
+      "lifecycle": "lazy",
+      "verification": "none",
+      "permissions": [],
+      "effect": "unimplemented",
+      "reconnect": "none",
+      "dependencies": [],
+      "conflicts": [],
+      "settings": {
+        "enabled": {
+          "type": "boolean",
+          "default": false
+        }
+      },
+      "support": [],
+      "notes": "Requested; no qualified Module Manager adapter."
+    },
+    {
+      "id": "scheduled_connection",
+      "version": 1,
+      "category": "traffic",
+      "lifecycle": "lazy",
+      "verification": "none",
+      "permissions": [],
+      "effect": "unimplemented",
+      "reconnect": "none",
+      "dependencies": [],
+      "conflicts": [],
+      "settings": {
+        "enabled": {
+          "type": "boolean",
+          "default": false
+        }
+      },
+      "support": [],
+      "notes": "No claim of Android or desktop background permission, scheduling guarantees, or exact alarms."
+    },
+    {
+      "id": "troubleshooter",
+      "version": 1,
+      "category": "diagnostics",
+      "lifecycle": "lazy",
+      "verification": "none",
+      "permissions": [],
+      "effect": "unimplemented",
+      "reconnect": "none",
+      "dependencies": [],
+      "conflicts": [],
+      "settings": {
+        "enabled": {
+          "type": "boolean",
+          "default": false
+        }
+      },
+      "support": [],
+      "notes": "Requested; no qualified Module Manager adapter."
+    },
+    {
+      "id": "self_healing",
+      "version": 1,
+      "category": "diagnostics",
+      "lifecycle": "lazy",
+      "verification": "none",
+      "permissions": [],
+      "effect": "unimplemented",
+      "reconnect": "none",
+      "dependencies": [
+        "last_known_good",
+        "core_health_monitor"
+      ],
+      "conflicts": [],
+      "settings": {
+        "enabled": {
+          "type": "boolean",
+          "default": false
+        }
+      },
+      "support": [],
+      "notes": "Requested; no qualified Module Manager adapter."
+    },
+    {
+      "id": "config_validator",
+      "version": 1,
+      "category": "diagnostics",
+      "lifecycle": "lazy",
+      "verification": "none",
+      "permissions": [],
+      "effect": "unimplemented",
+      "reconnect": "none",
+      "dependencies": [],
+      "conflicts": [],
+      "settings": {
+        "enabled": {
+          "type": "boolean",
+          "default": false
+        }
+      },
+      "support": [],
+      "notes": "Planner is not an engine configuration parser; imported JSON stays unchanged."
+    },
+    {
+      "id": "core_health_monitor",
+      "version": 1,
+      "category": "diagnostics",
+      "lifecycle": "lazy",
+      "verification": "none",
+      "permissions": [],
+      "effect": "unimplemented",
+      "reconnect": "none",
+      "dependencies": [],
+      "conflicts": [],
+      "settings": {
+        "enabled": {
+          "type": "boolean",
+          "default": false
+        }
+      },
+      "support": [],
+      "notes": "Requested; no qualified Module Manager adapter."
+    },
+    {
+      "id": "connection_quality_history",
+      "version": 1,
+      "category": "diagnostics",
+      "lifecycle": "lazy",
+      "verification": "none",
+      "permissions": [],
+      "effect": "unimplemented",
+      "reconnect": "none",
+      "dependencies": [],
+      "conflicts": [],
+      "settings": {
+        "enabled": {
+          "type": "boolean",
+          "default": false
+        }
+      },
+      "support": [],
+      "notes": "Requested; no qualified Module Manager adapter."
+    },
+    {
+      "id": "diagnostic_report",
+      "version": 1,
+      "category": "diagnostics",
+      "lifecycle": "lazy",
+      "verification": "none",
+      "permissions": [],
+      "effect": "unimplemented",
+      "reconnect": "none",
+      "dependencies": [],
+      "conflicts": [],
+      "settings": {
+        "enabled": {
+          "type": "boolean",
+          "default": false
+        }
+      },
+      "support": [],
+      "notes": "Requested; no qualified Module Manager adapter."
+    },
+    {
+      "id": "settings_recovery",
+      "version": 1,
+      "category": "diagnostics",
+      "lifecycle": "lazy",
+      "verification": "none",
+      "permissions": [],
+      "effect": "unimplemented",
+      "reconnect": "none",
+      "dependencies": [],
+      "conflicts": [],
+      "settings": {
+        "enabled": {
+          "type": "boolean",
+          "default": false
+        }
+      },
+      "support": [],
+      "notes": "Requested; no qualified Module Manager adapter."
+    },
+    {
+      "id": "connection_route_check",
+      "version": 1,
+      "category": "network_lab",
+      "lifecycle": "lazy",
+      "verification": "source_inventory",
+      "permissions": [],
+      "effect": "measurement",
+      "reconnect": "none",
+      "dependencies": [],
+      "conflicts": [],
+      "settings": {
+        "enabled": {
+          "type": "boolean",
+          "default": false
+        }
+      },
+      "support": [
+        {
+          "platform": [
+            "windows",
+            "linux",
+            "macos"
+          ],
+          "mode": [
+            "tun",
+            "system_proxy"
+          ],
+          "ownership": null,
+          "core": null,
+          "capabilities": [
+            "route_measurement_ready"
+          ],
+          "result": "code_backed",
+          "reason": "existing_narrow_scope"
+        },
+        {
+          "platform": [
+            "android"
+          ],
+          "mode": [
+            "tun",
+            "proxy_only"
+          ],
+          "ownership": null,
+          "core": null,
+          "capabilities": [
+            "route_measurement_ready"
+          ],
+          "result": "code_backed",
+          "reason": "existing_narrow_scope"
+        }
+      ],
+      "notes": "Optional post-connection route check is not the mandatory startup health check."
+    },
+    {
+      "id": "network_lab",
+      "version": 1,
+      "category": "network_lab",
+      "lifecycle": "lazy",
+      "verification": "none",
+      "permissions": [],
+      "effect": "unimplemented",
+      "reconnect": "none",
+      "dependencies": [],
+      "conflicts": [],
+      "settings": {
+        "enabled": {
+          "type": "boolean",
+          "default": false
+        }
+      },
+      "support": [],
+      "notes": "Requested; no qualified Module Manager adapter."
+    },
+    {
+      "id": "location_fixture",
+      "version": 1,
+      "category": "experimental",
+      "lifecycle": "lazy",
+      "verification": "source_inventory",
+      "permissions": [
+        "developer_mock_location_permission"
+      ],
+      "effect": "local_lab",
+      "reconnect": "none",
+      "dependencies": [],
+      "conflicts": [],
+      "settings": {
+        "enabled": {
+          "type": "boolean",
+          "default": false
+        }
+      },
+      "support": [
+        {
+          "platform": [
+            "windows",
+            "linux",
+            "macos"
+          ],
+          "mode": [
+            "local_lab"
+          ],
+          "ownership": null,
+          "core": null,
+          "capabilities": [
+            "embedded_local_browser"
+          ],
+          "result": "code_backed",
+          "reason": "offline_browser_only"
+        },
+        {
+          "platform": [
+            "android"
+          ],
+          "mode": [
+            "local_lab"
+          ],
+          "ownership": null,
+          "core": null,
+          "capabilities": [
+            "developer_mock_location_permission"
+          ],
+          "result": "code_backed",
+          "reason": "developer_mock_location_only"
+        }
+      ],
+      "notes": "Desktop local browser only; Android developer mock provider when permitted, not IP/VPN/system parity."
+    }
+  ]
+}
