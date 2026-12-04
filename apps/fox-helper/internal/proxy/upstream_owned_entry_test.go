@@ -15,6 +15,16 @@ import (
 )
 
 func TestOwnedFoxEntryCarriesExistingAuthenticatedH2Connect(t *testing.T) {
+	for _, framed := range []bool{false, true} {
+		name := "native fixture stream"
+		if framed {
+			name = "private provider channel"
+		}
+		t.Run(name, func(t *testing.T) { verifyOwnedFoxH2Fixture(t, framed) })
+	}
+}
+
+func verifyOwnedFoxH2Fixture(t *testing.T, framed bool) {
 	const authority = "example.com:443"
 	const payload = "authenticated Fox exit fixture"
 	const credential = "owned-entry-fixture-token"
@@ -45,6 +55,9 @@ func TestOwnedFoxEntryCarriesExistingAuthenticatedH2Connect(t *testing.T) {
 		dials++
 		if requested != authority {
 			t.Fatalf("provider received wrong authority: %q", requested)
+		}
+		if framed {
+			return fixtureProviderPipe(ctx, life, authority, fixture.Listener.Addr().String())
 		}
 		return (&net.Dialer{}).DialContext(ctx, "tcp", fixture.Listener.Addr().String())
 	}
@@ -83,4 +96,47 @@ func TestOwnedFoxEntryDoesNotRetryUnavailableProvider(t *testing.T) {
 	if calls != 1 || !errors.Is(err, want) {
 		t.Fatalf("unexpected retries=%d err=%v", calls, err)
 	}
+}
+
+// The fixture simulates the native provider's IPC while keeping Mozilla TLS,
+// HTTP/2, token-based CONNECT and child lifetime in the actual Go path.
+func fixtureProviderPipe(setup, lifetime context.Context, authority, listener string) (net.Conn, error) {
+	input, toChild := io.Pipe()
+	fromChild, output := io.Pipe()
+	go func() {
+		defer input.Close()
+		defer output.Close()
+		kind, data, err := readEntryFixture(input)
+		if err != nil || kind != entryOpen || string(data) != authority {
+			return
+		}
+		remote, err := (&net.Dialer{}).DialContext(setup, "tcp", listener)
+		if err != nil {
+			return
+		}
+		defer remote.Close()
+		go func() {
+			defer remote.Close()
+			for {
+				kind, data, err := readEntryFixture(input)
+				if err != nil || kind != entryData || writeEntryAll(remote, data) != nil {
+					return
+				}
+			}
+		}()
+		if writeEntryAll(output, []byte{entryReady}) != nil {
+			return
+		}
+		buf := make([]byte, entryLimit)
+		for {
+			n, err := remote.Read(buf)
+			if n > 0 && writeEntryFrame(output, entryData, buf[:n]) != nil {
+				return
+			}
+			if err != nil {
+				return
+			}
+		}
+	}()
+	return newOwnedEntryPipe(fromChild, toChild).dial(setup, lifetime, authority)
 }
