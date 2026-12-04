@@ -8,6 +8,18 @@ plugins {
 
 val android9Proof = providers.gradleProperty("dicodeAndroid9Proof").orNull == "true"
 val android9Release = providers.gradleProperty("dicodeAndroid9Release").orNull == "true"
+val approvedFoxWarpStage = providers.gradleProperty("dicodeOwnedWarpStage").orNull?.let {
+    val path = file(it).canonicalFile
+    require(providers.gradleProperty("dicodeVersion").orNull == "5.1.3") {
+        "The dedicated Fox provider is only qualified for the 5.1.3 candidate."
+    }
+    require(providers.gradleProperty("ABI_FILTERS").orNull == "arm64-v8a" &&
+        path.resolve("jniLibs/arm64-v8a/libdicode_fox_owned_entry.so").isFile &&
+        path.resolve("assets/dicode/fox-owned-entry/allowlist-v1.json").isFile) {
+        "The approved Fox provider stage must include the ARM64 executable and signed allowlist asset."
+    }
+    path
+}
 require(!android9Proof || !android9Release) { "Select only one Android 9 build mode." }
 if (android9Proof || android9Release) {
     val allowedAbis = if (android9Release) setOf("arm64-v8a") else setOf("arm64-v8a", "x86_64")
@@ -110,6 +122,13 @@ android {
         getByName("main") {
             jniLibs.directories.add("libs")
         }
+        approvedFoxWarpStage?.let { stage ->
+            // No provider is present in Play, Android TV, or ordinary builds.
+            getByName("fdroid") {
+                jniLibs.directories.add(stage.resolve("jniLibs").path)
+                assets.directories.add(stage.resolve("assets").path)
+            }
+        }
     }
 
     compileOptions {
@@ -140,6 +159,8 @@ android {
     packaging {
         jniLibs {
             useLegacyPackaging = true
+            // The final package verifier compares the exact staged provider digest.
+            if (approvedFoxWarpStage != null) keepDebugSymbols.add("**/libdicode_fox_owned_entry.so")
         }
     }
 

@@ -197,6 +197,8 @@ internal class FoxProcess(
 ) : AutoCloseable {
     @Volatile private var process: Process? = null
     val isAlive: Boolean get() = process?.isAlive == true
+    @Volatile var entryRoute: String? = null
+        private set
     @Volatile private var stopped = false
     private val errorTail = java.util.ArrayDeque<String>()
     private var operation = ""
@@ -281,12 +283,14 @@ internal class FoxProcess(
             if (input.readUnsignedByte() != 5 || input.readUnsignedByte() != 0) throw FoxError("helper", "Fox SOCKS handshake failed")
         }
         FoxAccounts.updateQuota(context, id)
+        entryRoute = if (automaticWarpOwner != null && !stopped) result.optString("entry_route") else null
         thread(isDaemon = true, name = "FoxSessionEvents") {
             runCatching { reader.useLines { lines -> lines.forEach { line ->
                 val event = JSONObject(line)
                 if (event.optString("event") == "state") { FoxAccounts.updateSession(context, id, event.getJSONObject("state")) }
                 if (event.optString("event") == "quota") { FoxAccounts.updateQuota(context, id, event.getJSONObject("account")) }
             } } }
+            entryRoute = null
             automaticWarpOwner?.close()
             runCatching { process?.waitFor() }; if (!stopped) onExit?.invoke()
         }
@@ -294,7 +298,7 @@ internal class FoxProcess(
     }
     fun measure(port: Int, url: String): Long = AetherDelayTester.requestDelay(port, url)
 
-    fun cancel() { stopped = true; process?.destroy(); automaticWarpOwner?.close() }
+    fun cancel() { stopped = true; entryRoute = null; process?.destroy(); automaticWarpOwner?.close() }
 
-    override fun close() { stopped = true; automaticWarpOwner?.close(); process?.let { child -> runCatching { child.outputStream.close() }; child.destroy(); if (!child.waitFor(2, TimeUnit.SECONDS)) { child.destroyForcibly(); child.waitFor(2, TimeUnit.SECONDS) } }; process = null }
+    override fun close() { stopped = true; entryRoute = null; automaticWarpOwner?.close(); process?.let { child -> runCatching { child.outputStream.close() }; child.destroy(); if (!child.waitFor(2, TimeUnit.SECONDS)) { child.destroyForcibly(); child.waitFor(2, TimeUnit.SECONDS) } }; process = null }
 }

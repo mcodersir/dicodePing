@@ -26,6 +26,9 @@ import com.v2ray.ang.ui.compose.glassPanel
 import androidx.compose.ui.graphics.Color
 import com.v2ray.ang.core.FoxAccount
 import com.v2ray.ang.core.FoxAccounts
+import com.v2ray.ang.core.FoxAutomaticWarpActivation
+import com.v2ray.ang.core.FoxWarpInstall
+import com.v2ray.ang.core.FoxWarpPreVpnGate
 import com.v2ray.ang.core.FoxError
 import com.v2ray.ang.core.FoxQuota
 import kotlinx.coroutines.Dispatchers
@@ -47,6 +50,13 @@ internal fun FoxScreen(isRunning: Boolean, onDismiss: () -> Unit, onChanged: () 
     var country by remember { mutableStateOf("REC") }
     val locationCache = remember { context.getSharedPreferences("fox-locations", android.content.Context.MODE_PRIVATE) }
     var countries by remember { mutableStateOf((listOf("REC") + locationCache.getString("codes", "").orEmpty().split(',').filter { it.length == 2 } + runCatching { context.assets.open("fox-countries.json").bufferedReader().use { org.json.JSONArray(it.readText()) }.let { a -> (0 until a.length()).map { a.getString(it) } } }.getOrDefault(emptyList())).distinct()) }
+    var warpAvailable by remember { mutableStateOf(false) }
+    var warpNeedsPreparation by remember { mutableStateOf(false) }
+    var warpPreparing by remember { mutableStateOf(false) }
+    var verifiedWarpPresentation by remember { mutableStateOf(FoxEntryPresentation.Idle) }
+    var warpEnabled by remember { mutableStateOf(false) }
+    var savingWarpOption by remember { mutableStateOf(false) }
+    var warpLocationsRevision by remember { mutableIntStateOf(0) }
     var expandedAccounts by remember { mutableStateOf(false) }
     var expandedCountries by remember { mutableStateOf(false) }
     var tab by rememberSaveable { mutableIntStateOf(0) }
@@ -104,10 +114,42 @@ internal fun FoxScreen(isRunning: Boolean, onDismiss: () -> Unit, onChanged: () 
     LaunchedEffect(Unit) {
         try {
             accounts = withContext(Dispatchers.IO) { FoxAccounts.list(context) }; selected = accounts.firstOrNull()?.id; country = accounts.firstOrNull()?.country ?: "REC"
-            val locations = withContext(Dispatchers.IO) { FoxAccounts.request(context, org.json.JSONObject().put("operation", "locations")).getJSONArray("locations") }
+            val locations = withContext(Dispatchers.IO) {
+                val response = FoxAccounts.request(context, org.json.JSONObject().put("operation", "locations"))
+                FoxAutomaticWarpActivation.rememberTrustedLocations(context, response)
+                response.getJSONArray("locations")
+            }
+            warpLocationsRevision++
             countries = (listOf("REC") + (0 until locations.length()).map { locations.getJSONObject(it).getString("country_code") }).distinct().sortedBy { if (it == "REC") "" else countryLabel(it) }
             locationCache.edit().putString("codes", countries.joinToString(",")).apply()
         } catch (e: Exception) { status = error(e) }
+    }
+    LaunchedEffect(country, warpLocationsRevision) {
+        warpAvailable = false
+        while (true) {
+            val (available, optedIn, needsPreparation) = withContext(Dispatchers.IO) {
+                Triple(
+                    FoxAutomaticWarpActivation.available(context, country),
+                    FoxAutomaticWarpActivation.optedIn(context),
+                    FoxWarpInstall.pinnedDigest(context) != null && !FoxAutomaticWarpActivation.validIdentity(context),
+                )
+            }
+            warpAvailable = available
+            warpNeedsPreparation = needsPreparation
+            if (!savingWarpOption) warpEnabled = optedIn
+            kotlinx.coroutines.delay(60_000)
+        }
+    }
+    LaunchedEffect(activeFox) {
+        verifiedWarpPresentation = FoxEntryPresentation.Idle
+        if (activeFox) while (true) {
+            verifiedWarpPresentation = when (withContext(Dispatchers.IO) { FoxAutomaticWarpActivation.activeRoute(context) }) {
+                "fox-direct" -> FoxEntryPresentation.ConnectedDirect
+                "fox-via-warp" -> FoxEntryPresentation.ConnectedWarp
+                else -> FoxEntryPresentation.Idle
+            }
+            kotlinx.coroutines.delay(2_000)
+        }
     }
     // Read quota events already written by the original helper. This does not
     // add requests to the provider or change the Fox connection engine.
@@ -150,7 +192,7 @@ internal fun FoxScreen(isRunning: Boolean, onDismiss: () -> Unit, onChanged: () 
                     Button(onClick = {
                         val account = current
                         if (activeFox || pendingFox) { onDisconnect(); return@Button }
-                        if (busy) return@Button
+                        if (busy || savingWarpOption || warpPreparing) return@Button
                         busy = true; status = waiting
                         scope.launch {
                             try {
@@ -159,13 +201,52 @@ internal fun FoxScreen(isRunning: Boolean, onDismiss: () -> Unit, onChanged: () 
                             } catch (e: Exception) { status = error(e) }
                             finally { busy = false }
                         }
-                    }, enabled = activeFox || pendingFox || !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 68.dp), shape = androidx.compose.foundation.shape.RoundedCornerShape(20.dp)) {
+                    }, enabled = activeFox || pendingFox || (!busy && !savingWarpOption && !warpPreparing), modifier = Modifier.fillMaxWidth().heightIn(min = 68.dp), shape = androidx.compose.foundation.shape.RoundedCornerShape(20.dp)) {
                         Icon(painterResource(R.drawable.ic_fox_24dp), contentDescription = null, modifier = Modifier.size(28.dp))
                         Spacer(Modifier.width(12.dp))
                         if (pendingFox || busy) AppLoadingPlaceholder(Modifier.size(22.dp, 6.dp), compact = true)
                         Text(if (pendingFox) (if (fa) "در حال اتصال…" else "Connecting…") else if (activeFox) (if (fa) "متصل · قطع اتصال" else "Connected · Disconnect") else stringResource(R.string.fox_connect), style = MaterialTheme.typography.titleLarge)
                     }
                     }
+                    if (ready && warpNeedsPreparation) {
+                        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Text(stringResource(R.string.fox_auto_warp_prepare_description), style = MaterialTheme.typography.bodyMedium)
+                            OutlinedButton(
+                                enabled = !isRunning && !isConnecting && !busy && !warpPreparing,
+                                onClick = {
+                                    warpPreparing = true
+                                    scope.launch {
+                                        try {
+                                            val prepared = FoxWarpPreVpnGate.prepare(context)
+                                            status = context.getString(if (prepared) R.string.fox_auto_warp_prepared else R.string.fox_auto_warp_prepare_failed)
+                                            warpLocationsRevision++
+                                        } finally { warpPreparing = false }
+                                    }
+                                },
+                                modifier = Modifier.fillMaxWidth(),
+                            ) {
+                                Text(stringResource(if (warpPreparing) R.string.fox_auto_warp_preparing else R.string.fox_auto_warp_prepare))
+                            }
+                        }
+                    }
+                    if (ready) FoxAutomaticWarpCard(
+                        available = warpAvailable,
+                        enabled = warpEnabled,
+                        status = verifiedWarpPresentation,
+                        glass = glass,
+                        onToggleForNextConnection = { enabled ->
+                            if (!savingWarpOption) {
+                                savingWarpOption = true
+                                scope.launch {
+                                    try {
+                                        if (withContext(Dispatchers.IO) { FoxAutomaticWarpActivation.setOptIn(context, enabled) }) {
+                                            warpEnabled = enabled
+                                        }
+                                    } finally { savingWarpOption = false }
+                                }
+                            }
+                        },
+                    )
                     if (ready) current.let { account ->
                         val maximum = account.info.optLong("quota_max", -1)
                         val remaining = account.info.optLong("quota_remaining", -1)

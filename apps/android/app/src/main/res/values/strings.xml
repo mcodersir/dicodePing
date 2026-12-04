@@ -925,4 +925,9 @@
     <string name="connection_status_no_ip">Run a connection check to look up this route’s exit IP.</string>
     <string name="connection_status_retest">Check again</string>
     <string name="connection_status_connect_test">Connect and check</string>
+    <string name="fox_auto_warp_preparing">Finish preparing automatic WARP before starting the VPN.</string>
+    <string name="fox_auto_warp_prepare">Prepare automatic WARP</string>
+    <string name="fox_auto_warp_prepare_description">While disconnected, prepare a separate Cloudflare WARP identity for Fox as a backup route. Your Fox sign-in is unchanged.</string>
+    <string name="fox_auto_warp_prepared">WARP is prepared. You can now turn on automatic WARP.</string>
+    <string name="fox_auto_warp_prepare_failed">Couldn’t prepare WARP. Disconnect any VPN and try again.</string>
 </resources>

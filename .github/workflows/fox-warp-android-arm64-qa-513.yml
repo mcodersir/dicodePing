@@ -18,6 +18,7 @@ on:
       - 'tools/qa/fox-warp/stage_android_owned_provider.py'
       - 'tools/qa/fox-warp/test_stage_android_owned_provider.py'
       - 'scripts/verify_elf_alignment.py'
+      - 'apps/android/app/build.gradle.kts'
 
 permissions:
   contents: read
@@ -80,4 +81,23 @@ jobs:
           exe="$RUNNER_TEMP/fox-owned-android/aether/target/aarch64-linux-android/release/dicode-fox-owned-provider"
           python3 tools/qa/fox-warp/verify_android_owned_provider.py "$exe" "$llvm"
       - name: State the scope of this development check
-        run: echo "This is binary/link qualification only. No APK, no upload, no device install, no live WARP, and no Fox traffic-path test."
+        run: echo "This stage only verifies the native binary. The following debug APK check does not install or upload it."
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 27
+      - name: Put the verified provider into an isolated debug APK
+        run: |
+          set -euo pipefail
+          sdkmanager "platforms;android-37.0" "build-tools;37.0.0"
+          llvm="$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64"
+          exe="$RUNNER_TEMP/fox-owned-android/aether/target/aarch64-linux-android/release/dicode-fox-owned-provider"
+          stage="$RUNNER_TEMP/fox-owned-apk-stage"
+          digest=$(sha256sum "$exe" | cut -d' ' -f1)
+          python3 tools/qa/fox-warp/stage_android_owned_provider.py stage "$exe" "$llvm" "$stage" --abi arm64-v8a --sha256 "$digest"
+          (cd apps/android && ./gradlew assembleFdroidDebug --no-daemon -PdicodeVersion=5.1.3 -PABI_FILTERS=arm64-v8a "-PdicodeOwnedWarpStage=$stage")
+          mapfile -t output < <(find apps/android/app/build/outputs/apk/fdroid/debug -type f -name '*arm64-v8a*.apk')
+          test "${#output[@]}" -eq 1
+          python3 tools/qa/fox-warp/stage_android_owned_provider.py verify-apk "${output[0]}" --abi arm64-v8a --sha256 "$digest"
+          echo "PASS local debug packaging of the verified provider; no artifact uploaded"

@@ -260,6 +260,7 @@ object CoreServiceManager {
 
         foxProcess?.close(); foxProcess = null
         singBoxProcess?.close(); singBoxProcess = null
+        FoxAutomaticWarpActivation.publishActiveRoute(service, null)
         try {
             result.singBoxConfig?.let { nativeConfig ->
                 val helper = SingBoxProcess(service); singBoxProcess = helper
@@ -270,7 +271,8 @@ object CoreServiceManager {
                 }
             }
             result.foxAccountId?.let { id ->
-                val helper = FoxProcess(service); foxProcess = helper
+                val warpOwner = FoxAutomaticWarpActivation.owner(service, result.foxCountry)
+                val helper = FoxProcess(service, warpOwner); foxProcess = helper
                 MessageHelper.sendMsg2UI(service, AppConfig.MSG_STATE_CONNECTING, service.getString(R.string.fox_connecting))
                 NotificationManager.setStatusLine(service.getString(R.string.fox_connecting))
                 val boundPort = helper.start(id, result.foxCountry, result.foxPort) {
@@ -290,12 +292,14 @@ object CoreServiceManager {
 
             launchNativeCore(service, guid, config, aether, result.content, vpnInterface, isReload, startVersion)
             if (result.foxAccountId != null && foxProcess?.isAlive != true) throw StartFailure("Fox helper stopped during connection startup")
+            foxProcess?.entryRoute?.let { FoxAutomaticWarpActivation.publishActiveRoute(service, it) }
             if (result.singBoxConfig != null && singBoxProcess?.isAlive != true) throw StartFailure("sing-box stopped during connection startup")
         } catch (e: Exception) {
             // Setup failed after this attempt spawned the Aether process; release it with the rest.
             AetherCoreManager.stop()
             foxProcess?.close(); foxProcess = null
             singBoxProcess?.close(); singBoxProcess = null
+            FoxAutomaticWarpActivation.publishActiveRoute(service, null)
             throw e
         }
     }
@@ -457,6 +461,7 @@ object CoreServiceManager {
         connectionTestScope.coroutineContext.cancelChildren()
         val service = owner ?: getService() ?: return false
 
+        FoxAutomaticWarpActivation.publishActiveRoute(service, null)
         networkMonitor?.unregister()
         networkMonitor = null
         currentVpnInterface = null

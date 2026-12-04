@@ -17,6 +17,7 @@ import com.v2ray.ang.BuildConfig
 import com.v2ray.ang.contracts.ServiceControl
 import com.v2ray.ang.contracts.Tun2SocksControl
 import com.v2ray.ang.core.CoreServiceManager
+import com.v2ray.ang.core.FoxWarpPreVpnGate
 import com.v2ray.ang.handler.AppLocaleManager
 import com.v2ray.ang.handler.MmkvManager
 import com.v2ray.ang.handler.NotificationManager
@@ -37,6 +38,7 @@ class CoreVpnService : VpnService(), ServiceControl {
     private val lifecycleWorker = CoreLifecycleWorker.executor
     private val stopRequested = AtomicBoolean(false)
     private val tornDown = AtomicBoolean(false)
+    private var foxWarpVpnLease: FoxWarpPreVpnGate.Lease? = null
 
     override fun onCreate() {
         super.onCreate()
@@ -94,6 +96,10 @@ class CoreVpnService : VpnService(), ServiceControl {
             try {
                 if (stopRequested.get() || !com.v2ray.ang.core.LauncherManager.isCurrentStartRequest(intent)) return@execute
                 NotificationManager.ensureForeground()
+                if (FoxWarpPreVpnGate.requiresVpnLease(this) && foxWarpVpnLease == null) {
+                    foxWarpVpnLease = FoxWarpPreVpnGate.tryAcquire(this)
+                        ?: throw IllegalStateException(getString(R.string.fox_auto_warp_preparing))
+                }
                 if (!setupVpnService()) {
                     stopRequested.set(true)
                     stopAllService()
@@ -387,6 +393,16 @@ class CoreVpnService : VpnService(), ServiceControl {
 
     private fun stopAllService(isForced: Boolean = true) {
         if (!tornDown.compareAndSet(false, true)) return
+        try {
+            tearDownOwnedVpn(isForced)
+        } finally {
+            val lease = foxWarpVpnLease
+            foxWarpVpnLease = null
+            runCatching { lease?.close() }
+        }
+    }
+
+    private fun tearDownOwnedVpn(isForced: Boolean) {
 //        val configName = defaultDPreference.getPrefString(PREF_CURR_CONFIG_GUID, "")
 //        val emptyInfo = VpnNetworkInfo()
 //        val info = loadVpnNetworkInfo(configName, emptyInfo)!! + (lastNetworkInfo ?: emptyInfo)
