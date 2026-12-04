@@ -90,6 +90,11 @@ public sealed class FoxWindow : Window
         tutorial.Click += (_, _) => ServiceLib.Common.ProcUtils.ProcessStart(FoxUi.WindowsTutorial);
         var connectionPanel = new StackPanel { Spacing = 12, Children = {
             new TextBlock { Text = FoxUi.T("پس از ورود، سرور روباه در فهرست پروفایل‌ها هم قابل اتصال است.", "After sign-in, connect from the profile list or this page."), TextWrapping = TextWrapping.Wrap }, new TextBlock { Text = FoxUi.T("کشور سرور", "Server country") }, country, copyProxy } };
+        var warpHost = new ContentControl { IsVisible = false, HorizontalContentAlignment = HorizontalAlignment.Stretch };
+        var warpEnabled = FoxAutomaticWindowsWarpActivation.IsOptedIn();
+        bool warpAvailable = false;
+        int warpCheckGeneration = 0;
+        (bool Available, bool Enabled, FoxEntryPresentation Status)? renderedWarp = null;
         var accountActions = new StackPanel { Spacing = 12, Children = { refresh, reauthenticate, remove } };
         var tabs = new TabControl { HorizontalContentAlignment = HorizontalAlignment.Stretch, VerticalContentAlignment = VerticalAlignment.Stretch };
         var accountPrompt = new Button {
@@ -151,11 +156,39 @@ public sealed class FoxWindow : Window
             connect.Classes.Set("Connected", !connectPending && CurrentFoxConnected());
             connectCue.IsVisible = connectPending;
             connect.IsEnabled = ready && (!busy || connectPending || CurrentFoxConnected());
+            var route = CurrentFoxConnected() ? CoreManager.Instance.ActiveFoxEntryRoute : null;
+            var warpState = route switch {
+                "fox-via-warp" => FoxEntryPresentation.ConnectedWarp,
+                "fox-direct" => FoxEntryPresentation.ConnectedDirect,
+                _ => FoxEntryPresentation.Idle,
+            };
+            var warpView = (ready && warpAvailable, warpEnabled, warpState);
+            if (renderedWarp != warpView) {
+                renderedWarp = warpView;
+                warpHost.IsVisible = warpView.Item1;
+                warpHost.Content = FoxAutomaticWarpCard.Build(warpView.Item1, warpEnabled, warpState, enabled => {
+                    if (FoxAutomaticWindowsWarpActivation.SetOptIn(enabled)) warpEnabled = enabled;
+                    renderedWarp = null;
+                    // Do not replace the Switch while its event is still being dispatched.
+                    Avalonia.Threading.Dispatcher.UIThread.Post(Render);
+                });
+            }
+            warpHost.IsEnabled = !connectPending;
             refresh.IsEnabled = !busy && ready;
             remove.IsEnabled = !busy && account is not null;
             accounts.IsEnabled = country.IsEnabled = add.IsEnabled = back.IsEnabled = !busy;
         }
         var cts = new CancellationTokenSource(); Closed += (_, _) => cts.Cancel();
+        async Task CheckWarpAvailabilityAsync(bool reset = false) {
+            var generation = ++warpCheckGeneration;
+            if (reset) { warpAvailable = false; Render(); }
+            var selectedCountry = country.SelectedItem as string ?? "REC";
+            var bindInterface = AppManager.Instance.Config.CoreBasicItem.BindInterface;
+            var available = await Task.Run(() => FoxAutomaticWindowsWarpActivation.IsAvailable(selectedCountry, bindInterface));
+            if (cts.IsCancellationRequested || generation != warpCheckGeneration) return;
+            warpAvailable = available;
+            Render();
+        }
         async Task Load(string? id = null) {
             List<FoxAccount> saved;
             try
@@ -195,6 +228,7 @@ public sealed class FoxWindow : Window
             catch (Exception error) { status.Text = FoxUi.Error(error); await Load((accounts.SelectedItem as FoxAccount)?.Id); }
             finally { busy = false; Render(); }
         }
+        country.SelectionChanged += (_, _) => _ = CheckWarpAvailabilityAsync(reset: true);
         country.SelectionChanged += async (_, _) => {
             if (busy || accounts.SelectedItem is not FoxAccount account || account.Pending
                 || country.SelectedItem is not string chosen || chosen == account.Country) return;
@@ -265,13 +299,18 @@ public sealed class FoxWindow : Window
                 var cached = FoxLocationCache.Read();
                 if (cached.Length > 0) country.ItemsSource = cached;
                 var locations = await FoxAccounts.RequestAsync(new JsonObject { ["operation"] = "locations" }, cts.Token);
+                FoxAutomaticWindowsWarpActivation.RememberTrustedLocations(locations);
                 var values = new[] { "REC" }.Concat((locations["locations"] as JsonArray ?? []).Select(l => l?["country_code"]?.ToString() ?? "").Where(x => x.Length == 2).Distinct()).ToArray();
                 FoxLocationCache.Write(values); country.ItemsSource = values.OrderBy(v => v == "REC" ? "" : FoxUi.CountryLabel(v)).ToArray(); country.SelectedItem = (accounts.SelectedItem as FoxAccount)?.Country ?? "REC";
+                await CheckWarpAvailabilityAsync(reset: true);
             } catch (Exception e) { status.Text = FoxUi.Error(e); }
         };
         var connectionTimer = new Avalonia.Threading.DispatcherTimer { Interval = TimeSpan.FromMilliseconds(250) };
         connectionTimer.Tick += (_, _) => Render();
-        Opened += (_, _) => connectionTimer.Start(); Closed += (_, _) => connectionTimer.Stop();
+        var warpRefreshTimer = new Avalonia.Threading.DispatcherTimer { Interval = TimeSpan.FromMinutes(1) };
+        warpRefreshTimer.Tick += (_, _) => _ = CheckWarpAvailabilityAsync();
+        Opened += (_, _) => { connectionTimer.Start(); warpRefreshTimer.Start(); };
+        Closed += (_, _) => { connectionTimer.Stop(); warpRefreshTimer.Stop(); };
         Render();
         ScrollViewer TabContent(params Control[] controls)
         {
@@ -283,7 +322,7 @@ public sealed class FoxWindow : Window
         tabs.ItemsSource = new[] {
             new TabItem {
                 Header = TabHeader(FoxUi.T("اتصال و موقعیت", "Connection & location")),
-                Content = TabContent(accountPrompt, connect, connectionPanel, allowancePanel, tutorial, new SponsorBanner { Placement = "fox" },
+                Content = TabContent(accountPrompt, connect, connectionPanel, warpHost, allowancePanel, tutorial, new SponsorBanner { Placement = "fox" },
                     new TextBlock { Text = FoxUi.T("TCP و DNS رمزگذاری‌شده پشتیبانی می‌شوند؛ UDP عمومی پشتیبانی نمی‌شود.", "Supports TCP and encrypted DNS, not arbitrary UDP."), TextWrapping = TextWrapping.Wrap })
             },
             new TabItem {

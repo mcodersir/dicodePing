@@ -25,6 +25,7 @@ public class CoreManager
     // Use the route resolved at startup, not the current selection or an unchanged stored profile.
     public string? ActiveFoxAccountId => IsRunning ? _activeFoxAccountId : null;
     private string? _activeFoxAccountId;
+    public string? ActiveFoxEntryRoute => ActiveFoxAccountId is not null ? _foxProcess?.FoxEntryRoute : null;
     public int StatisticsPort { get; private set; }
     public int ActiveLocalPort { get; private set; }
     public int RequestedLocalPort { get; private set; }
@@ -145,10 +146,13 @@ public class CoreManager
 
         if (fox is not null) {
             using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(165));
-            var helper = await FoxAccounts.StartProxyAsync(fox.AccountId, fox.Country, fox.HelperPort, timeout.Token, mainContext.AppConfig.CoreBasicItem.BindInterface, port => {
+            var bindInterface = mainContext.AppConfig.CoreBasicItem.BindInterface;
+            await using var warpOwner = new PendingWarpOwner(FoxAutomaticWindowsWarpActivation.OwnerForServe(fox.Country, bindInterface));
+            var helper = await FoxAccounts.StartProxyAsync(fox.AccountId, fox.Country, fox.HelperPort, timeout.Token, bindInterface, port => {
                 FoxRuntimeBridge.RebindFile(fileName, fox.HelperPort, port);
                 fox = fox with { HelperPort = port };
-            });
+            }, warpOwner.Owner);
+            warpOwner.Transfer();
             _foxProcess = helper;
             helper.Exited += code => { if (ReferenceEquals(_foxProcess, helper) && !helper.StopRequested && Volatile.Read(ref _intentionalStopDepth) == 0) _ = StopAfterBridgeFailureAsync(code, helper); };
         }
