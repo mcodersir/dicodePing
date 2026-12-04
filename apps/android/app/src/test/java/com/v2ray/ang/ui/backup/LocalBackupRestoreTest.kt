@@ -21,7 +21,7 @@ class LocalBackupRestoreTest {
         assertFalse(restoreLocalBackup(cacheDir, archive, restoreStores = { source ->
             assertTrue(File(source).isDirectory)
             assertTrue(File(source).listFiles().orEmpty().isEmpty())
-            0
+            0L
         }) { notifications++ })
         assertEquals(0, notifications)
         assertEquals(listOf(archive.name), cacheDir.list().orEmpty().toList())
@@ -40,7 +40,7 @@ class LocalBackupRestoreTest {
         assertTrue(restoreLocalBackup(cacheDir, archive, restoreStores = { source ->
             assertEquals("test-only-value", File(source, "fixture-store").readText())
             events += "restored"
-            1
+            1L
         }) { events += "applied" })
         assertEquals(listOf("restored", "applied"), events)
         assertEquals(listOf(archive.name), cacheDir.list().orEmpty().toList())

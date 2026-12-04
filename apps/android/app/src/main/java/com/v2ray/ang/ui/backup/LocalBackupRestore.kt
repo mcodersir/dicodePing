@@ -8,7 +8,7 @@ import java.nio.file.Files
 internal fun restoreLocalBackup(
     cacheDir: File,
     zipFile: File,
-    restoreStores: (String) -> Int,
+    restoreStores: (String) -> Long,
     extract: (File, String) -> Boolean = ZipUtil::unzipToFolder,
     onApplied: () -> Unit,
 ): Boolean {
