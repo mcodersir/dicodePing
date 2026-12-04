@@ -167,6 +167,7 @@ def package(root: pathlib.Path, archive: pathlib.Path, windows: bool, cli: bool 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
+    parser.add_argument("--version", choices=["5.1.2", "5.1.3"], default="5.1.2")
     parser.add_argument("--root", default="publish", type=pathlib.Path)
     parser.add_argument("--platform", required=True, choices=["windows-x64", "linux-x64", "macos-x64", "macos-arm64"])
     parser.add_argument("--output", default="dist", type=pathlib.Path)
@@ -175,7 +176,9 @@ if __name__ == "__main__":
     args.output.mkdir(parents=True, exist_ok=True)
     if args.edition == 'desktop' and args.platform != 'windows-x64':
         args.root = desktop_bundle(args.root, args.platform, args.output)
-    archive = args.output / ("DicodePing-5.1.2-" + args.platform + ("-cli.zip" if args.edition == "cli" else "-portable.zip"))
+    if args.version != "5.1.2" and args.platform != "windows-x64":
+        parser.error("this preflight version is available only for Windows packaging")
+    archive = args.output / (f"DicodePing-{args.version}-" + args.platform + ("-cli.zip" if args.edition == "cli" else "-portable.zip"))
     package(args.root, archive, args.platform == "windows-x64", args.edition == "cli")
     hasher = hashlib.sha256()
     with archive.open("rb") as stream:

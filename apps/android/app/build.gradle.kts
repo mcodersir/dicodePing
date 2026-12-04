@@ -17,7 +17,7 @@ android {
         // SDK made installers on stable devices report compatibility problems.
         targetSdk = 36
         // Monotonic shared version code permits switching architecture without a downgrade.
-        versionCode = 501002
+        versionCode = if ((project.findProperty("dicodeVersion") as? String) == "5.1.3") 501003 else 501002
         versionName = (project.findProperty("dicodeVersion") as? String)?.takeIf { it.isNotBlank() } ?: "5.1.2"
         buildConfigField("boolean", "TV_BUILD", "false")
 
