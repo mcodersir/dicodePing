@@ -117,7 +117,7 @@ class MainActivity : HelperBaseComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        if (MmkvManager.decodeSettingsBool(APPEARANCE_SETUP_503, false)) startAfterAppearanceSetup()
+        if (MmkvManager.decodeSettingsBool(ONBOARDING_514, false)) startAfterAppearanceSetup()
     }
 
     private fun startAfterAppearanceSetup() {
@@ -137,13 +137,16 @@ class MainActivity : HelperBaseComponentActivity() {
 
     @Composable
     override fun ScreenContent() {
-        val setupComplete = remember { mutableStateOf(MmkvManager.decodeSettingsBool(APPEARANCE_SETUP_503, false)) }
+        val setupComplete = remember { mutableStateOf(MmkvManager.decodeSettingsBool(ONBOARDING_514, false)) }
         if (!setupComplete.value) {
-            AppearanceSetup { language, theme ->
-                com.v2ray.ang.ui.compose.ThemeManager.setThemeMode(theme)
+            AppearanceSetup { choices ->
+                choices?.theme?.let(com.v2ray.ang.ui.compose.ThemeManager::setThemeMode)
+                choices?.scene?.let(com.v2ray.ang.ui.compose.ThemeManager::setGlassScene)
+                choices?.modules?.forEach { (key, enabled) -> MmkvManager.encodeSettings(key, enabled) }
                 MmkvManager.encodeSettings(APPEARANCE_SETUP_503, true)
+                MmkvManager.encodeSettings(ONBOARDING_514, true)
                 setupComplete.value = true
-                com.v2ray.ang.handler.AppLocaleManager.setApplicationLanguage(language)
+                choices?.language?.let(com.v2ray.ang.handler.AppLocaleManager::setApplicationLanguage)
                 startAfterAppearanceSetup()
             }
             return

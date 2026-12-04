@@ -1,0 +1,19 @@
+<resources>
+    <string name="onboarding_step">گام %1$d از ۲</string>
+    <string name="onboarding_appearance">به دیکد پینگ خوش آمدی</string>
+    <string name="onboarding_modules">ماژول‌ها را انتخاب کن</string>
+    <string name="onboarding_language">زبان برنامه</string>
+    <string name="onboarding_system">سیستم</string>
+    <string name="onboarding_light">روشن</string>
+    <string name="onboarding_dark">تیره</string>
+    <string name="onboarding_continue">ادامه</string>
+    <string name="onboarding_done">پایان راه‌اندازی</string>
+    <string name="onboarding_back">بازگشت</string>
+    <string name="onboarding_keep_settings">حفظ تنظیمات فعلی</string>
+    <string name="onboarding_modules_intro">همهٔ گزینه‌ها اختیاری‌اند و تا پایان راه‌اندازی تغییری اعمال نمی‌شود. فیلترهای اتصال با اتصال مجدد فعال می‌شوند.</string>
+    <string name="onboarding_ads_example">مثلاً دامنهٔ تبلیغاتی doubleclick.net را در پروفایل‌های سازگار می‌بندد. تبلیغات ویدئویی یوتیوب را به‌طور قابل اتکا حذف نمی‌کند.</string>
+    <string name="onboarding_trackers_example">مثلاً درخواست به دامنهٔ تحلیل‌گر google-analytics.com را در پروفایل‌های سازگار فیلتر می‌کند. جلوی همهٔ ردیاب‌ها را نمی‌گیرد.</string>
+    <string name="onboarding_udp_example">برای عیب‌یابی HTTP/3 کاربرد دارد. بعضی سایت‌ها به TCP برمی‌گردند؛ برنامه‌هایی که UDP 443 لازم دارند ممکن است از کار بیفتند.</string>
+    <string name="onboarding_check_example">وقتی دیکد پینگ باز باشد، بعد از اتصال یک‌بار تأخیر را با نشانی آزمون تنظیم‌شده بررسی می‌کند.</string>
+    <string name="onboarding_gps_info">آزمون موقت GPS اندروید از صفحهٔ ماژول‌ها در دسترس است. به تنظیم در گزینه‌های توسعه‌دهنده نیاز دارد و اینجا فعال نمی‌شود.</string>
+</resources>
