@@ -45,6 +45,7 @@ type Request struct {
 	Roots            string `json:"ca_bundle,omitempty"`
 	ConfigCache      string `json:"config_cache,omitempty"`
 	DirectOnly       bool   `json:"direct_only,omitempty"`
+	AutomaticWARP    bool   `json:"automatic_warp,omitempty"`
 	Operation        string `json:"operation"`
 	Email            string `json:"email,omitempty"`
 	Password         string `json:"password,omitempty"`
@@ -65,6 +66,10 @@ type Response struct {
 	Locations         []Location   `json:"locations,omitempty"`
 	Country           string       `json:"country,omitempty"`
 	Listen            string       `json:"listen,omitempty"`
+	EntryRoute        string       `json:"entry_route,omitempty"`
+	ChildPID          int          `json:"child_pid,omitempty"`
+	FoxAuthority      string       `json:"fox_authority,omitempty"`
+	FoxLiteral        string       `json:"fox_literal,omitempty"`
 }
 type ProviderError struct {
 	Code    string
@@ -409,6 +414,22 @@ func run(ctx context.Context, req Request, reader *json.Decoder, cancel context.
 		}
 		if len(candidates) == 0 {
 			return &ProviderError{Code: "unreachable", Message: "Mozilla returned no servers for this location."}
+		}
+		if req.AutomaticWARP && automaticFoxOwnerSupported() {
+			selected := candidates[0]
+			target := &url.URL{Scheme: "https", Host: selected.Addr}
+			config := proxy.ControllerConfig{Guardian: guardian.DefaultEndpoint, ProxyURL: target,
+				Auth: fresh, Pass: pass, ChosenLocation: country != "REC", Server: selected,
+				Location: candidates, Failover: proxy.NewServerFailover("")}
+			connection, err := proxy.ConnectAutomaticFox(ctx, opctx, config, selected, candidates, probe,
+				func(life, setup context.Context, target proxy.OwnedEntryTarget) (*proxy.OwnedAppChannel, error) {
+					return requestOwnedFoxChannel(life, setup, reader, target)
+				})
+			if err != nil {
+				return err
+			}
+			defer connection.Close()
+			return serveAutomaticFox(ctx, finish, cancel, req, reader, e, country, info, connection)
 		}
 		var controller *proxy.Controller
 		for i, candidate := range candidates {

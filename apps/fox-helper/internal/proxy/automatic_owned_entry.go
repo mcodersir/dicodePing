@@ -32,6 +32,11 @@ type verifiedEntryStart func(lifetime, attempt context.Context) (io.Closer, erro
 // lifetime is independent of the deadline that applied to its setup only.
 func selectAutomaticOwnedEntry(life context.Context, enabled bool, direct, warp verifiedEntryStart,
 	directBudget, warpBudget time.Duration) (io.Closer, entryRoute, error) {
+	return selectAutomaticOwnedEntryWithSetup(life, life, enabled, direct, warp, directBudget, warpBudget)
+}
+
+func selectAutomaticOwnedEntryWithSetup(life, setup context.Context, enabled bool, direct, warp verifiedEntryStart,
+	directBudget, warpBudget time.Duration) (io.Closer, entryRoute, error) {
 	if direct == nil {
 		return nil, "", errEntryNotReady
 	}
@@ -39,14 +44,14 @@ func selectAutomaticOwnedEntry(life context.Context, enabled bool, direct, warp 
 		return nil, "", err
 	}
 	if !enabled {
-		conn, err := startVerifiedEntry(life, life, direct)
+		conn, err := startVerifiedEntry(life, setup, direct)
 		return conn, entryDirect, err
 	}
 	if directBudget <= 0 || warpBudget <= 0 {
 		return nil, "", errEntryNotReady
 	}
 
-	first, finish := context.WithTimeout(life, directBudget)
+	first, finish := context.WithTimeout(setup, directBudget)
 	conn, err := startVerifiedEntry(life, first, direct)
 	typedTimeout := errors.Is(err, context.DeadlineExceeded) && first.Err() == context.DeadlineExceeded
 	finish()
@@ -55,6 +60,12 @@ func selectAutomaticOwnedEntry(life context.Context, enabled bool, direct, warp 
 			_ = conn.Close()
 		}
 		return nil, entryDirect, e
+	}
+	if canceled := setup.Err(); canceled != nil {
+		if conn != nil {
+			_ = conn.Close()
+		}
+		return nil, entryDirect, canceled
 	}
 	if err == nil {
 		return conn, entryDirect, nil
@@ -66,7 +77,7 @@ func selectAutomaticOwnedEntry(life context.Context, enabled bool, direct, warp 
 		return nil, entryDirect, errMissingOwnedProvider
 	}
 
-	fallback, finishFallback := context.WithTimeout(life, warpBudget)
+	fallback, finishFallback := context.WithTimeout(setup, warpBudget)
 	defer finishFallback()
 	conn, err = startVerifiedEntry(life, fallback, warp)
 	return conn, entryWARP, err

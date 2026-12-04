@@ -75,6 +75,16 @@ func openOwnedUnixEntry(setup, life context.Context, name string, ownerPID, owne
 	return p, nil
 }
 
+// OpenAndroidOwnedAppChannel wraps an authenticated Android process peer.
+// The named socket is never used by the stock connection flow.
+func OpenAndroidOwnedAppChannel(setup, life context.Context, name string, ownerPID, ownerUID int) (*OwnedAppChannel, error) {
+	p, err := openOwnedUnixEntry(setup, life, name, ownerPID, ownerUID)
+	if err != nil {
+		return nil, err
+	}
+	return &OwnedAppChannel{pipe: p}, nil
+}
+
 func setOwnedUnixDeadline(c net.Conn, ctx context.Context) bool {
 	deadline := time.Now().Add(4 * time.Second)
 	if limit, ok := ctx.Deadline(); ok && limit.Before(deadline) {
