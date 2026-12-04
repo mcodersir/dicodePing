@@ -1,8 +1,8 @@
 package com.v2ray.ang.core
 
 import com.google.gson.JsonParser
-import org.junit.Assert.*
-import org.junit.Test
+import org.junit.jupiter.api.Assertions.*
+import org.junit.jupiter.api.Test
 import java.nio.file.Files
 import java.util.concurrent.CancellationException
 import com.v2ray.ang.core.AndroidManagedModules as Modules
@@ -58,7 +58,7 @@ class AndroidManagedModulesTest {
             manager.commit(draft, { vpn }, checkpoint = {
                 if (++checkpoints == 4) throw CancellationException("fixture stopped")
             })
-            fail("cancelled transaction persisted")
+            throw AssertionError("cancelled transaction persisted")
         } catch (_: CancellationException) {}
         assertEquals(4, checkpoints)
         assertEquals(draft.base, manager.snapshot())
@@ -95,7 +95,7 @@ class AndroidManagedModulesTest {
         val manager = Modules(LocalAndroidModulePolicyStore(dir) { Modules.Values(ads = true) })
         try {
             manager.snapshot()
-            fail("corrupt committed transaction silently ignored")
+            throw AssertionError("corrupt committed transaction silently ignored")
         } catch (_: java.io.IOException) {}
     }
 

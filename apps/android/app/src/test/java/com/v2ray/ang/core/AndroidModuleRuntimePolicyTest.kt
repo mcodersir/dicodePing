@@ -1,8 +1,8 @@
 package com.v2ray.ang.core
 
 import com.google.gson.JsonParser
-import org.junit.Assert.*
-import org.junit.Test
+import org.junit.jupiter.api.Assertions.*
+import org.junit.jupiter.api.Test
 import com.v2ray.ang.core.AndroidManagedModules as Modules
 
 class AndroidModuleRuntimePolicyTest {

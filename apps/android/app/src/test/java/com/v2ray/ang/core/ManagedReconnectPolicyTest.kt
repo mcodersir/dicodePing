@@ -1,7 +1,7 @@
 package com.v2ray.ang.core
 
-import org.junit.Assert.*
-import org.junit.Test
+import org.junit.jupiter.api.Assertions.*
+import org.junit.jupiter.api.Test
 import com.v2ray.ang.core.ManagedReconnectPolicy as Policy
 
 class ManagedReconnectPolicyTest {
