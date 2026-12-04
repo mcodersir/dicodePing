@@ -852,32 +852,47 @@ DicodePoolAndFoxSmoke.VerifyVaultRecovery();
     if (!page.IsVisible || shell.FindControl<Panel>("pageHome")!.IsVisible || toggles.Length != 4 ||
         ads.IsChecked == true || trackers.IsChecked == true || udp443.IsChecked == true)
         throw new Exception("Modules navigation, default or Android-only scope is incorrect");
-    void Finish(ToggleSwitch toggle)
+    void WaitFor(Func<bool> condition, string message)
     {
         var deadline = DateTime.UtcNow.AddSeconds(5);
-        while (!toggle.IsEnabled && DateTime.UtcNow < deadline)
+        while (!condition() && DateTime.UtcNow < deadline)
         {
             Avalonia.Threading.Dispatcher.UIThread.RunJobs();
             Thread.Sleep(10);
         }
-        if (!toggle.IsEnabled) throw new Exception("Modules setting save did not finish");
+        if (!condition()) throw new Exception(message);
     }
 
+    var adsStatus = page.GetVisualDescendants().OfType<TextBlock>().Single(t => t.Name == "modulesStatusAdvertising");
+    WaitFor(() => adsStatus.Text?.Contains("ابتدا یک پروفایل", StringComparison.Ordinal) == true && !ads.IsEnabled,
+        "An unselected route should not enable the advertising module");
+    var record = new ServiceLib.Models.Entities.ProfileItem
+    {
+        IndexId = Guid.NewGuid().ToString("N"), ConfigType = EConfigType.VLESS, CoreType = ECoreType.Xray,
+        Address = "modules-fixture.invalid", Port = 443, Remarks = "Offline managed module fixture",
+    };
+    var seed = ServiceLib.Helper.SQLiteHelper.Instance.InsertAsync(record);
+    WaitFor(() => seed.IsCompleted, "Could not seed a managed route in the disposable module fixture");
+    if (seed.GetAwaiter().GetResult() != 1) throw new Exception("Could not write the module fixture profile");
+    cfg.IndexId = record.IndexId;
+    var refresh = page.GetVisualDescendants().OfType<Button>().Single(t => t.Name == "modulesRefresh");
+    refresh.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
+    WaitFor(() => ads.IsEnabled && trackers.IsEnabled && route.IsEnabled, "Managed TUN route did not qualify the available modules");
+    var udpStatus = page.GetVisualDescendants().OfType<TextBlock>().Single(t => t.Name == "modulesStatusUdp443");
+    if (udp443.IsEnabled || cfg.GuiItem.BlockManagedUdp443 || udpStatus.Text?.Contains("TUN", StringComparison.Ordinal) != true)
+        throw new Exception("Managed TUN UDP is already enforced; it must not appear as a selectable preference");
+
     ads.IsChecked = true;
-    Finish(ads);
+    WaitFor(() => ads.IsEnabled && cfg.GuiItem.BlockManagedAdvertisingDomains, "Advertising setting did not save");
     trackers.IsChecked = true;
-    Finish(trackers);
-    udp443.IsChecked = true;
-    Finish(udp443);
+    WaitFor(() => trackers.IsEnabled && cfg.GuiItem.BlockManagedTrackingDomains, "Tracker setting did not save");
     route.IsChecked = false;
-    Finish(route);
-    if (!cfg.GuiItem.BlockManagedAdvertisingDomains || !cfg.GuiItem.BlockManagedTrackingDomains ||
-        !cfg.GuiItem.BlockManagedUdp443 || cfg.GuiItem.AutoCheckConnectedRoute || basic.IsChecked != false)
-        throw new Exception("Modules choices were not saved or synchronized");
+    WaitFor(() => route.IsEnabled && !cfg.GuiItem.AutoCheckConnectedRoute && basic.IsChecked == false,
+        "Modules route preference did not synchronize to Basic");
     basic.IsChecked = true;
-    Finish(route);
-    if (!cfg.GuiItem.AutoCheckConnectedRoute || route.IsChecked != true)
-        throw new Exception("Basic auto-check preference did not synchronize back to Modules");
+    WaitFor(() => route.IsEnabled && cfg.GuiItem.AutoCheckConnectedRoute && route.IsChecked == true,
+        "Basic route preference did not synchronize back to Modules");
+
     shell.Close();
     Console.WriteLine("PASS Modules navigation, default/saved preferences and Basic sync in disconnected 320px RTL window");
 }
