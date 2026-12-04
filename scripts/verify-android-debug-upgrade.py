@@ -13,6 +13,8 @@ import time
 
 PACKAGE = "ir.dicode.ping.fdroid"
 ACTIVITY = PACKAGE + "/com.v2ray.ang.ui.main.MainActivity"
+BASELINE_VERSION_NAME = "5.1.2"
+BASELINE_VERSION_CODE = 55100200
 MARKER = "dicode-513-debug-upgrade-fixture"
 MARKER_PATH = "files/dicode-513-upgrade-fixture"
 
@@ -71,7 +73,9 @@ def require_fixture():
         raise RuntimeError("The app-private data fixture did not survive")
 
 
-def verify(baseline, candidate, wrong_signer):
+def verify(baseline, candidate, wrong_signer, candidate_version_name, candidate_version_code):
+    if candidate_version_code <= BASELINE_VERSION_CODE:
+        raise ValueError("The candidate version code must be newer than the baseline")
     for apk in (baseline, candidate, wrong_signer):
         if not apk.is_file():
             raise FileNotFoundError(apk)
@@ -79,13 +83,13 @@ def verify(baseline, candidate, wrong_signer):
     adb("uninstall", PACKAGE, expected=False)
     try:
         adb("install", "--no-streaming", str(candidate))
-        version_matches("5.1.3-dev", 55100300)
+        version_matches(candidate_version_name, candidate_version_code)
         launch()
         print("PASS fresh development APK install and startup", flush=True)
 
         adb("uninstall", PACKAGE)
         adb("install", "--no-streaming", str(baseline))
-        version_matches("5.1.2", 55100200)
+        version_matches(BASELINE_VERSION_NAME, BASELINE_VERSION_CODE)
         launch()
         adb("shell", "am", "force-stop", PACKAGE)
         app_shell(f"mkdir -p files && printf %s {MARKER} > {MARKER_PATH}")
@@ -96,24 +100,24 @@ def verify(baseline, candidate, wrong_signer):
             mismatch.stdout + mismatch.stderr
         ):
             raise RuntimeError("Android did not explicitly reject the wrong signer")
-        version_matches("5.1.2", 55100200)
+        version_matches(BASELINE_VERSION_NAME, BASELINE_VERSION_CODE)
         require_fixture()
         print("PASS wrong-signer update rejected without losing existing app data", flush=True)
 
         adb("install", "--no-streaming", "-r", str(candidate))
-        version_matches("5.1.3-dev", 55100300)
+        version_matches(candidate_version_name, candidate_version_code)
         require_fixture()
         launch()
         adb("shell", "am", "force-stop", PACKAGE)
         require_fixture()
-        print("PASS 5.1.2 -> 5.1.3-dev in-place upgrade retains app data", flush=True)
+        print(f"PASS {BASELINE_VERSION_NAME} -> {candidate_version_name} in-place upgrade retains app data", flush=True)
 
         rejected = adb("install", "--no-streaming", "-r", str(baseline), expected=False)
         if rejected.returncode == 0 or "INSTALL_FAILED_VERSION_DOWNGRADE" not in (
             rejected.stdout + rejected.stderr
         ):
             raise RuntimeError("Android did not explicitly reject the downgrade")
-        version_matches("5.1.3-dev", 55100300)
+        version_matches(candidate_version_name, candidate_version_code)
         require_fixture()
         print("PASS downgrade rejected without replacing the app or losing data", flush=True)
     finally:
@@ -125,5 +129,7 @@ if __name__ == "__main__":
     parser.add_argument("--baseline", required=True, type=Path)
     parser.add_argument("--candidate", required=True, type=Path)
     parser.add_argument("--wrong-signer", required=True, type=Path)
+    parser.add_argument("--candidate-version-name", default="5.1.3-dev")
+    parser.add_argument("--candidate-version-code", type=int, default=55100300)
     args = parser.parse_args()
-    verify(args.baseline, args.candidate, args.wrong_signer)
+    verify(args.baseline, args.candidate, args.wrong_signer, args.candidate_version_name, args.candidate_version_code)
