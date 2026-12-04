@@ -30,9 +30,9 @@ class OptionalCorePackaging(unittest.TestCase):
                 nested = root / "publish/bin/aether/pt/helper.txt"
                 nested.parent.mkdir()
                 nested.write_text("Aether support file", encoding="utf-8")
-                subprocess.run([sys.executable, str(SCRIPT.resolve()), "--platform", platform, "--version", "5.1.3"], cwd=work, check=True)
+                subprocess.run([sys.executable, str(SCRIPT.resolve()), "--platform", platform, "--version", "5.1.2"], cwd=work, check=True)
 
-                prefix = f"DicodePing-5.1.3-{platform}"
+                prefix = f"DicodePing-5.1.2-{platform}"
                 def entries(suffix):
                     with ZipFile(dist / f"{prefix}-{suffix}.zip") as archive:
                         return set(archive.namelist())

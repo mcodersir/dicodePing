@@ -2,6 +2,9 @@
 #ifndef MyAppVersion
 #define MyAppVersion "4.9.991"
 #endif
+#ifndef MySourceDir
+#define MySourceDir "..\..\publish"
+#endif
 #define MyAppPublisher "DicodePing"
 #define MyAppExeName "DicodePing.exe"
 
@@ -27,7 +30,7 @@ SetupIconFile=..\..\apps\desktop\v2rayN.Desktop\Assets\DicodePing.ico
 Type: filesandordirs; Name: "{app}\bin\sing_box"
 
 [Files]
-Source: "..\..\publish\*"; DestDir: "{app}"; Flags: recursesubdirs ignoreversion
+Source: "{#MySourceDir}\*"; DestDir: "{app}"; Flags: recursesubdirs ignoreversion
 
 [Icons]
 Name: "{autoprograms}\DicodePing"; Filename: "{app}\{#MyAppExeName}"

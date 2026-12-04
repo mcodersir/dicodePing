@@ -206,16 +206,16 @@ jobs:
     - name: Exercise Windows native VLESS TUN with TLS and WebSocket
       if: runner.os == 'Windows'
       run: python scripts/verify-windows-v2ray.py --root cli-publish
-    - name: Archive and checksum
-      run: python scripts/package-desktop.py --version 5.1.3 --platform ${{ matrix.artifact }}
-    - name: Package optimized desktop and optional runtimes
-      run: python scripts/package-optional-cores.py --platform ${{ matrix.artifact }} --version 5.1.3
+    - name: Stage the optimized primary tree and independently downloadable runtimes
+      run: python scripts/package-optional-cores.py --platform ${{ matrix.artifact }} --version 5.1.3 --stage-primary optimized-publish
+    - name: Archive the optimized tree under the existing updater-compatible portable name
+      run: python scripts/package-desktop.py --version 5.1.3 --platform ${{ matrix.artifact }} --root optimized-publish
     - name: Build Windows installer
       if: runner.os == 'Windows'
       shell: pwsh
       run: |
         choco install innosetup --no-progress --yes
-        & 'C:\Program Files (x86)\Inno Setup 6\ISCC.exe' /DMyAppVersion=5.1.3 .github\installer\DicodePing.iss
+        & 'C:\Program Files (x86)\Inno Setup 6\ISCC.exe' /DMyAppVersion=5.1.3 '/DMySourceDir=..\..\optimized-publish' .github\installer\DicodePing.iss
         $installer = Get-Item dist\DicodePing-5.1.3-windows-x64-installer.exe
         Add-Content dist\SHA256SUMS-windows-x64.txt ("{0}  {1}" -f (Get-FileHash $installer -Algorithm SHA256).Hash.ToLower(), $installer.Name)
     - name: Install Windows candidate in the disposable runner
@@ -227,6 +227,12 @@ jobs:
         $options = '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /DIR="' + $target + '" /LOG="' + $log + '"'
         $setup = Start-Process $installer -ArgumentList $options -Wait -PassThru
         if ($setup.ExitCode -ne 0) { throw "Installer exit code: $($setup.ExitCode)" }
+        foreach ($required in @('bin/fox/dicode-fox.exe','bin/xray/xray.exe','bin/sing_box/sing-box.exe','wintun.dll','bin/xray/wintun.dll')) {
+          if (-not (Test-Path (Join-Path $target $required) -PathType Leaf)) { throw "Optimized installer omitted $required" }
+        }
+        foreach ($optional in @('bin/aether','bin/mihomo')) {
+          if (Test-Path (Join-Path $target $optional)) { throw "Optimized installer still includes $optional" }
+        }
         $app = Get-Item (Join-Path $target 'DicodePing.exe')
         if ($app.VersionInfo.ProductVersion -notmatch '^5\.1\.3(?:\b|\+)') { throw "Installed executable has the wrong version: $($app.VersionInfo.ProductVersion)" }
         if (!(Test-Path (Join-Path $target 'bin/xray/wintun.dll'))) { throw 'Installed driver payload missing' }
@@ -364,9 +370,9 @@ jobs:
         DICODE_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
         DICODE_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
         DICODE_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
-      run: python scripts/canonicalize-apks.py --version 5.1.3 --code 55100300 --count 8 --optimized
+      run: python scripts/canonicalize-apks.py --version 5.1.3 --code 55100300 --count 8 --optimized-primary
     - name: Validate APK identity, signature and bundled native cores
-      run: python scripts/verify-release-apks.py --version 5.1.3 --code 55100300 --tv-splits --optimized
+      run: python scripts/verify-release-apks.py --version 5.1.3 --code 55100300 --tv-splits --optimized-primary
     - name: Remove temporary signing material
       if: always()
       run: rm -f -- "$RUNNER_TEMP/dicodeping-release.jks"

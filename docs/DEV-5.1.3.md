@@ -17,6 +17,14 @@ Development only, based on public v5.1.2. The maintainer's latest direction is a
 - [x] Keep connected status compact: a short state, country flag/code and traffic. Emulator tests passed at 320 dp and 1.7× font scale, and verified the Persian details dialog, full IPv6 visibility only in details, the copy action's presence and the retest flow.
 - [x] Android GPS session lengths of 1, 5 (default) and 15 minutes. Deadline and cleanup logic passed unit tests; real device mock-provider behavior remains open. Desktop remains scoped to its offline test page.
 
+## Optimized primary downloads (release gate)
+
+- [ ] Ship one optimized primary edition on Desktop and Android, not a second heavy download. Keep the existing desktop portable ZIP name so the old in-app updater finds it. Keep the separate Windows installer, architecture variants, and standalone CLI.
+- [ ] Confirm essential engines, Fox and VPN/TUN assets stay bundled. Android's standard ABI packages keep Xray, both HEV paths, Fox and sing-box for normal profiles. Do not confuse the independent Aether feature with Fox's protected WARP provider.
+- [ ] Extra engines must install individually from Settings. For Android, prove official signed per-core splits against the installed package/signer/version/ABI, require system consent, and exercise the actual package-owned executable and upgrades. A full replacement APK is not individual delivery.
+- [ ] Prepare exactly three download tabs (Desktop, Android, CLI) and a separate router area in a draft. Do not deploy the site or change its live download links under 5.1.3. Apply only after approval for stable 5.1.4.
+- [x] A distinct optimized Android 9 ARM64 APK passed official signer/API28/alignment checks, with real local VPN lifecycle on the Android 9 emulator [qualification run](https://github.com/mcodersir/dicodePing/actions/runs/47361614663). No physical device or Android 8-and-older support is claimed, and new WARP integration is separate.
+
 ## Upstream regression review
 
 - [PattNG and PattN compatibility checklist (Persian)](PATT-COMPATIBILITY-5.1.3.md): covers the current issue inventory and records tests still needed on both platforms.
@@ -45,8 +53,8 @@ Development only, based on public v5.1.2. The maintainer's latest direction is a
 ## Still open before prerelease
 
 - Implement WARP as an explicit opt-in Fox entry on both clients, preserving the existing Fox default and exit. Exercise the integrated route with controlled fixtures. Standalone TLS and local transport tests do not mean the feature is present.
-- Produce and validate the requested legacy optimized Android build; the current app still requires API 29. Native API 28 link checks are not a build of the app.
-- Produce and verify candidate Windows and Android packages from the exact source SHA. Check Windows installer contents, app startup and version, APK signatures and upgrade compatibility, and the optional-core full APK flow in a controlled environment. Debug APK signing does not prove compatibility with the production signer.
+- Recheck the distinct signed Android 9 ARM64 optimized edition against the final prerelease source and tested native feature support. Ordinary Android builds keep API 29.
+- Produce and verify candidate Windows and Android packages from the exact source SHA. Check Windows installer contents, app startup and version, APK signatures and upgrade compatibility, and the individually delivered optional cores in a controlled environment. Debug APK signing does not prove compatibility with the production signer.
 - Run a fresh authorized CodeQL scan; do not manually dismiss the old alerts without evidence.
 
 ## For testers after prerelease

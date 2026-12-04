@@ -2,7 +2,6 @@
 """Archive the published client with Unix executable permissions intact."""
 import argparse
 import os
-import hashlib
 import pathlib
 import stat
 import zipfile
@@ -11,10 +10,12 @@ import plistlib
 import subprocess
 import tempfile
 
+from desktop_package_policy import required_runtime, update_checksums, verify_tree, verify_zip_members
+
 APPIMAGE_UPDATE_INFO = "gh-releases-zsync|mcodersir|dicodePing|latest|DicodePing-*-linux-x64.AppImage.zsync"
 
 
-def desktop_bundle(root: pathlib.Path, platform: str, output: pathlib.Path) -> pathlib.Path:
+def desktop_bundle(root: pathlib.Path, platform: str, output: pathlib.Path, version: str) -> pathlib.Path:
     """Build a Finder application, or a Linux desktop/install entry point."""
     icon = pathlib.Path('apps/desktop/v2rayN.Desktop/DicodePing.png')
     if platform.startswith('macos'):
@@ -29,8 +30,8 @@ def desktop_bundle(root: pathlib.Path, platform: str, output: pathlib.Path) -> p
         (app / 'Contents/Info.plist').write_bytes(plistlib.dumps({
             'CFBundleName': 'DicodePing', 'CFBundleDisplayName': 'DicodePing',
             'CFBundleIdentifier': 'ir.dicode.ping.desktop', 'CFBundlePackageType': 'APPL',
-            'CFBundleExecutable': 'DicodePing', 'CFBundleShortVersionString': '5.1.2',
-            'CFBundleVersion': '501000', 'NSHighResolutionCapable': True,
+            'CFBundleExecutable': 'DicodePing', 'CFBundleShortVersionString': version,
+            'CFBundleVersion': {'5.1.2': '501000', '5.1.3': '501003'}[version], 'NSHighResolutionCapable': True,
             'LSMinimumSystemVersion': '12.0',
         }))
         subprocess.run(['codesign', '--force', '--deep', '--sign', '-', str(app)], check=True)
@@ -66,10 +67,10 @@ chmod +x "$dest/DicodePing.desktop"
             stage = pathlib.Path(tmp)
             shutil.copytree(root, stage / 'opt/dicodeping')
             control = stage / 'DEBIAN'; control.mkdir()
-            (control / 'control').write_text('Package: dicodeping\nVersion: 5.1.2\nArchitecture: amd64\nMaintainer: DicodePing\nDepends: libx11-6, libice6, libsm6, libfontconfig1, libglib2.0-0, libgtk-3-0, libwebkit2gtk-4.1-0, sudo\nDescription: DicodePing graphical VPN client\n')
+            (control / 'control').write_text(f'Package: dicodeping\nVersion: {version}\nArchitecture: amd64\nMaintainer: DicodePing\nDepends: libx11-6, libice6, libsm6, libfontconfig1, libglib2.0-0, libgtk-3-0, libwebkit2gtk-4.1-0, sudo\nDescription: DicodePing graphical VPN client\n')
             entries = stage / 'usr/share/applications'; entries.mkdir(parents=True)
             (entries / 'dicodeping.desktop').write_text(entry)
-            subprocess.run(['dpkg-deb', '--build', '--root-owner-group', str(stage), str(output / 'DicodePing-5.1.2-linux-x64.deb')], check=True)
+            subprocess.run(['dpkg-deb', '--build', '--root-owner-group', str(stage), str(output / f'DicodePing-{version}-linux-x64.deb')], check=True)
     return root
 
 
@@ -113,9 +114,9 @@ def stage_linux_appimage(root: pathlib.Path, appdir: pathlib.Path) -> None:
     normalize_appimage_metadata(appdir)
 
 
-def image_bundle(root: pathlib.Path, platform: str, output: pathlib.Path) -> pathlib.Path:
+def image_bundle(root: pathlib.Path, platform: str, output: pathlib.Path, version: str) -> pathlib.Path:
     if platform.startswith("macos"):
-        image = output / f"DicodePing-5.1.2-{platform}.dmg"
+        image = output / f"DicodePing-{version}-{platform}.dmg"
         mebibyte = 1024 * 1024
         source_size = sum(file.stat().st_size for file in root.rglob("*") if file.is_file())
         # Allow for filesystem metadata and allocation overhead in the temporary volume.
@@ -126,7 +127,7 @@ def image_bundle(root: pathlib.Path, platform: str, output: pathlib.Path) -> pat
         subprocess.run(["hdiutil", "verify", str(image)], check=True)
         return image
 
-    image = output / "DicodePing-5.1.2-linux-x64.AppImage"
+    image = output / f"DicodePing-{version}-linux-x64.AppImage"
     with tempfile.TemporaryDirectory(prefix="dicode-appimage-") as tmp:
         appdir = pathlib.Path(tmp) / "DicodePing.AppDir"
         stage_linux_appimage(root, appdir)
@@ -141,28 +142,32 @@ def image_bundle(root: pathlib.Path, platform: str, output: pathlib.Path) -> pat
     return image
 
 
-def package(root: pathlib.Path, archive: pathlib.Path, windows: bool, cli: bool = False) -> None:
+def package(root: pathlib.Path, archive: pathlib.Path, windows: bool, cli: bool = False,
+            *, platform=None, owned_shasum=None) -> None:
     prefix = 'DicodePing.app/Contents/MacOS/' if (root / 'DicodePing.app').exists() else ''
-    executables = [] if windows else [prefix + name for name in [
-        "dicodeping" if cli else "DicodePing", *([] if cli else ["AmazTool"]), "bin/xray/xray", "bin/mihomo/mihomo", "bin/sing_box/sing-box",
-        "bin/fox/dicode-fox", "bin/aether/aether", "bin/aether/pt/lyrebird", "bin/aether/pt/psiphon-tunnel-core",
-    ]]
-    for name in executables:
-        if not (root / name).is_file() or not (root / name).stat().st_mode & 0o111:
-            raise RuntimeError("Published executable is missing or not executable: " + name)
-    if windows and not cli and not (root / "AmazTool.exe").is_file():
-        raise RuntimeError("Desktop updater is missing")
+    if platform:
+        verify_tree(root / prefix, platform, "cli" if cli else "desktop", optimized=not cli, owned_shasum=owned_shasum)
+        required, executables = required_runtime(platform, "cli" if cli else "desktop", optimized=not cli, owned_shasum=owned_shasum)
+        required = [prefix + name for name in required]
+        executables = {prefix + name for name in executables}
+    else:
+        executables = [] if windows else [prefix + name for name in [
+            "dicodeping" if cli else "DicodePing", *([] if cli else ["AmazTool"]), "bin/xray/xray", "bin/mihomo/mihomo", "bin/sing_box/sing-box",
+            "bin/fox/dicode-fox", "bin/aether/aether", "bin/aether/pt/lyrebird", "bin/aether/pt/psiphon-tunnel-core",
+        ]]
+        for name in executables:
+            if not (root / name).is_file() or not (root / name).stat().st_mode & 0o111:
+                raise RuntimeError("Published executable is missing or not executable: " + name)
+        if windows and not cli and not (root / "AmazTool.exe").is_file():
+            raise RuntimeError("Desktop updater is missing")
+        required = executables
     archive.parent.mkdir(parents=True, exist_ok=True)
     with zipfile.ZipFile(archive, "w", zipfile.ZIP_DEFLATED, compresslevel=6) as bundle:
         for file in sorted(root.rglob("*")):
             if file.is_file():
                 bundle.write(file, file.relative_to(root).as_posix())
     with zipfile.ZipFile(archive) as bundle:
-        for name in executables:
-            entry = bundle.getinfo(name)
-            mode = entry.external_attr >> 16
-            if entry.create_system != 3 or not stat.S_ISREG(mode) or not mode & 0o111:
-                raise RuntimeError("Archive lost Unix executable permissions: " + name)
+        verify_zip_members(bundle, required, executables)
 
 
 if __name__ == "__main__":
@@ -172,35 +177,31 @@ if __name__ == "__main__":
     parser.add_argument("--platform", required=True, choices=["windows-x64", "linux-x64", "macos-x64", "macos-arm64"])
     parser.add_argument("--output", default="dist", type=pathlib.Path)
     parser.add_argument("--edition", choices=["desktop", "cli"], default="desktop")
+    parser.add_argument("--owned-warp-sha256")
     args = parser.parse_args()
+    versioned = args.version == "5.1.3"
+    if args.owned_warp_sha256 and not versioned:
+        parser.error("owned WARP approval applies only to 5.1.3 desktop")
     args.output.mkdir(parents=True, exist_ok=True)
-    if args.edition == 'desktop' and args.platform != 'windows-x64':
-        args.root = desktop_bundle(args.root, args.platform, args.output)
-    if args.version != "5.1.2" and args.platform != "windows-x64":
-        parser.error("this preflight version is available only for Windows packaging")
-    archive = args.output / (f"DicodePing-{args.version}-" + args.platform + ("-cli.zip" if args.edition == "cli" else "-portable.zip"))
-    package(args.root, archive, args.platform == "windows-x64", args.edition == "cli")
-    hasher = hashlib.sha256()
-    with archive.open("rb") as stream:
-        for block in iter(lambda: stream.read(1024 * 1024), b""):
-            hasher.update(block)
-    digest = hasher.hexdigest()
-    (args.output / ("SHA256SUMS-" + args.platform + ("-cli" if args.edition == "cli" else "") + ".txt")).write_text(
-        digest + "  " + archive.name + "\n", encoding="utf-8"
-    )
-    if args.platform == 'linux-x64' and args.edition == 'desktop':
-        deb = args.output / 'DicodePing-5.1.2-linux-x64.deb'
-        with (args.output / 'SHA256SUMS-linux-x64.txt').open('a') as sums:
-            sums.write(hashlib.sha256(deb.read_bytes()).hexdigest() + '  ' + deb.name + '\n')
-    if args.edition == 'desktop' and args.platform != 'windows-x64':
-        image = image_bundle(args.root, args.platform, args.output)
-        with image.open("rb") as stream:
-            digest = hashlib.file_digest(stream, "sha256").hexdigest()
-        with (args.output / f"SHA256SUMS-{args.platform}.txt").open("a") as sums:
-            sums.write(f"{digest}  {image.name}\n")
-            if image.suffix == ".AppImage":
-                metadata = image.with_name(image.name + ".zsync")
-                with metadata.open("rb") as stream:
-                    digest = hashlib.file_digest(stream, "sha256").hexdigest()
-                sums.write(f"{digest}  {metadata.name}\n")
+    if versioned:
+        verify_tree(args.root, args.platform, args.edition, optimized=args.edition == "desktop",
+                    owned_shasum=args.owned_warp_sha256)
+    if args.edition == "desktop" and args.platform != "windows-x64":
+        args.root = desktop_bundle(args.root, args.platform, args.output, args.version)
+    suffix = "-cli" if args.edition == "cli" else ""
+    archive = args.output / f"DicodePing-{args.version}-{args.platform}{suffix or '-portable'}.zip"
+    package(args.root, archive, args.platform == "windows-x64", args.edition == "cli",
+            platform=args.platform if versioned else None, owned_shasum=args.owned_warp_sha256)
+    assets = [archive]
+    if args.platform == "linux-x64" and args.edition == "desktop":
+        assets.append(args.output / f"DicodePing-{args.version}-linux-x64.deb")
+    if args.edition == "desktop" and args.platform != "windows-x64":
+        image = image_bundle(args.root, args.platform, args.output, args.version)
+        assets.append(image)
+        if image.suffix == ".AppImage":
+            assets.append(image.with_name(image.name + ".zsync"))
+    sums = args.output / f"SHA256SUMS-{args.platform}{suffix}.txt"
+    if not versioned:
+        sums.unlink(missing_ok=True)
+    update_checksums(sums, assets)
     print("Archived and verified", archive.name)

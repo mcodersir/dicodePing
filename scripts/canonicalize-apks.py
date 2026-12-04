@@ -1,5 +1,6 @@
 """Canonical APK containers; application payload and signing identity stay unchanged."""
 import argparse,concurrent.futures,hashlib,json,os,pathlib,re,shutil,subprocess,urllib.request,zipfile
+from android_core_editions import is_optional_entry
 ROOT=pathlib.Path(__file__).resolve().parents[1];PIN={'certificate_sha256':'0a483317ee0bd0e2aea48d2be72c30f206d3cceb3f178ea18ca22a17d6cdfcc0'}
 INPUT=ROOT/'canonical-apk-input';OUT=ROOT/'dist-android';TOOLS=pathlib.Path(os.environ['ANDROID_HOME'])/'build-tools/37.0.0'
 SIG=re.compile(r'META-INF/(?:MANIFEST\.MF|[^/]+\.(?:SF|RSA|DSA|EC))$',re.I)
@@ -8,12 +9,7 @@ def sha(path):
  with open(path,'rb') as f:
   for b in iter(lambda:f.read(1024*1024),b''):h.update(b)
  return h.hexdigest()
-OPTIONAL_NATIVE = {'libaether.so', 'libsingbox.so', 'liblyrebird.so', 'libpsiphon-tunnel-core.so'}
-def optional_entry(name):
- parts=name.split('/')
- return (len(parts)==3 and parts[0]=='lib' and parts[2] in OPTIONAL_NATIVE) or name.startswith('assets/psiphon_servers.')
-
-def rebuild(item, version, code, optimized=False):
+def rebuild(item, version, code, optimized=False, primary=False):
  name,expected=item;original=INPUT/name
  if optimized:
   name=name.replace('-universal.apk','-android-optimized-universal.apk')
@@ -21,7 +17,7 @@ def rebuild(item, version, code, optimized=False):
  unsigned=INPUT/(name+'.unsigned');aligned=INPUT/(name+'.aligned');target=OUT/name
  with zipfile.ZipFile(original) as before,zipfile.ZipFile(unsigned,'w',allowZip64=False) as after:
   assert before.testzip() is None
-  entries=[i for i in before.infolist() if not i.is_dir() and not SIG.fullmatch(i.filename) and not (optimized and optional_entry(i.filename))]
+  entries=[i for i in before.infolist() if not i.is_dir() and not SIG.fullmatch(i.filename) and not ((optimized or primary) and is_optional_entry(i.filename, primary=primary))]
   assert len(entries)==len({i.filename for i in entries})
   entries.sort(key=lambda i:(0 if i.filename=='AndroidManifest.xml' else 1 if i.filename=='resources.arsc' else 2,i.filename))
   for old in entries:
@@ -35,7 +31,7 @@ def rebuild(item, version, code, optimized=False):
  assert PIN['certificate_sha256'] in verify
  subprocess.run([str(TOOLS/'zipalign'),'-c','-P','16','4',str(target)],check=True)
  with zipfile.ZipFile(original) as before,zipfile.ZipFile(target) as after:
-  names={i.filename for i in before.infolist() if not i.is_dir() and not SIG.fullmatch(i.filename) and not (optimized and optional_entry(i.filename))}
+  names={i.filename for i in before.infolist() if not i.is_dir() and not SIG.fullmatch(i.filename) and not ((optimized or primary) and is_optional_entry(i.filename, primary=primary))}
   assert names=={i.filename for i in after.infolist() if not i.is_dir() and not SIG.fullmatch(i.filename)}
   for n in names:assert hashlib.sha256(before.read(n)).digest()==hashlib.sha256(after.read(n)).digest(),n
   assert after.infolist()[0].filename=='AndroidManifest.xml'
@@ -50,15 +46,19 @@ def main():
  parser.add_argument('--version', default='5.0.5')
  parser.add_argument('--code', type=int, default=55000500)
  parser.add_argument('--count', type=int, default=6)
- parser.add_argument('--optimized', action='store_true')
+ editions=parser.add_mutually_exclusive_group()
+ editions.add_argument('--optimized', action='store_true')
+ editions.add_argument('--optimized-primary', action='store_true')
  args = parser.parse_args()
+ if args.optimized_primary and args.version != "5.1.3":
+  parser.error("The primary optimized inventory is scoped to the 5.1.3 release candidate")
  INPUT.mkdir(exist_ok=True);OUT.mkdir(exist_ok=True)
  inputs={}
  for file in sorted(OUT.glob('*.apk')):
   inputs[file.name]=sha(file)
   shutil.copy2(file,INPUT/file.name)
  assert len(inputs)==args.count,'Unexpected number of final APKs'
- with concurrent.futures.ThreadPoolExecutor(max_workers=2) as pool:records=list(pool.map(lambda item: rebuild(item, args.version, args.code), inputs.items()))
+ with concurrent.futures.ThreadPoolExecutor(max_workers=2) as pool:records=list(pool.map(lambda item: rebuild(item, args.version, args.code, primary=args.optimized_primary), inputs.items()))
  if args.optimized:
   source=f'DicodePing-{args.version}-universal.apk'
   records.append(rebuild((source,inputs[source]),args.version,args.code,optimized=True))

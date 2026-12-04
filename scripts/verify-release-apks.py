@@ -2,12 +2,17 @@
 """Check upgrade identity, signing certificate and native Xray/Fox packaging."""
 import argparse, os, pathlib, re, subprocess, zipfile, json, hashlib
 from verify_elf_alignment import verify_elf
+from android_core_editions import PRIMARY_REQUIRED, is_optional_entry
 parser = argparse.ArgumentParser()
 parser.add_argument("--version", default="5.0.5")
 parser.add_argument("--code", type=int, default=55000500)
 parser.add_argument("--tv-splits", action="store_true")
-parser.add_argument("--optimized", action="store_true")
+editions = parser.add_mutually_exclusive_group()
+editions.add_argument("--optimized", action="store_true")
+editions.add_argument("--optimized-primary", action="store_true")
 args = parser.parse_args()
+if args.optimized_primary and args.version != "5.1.3":
+    parser.error("The primary optimized inventory is scoped to the 5.1.3 release candidate")
 root = pathlib.Path("dist-android")
 tools = pathlib.Path(os.environ["ANDROID_HOME"]) / "build-tools" / "37.0.0"
 expected_cert = "0a483317ee0bd0e2aea48d2be72c30f206d3cceb3f178ea18ca22a17d6cdfcc0"
@@ -25,6 +30,8 @@ for abi in [*abis, *tv_abis, *(["android-optimized-universal"] if args.optimized
     assert "targetSdkVersion:'36'" in manifest, "APK targets a preview SDK"
     subprocess.run([str(tools / "zipalign"), "-c", "-P", "16", "-v", "4", str(apk)], check=True, stdout=subprocess.DEVNULL)
     with zipfile.ZipFile(apk) as archive:
+        if args.optimized_primary:
+            assert not any(is_optional_entry(n, primary=True) for n in archive.namelist()), f"{apk.name}: optional engine unexpectedly bundled"
         for name in archive.namelist():
             parts = name.split('/')
             if len(parts) == 3 and parts[0] == 'lib' and name.endswith('.so'):
@@ -40,6 +47,9 @@ for abi in [*abis, *tv_abis, *(["android-optimized-universal"] if args.optimized
         assert actual_abis == set(packaged), f"{apk.name}: unexpected native ABI set {actual_abis}"
         assert "<uses-split" not in manifest and "split='" not in manifest
         for architecture in packaged:
+            if args.optimized_primary:
+                for required in sorted(PRIMARY_REQUIRED):
+                    assert f"lib/{architecture}/{required}" in archive.namelist(), f"{apk.name}: missing {architecture}/{required}"
             storage = archive.read(f"lib/{architecture}/libmmkv.so")
             assert storage[:4] == b"\x7fELF" and storage[4] == (2 if architecture in ("arm64-v8a", "x86_64") else 1), "Storage native library missing or architecture mismatch"
             if abi == "android-optimized-universal":
