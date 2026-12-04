@@ -55,6 +55,14 @@ if (args.Contains("--desktop-onboarding-514"))
     return;
 }
 
+if (args.Contains("--desktop-module-capabilities"))
+{
+    Environment.SetEnvironmentVariable("DICODE_DATA_DIR", Path.Combine(Path.GetTempPath(), "dicode-modules-ui-" + Guid.NewGuid()));
+    if (!AppManager.Instance.InitApp()) throw new Exception("Could not initialize module UI fixture");
+    DesktopModuleCapabilitySmoke.Verify();
+    return;
+}
+
 if (args.Contains("--fox-vault"))
 {
     Environment.SetEnvironmentVariable("DICODE_DATA_DIR", Path.Combine(Path.GetTempPath(), "dicode-vault-ui-app-" + Guid.NewGuid()));

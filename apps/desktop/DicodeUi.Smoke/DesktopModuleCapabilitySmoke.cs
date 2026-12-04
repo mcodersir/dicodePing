@@ -1,0 +1,104 @@
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Interactivity;
+using Avalonia.Media;
+using Avalonia.Threading;
+using Avalonia.VisualTree;
+using ServiceLib.Enums;
+using ServiceLib.Handler;
+using ServiceLib.Helper;
+using ServiceLib.Manager;
+using ServiceLib.Models.Entities;
+using ServiceLib.Resx;
+using System.Globalization;
+using v2rayN.Desktop.Views;
+
+internal static class DesktopModuleCapabilitySmoke
+{
+    public static void Verify()
+    {
+        var config = AppManager.Instance.Config;
+        var managed = Add(EConfigType.VLESS);
+        var raw = Add(EConfigType.Custom);
+        config.IndexId = managed;
+        config.TunModeItem.EnableTun = false;
+        ResUI.Culture = new CultureInfo("fa");
+        var modulesType = typeof(MainWindow).Assembly.GetType("v2rayN.Desktop.Views.ConnectionModulesView")!;
+        var control = (UserControl)Activator.CreateInstance(modulesType, config, new CheckBox())!;
+        var size = new Size(320, 440);
+        var window = new Window { Width = size.Width, Height = size.Height, FlowDirection = FlowDirection.RightToLeft, Content = control };
+        window.Show(); window.Measure(size); window.Arrange(new Rect(size));
+        var ad = Find<ToggleSwitch>("modulesAdBlock");
+        var tracker = Find<ToggleSwitch>("modulesTrackerBlock");
+        var udp = Find<ToggleSwitch>("modulesUdp443");
+        var badge = Find<TextBlock>("modulesStatusAdvertising");
+        var search = Find<TextBox>("modulesSearch");
+        var filter = Find<ComboBox>("modulesFilter");
+        var refresh = Find<Button>("modulesRefresh");
+
+        Wait(() => ad.IsEnabled);
+        search.Text = "ردياب";
+        Wait(() => tracker.IsEffectivelyVisible && !ad.IsEffectivelyVisible);
+        search.Text = "";
+        Wait(() => ad.IsEffectivelyVisible);
+        var start = search.TranslatePoint(new Point(0, 0), window)!.Value;
+        var end = search.TranslatePoint(new Point(search.Bounds.Width, 0), window)!.Value;
+        if (Math.Min(start.X, end.X) < 0 || Math.Max(start.X, end.X) > size.Width + .5)
+            throw new Exception("Module search overflowed the Persian 320px viewport");
+        filter.SelectedIndex = 2;
+        Wait(() => !ad.IsEffectivelyVisible);
+        filter.SelectedIndex = 0;
+        Wait(() => ad.IsEffectivelyVisible);
+        ad.IsChecked = true;
+        Wait(() => ad.IsEnabled && config.GuiItem.BlockManagedAdvertisingDomains);
+        if (ConfigHandler.LoadConfig()?.GuiItem.BlockManagedAdvertisingDomains != true)
+            throw new Exception("The Modules UI did not persist the real preference");
+        if (CoreManager.Instance.IsRunning) throw new Exception("Saving a preference must not start a core");
+
+        config.IndexId = raw;
+        // The existing enablement display is stale until refreshed; the save must still recheck.
+        tracker.IsChecked = true;
+        Wait(() => badge.Text!.Contains("JSON") && !tracker.IsChecked.GetValueOrDefault());
+        if (tracker.IsEnabled || config.GuiItem.BlockManagedTrackingDomains)
+            throw new Exception("The stale managed-route UI committed a preference for an unqualified raw route");
+        if (!ad.IsEnabled) throw new Exception("An existing preference must still be reversible");
+        ad.IsChecked = false;
+        Wait(() => !ad.IsEnabled && !config.GuiItem.BlockManagedAdvertisingDomains);
+
+        config.IndexId = managed;
+        config.TunModeItem.EnableTun = true;
+        refresh.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        Wait(() => Find<TextBlock>("modulesStatusUdp443").Text!.Contains("TUN"));
+        if (udp.IsEnabled || udp.IsChecked == true || config.GuiItem.BlockManagedUdp443)
+            throw new Exception("Forced managed TUN policy was misrepresented as a saved switch");
+        window.Close();
+        Console.WriteLine("PASS desktop module UI: Persian search/filter, persisted opt-in, stale raw rejection, no core restart, forced TUN state");
+
+        T Find<T>(string name) where T : Control =>
+            control.GetVisualDescendants().OfType<T>().Single(x => x.Name == name);
+
+        static string Add(EConfigType configType)
+        {
+            var item = new ProfileItem
+            {
+                IndexId = Guid.NewGuid().ToString("N"), ConfigType = configType, CoreType = ECoreType.Xray,
+                Address = "test.invalid", Port = 443, Remarks = "Offline capability smoke"
+            };
+            var insert = SQLiteHelper.Instance.InsertAsync(item);
+            Wait(() => insert.IsCompleted);
+            if (insert.GetAwaiter().GetResult() != 1) throw new Exception("Unable to seed offline module profile");
+            return item.IndexId;
+        }
+    }
+
+    private static void Wait(Func<bool> condition)
+    {
+        for (var tries = 0; tries < 150; tries++)
+        {
+            Dispatcher.UIThread.RunJobs();
+            if (condition()) return;
+            Thread.Sleep(10);
+        }
+        throw new Exception("Module UI did not reach the expected state");
+    }
+}

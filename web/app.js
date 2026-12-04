@@ -35,39 +35,61 @@ Object.assign(dictionary, {
  androidPackageTitle: 'Before downloading Android: full or optimized?',
  androidPackageNote: 'Full includes more cores. Optimized is smaller and includes Fox and Xray. For a regular update, keep the same package type. If Android rejects installing the optimized APK over the full edition, do not uninstall the app; back up your settings and subscriptions first.',
  optimizedAndroidIntro: 'Includes Fox and Xray. Get the signed full edition from Settings if you need more cores.',
+ navRouters: 'Routers', desktop: 'Desktop',
+ chooseFile: 'Choose your device. The main download is the optimized package where available.',
+ f3desc: 'Main cores come with the app; additional cores are available from Settings.',
+ settingsCores: 'Optional cores.',
+ desktopCoresHelp: 'After installation, get them from the update section in Settings. A manual recovery pack is available under each device.',
+ androidCoresHelp: 'For this release, download the full signed package from Settings and install it over the current app to keep your data.',
+ optimizedZip: 'Download optimized ZIP',
+ winOptimized: 'Extract the smaller ZIP and open DicodePing.',
+ linuxOptimized: 'Smaller graphical package. TUN mode requires administrator access.',
+ macAppleOptimized: 'For Macs with an Apple chip. Extract the ZIP and move the app to Applications.',
+ macIntelOptimized: 'For Intel-based Macs. Extract the ZIP and move the app to Applications.',
+ desktopOther: 'Other formats and manual recovery',
+ manualCorePack: 'Optional cores for manual recovery',
+ fullInstaller: 'Full installer · EXE', fullPortable: 'Full portable version · ZIP',
+ appImageMetadata: 'AppImage update metadata · zsync',
+ phoneOptimized: 'Download optimized Universal APK', phoneFull: 'Full Universal APK',
+ phoneOther: 'Full package and other architectures', tvOther: 'Other TV architectures',
+ android9Title: 'Android 9',
+ android9Unavailable: 'There is no compatible package for the current stable release. The packages above require Android 10 or newer.',
 });
 const elements=[...document.querySelectorAll('[data-i18n]')];
 const persian=new Map(elements.map(el=>[el,el.innerHTML]));
 const readPreference=(key)=>{try{return localStorage.getItem(key)}catch{return null}};
 const savePreference=(key,value)=>{try{localStorage.setItem(key,value)}catch{/* Preferences remain active for this visit. */}};
 let language=readPreference('dicode-language')||'fa';
-function setLanguage(value){language=value==='en'?'en':'fa';document.documentElement.lang=language;document.documentElement.dir=language==='fa'?'rtl':'ltr';for(const el of elements)el.innerHTML=language==='fa'?persian.get(el):dictionary[el.dataset.i18n]||persian.get(el);document.querySelector('#language').textContent=language==='fa'?'EN':'فارسی';document.querySelector('#theme').setAttribute('aria-label',language==='fa'?'تغییر تم':'Switch theme');document.title=language==='fa'?'DicodePing — اتصال، با کنترل شما':'DicodePing — Connections, under your control';savePreference('dicode-language',language)}
+function setLanguage(value){language=value==='en'?'en':'fa';document.documentElement.lang=language;document.documentElement.dir=language==='fa'?'rtl':'ltr';for(const el of elements)el.innerHTML=language==='fa'?persian.get(el):dictionary[el.dataset.i18n]||persian.get(el);document.querySelector('#language').textContent=language==='fa'?'EN':'فارسی';document.querySelector('#platform-tabs').setAttribute('aria-label',language==='fa'?'پلتفرم دانلود':'Download platform');document.querySelector('#theme').setAttribute('aria-label',language==='fa'?'تغییر تم':'Switch theme');document.title=language==='fa'?'DicodePing — اتصال، با کنترل شما':'DicodePing — Connections, under your control';savePreference('dicode-language',language)}
 setLanguage(language);document.querySelector('#language').addEventListener('click',()=>setLanguage(language==='fa'?'en':'fa'));
-const tabs=[...document.querySelectorAll('[role=tab]')];
-function selectTab(tab){for(const item of tabs){const selected=item===tab;item.setAttribute('aria-selected',String(selected));item.tabIndex=selected?0:-1;document.getElementById(item.getAttribute('aria-controls')).hidden=!selected}}
-for(const tab of tabs){tab.addEventListener('click',()=>selectTab(tab));tab.addEventListener('keydown',event=>{if(['ArrowLeft','ArrowRight','Home','End'].includes(event.key)){event.preventDefault();const rtl=document.documentElement.dir==='rtl';const step=(event.key==='ArrowRight')!==rtl?1:-1;const index=event.key==='Home'?0:event.key==='End'?tabs.length-1:(tabs.indexOf(tab)+step+tabs.length)%tabs.length;selectTab(tabs[index]);tabs[index].focus()}})}
-selectTab(document.getElementById(/Android/i.test(navigator.userAgent)?'android-tab':'desktop-tab'));
-// Pinned links work without the API. Metadata enhances them without replacing
-// working download URLs with a stale or incomplete release.
-(async()=>{
- try{
-  const response=await fetch('https://api.github.com/repos/mcodersir/dicodePing/releases/latest',{signal:AbortSignal.timeout(6000)});
-  if(!response.ok)return;
-  const release=await response.json();
-  const match=/^v?(\d+\.\d+\.\d+)(?:-r\d+)?$/.exec(release.tag_name);
-  if(release.draft||release.prerelease||!match)return;
-  const version=match[1];
-  const staticVersion=document.querySelector('.version')?.textContent?.trim()||'';
-  if(!/^\d+\.\d+\.\d+$/.test(staticVersion))return;
-  const parts=version.split('.').map(Number), pinned=staticVersion.split('.').map(Number);
-  if(parts[0]===4&&parts[1]===9&&parts[2]>=90&&parts[2]<=99)parts[2]*=10;
-  let comparison=0;for(let i=0;i<3;i++){if(parts[i]!==pinned[i]){comparison=parts[i]>pinned[i]?1:-1;break}}
-  if(comparison<0)return;
-  const assets=release.assets||[], links=[...document.querySelectorAll('.asset')];
-  const resolved=links.map(link=>assets.find(item=>item.name===`DicodePing-${version}-${link.dataset.asset}`));
-  if(resolved.some((asset,i)=>!asset||asset.size<=0||asset.browser_download_url!==`https://github.com/mcodersir/dicodePing/releases/download/${release.tag_name}/${asset.name}`))return;
-  links.forEach((link,i)=>{link.href=resolved[i].browser_download_url;link.title=`${(resolved[i].size/1048576).toFixed(1)} MB`});
-  for(const el of document.querySelectorAll('.version'))el.textContent=version;
-  if(release.html_url===`https://github.com/mcodersir/dicodePing/releases/tag/${release.tag_name}`)for(const link of document.querySelectorAll('.release-link'))link.href=release.html_url;
- }catch{/* Static verified release links remain available. */}
-})();
+const tablist=document.getElementById('platform-tabs');
+const tabs=[...tablist.querySelectorAll('[role=tab]')];
+const panels=tabs.map(tab=>document.getElementById(tab.getAttribute('aria-controls')));
+function selectTab(tab){
+ for(const [i,item] of tabs.entries()){
+  const selected=item===tab;
+  item.setAttribute('aria-selected',String(selected));
+  item.tabIndex=selected?0:-1;
+  panels[i].hidden=!selected;
+ }
+}
+for(const [i,tab] of tabs.entries()){
+ panels[i].setAttribute('role','tabpanel');
+ panels[i].setAttribute('aria-labelledby',tab.id);
+ tab.addEventListener('click',()=>selectTab(tab));
+ tab.addEventListener('keydown',event=>{
+  if(!['ArrowLeft','ArrowRight','Home','End'].includes(event.key))return;
+  event.preventDefault();
+  const step=(event.key==='ArrowRight')!==(document.documentElement.dir==='rtl')?1:-1;
+  const index=event.key==='Home'?0:event.key==='End'?tabs.length-1:(i+step+tabs.length)%tabs.length;
+  selectTab(tabs[index]);
+  tabs[index].focus();
+ });
+}
+const androidTab=document.getElementById('android-tab');
+const isLegacyTarget=()=>location.hash==='#android9';
+selectTab(isLegacyTarget()||/Android/i.test(navigator.userAgent)?androidTab:tabs[0]);
+document.querySelectorAll('.platform-fallback').forEach(label=>{label.hidden=true});
+tablist.hidden=false;
+window.addEventListener('hashchange',()=>{if(isLegacyTarget())selectTab(androidTab)});
+// Download URLs are pinned. Only the stable website release gate may move them.

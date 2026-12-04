@@ -78,6 +78,9 @@ jobs:
       - name: Verify 5.1.4 desktop onboarding and settings preservation
         if: github.ref == 'refs/heads/codex/dev-5.1.4'
         run: dotnet run --project apps/desktop/DicodeUi.Smoke -c Release -- --desktop-onboarding-514
+      - name: Verify 5.1.4 desktop module routing capability and settings safety
+        if: github.ref == 'refs/heads/codex/dev-5.1.4'
+        run: dotnet run --project apps/desktop/DicodeUi.Smoke -c Release -- --desktop-module-capabilities
       - uses: actions/upload-artifact@v7
         with:
           name: desktop-ui-checks

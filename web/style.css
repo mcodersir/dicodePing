@@ -225,3 +225,44 @@ footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8p
   body::before, body::after { display: none; }
 }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+
+/* Three platform choices stay on one row; all sections remain usable without JavaScript. */
+#platform-tabs { grid-template-columns: repeat(3, minmax(0, 1fr)); max-inline-size: 31rem; }
+.download-panel { min-inline-size: 0; }
+.download-panel + .download-panel { margin-block-start: 20px; }
+.desktop-download-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); }
+.download-architecture { margin: 0; text-align: start; opacity: .85; }
+.core-guide {
+  margin-block: 13px;
+  padding: 9px 12px;
+  border-inline-start: 2px solid var(--rim);
+}
+.core-guide strong { color: var(--text); margin-inline-end: .22em; }
+.download-options {
+  border-block-start: 1px solid var(--rim);
+  padding-block-start: 4px;
+  min-inline-size: 0;
+}
+.download-options summary {
+  color: var(--muted);
+  cursor: pointer;
+  min-block-size: 44px;
+  padding-block: 10px;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+.choice-list { display: grid; gap: 6px; }
+.choice-list .button { min-block-size: 40px; text-align: center; overflow-wrap: anywhere; }
+.legacy-download {
+  margin-block-start: 14px;
+  border: 1px solid var(--rim);
+  border-radius: 18px;
+  background: var(--glass-inner);
+  padding: 12px 14px;
+}
+.legacy-download > div { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.legacy-download h3 { margin: 0; font-size: 15px; }
+.legacy-download p { color: var(--muted); font-size: 13px; margin-block: 5px 0; overflow-wrap: anywhere; }
+@media (max-width: 580px) {
+  .nav nav { justify-content: flex-start; flex-wrap: wrap; column-gap: 14px; }
+}
