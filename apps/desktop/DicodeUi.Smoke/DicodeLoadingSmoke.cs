@@ -23,6 +23,9 @@ internal static class DicodeLoadingSmoke
             var flow = rtl ? FlowDirection.RightToLeft : FlowDirection.LeftToRight;
             var model = new MainWindowViewModel { IsPreparing = false, IsRefreshing = true, RefreshStatus = ResUI.DicodeRefreshRunning };
             var window = new MainWindow { Width = 320, Height = 410, FlowDirection = flow, ViewModel = model };
+            // Exercise the real bindings without fetching the startup subscription.
+            typeof(MainWindow).GetField("_dicodePingStartupScheduled", BindingFlags.Instance | BindingFlags.NonPublic)!
+                .SetValue(window, true);
             window.Show();
             Dispatcher.UIThread.RunJobs();
             var cue = window.FindControl<StaticBusyCue>("headerRefreshCue")!;
