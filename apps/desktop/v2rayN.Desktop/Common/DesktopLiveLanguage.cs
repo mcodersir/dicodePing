@@ -518,6 +518,12 @@ internal static class DesktopLiveLanguage
         UpdateCaptions(culture);
     }
 
+    /// <summary>Observe locale changes only while the owning view is active.</summary>
+    internal static IDisposable WatchCaptions(Control owner, Action refresh) =>
+        owner.GetResourceObservable("DicodeLoc.Culture")
+            .Where(value => value is CultureInfo)
+            .Subscribe(_ => refresh());
+
     internal static void UpdateCaptions(CultureInfo culture)
     {
         if (Application.Current is not { } app) return;
@@ -526,5 +532,9 @@ internal static class DesktopLiveLanguage
         app.Resources["DicodeLoc.FlowDirection"] = culture.TextInfo.IsRightToLeft
             || culture.TwoLetterISOLanguageName is "ar" or "fa" or "ps" or "bqi" or "ckb"
             ? FlowDirection.RightToLeft : FlowDirection.LeftToRight;
+
+        TrayCaption.Refresh(app, culture);
+        if (!app.Resources.TryGetValue("DicodeLoc.Culture", out var previous) || !Equals(previous, culture))
+            app.Resources["DicodeLoc.Culture"] = culture;
     }
 }

@@ -1,4 +1,5 @@
 using v2rayN.Desktop.Base;
+using v2rayN.Desktop.Common;
 
 namespace v2rayN.Desktop.Views;
 
@@ -38,6 +39,7 @@ public partial class AddGroupServerWindow : WindowBase<AddGroupServerViewModel>
 
         this.WhenActivated(disposables =>
         {
+            DesktopLiveLanguage.WatchCaptions(this, () => RefreshTitle(ViewModel?.SelectedSource)).DisposeWith(disposables);
             this.WhenAnyValue(v => v.ViewModel.SelectedSource)
                 .KeepNotNull()
                 .Subscribe(InitializeData)
@@ -74,16 +76,20 @@ public partial class AddGroupServerWindow : WindowBase<AddGroupServerViewModel>
         lstChild.LoadingRow += LstChild_LoadingRow;
     }
 
+    private void RefreshTitle(ProfileItem? profileItem) =>
+        Title = profileItem?.ConfigType switch
+        {
+            EConfigType.PolicyGroup => ResUI.TbConfigTypePolicyGroup,
+            EConfigType.ProxyChain => ResUI.TbConfigTypeProxyChain,
+            _ => ResUI.menuServers,
+        };
+
     private void InitializeData(ProfileItem profileItem)
     {
+        RefreshTitle(profileItem);
         switch (profileItem.ConfigType)
         {
-            case EConfigType.PolicyGroup:
-                Title = ResUI.TbConfigTypePolicyGroup;
-                break;
-
             case EConfigType.ProxyChain:
-                Title = ResUI.TbConfigTypeProxyChain;
                 ConfigureChainWizard();
                 break;
         }

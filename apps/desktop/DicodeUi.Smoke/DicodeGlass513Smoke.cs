@@ -55,6 +55,67 @@ internal static class DicodeGlass513Smoke
         Console.WriteLine("PASS 513: former Classic uses distinct, translucent Glass scenes with Persian names");
         VerifyLiveAppearanceChooser();
         VerifyLiveLocalePreservesSubscriptionDraft();
+        VerifyLiveTrayAndEditorTitle();
+    }
+
+    private static void VerifyLiveTrayAndEditorTitle()
+    {
+        var oldDefault = CultureInfo.DefaultThreadCurrentUICulture;
+        var oldThread = CultureInfo.CurrentUICulture;
+        var oldResource = ResUI.Culture;
+        var language = typeof(ThemeSettingViewModel).Assembly.GetType("v2rayN.Desktop.Common.DesktopLiveLanguage")!;
+        var apply = language.GetMethod("Apply", BindingFlags.Static | BindingFlags.NonPublic)!;
+        var captions = language.GetMethod("UpdateCaptions", BindingFlags.Static | BindingFlags.NonPublic)!;
+        void SetLanguage(string code)
+        {
+            apply.Invoke(null, new object[] { code });
+            Dispatcher.UIThread.RunJobs();
+        }
+
+        var icon = TrayIcon.GetIcons(App)!.Single();
+        var menu = icon.Menu!;
+        var items = menu.Items.OfType<NativeMenuItem>().Where(x => x is not NativeMenuItemSeparator).ToArray();
+        if (items.Length != 11)
+            throw new Exception("Unexpected tray menu fixture");
+        var keys = items.Select(v2rayN.Desktop.Common.TrayCaption.GetKey).ToArray();
+        var originalState = items.Select(x => (x.Command, x.IsChecked, x.IsVisible, x.ToggleType)).ToArray();
+        var source = new ProfileItem { Remarks = "Original custom outbound", ConfigType = ServiceLib.Enums.EConfigType.Outbound };
+        var model = new ServiceLib.ViewModels.AddServer2ViewModel(source);
+        var dialog = new AddServer2Window { ViewModel = model };
+        try
+        {
+            SetLanguage("en");
+            dialog.Show();
+            Dispatcher.UIThread.RunJobs();
+            var draft = dialog.FindControl<TextBox>("txtRemarks")!;
+            draft.Text = "Unsaved custom outbound draft";
+            var title = dialog.Title;
+            var englishHeaders = items.Select(x => x.Header).ToArray();
+
+            SetLanguage("fa");
+            if (dialog.Title != ResUI.menuAddCustomOutboundServer || title == dialog.Title
+                || !menu.Items.OfType<NativeMenuItem>().Where(x => x is not NativeMenuItemSeparator).SequenceEqual(items)
+                || !keys.Zip(items).All(pair => pair.First is not null
+                    && ResUI.ResourceManager.GetString(pair.First, ResUI.Culture) == pair.Second.Header)
+                || englishHeaders.SequenceEqual(items.Select(x => x.Header)))
+                throw new Exception("Actual tray headers or the open custom editor title did not localize");
+
+            SetLanguage("en");
+            if (!ReferenceEquals(icon.Menu, menu) || !ReferenceEquals(dialog.ViewModel, model)
+                || !dialog.IsVisible || dialog.Title != title || draft.Text != "Unsaved custom outbound draft"
+                || !originalState.SequenceEqual(items.Select(x => (x.Command, x.IsChecked, x.IsVisible, x.ToggleType))))
+                throw new Exception("Locale change rebuilt the tray/editor or altered its controls/draft");
+
+            Console.WriteLine("PASS 514: actual tray captions and custom-outbound title switch in place without losing the draft");
+        }
+        finally
+        {
+            dialog.Close();
+            CultureInfo.DefaultThreadCurrentUICulture = oldDefault;
+            CultureInfo.CurrentUICulture = oldThread;
+            ResUI.Culture = oldResource;
+            captions.Invoke(null, new object[] { oldResource ?? oldThread });
+        }
     }
 
     private static void VerifyLiveAppearanceChooser()

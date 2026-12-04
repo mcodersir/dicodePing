@@ -14,6 +14,7 @@ public partial class AddServer2Window : WindowBase<AddServer2ViewModel>
 
         this.WhenActivated(disposables =>
         {
+            DesktopLiveLanguage.WatchCaptions(this, () => RefreshTitle(ViewModel?.SelectedSource)).DisposeWith(disposables);
             this.WhenAnyValue(v => v.ViewModel.SelectedSource)
                 .KeepNotNull()
                 .Subscribe(InitializeData)
@@ -38,18 +39,25 @@ public partial class AddServer2Window : WindowBase<AddServer2ViewModel>
         });
     }
 
+    private void RefreshTitle(ProfileItem? profileItem) =>
+        Title = profileItem?.ConfigType switch
+        {
+            EConfigType.Custom => ResUI.menuAddCustomServer,
+            EConfigType.Outbound => ResUI.menuAddCustomOutboundServer,
+            _ => ResUI.menuAddCustomServer,
+        };
+
     private void InitializeData(ProfileItem profileItem)
     {
+        RefreshTitle(profileItem);
         if (profileItem.ConfigType is EConfigType.Custom)
         {
-            Title = ResUI.menuAddCustomServer;
             cmbCoreType.ItemsSource = Utils.GetEnumNames<ECoreType>().Where(t => t != nameof(ECoreType.v2rayN)).ToList();
             gridCustomServer.IsVisible = true;
             gridCustomOutbound.IsVisible = false;
         }
         else if (profileItem.ConfigType is EConfigType.Outbound)
         {
-            Title = ResUI.menuAddCustomOutboundServer;
             cmbCoreType.ItemsSource = Global.CoreTypes;
             gridCustomServer.IsVisible = false;
             gridCustomOutbound.IsVisible = true;
