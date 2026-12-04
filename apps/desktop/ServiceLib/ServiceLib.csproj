@@ -13,6 +13,10 @@
                Text="An exact lowercase SHA-256 pin is required for the dedicated Fox WARP provider." />
     </Target>
 
+    <ItemGroup>
+        <InternalsVisibleTo Include="ServiceLib.Tests" />
+    </ItemGroup>
+
 	<ItemGroup>
 		<PackageReference Include="System.Security.Cryptography.ProtectedData" />
 		<PackageReference Include="Downloader" />

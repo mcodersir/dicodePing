@@ -31,6 +31,33 @@ jobs:
           mihomo_binary: mihomo.exe
           mihomo_sha256: 703e325bfeee582f874b06d054eaae55ab7c194645d1835411685aafa85da5ea
           artifact: windows-x64
+        - runner: ubuntu-latest
+          baseline: platform-native
+          rid: linux-x64
+          xray_asset: Xray-linux-64.zip
+          xray_binary: xray
+          mihomo_asset: mihomo-linux-amd64-v1-v1.19.34.gz
+          mihomo_binary: mihomo
+          mihomo_sha256: 0c07340a01408d033dda4088ea2a4c1e4d82aeed7b2f84f7c046e93b6ff3290c
+          artifact: linux-x64
+        - runner: macos-15-intel
+          baseline: platform-native
+          rid: osx-x64
+          xray_asset: Xray-macos-64.zip
+          xray_binary: xray
+          mihomo_asset: mihomo-darwin-amd64-v1-v1.19.34.gz
+          mihomo_binary: mihomo
+          mihomo_sha256: 84af3a9ffd4699e02f14b89859c58b4fc380f6a2135037c6e88e6822347ae657
+          artifact: macos-x64
+        - runner: macos-15
+          baseline: platform-native
+          rid: osx-arm64
+          xray_asset: Xray-macos-arm64-v8a.zip
+          xray_binary: xray
+          mihomo_asset: mihomo-darwin-arm64-v1.19.34.gz
+          mihomo_binary: mihomo
+          mihomo_sha256: 1a7a20eca63fbbaec90137717465bfde488d0db2a3a79b8fadebf9b2545b6e4c
+          artifact: macos-arm64
     runs-on: ${{ matrix.runner }}
     steps:
     - uses: actions/checkout@v7
@@ -396,6 +423,9 @@ jobs:
         printf '%s' "$DICODE_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/dicodeping-release.jks"
         unset DICODE_KEYSTORE_BASE64
         export DICODE_KEYSTORE_PATH="$RUNNER_TEMP/dicodeping-release.jks"
+        python3 ../../scripts/build-android-optional-core-splits.py --tag v5.1.3-rc.1 \
+          --out "$GITHUB_WORKSPACE/dist-android-splits" \
+          --catalog "$GITHUB_WORKSPACE/apps/android/app/src/fdroid/assets/dicode/optional-cores/v1.json"
         chmod +x gradlew
         ./gradlew testFdroidDebugUnitTest --no-daemon -PdicodeVersion=5.1.3
         ./gradlew assembleFdroidRelease --no-daemon -PdicodeVersion=5.1.3 "-PdicodeOwnedWarpStage=$RUNNER_TEMP/fox-owned-android-stage"
