@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.selection.SelectionContainer
@@ -150,11 +151,12 @@ private fun StatusSummary(status: String, countryCode: String?, latencyText: Str
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                 if (countryCode != null) {
                     FoxFlag(countryCode, width = 17.dp, height = 12.dp, announce = false)
-                    Text(countryCode, style = MaterialTheme.typography.labelSmall.copy(textDirection = TextDirection.Ltr),
+                    Text(countryCode, modifier = Modifier.widthIn(min = 32.dp),
+                        style = MaterialTheme.typography.labelSmall.copy(textDirection = TextDirection.Ltr),
                         color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
                 }
                 if (latencyText != null) {
-                    Text(latencyText, style = MaterialTheme.typography.labelSmall,
+                    Text(latencyText, modifier = Modifier.weight(1f), style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
             }
@@ -168,7 +170,8 @@ private fun ConnectionTraffic(trafficText: String, alignment: Alignment.Horizont
         Text(stringResource(R.string.traffic_current_session_label), color = MaterialTheme.colorScheme.onSurfaceVariant,
             style = MaterialTheme.typography.labelSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
         CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-            Text(trafficText, color = MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.bodySmall,
+            Text(trafficText, modifier = Modifier.fillMaxWidth(),
+                color = MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.bodySmall,
                 maxLines = 2, overflow = TextOverflow.Ellipsis)
         }
     }
