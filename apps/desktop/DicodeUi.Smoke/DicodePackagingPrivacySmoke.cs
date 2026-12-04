@@ -24,7 +24,6 @@ internal static class DicodePackagingPrivacySmoke
     {
         VerifyOptionalCoreArchive();
         VerifyOptionalCoreControls();
-        VerifyPersistentLogPrivacy();
     }
 
     private static void VerifyOptionalCoreArchive()
@@ -180,7 +179,7 @@ internal static class DicodePackagingPrivacySmoke
         }
     }
 
-    private static void VerifyPersistentLogPrivacy()
+    internal static void VerifyPersistentLogPrivacy()
     {
         var previous = LogManager.Configuration;
         var target = new MemoryTarget { Layout = "${message}" };

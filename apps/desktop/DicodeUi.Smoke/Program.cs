@@ -19,6 +19,12 @@ using ServiceLib.Enums;
 using System.Reflection;
 using v2rayN.Desktop.Views;
 
+// The privacy check owns the process-wide logger briefly. Run it before
+// constructing windows that can start background jobs or apply log preferences.
+if (args.Length == 0 || args.Contains("--persistent-log-privacy"))
+    DicodePackagingPrivacySmoke.VerifyPersistentLogPrivacy();
+if (args.Contains("--persistent-log-privacy")) return;
+
 AppBuilder.Configure<v2rayN.Desktop.App>().WithFontByDefault().UseSkia()
     .UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = false })
     .UseReactiveUI(_ => { }).SetupWithoutStarting();

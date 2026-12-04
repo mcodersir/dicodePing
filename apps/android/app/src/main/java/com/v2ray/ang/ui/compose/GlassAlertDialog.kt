@@ -19,6 +19,7 @@ internal fun GlassAlertDialog(
     containerColor: Color = MaterialTheme.colorScheme.surface,
     kind: ToastType? = null,
     properties: DialogProperties = DialogProperties(),
+    modifier: Modifier = Modifier,
 ) {
     val shape = MaterialTheme.shapes.extraLarge
     val icon: (@Composable () -> Unit)? = if (kind == null) null else { { NoticeIcon(kind) } }
@@ -30,7 +31,7 @@ internal fun GlassAlertDialog(
         title = title,
         text = text,
         // A platform Dialog is a separate window. Do not sample the Activity's Haze layer.
-        modifier = Modifier.glassPanel(blurBackdrop = true, sampleBackdrop = false, shape = shape, tintOverride = containerColor),
+        modifier = modifier.glassPanel(blurBackdrop = true, sampleBackdrop = false, shape = shape, tintOverride = containerColor),
         shape = shape,
         containerColor = Color.Transparent,
         titleContentColor = MaterialTheme.colorScheme.onSurface,
