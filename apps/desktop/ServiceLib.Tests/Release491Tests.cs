@@ -66,28 +66,47 @@ public class Release491Tests
         var listener = new TcpListener(IPAddress.Loopback, 0); listener.Start();
         using var stop = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
         stop.CancelAfter(TimeSpan.FromSeconds(5));
+        var expectedRequests = expected ? 2 : 1;
         var requests = 0;
-        var server = Task.Run(async () => {
-            try {
-                while (!stop.IsCancellationRequested) {
-                    using var connection = await listener.AcceptTcpClientAsync(stop.Token);
-                    using var stream = connection.GetStream();
-                    using var reader = new StreamReader(stream, leaveOpen: true);
-                    var first = await reader.ReadLineAsync(stop.Token);
-                    Assert.StartsWith("GET http://profile.invalid/generate_204", first);
-                    while (!string.IsNullOrEmpty(await reader.ReadLineAsync(stop.Token))) { }
-                    Interlocked.Increment(ref requests);
-                    var response = $"HTTP/1.1 {status} Test\r\nContent-Length: {Encoding.UTF8.GetByteCount(body)}\r\nConnection: close\r\nLocation: http://direct.invalid/generate_204\r\n\r\n{body}";
-                    await stream.WriteAsync(Encoding.UTF8.GetBytes(response), stop.Token);
-                }
-            } catch (OperationCanceledException) when (stop.IsCancellationRequested) { }
-        }, stop.Token);
-        try {
+
+        async Task ServeExpectedResponsesAsync()
+        {
+            // Do not leave an extra Accept pending during normal teardown: a
+            // canceled Windows socket operation can surface as OperationAborted.
+            for (var i = 0; i < expectedRequests; i++)
+            {
+                using var connection = await listener.AcceptTcpClientAsync(stop.Token);
+                using var stream = connection.GetStream();
+                using var reader = new StreamReader(stream, leaveOpen: true);
+                var first = await reader.ReadLineAsync(stop.Token);
+                Assert.StartsWith("GET http://profile.invalid/generate_204", first);
+                while (!string.IsNullOrEmpty(await reader.ReadLineAsync(stop.Token))) { }
+                requests++;
+                var response = $"HTTP/1.1 {status} Test\r\nContent-Length: {Encoding.UTF8.GetByteCount(body)}\r\nConnection: close\r\nLocation: http://direct.invalid/generate_204\r\n\r\n{body}";
+                await stream.WriteAsync(Encoding.UTF8.GetBytes(response), stop.Token);
+            }
+        }
+
+        try
+        {
+            var server = ServeExpectedResponsesAsync();
             var proxy = new WebProxy($"http://127.0.0.1:{((IPEndPoint)listener.LocalEndpoint).Port}");
-            var result = await ProxyHealthProbe.MeasureAsync("http://profile.invalid/generate_204", proxy, TimeSpan.FromSeconds(3), TestContext.Current.CancellationToken);
+            int result;
+            try
+            {
+                result = await ProxyHealthProbe.MeasureAsync("http://profile.invalid/generate_204", proxy, TimeSpan.FromSeconds(3), TestContext.Current.CancellationToken);
+            }
+            finally
+            {
+                await server;
+            }
             Assert.Equal(expected, result > 0);
-            Assert.Equal(expected ? 2 : 1, requests);
-        } finally { stop.Cancel(); await server; listener.Stop(); }
+            Assert.Equal(expectedRequests, requests);
+        }
+        finally
+        {
+            listener.Stop();
+        }
     }
 
     [Fact]

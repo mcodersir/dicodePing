@@ -17,7 +17,17 @@ func TestOwnedUnixProcessFixture(t *testing.T) {
 	if name == "" {
 		return
 	}
-	pid, _ := strconv.Atoi(os.Getenv("DICODE_OWNED_UNIX_TEST_PID"))
+	pid, err := strconv.Atoi(os.Getenv("DICODE_OWNED_UNIX_TEST_PID"))
+	if err != nil || pid != os.Getppid() {
+		t.Fatalf("invalid fixture parent PID %d: %v", pid, err)
+	}
+	if os.Getenv("DICODE_OWNED_UNIX_TEST_WRONG_PID") == "1" {
+		wrong := os.Getpid() + 1
+		if wrong == pid {
+			wrong++
+		}
+		pid = wrong
+	}
 	setup, end := context.WithTimeout(t.Context(), 2*time.Second)
 	defer end()
 	p, err := openOwnedUnixEntry(setup, t.Context(), name, pid, os.Getuid())
@@ -49,12 +59,12 @@ func TestOwnedUnixProcessFixture(t *testing.T) {
 
 func TestOwnedUnixHandshakeRequiresKernelPeerBeforeAck(t *testing.T) {
 	for _, test := range []struct {
-		name   string
-		delta  int
-		ack    byte
-		reject bool
+		name     string
+		wrongPID bool
+		ack      byte
+		reject   bool
 	}{
-		{"verified", 0, ownedUnixAck, false}, {"wrong server PID", 100, ownedUnixAck, true}, {"wrong ACK", 0, 0x44, true},
+		{"verified", false, ownedUnixAck, false}, {"wrong server PID", true, ownedUnixAck, true}, {"wrong ACK", false, 0x44, true},
 	} {
 		t.Run(test.name, func(t *testing.T) {
 			var nonce [16]byte
@@ -70,7 +80,11 @@ func TestOwnedUnixHandshakeRequiresKernelPeerBeforeAck(t *testing.T) {
 			_ = listener.SetDeadline(time.Now().Add(3 * time.Second))
 			child := exec.Command(os.Args[0], "-test.run=^TestOwnedUnixProcessFixture$")
 			child.Env = append(os.Environ(), "DICODE_OWNED_UNIX_TEST_NAME="+name,
-				"DICODE_OWNED_UNIX_TEST_PID="+strconv.Itoa(os.Getpid()+test.delta))
+				"DICODE_OWNED_UNIX_TEST_PID="+strconv.Itoa(os.Getpid()))
+			if test.wrongPID {
+				child.Env = append(child.Env, "DICODE_OWNED_UNIX_TEST_WRONG_PID=1")
+			}
+			child.Stdout, child.Stderr = os.Stdout, os.Stderr
 			if test.reject {
 				child.Env = append(child.Env, "DICODE_OWNED_UNIX_TEST_RESULT=reject")
 			}
