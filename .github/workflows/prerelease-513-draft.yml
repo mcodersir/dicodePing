@@ -1,0 +1,121 @@
+name: DicodePing v5.1.3-rc.1 (verified prerelease)
+on:
+  push:
+    branches: [codex/prerelease-513-draft]
+    paths: [tools/qa/prerelease-513-draft-request.json]
+permissions: {}
+concurrency:
+  group: dicodeping-v5.1.3-rc.1-draft-once
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    if: github.repository == 'mcodersir/dicodePing' && github.run_attempt == 1
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          ref: 085b4732727f5c6934982b6b7b3b93f4c7575e75
+          path: candidate-source
+          persist-credentials: false
+          sparse-checkout: scripts/collect-513-rc.py
+          sparse-checkout-cone-mode: false
+      - name: Require exact CI and approved artifact IDs, then verify every byte
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: >-
+          python3 scripts/prepare-513-draft.py prepare
+          --collector candidate-source/scripts/collect-513-rc.py
+          --request tools/qa/prerelease-513-draft-request.json
+          --warp tools/qa/prerelease-513-controlled-warp-proof.json
+          --notes tools/qa/prerelease-513-notes-fa.md
+          --event "$GITHUB_EVENT_PATH" --out release-bytes
+      - uses: actions/upload-artifact@v7
+        with:
+          name: rc513-verified-draft-input
+          path: release-bytes/
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 7
+
+  draft:
+    needs: verify
+    if: github.repository == 'mcodersir/dicodePing' && github.run_attempt == 1
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v8
+        with:
+          name: rc513-verified-draft-input
+          path: release-bytes
+      - name: Refuse existing RC state, capture stable latest and verify approved bytes again
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          python3 scripts/prepare-513-draft.py check --out release-bytes
+          existing=$(gh api --paginate "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq '.[] | select(.tag_name == "v5.1.3-rc.1") | .id')
+          test -z "$existing"
+          if gh api --include "repos/$GITHUB_REPOSITORY/git/ref/tags/v5.1.3-rc.1" >/tmp/tag-check 2>&1; then
+            echo "Refusing an existing RC tag"
+            exit 1
+          fi
+          grep -Eq '^HTTP/[^ ]+ 404( |$)' /tmp/tag-check
+          gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq '[.id,.tag_name]' > latest-before.json
+      - name: Create a prerelease draft with make_latest false and upload without overwrite
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: v5.1.3-rc.1
+          SOURCE: 085b4732727f5c6934982b6b7b3b93f4c7575e75
+        run: |
+          set -euo pipefail
+          jq -n --arg tag "$TAG" --arg sha "$SOURCE" --rawfile notes tools/qa/prerelease-513-notes-fa.md \
+            '{tag_name:$tag,target_commitish:$sha,name:$tag,body:$notes,draft:true,prerelease:true,make_latest:"false"}' \
+            | gh api --method POST "repos/$GITHUB_REPOSITORY/releases" --input - > draft-created.json
+          jq -e --arg sha "$SOURCE" --arg tag "$TAG" \
+            '.draft==true and .prerelease==true and .tag_name==$tag and .target_commitish==$sha and (.assets|length==0)' \
+            draft-created.json >/dev/null
+          id=$(jq -er '.id' draft-created.json)
+          mapfile -t filenames < <(jq -er '.assets[].name' release-bytes/upload-proof.json)
+          [[ ${#filenames[@]} -eq 43 ]]
+          files=()
+          for name in "${filenames[@]}"; do files+=("release-bytes/$name"); done
+          gh release upload "$TAG" "${files[@]}" -R "$GITHUB_REPOSITORY"
+          gh api "repos/$GITHUB_REPOSITORY/releases/$id" > draft-api.json
+          python3 scripts/prepare-513-draft.py check --out release-bytes --draft draft-api.json
+          gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq '[.id,.tag_name]' > latest-after.json
+          cmp latest-before.json latest-after.json
+          echo "Draft $TAG (ID $id) has all 43 expected files and digests." >> "$GITHUB_STEP_SUMMARY"
+      - name: Publish only this verified draft as a prerelease, never latest
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: v5.1.3-rc.1
+          SOURCE: 085b4732727f5c6934982b6b7b3b93f4c7575e75
+        run: |
+          set -euo pipefail
+          id=$(jq -er '.id' draft-created.json)
+          [[ "$id" =~ ^[0-9]+$ ]]
+          gh api "repos/$GITHUB_REPOSITORY/releases/$id" > draft-final.json
+          python3 scripts/prepare-513-draft.py check --out release-bytes --draft draft-final.json
+          gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq '[.id,.tag_name]' > latest-before-publish.json
+          cmp latest-before.json latest-before-publish.json
+          jq -n '{draft:false,prerelease:true,make_latest:"false"}' |
+            gh api --method PATCH "repos/$GITHUB_REPOSITORY/releases/$id" --input - > publish-result.json
+          jq -e --arg tag "$TAG" --argjson id "$id" '.id==$id and .tag_name==$tag and .draft==false and .prerelease==true' publish-result.json >/dev/null
+          gh api "repos/$GITHUB_REPOSITORY/releases/tags/$TAG" > published.json
+          jq -e --argjson id "$id" '.id==$id' published.json >/dev/null
+          python3 scripts/prepare-513-draft.py check --out release-bytes --draft published.json --published
+          test "$(gh api "repos/$GITHUB_REPOSITORY/commits/$TAG" --jq .sha)" = "$SOURCE"
+          gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq '[.id,.tag_name]' > latest-after-publish.json
+          cmp latest-before.json latest-after-publish.json
+          jq -er .html_url published.json >> "$GITHUB_STEP_SUMMARY"
