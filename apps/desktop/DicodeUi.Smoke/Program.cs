@@ -19,6 +19,13 @@ using ServiceLib.Enums;
 using System.Reflection;
 using v2rayN.Desktop.Views;
 
+if (args.FirstOrDefault() == DicodeCommunityNativeSmoke.Mode)
+{
+    if (args.Length != 2) throw new ArgumentException("Expected path to the verified Xray v26.12.1 binary");
+    DicodeCommunityNativeSmoke.Verify(args[1]).GetAwaiter().GetResult();
+    return;
+}
+
 if (args.FirstOrDefault() == DicodeProbePersistenceSmoke.ChildMode)
 {
     DicodeProbePersistenceSmoke.Run(args).GetAwaiter().GetResult();
