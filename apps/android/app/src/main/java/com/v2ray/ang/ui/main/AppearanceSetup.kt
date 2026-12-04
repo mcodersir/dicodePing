@@ -25,8 +25,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextDirection
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.v2ray.ang.AppConfig
@@ -34,6 +32,7 @@ import com.v2ray.ang.R
 import com.v2ray.ang.core.ConnectionAdBlock
 import com.v2ray.ang.enums.Language
 import com.v2ray.ang.handler.MmkvManager
+import com.v2ray.ang.ui.compose.AppLanguageRow
 import com.v2ray.ang.ui.compose.GlassScene
 import com.v2ray.ang.ui.compose.SettingsSwitchItem
 import com.v2ray.ang.ui.compose.ThemeManager
@@ -191,13 +190,13 @@ private fun OnboardingLanguagePicker(selected: Language, onSelect: (Language) ->
     Text(stringResource(R.string.onboarding_language), style = MaterialTheme.typography.titleSmall)
     Box {
         OutlinedButton(onClick = { open = true }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("onboarding-language")) {
-            LanguageLabel(selected, selectedLabel, Modifier.weight(1f))
+            AppLanguageRow(selected, selectedLabel, Modifier.weight(1f))
             Icon(painterResource(R.drawable.ic_expand_more_24dp), contentDescription = null)
         }
         DropdownMenu(expanded = open, onDismissRequest = { open = false }, modifier = Modifier.heightIn(max = 320.dp)) {
             entries.forEach { (language, name) ->
                 DropdownMenuItem(
-                    text = { LanguageLabel(language, name) },
+                    text = { AppLanguageRow(language, name) },
                     modifier = Modifier.testTag("onboarding-language-${language.code}")
                         .semantics { this.selected = language == selected },
                     trailingIcon = if (language == selected) {
@@ -207,31 +206,6 @@ private fun OnboardingLanguagePicker(selected: Language, onSelect: (Language) ->
                 )
             }
         }
-    }
-}
-
-@Composable
-private fun LanguageLabel(language: Language, name: String, modifier: Modifier = Modifier) {
-    val flag = when (language) {
-        Language.ENGLISH -> "🇬🇧"
-        Language.CHINA -> "🇨🇳"
-        Language.TRADITIONAL_CHINESE -> "🇹🇼"
-        Language.VIETNAMESE -> "🇻🇳"
-        Language.RUSSIAN -> "🇷🇺"
-        Language.PERSIAN, Language.BAKHTIARI -> "🇮🇷"
-        Language.TURKISH -> "🇹🇷"
-        Language.PASHTO -> "🇦🇫"
-        Language.JAPANESE -> "🇯🇵"
-        Language.BANGLA -> "🇧🇩"
-        else -> "🌐"
-    }
-    Row(modifier, horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(flag)
-        Text(name, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
-        Text(
-            language.languageTag.ifBlank { "AUTO" },
-            style = MaterialTheme.typography.labelMedium.copy(textDirection = TextDirection.Ltr),
-        )
     }
 }
 
