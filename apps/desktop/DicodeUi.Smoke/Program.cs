@@ -534,7 +534,12 @@ static void VerifyOptionSettings()
     // SetupWithoutStarting has no desktop lifetime startup. Seed the same live
     // palette and localized captions that App.OnFrameworkInitializationCompleted
     // applies before a real settings view opens; other process shards cannot do it for us.
-    ServiceLib.Resx.ResUI.Culture = CultureInfo.GetCultureInfo("fa");
+    var culture = CultureInfo.GetCultureInfo("fa");
+    ServiceLib.Resx.ResUI.Culture = culture;
+    typeof(v2rayN.Desktop.ViewModels.ThemeSettingViewModel).Assembly
+        .GetType("v2rayN.Desktop.Common.DesktopLiveLanguage", throwOnError: true)!
+        .GetMethod("UpdateCaptions", BindingFlags.Static | BindingFlags.NonPublic)!
+        .Invoke(null, new object[] { culture });
     typeof(v2rayN.Desktop.ViewModels.ThemeSettingViewModel)
         .GetMethod("RefreshAppearance", BindingFlags.Static | BindingFlags.NonPublic)!
         .Invoke(null, null);
