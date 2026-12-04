@@ -18,10 +18,8 @@ class LocalBackupRestoreTest {
             ZipOutputStream(outputStream()).use { }
         }
         var notifications = 0
-        assertFalse(restoreLocalBackup(cacheDir, archive, restoreStores = { source ->
-            assertTrue(File(source).isDirectory)
-            assertTrue(File(source).listFiles().orEmpty().isEmpty())
-            0L
+        assertFalse(restoreLocalBackup(cacheDir, archive, restoreStores = {
+            error("An empty ZIP should not touch the native store")
         }) { notifications++ })
         assertEquals(0, notifications)
         assertEquals(listOf(archive.name), cacheDir.list().orEmpty().toList())

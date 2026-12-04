@@ -15,6 +15,8 @@ internal fun restoreLocalBackup(
     val directory = Files.createTempDirectory(cacheDir.toPath(), "dicode-restore-").toFile()
     try {
         if (!extract(zipFile, directory.absolutePath)) return false
+        // An empty ZIP is a no-op; don't let the native store open a missing source.
+        if (directory.walkTopDown().none(File::isFile)) return false
         if (restoreStores(directory.absolutePath) <= 0) return false
         onApplied()
         return true

@@ -47,6 +47,7 @@ class LocalBackupMmkvNativeTest {
             assertTrue(MMKV.backupOneToDirectory(id, snapshot.absolutePath, source.absolutePath))
             assertTrue(ZipUtil.zipFromFolder(snapshot.absolutePath, good.absolutePath))
             ZipOutputStream(empty.outputStream()).use { }
+            assertEquals("existing", read(destination))
             assertFalse(restore(empty))
             assertEquals(0, notifications)
             assertEquals("existing", read(destination))
