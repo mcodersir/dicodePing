@@ -2,7 +2,7 @@ name: DicodePing 5.1.3 Android 9 proof (no publication)
 on:
   push:
     branches: [codex/dev-5.1.3]
-    paths: ['.github/workflows/android9-proof-513.yml', 'scripts/stage-android9-hev.sh', 'scripts/test-android9-proof.sh', 'scripts/verify-android9-release.py', 'scripts/collect-513-rc.py', 'apps/android/**']
+    paths: ['.github/workflows/android9-proof-513.yml', 'scripts/stage-android9-hev.sh', 'scripts/test-android9-proof.sh', 'scripts/verify-android9-release.py', 'scripts/collect-513-rc.py', 'apps/android/**', '.github/workflows/package-preflight-513.yml']
 permissions:
   contents: read
 jobs:

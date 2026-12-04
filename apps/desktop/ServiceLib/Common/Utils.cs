@@ -822,27 +822,70 @@ public class Utils
 
     public static int GetFreePort(int defaultPort)
     {
-        // Bind both transports: scanning TCP listeners misses UDP-only owners.
-        // Fox itself uses a live OS-allocated :0 listener; callers generating a
-        // core config get a checked candidate, never a hard-coded fallback.
-        for (var attempt = 0; attempt < 32; attempt++)
+        // A mixed proxy candidate must bind both transports concurrently.
+        const int maxAttempts = 32;
+        var rejected = new List<Socket>(maxAttempts);
+        SocketException? lastSocketError = null;
+        try
         {
-            var requested = attempt == 0 && defaultPort is > 0 and <= 65535 ? defaultPort : 0;
-            var tcp = new TcpListener(IPAddress.Any, requested);
-            try
+            for (var attempt = 0; attempt < maxAttempts; attempt++)
             {
-                tcp.Server.ExclusiveAddressUse = true;
-                tcp.Start();
-                var port = ((IPEndPoint)tcp.LocalEndpoint).Port;
-                using var udp = new Socket(AddressFamily.InterNetwork, SocketType.Dgram, ProtocolType.Udp);
-                udp.ExclusiveAddressUse = true;
-                udp.Bind(new IPEndPoint(IPAddress.Any, port));
-                return port;
+                var requested = attempt == 0 && defaultPort is > 0 and <= 65535 ? defaultPort : 0;
+                // TCP and UDP can have different dynamic/excluded port ranges.
+                var firstType = attempt % 2 == 0 ? SocketType.Stream : SocketType.Dgram;
+                var secondType = firstType == SocketType.Stream ? SocketType.Dgram : SocketType.Stream;
+                Socket? first = null;
+                try
+                {
+                    first = BindPortProbe(firstType, requested);
+                    var port = ((IPEndPoint)first.LocalEndPoint!).Port;
+                    using var second = BindPortProbe(secondType, port);
+                    return port;
+                }
+                catch (SocketException error)
+                {
+                    lastSocketError = error;
+                    if (first is not null)
+                    {
+                        // Keep rejected candidates reserved during this bounded search so the
+                        // kernel cannot return the same numeric port for this transport again.
+                        rejected.Add(first);
+                        first = null;
+                    }
+                }
+                finally
+                {
+                    first?.Dispose();
+                }
             }
-            catch (SocketException) { /* Try a new kernel-selected candidate. */ }
-            finally { tcp.Stop(); }
+
+            throw new IOException(
+                $"Could not allocate a free TCP/UDP proxy port after {maxAttempts} attempts.", lastSocketError);
         }
-        throw new IOException("Could not allocate a free TCP/UDP proxy port after 32 attempts.");
+        finally
+        {
+            foreach (var probe in rejected)
+                probe.Dispose();
+        }
+    }
+
+    private static Socket BindPortProbe(SocketType type, int port)
+    {
+        var protocol = type == SocketType.Stream ? ProtocolType.Tcp : ProtocolType.Udp;
+        var socket = new Socket(AddressFamily.InterNetwork, type, protocol);
+        try
+        {
+            socket.ExclusiveAddressUse = true;
+            socket.Bind(new IPEndPoint(IPAddress.Any, port));
+            if (type == SocketType.Stream)
+                socket.Listen(1);
+            return socket;
+        }
+        catch
+        {
+            socket.Dispose();
+            throw;
+        }
     }
 
     public static (List<IPEndPoint> endpoints, List<TcpConnectionInformation> connections) GetActiveNetworkInfo()

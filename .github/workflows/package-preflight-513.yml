@@ -9,7 +9,7 @@ permissions:
 
 concurrency:
   group: dicode-package-preflight-513
-  cancel-in-progress: false
+  cancel-in-progress: ${{ contains(github.event.head_commit.message, '[collect 5.1.3-rc.1]') }}
 
 env:
   AVALONIA_TELEMETRY_OPTOUT: "1"
