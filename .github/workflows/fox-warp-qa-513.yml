@@ -79,6 +79,17 @@ jobs:
           for i in 1 2 3 4 5; do
             java -cp "$classes" com.v2ray.ang.core.FoxProviderLifecycleTest
           done
+      - name: Verify the isolated owner enrollment transport with local TLS
+        shell: bash
+        run: |
+          scratch="$RUNNER_TEMP/fox-warp-qa"
+          enrollment="$GITHUB_WORKSPACE/tools/qa/fox-warp/aether-owned-enrollment.patch"
+          echo "09acddfa66b79cc24b3e5bc85d579583a2edf504df889dc54909e283ed574767  $enrollment" | sha256sum --check
+          git -C "$scratch" apply --check "$enrollment"
+          git -C "$scratch" apply "$enrollment"
+          cd "$scratch/aether"
+          cargo +1.95.0 test --locked --lib --features fox-owned-entry fox_owned_enrollment -- --nocapture | tee "$RUNNER_TEMP/fox-enrollment.log"
+          grep -Eq '^test result: ok\. 4 passed; 0 failed;' "$RUNNER_TEMP/fox-enrollment.log"
       - name: Scope of the test
         run: echo "This verifies a standalone defensive prototype only. No package is built for users, no app code is replaced, and no live WARP, Telecom or Fox connection is attempted."
 

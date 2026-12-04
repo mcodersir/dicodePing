@@ -1,0 +1,353 @@
+diff --git a/aether/src/fox_owned_enrollment.rs b/aether/src/fox_owned_enrollment.rs
+new file mode 100644
+index 0000000..23201ce
+--- /dev/null
++++ b/aether/src/fox_owned_enrollment.rs
+@@ -0,0 +1,335 @@
++//! Isolated HTTPS prerequisite for one Fox-owned consumer MASQUE identity.
++//! This is not used by the generic account code or by any product entry point.
++
++use std::time::Duration;
++
++use reqwest::{
++    header::{HeaderValue, AUTHORIZATION, CONTENT_TYPE},
++    redirect::Policy,
++    Certificate, Client, Method, Url,
++};
++use tokio::sync::watch;
++
++use crate::consts::{API_HOST, API_VERSION, CF_CLIENT_VERSION, UA_REGISTER};
++
++const MAX_JSON_BYTES: usize = 512 * 1024;
++const MAX_CA_BUNDLE_BYTES: usize = 2 * 1024 * 1024;
++const REQUEST_TIMEOUT: Duration = Duration::from_secs(15);
++
++#[derive(Debug, thiserror::Error, PartialEq, Eq)]
++pub enum EnrollmentError {
++    #[error("invalid or empty enrollment trust bundle")]
++    Trust,
++    #[error("invalid enrollment request")]
++    Input,
++    #[error("verified enrollment transport failed")]
++    Transport,
++    #[error("enrollment was cancelled")]
++    Cancelled,
++    #[error("enrollment timed out")]
++    Timeout,
++    #[error("enrollment redirects are not accepted")]
++    Redirect,
++    #[error("enrollment response exceeded the size limit")]
++    TooLarge,
++    #[error("enrollment was rejected (HTTP {0})")]
++    Rejected(u16),
++}
++
++// Must not derive Debug: these variants can contain tokens and enrollment payloads.
++pub enum Exchange<'a> {
++    Register { json: &'a [u8] },
++    GetDevice { device: &'a str, bearer: &'a str },
++    UpdateDevice { device: &'a str, bearer: &'a str, json: &'a [u8] },
++}
++
++pub struct OwnedEnrollment {
++    client: Client,
++    origin: Url,
++}
++
++impl OwnedEnrollment {
++    /// The caller must supply maintained CA certificates from the signed app or its
++    /// trusted platform store, never from a profile, API response, or mutable settings.
++    /// Call only from an explicitly authorized pre-VPN lifecycle; this transport does
++    /// not protect sockets under an active tunnel and must not be used as its fallback.
++    pub fn new(trusted_ca_pem: &[u8]) -> Result<Self, EnrollmentError> {
++        Self::from_builder(trusted_ca_pem, Self::builder())
++    }
++
++    fn builder() -> reqwest::ClientBuilder {
++        Client::builder()
++            .use_rustls_tls()
++            .tls_built_in_root_certs(false)
++            .min_tls_version(reqwest::tls::Version::TLS_1_2)
++            .https_only(true)
++            .redirect(Policy::none())
++            .retry(reqwest::retry::never())
++            .no_proxy()
++            .referer(false)
++            .http1_only()
++            .timeout(REQUEST_TIMEOUT)
++    }
++
++    fn from_builder(trusted_ca_pem: &[u8], mut builder: reqwest::ClientBuilder) -> Result<Self, EnrollmentError> {
++        if trusted_ca_pem.is_empty() || trusted_ca_pem.len() > MAX_CA_BUNDLE_BYTES {
++            return Err(EnrollmentError::Trust);
++        }
++        let certs = Certificate::from_pem_bundle(trusted_ca_pem).map_err(|_| EnrollmentError::Trust)?;
++        if certs.is_empty() {
++            return Err(EnrollmentError::Trust);
++        }
++        for cert in certs {
++            builder = builder.add_root_certificate(cert);
++        }
++        // No API settings, client-config knobs or environment route overrides are consulted.
++        let origin = Url::parse(&format!("https://{API_HOST}:443")).map_err(|_| EnrollmentError::Input)?;
++        let client = builder.build().map_err(|_| EnrollmentError::Trust)?;
++        Ok(Self { client, origin })
++    }
++
++    // Only the synthetic tests can route the fixed production hostname to localhost.
++    #[cfg(test)]
++    fn fixture(trusted_ca_pem: &[u8], address: std::net::SocketAddr) -> Result<Self, EnrollmentError> {
++        assert!(address.ip().is_loopback());
++        let mut transport =
++            Self::from_builder(trusted_ca_pem, Self::builder().resolve(API_HOST, address))?;
++        transport.origin.set_port(Some(address.port())).map_err(|_| EnrollmentError::Input)?;
++        Ok(transport)
++    }
++
++    /// The response body may carry credentials. The caller must not log it and must
++    /// validate its expected schema before atomically promoting private storage.
++    pub async fn exchange(
++        &self,
++        request: Exchange<'_>,
++        mut cancel: watch::Receiver<bool>,
++    ) -> Result<Vec<u8>, EnrollmentError> {
++        // False is the active state. A closed owner channel is cancellation too.
++        tokio::select! {
++            biased;
++            _ = cancel.wait_for(|requested| *requested) => Err(EnrollmentError::Cancelled),
++            result = tokio::time::timeout(REQUEST_TIMEOUT, self.exchange_inner(request)) => {
++                result.map_err(|_| EnrollmentError::Timeout)?
++            }
++        }
++    }
++
++    async fn exchange_inner(&self, request: Exchange<'_>) -> Result<Vec<u8>, EnrollmentError> {
++        let (method, device, bearer, json) = match request {
++            Exchange::Register { json } => (Method::POST, None, None, Some(json)),
++            Exchange::GetDevice { device, bearer } => (Method::GET, Some(device), Some(bearer), None),
++            Exchange::UpdateDevice { device, bearer, json } =>
++                (Method::PATCH, Some(device), Some(bearer), Some(json)),
++        };
++        let mut url = self.origin.clone();
++        {
++            let mut segments = url.path_segments_mut().map_err(|_| EnrollmentError::Input)?;
++            segments.clear().push(API_VERSION).push("reg");
++            if let Some(device) = device {
++                if device.is_empty() || device.len() > 128 ||
++                    !device.bytes().all(|b| b.is_ascii_alphanumeric() || matches!(b, b'-' | b'_'))
++                {
++                    return Err(EnrollmentError::Input);
++                }
++                segments.push(device);
++            }
++        }
++        let mut wire = self.client.request(method, url)
++            .header("User-Agent", UA_REGISTER)
++            .header("CF-Client-Version", CF_CLIENT_VERSION);
++        if let Some(token) = bearer {
++            if token.is_empty() || token.len() > 8192 ||
++                !token.bytes().all(|b| b.is_ascii_graphic())
++            {
++                return Err(EnrollmentError::Input);
++            }
++            let mut value = HeaderValue::from_str(&format!("Bearer {token}"))
++                .map_err(|_| EnrollmentError::Input)?;
++            value.set_sensitive(true);
++            wire = wire.header(AUTHORIZATION, value);
++        }
++        if let Some(json) = json {
++            if json.is_empty() || json.len() > MAX_JSON_BYTES {
++                return Err(EnrollmentError::Input);
++            }
++            wire = wire.header(CONTENT_TYPE, "application/json").body(json.to_vec());
++        }
++
++        // Do not surface reqwest diagnostics, URLs, response headers, or response
++        // text via errors (for example a device ID or token reflected by a proxy).
++        let mut response = wire.send().await.map_err(map_transport)?;
++        let status = response.status();
++        if status.is_redirection() {
++            return Err(EnrollmentError::Redirect);
++        }
++        if !status.is_success() {
++            return Err(EnrollmentError::Rejected(status.as_u16()));
++        }
++        if response.content_length().is_some_and(|size| size > MAX_JSON_BYTES as u64) {
++            return Err(EnrollmentError::TooLarge);
++        }
++        let mut body = Vec::new();
++        while let Some(bytes) = response.chunk().await.map_err(map_transport)? {
++            if bytes.len() > MAX_JSON_BYTES - body.len() {
++                return Err(EnrollmentError::TooLarge);
++            }
++            body.extend_from_slice(&bytes);
++        }
++        Ok(body)
++    }
++}
++
++fn map_transport(error: reqwest::Error) -> EnrollmentError {
++    if error.is_timeout() { EnrollmentError::Timeout } else { EnrollmentError::Transport }
++}
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++    use boring::{
++        asn1::{Asn1Integer, Asn1Time},
++        bn::BigNum,
++        hash::MessageDigest,
++        pkey::{PKey, Private},
++        rsa::Rsa,
++        ssl::{SslAcceptor, SslMethod},
++        x509::{
++            extension::{BasicConstraints, ExtendedKeyUsage, KeyUsage, SubjectAlternativeName},
++            X509NameBuilder, X509,
++        },
++    };
++    use tokio::{io::{AsyncReadExt, AsyncWriteExt}, net::TcpListener};
++
++    fn test_cert(
++        common_name: &str,
++        issuer: Option<(&X509, &PKey<Private>)>,
++    ) -> (X509, PKey<Private>) {
++        let key = PKey::from_rsa(Rsa::generate(2048).unwrap()).unwrap();
++        let mut name = X509NameBuilder::new().unwrap();
++        name.append_entry_by_text("CN", common_name).unwrap();
++        let name = name.build();
++        let mut cert = X509::builder().unwrap();
++        cert.set_version(2).unwrap();
++        let serial = Asn1Integer::from_bn(&BigNum::from_u32(if issuer.is_some() { 2 } else { 1 }).unwrap()).unwrap();
++        cert.set_serial_number(&serial).unwrap();
++        cert.set_subject_name(&name).unwrap();
++        cert.set_issuer_name(issuer.map_or(name.as_ref(), |(authority, _)| authority.subject_name())).unwrap();
++        cert.set_pubkey(&key).unwrap();
++        cert.set_not_before(Asn1Time::days_from_now(0).unwrap().as_ref()).unwrap();
++        cert.set_not_after(Asn1Time::days_from_now(1).unwrap().as_ref()).unwrap();
++        if issuer.is_none() {
++            cert.append_extension(&BasicConstraints::new().critical().ca().build().unwrap()).unwrap();
++            cert.append_extension(&KeyUsage::new().critical().key_cert_sign().crl_sign().build().unwrap()).unwrap();
++        } else {
++            cert.append_extension(&BasicConstraints::new().critical().build().unwrap()).unwrap();
++            cert.append_extension(&KeyUsage::new().digital_signature().key_encipherment().build().unwrap()).unwrap();
++            cert.append_extension(&ExtendedKeyUsage::new().server_auth().build().unwrap()).unwrap();
++            let san = SubjectAlternativeName::new().dns(common_name)
++                .build(&cert.x509v3_context(issuer.map(|(authority, _)| authority.as_ref()), None)).unwrap();
++            cert.append_extension(&san).unwrap();
++        }
++        cert.sign(issuer.map_or(&key, |(_, key)| key), MessageDigest::sha256()).unwrap();
++        (cert.build(), key)
++    }
++
++    async fn fixture(name: &str) -> (TcpListener, SslAcceptor, Vec<u8>) {
++        let (root, root_key) = test_cert("Local Fox enrollment test CA", None);
++        let (leaf, key) = test_cert(name, Some((&root, &root_key)));
++        let mut tls = SslAcceptor::mozilla_intermediate_v5(SslMethod::tls()).unwrap();
++        tls.set_certificate(&leaf).unwrap();
++        tls.set_private_key(&key).unwrap();
++        (TcpListener::bind("127.0.0.1:0").await.unwrap(), tls.build(), root.to_pem().unwrap())
++    }
++
++    #[tokio::test]
++    async fn verified_local_ca_and_san_receive_synthetic_credentials() {
++        let (listener, tls, roots) = fixture(API_HOST).await;
++        let client = OwnedEnrollment::fixture(&roots, listener.local_addr().unwrap()).unwrap();
++        let server = tokio::spawn(async move {
++            let (socket, _) = listener.accept().await.unwrap();
++            let mut socket = tokio_boring::accept(&tls, socket).await.unwrap();
++            let mut head = Vec::new();
++            while !head.ends_with(b"\r\n\r\n") {
++                head.push(socket.read_u8().await.unwrap());
++                assert!(head.len() < 8192);
++            }
++            let request = String::from_utf8(head).unwrap().to_ascii_lowercase();
++            assert!(request.starts_with(&format!("patch /{API_VERSION}/reg/test-device http/1.1")));
++            assert!(request.contains("authorization: bearer synthetic-token"));
++            let mut body = [0; 2];
++            socket.read_exact(&mut body).await.unwrap();
++            assert_eq!(&body, b"{}");
++            socket.write_all(b"HTTP/1.1 200 OK\r\nContent-Length: 2\r\nConnection: close\r\n\r\n{}").await.unwrap();
++        });
++        let (_owner, cancel) = watch::channel(false);
++        assert_eq!(client.exchange(Exchange::UpdateDevice {
++            device: "test-device", bearer: "synthetic-token", json: b"{}",
++        }, cancel).await.unwrap(), b"{}");
++        server.await.unwrap();
++    }
++
++    #[tokio::test]
++    async fn wrong_san_and_wrong_ca_fail_before_any_request() {
++        for (name, wrong_ca) in [("wrong.invalid", false), (API_HOST, true)] {
++            let (listener, tls, mut roots) = fixture(name).await;
++            if wrong_ca {
++                roots = test_cert("Another local test CA", None).0.to_pem().unwrap();
++            }
++            let client = OwnedEnrollment::fixture(&roots, listener.local_addr().unwrap()).unwrap();
++            let observed = tokio::spawn(async move {
++                let (socket, _) = listener.accept().await.unwrap();
++                if let Ok(mut tls) = tokio_boring::accept(&tls, socket).await {
++                    assert!(tls.read_u8().await.is_err(), "HTTP leaked through rejected TLS");
++                }
++            });
++            let (_owner, cancel) = watch::channel(false);
++            assert_eq!(client.exchange(Exchange::GetDevice {
++                device: "test-device", bearer: "synthetic-token",
++            }, cancel).await.unwrap_err(), EnrollmentError::Transport);
++            tokio::time::timeout(Duration::from_secs(3), observed).await.unwrap().unwrap();
++        }
++    }
++
++    #[tokio::test]
++    async fn redirect_is_rejected_without_second_connection() {
++        let (listener, tls, roots) = fixture(API_HOST).await;
++        let target = TcpListener::bind("127.0.0.1:0").await.unwrap();
++        let client = OwnedEnrollment::fixture(&roots, listener.local_addr().unwrap()).unwrap();
++        let redirect = format!(
++            "HTTP/1.1 307 Temporary Redirect\r\nLocation: https://{API_HOST}:{}/fixture\r\nContent-Length: 0\r\nConnection: close\r\n\r\n",
++            target.local_addr().unwrap().port(),
++        );
++        let server = tokio::spawn(async move {
++            let (socket, _) = listener.accept().await.unwrap();
++            let mut socket = tokio_boring::accept(&tls, socket).await.unwrap();
++            let mut head = Vec::new();
++            while !head.ends_with(b"\r\n\r\n") { head.push(socket.read_u8().await.unwrap()); }
++            let mut body = [0; 2];
++            socket.read_exact(&mut body).await.unwrap();
++            socket.write_all(redirect.as_bytes()).await.unwrap();
++        });
++        let (_owner, cancel) = watch::channel(false);
++        assert_eq!(client.exchange(Exchange::Register { json: b"{}" }, cancel).await.unwrap_err(), EnrollmentError::Redirect);
++        server.await.unwrap();
++        assert!(tokio::time::timeout(Duration::from_millis(100), target.accept()).await.is_err());
++    }
++
++    #[tokio::test]
++    async fn pre_cancelled_and_in_flight_requests_stop_without_retry() {
++        let (listener, _tls, roots) = fixture(API_HOST).await;
++        let client = OwnedEnrollment::fixture(&roots, listener.local_addr().unwrap()).unwrap();
++        let (_owner, cancelled) = watch::channel(true);
++        assert_eq!(client.exchange(Exchange::Register { json: b"{}" }, cancelled).await.unwrap_err(), EnrollmentError::Cancelled);
++        assert!(tokio::time::timeout(Duration::from_millis(50), listener.accept()).await.is_err());
++        let (owner, cancel) = watch::channel(false);
++        let waiter = tokio::spawn(async move { client.exchange(Exchange::Register { json: b"{}" }, cancel).await });
++        let (mut socket, _) = tokio::time::timeout(Duration::from_secs(3), listener.accept()).await.unwrap().unwrap();
++        owner.send(true).unwrap(); // deliberately never complete TLS
++        assert_eq!(waiter.await.unwrap().unwrap_err(), EnrollmentError::Cancelled);
++        let mut sink = Vec::new();
++        tokio::time::timeout(Duration::from_secs(3), socket.read_to_end(&mut sink)).await.unwrap().unwrap();
++        assert!(!sink.windows(4).any(|window| window == b"POST"));
++        assert!(tokio::time::timeout(Duration::from_millis(100), listener.accept()).await.is_err());
++    }
++}
+diff --git a/aether/src/lib.rs b/aether/src/lib.rs
+index a031d4a..2c429cd 100644
+--- a/aether/src/lib.rs
++++ b/aether/src/lib.rs
+@@ -38,6 +38,7 @@ pub mod upstream;
+ pub mod wg_prober;
+ pub mod wireguard;
+ pub mod zerotrust;
++pub mod fox_owned_enrollment;
+ 
+ use std::net::SocketAddr;
+ 
