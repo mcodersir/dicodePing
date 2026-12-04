@@ -1,5 +1,8 @@
 package com.v2ray.ang.ui.backup
 
+import android.content.pm.ApplicationInfo
+import com.v2ray.ang.R
+import org.xmlpull.v1.XmlPullParser
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.tencent.mmkv.MMKV
@@ -13,6 +16,34 @@ import java.util.zip.ZipOutputStream
 
 @RunWith(AndroidJUnit4::class)
 class LocalBackupMmkvNativeTest {
+    @Test fun packageDisablesAutomaticBackupAndExcludesPrivateDataFromTransfer() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        assertEquals(0, context.applicationInfo.flags and ApplicationInfo.FLAG_ALLOW_BACKUP)
+        val expected = setOf(
+            "root", "file", "database", "sharedpref", "external",
+            "device_root", "device_file", "device_database", "device_sharedpref",
+        )
+        val excluded = mutableMapOf<String, MutableSet<String>>()
+        context.resources.getXml(R.xml.private_data_extraction_rules).use { xml ->
+            var mode: String? = null
+            while (xml.next() != XmlPullParser.END_DOCUMENT) {
+                when (xml.eventType) {
+                    XmlPullParser.START_TAG -> when (xml.name) {
+                        "cloud-backup", "device-transfer" -> mode = xml.name
+                        "include" -> throw AssertionError("Private app data may not be included automatically")
+                        "exclude" -> {
+                            assertEquals(".", xml.getAttributeValue(null, "path"))
+                            excluded.getOrPut(checkNotNull(mode)) { mutableSetOf() }
+                                .add(checkNotNull(xml.getAttributeValue(null, "domain")))
+                        }
+                    }
+                    XmlPullParser.END_TAG -> if (xml.name == mode) mode = null
+                }
+            }
+        }
+        assertEquals(mapOf("cloud-backup" to expected, "device-transfer" to expected), excluded)
+    }
+
     @Test fun zippedNativeStoreRestoresInAnIsolatedRootWithoutTouchingLiveSettings() {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val root = Files.createTempDirectory(context.cacheDir.toPath(), "dicode-mmkv-test-").toFile()
