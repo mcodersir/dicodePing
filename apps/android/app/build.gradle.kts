@@ -49,8 +49,13 @@ android {
         // SDK made installers on stable devices report compatibility problems.
         targetSdk = 36
         // Monotonic shared version code permits switching architecture without a downgrade.
-        versionCode = if ((project.findProperty("dicodeVersion") as? String) == "5.1.3") 501003 else 501002
-        versionName = (project.findProperty("dicodeVersion") as? String)?.takeIf { it.isNotBlank() } ?: "5.1.2"
+        val declaredVersion = (project.findProperty("dicodeVersion") as? String)?.takeIf { it.isNotBlank() } ?: "5.1.2"
+        versionCode = when (declaredVersion) {
+            "5.1.4", "5.1.4-dev" -> 501004
+            "5.1.3" -> 501003
+            else -> 501002
+        }
+        versionName = declaredVersion
         buildConfigField("boolean", "TV_BUILD", "false")
 
         val abiFilterList = providers.gradleProperty("ABI_FILTERS").orNull?.split(';')
