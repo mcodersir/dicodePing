@@ -83,7 +83,11 @@ public sealed class ServerPoolWindow : Window
         var status = Text(ResUI.DicodePoolReady);
         var stage = Heading("", 15); stage.IsVisible = false;
         var counts = Text(ResUI.DicodePoolRequirement, 13);
-        var bar = new ProgressBar { Minimum = 0, Maximum = 100, Height = 6 };
+        AutomationProperties.SetLiveSetting(status, AutomationLiveSetting.Polite);
+        var bar = new ProgressBar { Name = "PoolDeterminateProgress", Minimum = 0, Maximum = 100, Height = 6, IsVisible = false };
+        var busyCue = new StaticBusyCue { Name = "PoolBusyCue", IsVisible = false };
+        var runCounts = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,*"), ColumnSpacing = 8, Children = { busyCue, counts } };
+        Grid.SetColumn(counts, 1);
         AutomationProperties.SetName(bar, Local("پیشرفت جمع‌آوری", "Collection progress"));
         var rows = ReportList("PoolSavedServers");
         var history = new ObservableCollection<string>();
@@ -111,7 +115,7 @@ public sealed class ServerPoolWindow : Window
         } }, new Thickness(14));
         var runCard = Card("PoolRun", new StackPanel { Spacing = 8, Children = {
             Heading(Local("جمع‌آوری و آزمون", "Collect and test")),
-            stage, status, counts, bar
+            stage, status, runCounts, bar
         } }, new Thickness(14));
         var cards = new WrapPanel { ItemSpacing = 10, LineSpacing = 10, Children = { sourceCard, runCard } };
         var controlScroll = new ScrollViewer {
@@ -171,9 +175,11 @@ public sealed class ServerPoolWindow : Window
             var changed = previousStage != update.Stage;
             previousStage = update.Stage;
             stage.Text = StageDisplay(update.Stage); stage.IsVisible = true; status.Text = update.Message;
-            if (changed) { bar.IsIndeterminate = update.Total == 0 && _stop != null; counts.Text = ResUI.DicodePoolRunning; }
+            busyCue.IsVisible = update.Total <= 0 && _stop is { IsCancellationRequested: false };
+            bar.IsVisible = update.Total > 0;
+            runCounts.IsVisible = bar.IsVisible || busyCue.IsVisible;
+            if (changed || update.Total <= 0) counts.Text = ResUI.DicodePoolRunning;
             if (update.Total > 0) {
-                bar.IsIndeterminate = false;
                 bar.Value = 100d * update.Completed / update.Total;
                 counts.Text = update.Stage.Equals("Collecting", StringComparison.OrdinalIgnoreCase)
                     ? string.Format(ResUI.DicodePoolCountsCollecting, update.Completed, update.Total, update.Passed, update.Failed)
@@ -199,6 +205,7 @@ public sealed class ServerPoolWindow : Window
             status.Text = _testing
                 ? ResUI.DicodePoolStopSaving
                 : ResUI.DicodePoolStopping;
+            busyCue.IsVisible = false;
             Log(status.Text);
         };
         Closing += (_, _) => { _abort?.Cancel(); _stop?.Cancel(); };
@@ -207,6 +214,10 @@ public sealed class ServerPoolWindow : Window
             start.IsEnabled = false; cancel.IsEnabled = true; target.IsEnabled = false; rounds.IsEnabled = false; tabs.SelectedIndex = 0;
             using var stop = new CancellationTokenSource(); using var abort = new CancellationTokenSource();
             _stop = stop; _abort = abort;
+            previousStage = null; stage.IsVisible = false;
+            status.Text = ResUI.DicodePoolRunning;
+            busyCue.IsVisible = runCounts.IsVisible = true; bar.IsVisible = false;
+            counts.Text = ResUI.DicodePoolRequirement;
             var options = new ServerPoolOptions(Convert.ToInt32(target.Value ?? 20), Convert.ToInt32(rounds.Value ?? 3)).Normalize();
             Log(string.Format(ResUI.DicodePoolNewRun, Utils.GetVersion(), options.TargetCount, options.TestRounds));
             try
@@ -224,7 +235,8 @@ public sealed class ServerPoolWindow : Window
                 _stop = null; _abort = null; _testing = false; start.Content = Text(ResUI.DicodePoolRunAgain);
                 AutomationProperties.SetName(start, ResUI.DicodePoolRunAgain);
                 start.IsEnabled = true; target.IsEnabled = true; rounds.IsEnabled = true;
-                cancel.IsEnabled = false; bar.IsIndeterminate = false;
+                cancel.IsEnabled = false; busyCue.IsVisible = false;
+                runCounts.IsVisible = bar.IsVisible;
             }
         };
     }

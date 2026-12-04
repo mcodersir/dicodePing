@@ -38,6 +38,7 @@ public partial class CheckUpdateView : ReactiveUserControl<CheckUpdateViewModel>
             if (_optionalCoreDownload is null || _optionalCoreDownload.IsCancellationRequested)
                 return;
             _optionalCoreDownload.Cancel();
+            _optionalPercent = null;
             _optionalResult = FoxUi.T("در حال لغو دریافت…", "Canceling the download…");
             OptionalDownloadChanged?.Invoke();
         };
@@ -90,11 +91,9 @@ public partial class CheckUpdateView : ReactiveUserControl<CheckUpdateViewModel>
         btnCheckUpdate.IsEnabled = !busy;
         optionalCancelButton.IsVisible = busy;
         optionalCancelButton.IsEnabled = _optionalCoreDownload?.IsCancellationRequested == false;
-        optionalProgressHost.IsVisible = busy;
-        optionalCoreSkeleton.IsVisible = busy && _optionalPercent is null && GlassAppearance.IsEnabled;
-        optionalCoreProgress.IsVisible = !optionalCoreSkeleton.IsVisible;
+        optionalCoreCue.IsVisible = busy && _optionalPercent is null;
+        optionalCoreProgress.IsVisible = busy && _optionalPercent is not null;
         optionalCoreProgress.Value = _optionalPercent ?? 0;
-        optionalCoreProgress.IsIndeterminate = _optionalPercent is null;
 
         var missingCount = 0;
         try
@@ -146,7 +145,7 @@ public partial class CheckUpdateView : ReactiveUserControl<CheckUpdateViewModel>
             {
                 if (!ReferenceEquals(_optionalCoreDownload, cancellation) || cancellation.IsCancellationRequested)
                     return;
-                _optionalPercent = Math.Floor(value.Percent);
+                _optionalPercent = value.Verifying ? null : Math.Floor(value.Percent);
                 _optionalResult = value.Verifying
                     ? FoxUi.T("در حال بررسی و آماده‌سازی فایل‌ها…", "Verifying and preparing the files…")
                     : value.Shared

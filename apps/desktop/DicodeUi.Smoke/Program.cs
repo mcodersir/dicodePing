@@ -42,6 +42,13 @@ if (args.Contains("--desktop-513"))
     DicodeGlass513Smoke.VerifyNotices();
     return;
 }
+if (args.Contains("--desktop-busy-cues"))
+{
+    Environment.SetEnvironmentVariable("DICODE_DATA_DIR", Path.Combine(Path.GetTempPath(), "dicode-busy-ui-" + Guid.NewGuid()));
+    if (!AppManager.Instance.InitApp()) throw new Exception("Could not initialize desktop loading fixture");
+    DicodeLoadingSmoke.Verify();
+    return;
+}
 // The stock Glass control states need shape/position as well as color.
 foreach (var dark in new[] { false, true })
 {
@@ -174,6 +181,10 @@ Console.WriteLine("Reports live, pause/resume, and clear checks passed");
 // Render the actual Home control as well as the full window shell at short sizes.
 Environment.SetEnvironmentVariable("DICODE_DATA_DIR", Path.Combine(Path.GetTempPath(), "dicode-layout-450-" + Guid.NewGuid()));
 if (!AppManager.Instance.InitApp()) throw new Exception("Could not initialize layout fixture");
+var beforeLoadingCulture = ServiceLib.Resx.ResUI.Culture;
+try { DicodeLoadingSmoke.Verify(); }
+finally { ServiceLib.Resx.ResUI.Culture = beforeLoadingCulture; }
+
 foreach (var size in new[] { new Size(320, 360), new Size(480, 360), new Size(640, 360), new Size(900, 520), new Size(1180, 720) }) {
     var shell = new MainWindow { Width = size.Width, Height = size.Height, FlowDirection = Avalonia.Media.FlowDirection.RightToLeft };
     var updateButton = shell.FindControl<Button>("btnNewUpdate")!;

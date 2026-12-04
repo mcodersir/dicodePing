@@ -96,13 +96,12 @@
                     </WrapPanel>
 
                     <Grid Grid.Row="1" Grid.ColumnSpan="2" FlowDirection="{ReflectionBinding FlowDirection, RelativeSource={RelativeSource AncestorType=Window}}" ColumnDefinitions="*,Auto" ColumnSpacing="8" IsVisible="{Binding IsRefreshing, FallbackValue=False}">
-                        <StackPanel Spacing="6" VerticalAlignment="Center">
-                            <TextBlock Text="{Binding RefreshStatus}" TextWrapping="Wrap" MaxLines="2"
-                                TextTrimming="CharacterEllipsis" FontSize="12" Foreground="{DynamicResource DicodeTextSecondary}" />
-                            <Grid>
-                                <Border Classes="DicodeSkeleton" IsVisible="{DynamicResource DicodeGlassEnabled}" />
-                            </Grid>
-                        </StackPanel>
+                        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8" VerticalAlignment="Center">
+                            <views:StaticBusyCue x:Name="headerRefreshCue" />
+                            <TextBlock Grid.Column="1" Text="{Binding RefreshStatus}" TextWrapping="Wrap" MaxLines="2"
+                                AutomationProperties.LiveSetting="Polite" TextTrimming="CharacterEllipsis"
+                                FontSize="12" Foreground="{DynamicResource DicodeTextSecondary}" />
+                        </Grid>
                         <Button x:Name="headerCancelRefresh" Grid.Column="1" Command="{Binding CancelRefreshCmd}"
                             ToolTip.Tip="{x:Static resx:ResUI.DicodeStopDiagnostics}" AutomationProperties.Name="{x:Static resx:ResUI.DicodeStopDiagnostics}">
                             <TextBlock MaxWidth="108" TextTrimming="CharacterEllipsis" Text="{x:Static resx:ResUI.DicodeStopDiagnostics}" />
@@ -423,8 +422,11 @@
                         <Image Width="64" Height="64" Source="/Assets/DicodePing.ico" />
                         <TextBlock FontSize="26" FontWeight="SemiBold" Text="{x:Static resx:ResUI.DicodePreparing}" TextWrapping="Wrap" TextAlignment="Center" />
                         <TextBlock Text="{x:Static resx:ResUI.DicodePreparationHint}" TextWrapping="Wrap" Opacity="0.75" />
-                        <TextBlock Text="{Binding PreparationStatus}" TextWrapping="Wrap" />
-                        <Grid IsVisible="{Binding IsPreparationRefreshing}"><Border Classes="DicodeSkeleton" IsVisible="{DynamicResource DicodeGlassEnabled}" /></Grid>
+                        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
+                            <views:StaticBusyCue x:Name="preparationRefreshCue" IsVisible="{Binding IsPreparationRefreshing}" />
+                            <TextBlock Grid.Column="1" Text="{Binding PreparationStatus}" TextWrapping="Wrap"
+                                       AutomationProperties.LiveSetting="Polite" />
+                        </Grid>
                         <ItemsControl ItemsSource="{Binding ProfilesViewModel.ProbeRuns}">
                             <ItemsControl.ItemTemplate><DataTemplate><StackPanel IsVisible="{Binding ShowProgress}" Spacing="8" Margin="0,4"><TextBlock Text="{Binding Summary}" TextWrapping="Wrap" /><TextBlock Text="{Binding Counter}" FlowDirection="LeftToRight" FontWeight="SemiBold" /><ProgressBar Value="{Binding Percent}" Height="6" CornerRadius="3" /></StackPanel></DataTemplate></ItemsControl.ItemTemplate>
                         </ItemsControl>

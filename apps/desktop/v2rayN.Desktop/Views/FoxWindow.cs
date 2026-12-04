@@ -119,13 +119,12 @@ public sealed class FoxWindow : Window
         bool CurrentFoxConnected() => CoreManager.Instance.ActiveFoxAccountId is { } active
             && accounts.SelectedItem is FoxAccount selected && active == selected.Id;
         var connectLabel = new TextBlock { Name = "FoxConnectionLabel", FontSize = 21, FontWeight = FontWeight.SemiBold, TextWrapping = TextWrapping.Wrap, VerticalAlignment = VerticalAlignment.Center };
-        Control connectSpinner = GlassAppearance.IsEnabled
-            ? new Border { Width = 32, VerticalAlignment = VerticalAlignment.Center, Classes = { "DicodeSkeleton" } }
-            : new ProgressBar { IsIndeterminate = true, Width = 32, Height = 4, VerticalAlignment = VerticalAlignment.Center };
+        var connectCue = new StaticBusyCue { Name = "FoxConnectCue" };
+        Avalonia.Automation.AutomationProperties.SetLiveSetting(connectLabel, Avalonia.Automation.AutomationLiveSetting.Polite);
         var connectLayout = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,*,Auto"), ColumnSpacing = 10 };
         connectLayout.Children.Add(new Avalonia.Controls.Shapes.Path { Data = Geometry.Parse(FoxUi.Icon), Width = 24, Height = 24, Stretch = Stretch.Uniform, Stroke = new SolidColorBrush(Color.Parse("#C77739")), StrokeThickness = 1.8 });
         Grid.SetColumn(connectLabel, 1); connectLayout.Children.Add(connectLabel);
-        Grid.SetColumn(connectSpinner, 2); connectLayout.Children.Add(connectSpinner);
+        Grid.SetColumn(connectCue, 2); connectLayout.Children.Add(connectCue);
         connect.Content = connectLayout;
 
         void Render() {
@@ -150,7 +149,7 @@ public sealed class FoxWindow : Window
             allowancePanel.IsVisible = account is { Pending: false } && FoxUi.HasReportedAllowance(account);
             connectLabel.Text = connectPending ? FoxUi.T("در حال اتصال… · لغو", "Connecting… · Cancel") : CurrentFoxConnected() ? FoxUi.T("متصل · قطع اتصال", "Connected · Disconnect") : FoxUi.T("اتصال به روباه", "Connect to Fox");
             connect.Classes.Set("Connected", !connectPending && CurrentFoxConnected());
-            connectSpinner.IsVisible = connectPending;
+            connectCue.IsVisible = connectPending;
             connect.IsEnabled = ready && (!busy || connectPending || CurrentFoxConnected());
             refresh.IsEnabled = !busy && ready;
             remove.IsEnabled = !busy && account is not null;

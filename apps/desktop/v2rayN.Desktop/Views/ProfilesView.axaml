@@ -282,6 +282,12 @@
  <ListBox.Styles>
 <Style Selector="ListBoxItem"><Setter Property="Padding" Value="0" /><Setter Property="Margin" Value="0,0,0,8" /><Setter Property="HorizontalContentAlignment" Value="Stretch" /><Setter Property="CornerRadius" Value="18" /></Style>
 <Style Selector="ListBox.narrow TextBlock"><Setter Property="FontSize" Value="11" /></Style>
+<Style Selector="TextBlock.DicodeBusyMetric">
+    <Setter Property="Foreground" Value="{DynamicResource DicodeTextSecondary}" />
+    <Setter Property="FontSize" Value="11" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+    <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+</Style>
  </ListBox.Styles>
  <ListBox.ItemTemplate>
  <DataTemplate x:DataType="dto:ProfileItemModel">
@@ -298,19 +304,29 @@
  <Border Grid.Row="0" Grid.Column="2" Classes="MetricRow" Background="{DynamicResource DicodeSurfaceElevated}" CornerRadius="10" Padding="4,5">
  <Grid ColumnDefinitions="1*,1*,1.5*,1.2*,1.2*" Classes="ProfileMetrics"><StackPanel Grid.Column="0" Spacing="2" Margin="8,0" MinWidth="0">
 <TextBlock Classes="DicodeCaption" Text="{x:Static resx:ResUI.DicodeMetricLatency}" />
-<Grid Height="22"><Border Classes="DicodeSkeleton" Width="64" Height="10" HorizontalAlignment="Left" VerticalAlignment="Center" IsVisible="{Binding IsLatencyTesting}" />
+<Grid Height="22" ClipToBounds="True">
+    <TextBlock Classes="DicodeBusyMetric" Text="•••" IsVisible="{Binding IsLatencyTesting}"
+               AutomationProperties.Name="{x:Static resx:ResUI.DicodeProbeRunning}" />
 <TextBlock FlowDirection="LeftToRight" Text="{Binding DelayVal}" IsVisible="{Binding !IsLatencyTesting}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding DelayVal}" /></Grid></StackPanel><StackPanel Grid.Column="1" Spacing="2" Margin="8,0" MinWidth="0">
 <TextBlock Classes="DicodeCaption" Text="{x:Static resx:ResUI.DicodeMetricSpeed}" />
-<Grid Height="22"><Border Classes="DicodeSkeleton" Width="64" Height="10" HorizontalAlignment="Left" VerticalAlignment="Center" IsVisible="{Binding IsSpeedTesting}" />
+<Grid Height="22" ClipToBounds="True">
+    <TextBlock Classes="DicodeBusyMetric" Text="•••" IsVisible="{Binding IsSpeedTesting}"
+               AutomationProperties.Name="{x:Static resx:ResUI.DicodeProbeRunning}" />
 <TextBlock FlowDirection="LeftToRight" Text="{Binding SpeedVal}" IsVisible="{Binding !IsSpeedTesting}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding SpeedVal}" /></Grid></StackPanel><StackPanel Grid.Column="2" Spacing="2" Margin="8,0" MinWidth="0">
 <TextBlock Classes="DicodeCaption" Text="{x:Static resx:ResUI.DicodeProbeLocation}" />
-<Grid Height="22"><Border Classes="DicodeSkeleton" Width="64" Height="10" HorizontalAlignment="Left" VerticalAlignment="Center" IsVisible="{Binding IsLocationTesting}" />
+<Grid Height="22" ClipToBounds="True">
+    <TextBlock Classes="DicodeBusyMetric" Text="•••" IsVisible="{Binding IsLocationTesting}"
+               AutomationProperties.Name="{x:Static resx:ResUI.DicodeProbeRunning}" />
 <TextBlock FlowDirection="LeftToRight" Text="{Binding IpInfo}" IsVisible="{Binding !IsLocationTesting}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding IpInfo}" /></Grid></StackPanel><StackPanel Grid.Column="3" Spacing="2" Margin="8,0" MinWidth="0">
 <TextBlock Classes="DicodeCaption" Text="{x:Static resx:ResUI.DicodeProbeSecurity}" />
-<Grid Height="22"><Border Classes="DicodeSkeleton" Width="64" Height="10" HorizontalAlignment="Left" VerticalAlignment="Center" IsVisible="{Binding IsSecurityTesting}" />
+<Grid Height="22" ClipToBounds="True">
+    <TextBlock Classes="DicodeBusyMetric" Text="•••" IsVisible="{Binding IsSecurityTesting}"
+               AutomationProperties.Name="{x:Static resx:ResUI.DicodeProbeRunning}" />
 <TextBlock Text="{Binding SecurityInfo}" IsVisible="{Binding !IsSecurityTesting}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding SecurityInfo}" /></Grid></StackPanel><StackPanel Grid.Column="4" Spacing="2" Margin="8,0" MinWidth="0">
 <TextBlock Classes="DicodeCaption" Text="{x:Static resx:ResUI.DicodeProbeSanctions}" />
-<Grid Height="22"><Border Classes="DicodeSkeleton" Width="64" Height="10" HorizontalAlignment="Left" VerticalAlignment="Center" IsVisible="{Binding IsSanctionsTesting}" />
+<Grid Height="22" ClipToBounds="True">
+    <TextBlock Classes="DicodeBusyMetric" Text="•••" IsVisible="{Binding IsSanctionsTesting}"
+               AutomationProperties.Name="{x:Static resx:ResUI.DicodeProbeRunning}" />
 <TextBlock Text="{Binding SanctionsInfo}" IsVisible="{Binding !IsSanctionsTesting}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding SanctionsInfo}" /></Grid></StackPanel></Grid></Border>
  </Grid></Border>
  </DataTemplate>

@@ -189,8 +189,6 @@ public partial class ThemeSettingViewModel : MyReactiveObject
         SetBrush(app, "DicodeNoticeWarning", dark ? "#FFDC8C" : "#745101");
         SetBrush(app, "DicodeNoticeError", dark ? "#FFB9BB" : "#982C32");
 
-        SetBrush(app, "DicodeSkeletonFill", dark ? "#555555" : "#D0D0D0");
-        SetBrush(app, "DicodeSkeletonEdge", dark ? "#858585" : "#A7A7A7");
         SetBrush(app, "DicodeSurfaceFinish", neutral ? (dark ? "#903A3A3A" : "#A8FAFAFA") : Tint(palette.Item2, "B8"));
         SetBrush(app, "DicodeSurfaceEdge", neutral ? (dark ? "#91777777" : "#76858585") : Tint(palette.Item4, "BB"));
         app.Resources["DicodeSurfaceShadow"] = BoxShadows.Parse(dark ? "0 6 22 0 #40000000" : "0 6 20 0 #24000000");

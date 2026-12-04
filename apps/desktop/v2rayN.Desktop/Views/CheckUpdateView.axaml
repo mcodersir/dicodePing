@@ -7,6 +7,7 @@
     xmlns:dd="clr-namespace:v2rayN.Desktop.DesignData"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:resx="clr-namespace:ServiceLib.Resx;assembly=ServiceLib"
+    xmlns:local="using:v2rayN.Desktop.Views"
     xmlns:vms="clr-namespace:ServiceLib.ViewModels;assembly=ServiceLib"
     d:DesignHeight="600"
     d:DesignWidth="800"
@@ -24,10 +25,10 @@
                 <StackPanel Spacing="8">
                     <TextBlock x:Name="updatesHeading" FontWeight="SemiBold" FontSize="20" TextWrapping="Wrap" />
                     <TextBlock x:Name="updateVersion" Foreground="{DynamicResource DicodeTextSecondary}" TextWrapping="Wrap" />
-                    <TextBlock x:Name="updateRunStatus" Text="{Binding RunStatus}" TextWrapping="Wrap" />
-                    <Grid IsVisible="{Binding IsUpdating}">
-                        <ProgressBar Height="4" IsIndeterminate="True" IsVisible="{DynamicResource DicodeClassicEnabled}" />
-                        <Border Classes="DicodeSkeleton" IsVisible="{DynamicResource DicodeGlassEnabled}" />
+                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
+                        <local:StaticBusyCue x:Name="updateCheckCue" IsVisible="{Binding IsUpdating}" />
+                        <TextBlock Grid.Column="1" x:Name="updateRunStatus" Text="{Binding RunStatus}" TextWrapping="Wrap"
+                                   AutomationProperties.LiveSetting="Polite" />
                     </Grid>
                     <WrapPanel Orientation="Horizontal">
                         <Button x:Name="btnCheckOnly" Margin="0,0,6,6" MinWidth="112" />
@@ -63,11 +64,11 @@
                     <TextBlock x:Name="optionalCoreHeading" FontWeight="SemiBold" FontSize="16" TextWrapping="Wrap" />
                     <TextBlock x:Name="optionalCoreDescription" Foreground="{DynamicResource DicodeTextSecondary}" TextWrapping="Wrap" />
                     <StackPanel x:Name="optionalCoreList" Spacing="6" />
-                    <TextBlock x:Name="optionalCoreStatus" TextWrapping="Wrap" />
-                    <Grid x:Name="optionalProgressHost" IsVisible="False">
-                        <ProgressBar x:Name="optionalCoreProgress" Minimum="0" Maximum="100" />
-                        <Border x:Name="optionalCoreSkeleton" Classes="DicodeSkeleton" IsVisible="False" />
+                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
+                        <local:StaticBusyCue x:Name="optionalCoreCue" IsVisible="False" />
+                        <TextBlock Grid.Column="1" x:Name="optionalCoreStatus" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
                     </Grid>
+                    <ProgressBar x:Name="optionalCoreProgress" Minimum="0" Maximum="100" Height="6" IsVisible="False" />
                     <WrapPanel Orientation="Horizontal">
                         <Button x:Name="optionalCoreButton" Margin="0,0,6,6" />
                         <Button x:Name="optionalCancelButton" IsVisible="False" Margin="0,0,6,6" />
