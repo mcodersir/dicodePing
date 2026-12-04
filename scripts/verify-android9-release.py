@@ -35,7 +35,7 @@ def verify(apk):
         [sdk_tools / "apksigner", "verify", "--min-sdk-version", "28", "--print-certs", apk],
         text=True,
     )
-    certs = set(re.findall(r"certificate SHA-256 digest: ([0-9a-f]{64})", signer.lower()))
+    certs = set(re.findall(r"certificate sha-256 digest: ([0-9a-f]{64})", signer.lower()))
     require(certs == {CERT}, "Android 9 APK does not have the official Android signing identity")
     badging = subprocess.check_output([sdk_tools / "aapt2", "dump", "badging", apk], text=True)
     package = next((line for line in badging.splitlines() if line.startswith("package:")), "")
