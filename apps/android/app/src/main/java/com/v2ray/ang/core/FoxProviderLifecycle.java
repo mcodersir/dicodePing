@@ -3,93 +3,152 @@ package com.v2ray.ang.core;
 import java.io.Closeable;
 import java.io.DataInputStream;
 import java.io.IOException;
+import java.io.InputStream;
 import java.io.OutputStream;
+import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.FutureTask;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
-import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicInteger;
 
-/** A private child process protocol. Its streams are inherited, not a local listening port. */
+/** Owns one pinned child and its inherited channels, not a local listening port. */
 final class FoxProviderLifecycle implements Closeable {
     interface Broker extends Closeable { void authorizeAndRun(int pid) throws IOException; }
-    static final int MAGIC = 0x44504631,
-            GO = 0x44, READY = 0x45;
+    static final int MAGIC = 0x44504631, GO = 0x44;
+    private static final int WAITING = 0, ADOPTED = 1, CLOSED = 2;
 
     private final Process child;
     private final Broker broker;
-    private final AtomicBoolean closed = new AtomicBoolean();
+    private final InputStream childOutput;
     private final OutputStream childControl;
+    private final AtomicInteger state = new AtomicInteger(WAITING);
+    private final CountDownLatch adoption = new CountDownLatch(1);
 
     private FoxProviderLifecycle(Process child, Broker broker) {
         this.child = child;
         this.broker = broker;
+        this.childOutput = child.getInputStream();
         this.childControl = child.getOutputStream();
     }
 
-    /** Called on a worker; on failure or interruption neither child nor broker survives. */
-    static FoxProviderLifecycle await(Process child, Broker broker, int ownerPid, long timeoutMs)
-            throws IOException, InterruptedException {
+    /**
+     * Run on a worker. Reads exactly the child identity frame, then permits the
+     * kernel-checked broker and sends GO. This is not transport readiness:
+     * the adopter owns OPEN, READY, data, and its own end-to-end TLS deadline.
+     */
+    static FoxProviderLifecycle initialize(Process child, Broker broker, int ownerPid,
+            long helloTimeoutMs, long adoptionTimeoutMs) throws IOException, InterruptedException {
         FoxProviderLifecycle generation = new FoxProviderLifecycle(child, broker);
         boolean success = false;
-        FutureTask<Void> ready = new FutureTask<>(() -> {
-            try (DataInputStream signal = new DataInputStream(child.getInputStream())) {
-                if (signal.readInt() != MAGIC) throw new IOException("Unexpected Fox provider protocol");
-                int pid = signal.readInt();
-                if (pid <= 0 || pid == ownerPid || !child.isAlive() || generation.closed.get()) {
-                    throw new IOException("Fox provider did not report a live child identity");
-                }
-                // VpnService's descriptor receiver checks this exact kernel peer PID and UID.
-                broker.authorizeAndRun(pid);
-                generation.childControl.write(GO);
-                generation.childControl.flush();
-                if (signal.readUnsignedByte() != READY || !child.isAlive() || generation.closed.get()) {
-                    throw new IOException("Protected Fox provider did not become ready");
-                }
+        FutureTask<Void> hello = new FutureTask<>(() -> {
+            // No reader buffering, no stream close: the next byte belongs to the adopter.
+            DataInputStream signal = new DataInputStream(generation.childOutput);
+            if (signal.readInt() != MAGIC) throw new IOException("Unexpected Fox provider protocol");
+            int pid = signal.readInt();
+            if (pid <= 0 || pid == ownerPid || !generation.isAlive()) {
+                throw new IOException("Fox provider did not report a live child identity");
             }
+            broker.authorizeAndRun(pid);
+            if (!generation.isAlive()) throw new IOException("Fox provider exited before GO");
+            generation.childControl.write(GO);
+            generation.childControl.flush();
             return null;
         });
-        Thread reader = new Thread(ready, "fox-provider-start");
-        reader.setDaemon(true);
-        reader.start();
         try {
-            ready.get(timeoutMs, TimeUnit.MILLISECONDS);
-            Thread watcher = new Thread(() -> {
+            if (ownerPid <= 0 || helloTimeoutMs <= 0 || adoptionTimeoutMs <= 0) {
+                throw new IOException("Invalid Fox provider lifecycle limits");
+            }
+            daemon("fox-provider-hello", hello);
+            hello.get(helloTimeoutMs, TimeUnit.MILLISECONDS);
+            daemon("fox-provider-exit", () -> {
                 try { child.waitFor(); }
                 catch (InterruptedException error) { Thread.currentThread().interrupt(); }
                 finally { generation.close(); }
-            }, "fox-provider-exit");
-            watcher.setDaemon(true);
-            watcher.start();
-            if (!generation.isAlive()) throw new IOException("Fox provider exited after readiness");
+            });
+            daemon("fox-provider-adoption", () -> {
+                try {
+                    if (!generation.adoption.await(adoptionTimeoutMs, TimeUnit.MILLISECONDS)) {
+                        generation.expireIfUnclaimed();
+                    }
+                } catch (InterruptedException error) {
+                    Thread.currentThread().interrupt();
+                    generation.expireIfUnclaimed();
+                }
+            });
+            if (!generation.isAlive()) throw new IOException("Fox provider exited after GO");
             success = true;
             return generation;
         } catch (ExecutionException | TimeoutException error) {
-            throw new IOException("Protected Fox provider startup failed");
+            throw new IOException("Protected Fox provider initialization failed");
         } finally {
             if (!success) {
                 generation.close();
-                ready.cancel(true);
+                hello.cancel(true);
             }
         }
     }
 
-    boolean isAlive() { return !closed.get() && child.isAlive(); }
+    /** Single transfer of both inherited directions to the owner-side Fox bridge. */
+    Pipes adopt() throws IOException {
+        if (!state.compareAndSet(WAITING, ADOPTED)) {
+            throw new IOException("Fox provider streams unavailable");
+        }
+        adoption.countDown();
+        if (!isAlive()) {
+            close();
+            throw new IOException("Fox provider exited before stream adoption");
+        }
+        return new Pipes(this);
+    }
+
+    static final class Pipes implements Closeable {
+        private final FoxProviderLifecycle generation;
+
+        private Pipes(FoxProviderLifecycle generation) { this.generation = generation; }
+
+        InputStream input() { return generation.childOutput; }
+        OutputStream output() { return generation.childControl; }
+        @Override public void close() { generation.close(); }
+    }
+
+    boolean isAlive() { return state.get() != CLOSED && child.isAlive(); }
+
+    private void expireIfUnclaimed() {
+        // Timeout cannot revoke a generation whose adopt CAS already won.
+        if (state.compareAndSet(WAITING, CLOSED)) cleanUp();
+    }
 
     @Override public void close() {
-        if (!closed.compareAndSet(false, true)) return;
-        // Revoke authorization FIRST, then allow an orderly child stop by EOF.
+        if (state.getAndSet(CLOSED) != CLOSED) cleanUp();
+    }
+
+    private void cleanUp() {
+        adoption.countDown();
+        // Revoke authorization FIRST. Stream closes may block on a currently
+        // blocked reader or writer, so never require those closes before kill.
         try { broker.close(); } catch (IOException ignored) { }
-        try { childControl.close(); } catch (IOException ignored) { }
+        daemon("fox-provider-stop-input", () -> closePipe(childControl));
         try {
             if (child.isAlive() && !child.waitFor(250, TimeUnit.MILLISECONDS)) {
                 child.destroyForcibly();
                 child.waitFor(350, TimeUnit.MILLISECONDS);
             }
-            // Avoid closing a buffered stream before killing a blocked reader.
         } catch (InterruptedException error) {
             if (child.isAlive()) child.destroyForcibly();
             Thread.currentThread().interrupt();
+        } finally {
+            daemon("fox-provider-close-output", () -> closePipe(childOutput));
         }
+    }
+
+    private static void daemon(String name, Runnable work) {
+        Thread thread = new Thread(work, name);
+        thread.setDaemon(true);
+        thread.start();
+    }
+
+    private static void closePipe(Closeable pipe) {
+        try { pipe.close(); } catch (IOException ignored) { }
     }
 }
