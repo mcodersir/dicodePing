@@ -11,11 +11,13 @@ import androidx.core.app.NotificationCompat
 import com.v2ray.ang.AppConfig
 import com.v2ray.ang.R
 import com.v2ray.ang.core.CoreServiceManager
+import com.v2ray.ang.core.LauncherManager
 import com.v2ray.ang.dto.entities.ProfileItem
 import com.v2ray.ang.extension.delay
 import com.v2ray.ang.extension.toSpeedString
 import com.v2ray.ang.extension.toTrafficString
 import com.v2ray.ang.helper.NotificationHelper
+import com.v2ray.ang.receiver.VpnNotificationActionReceiver
 import com.v2ray.ang.ui.main.MainActivity
 import com.v2ray.ang.helper.MessageHelper
 import com.v2ray.ang.util.LogUtil
@@ -111,16 +113,12 @@ object NotificationManager {
         val startMainIntent = Intent(service, MainActivity::class.java)
         val contentPendingIntent = PendingIntent.getActivity(service, NOTIFICATION_PENDING_INTENT_CONTENT, startMainIntent, flags)
 
-        val stopV2RayIntent = Intent(AppConfig.BROADCAST_ACTION_SERVICE)
-        stopV2RayIntent.`package` = AppConfig.ANG_PACKAGE
-        stopV2RayIntent.putExtra("key", AppConfig.MSG_STATE_STOP)
-        val stopV2RayPendingIntent = PendingIntent.getBroadcast(service, NOTIFICATION_PENDING_INTENT_STOP_V2RAY, stopV2RayIntent, flags)
-
-        val restartV2RayIntent = Intent(AppConfig.BROADCAST_ACTION_SERVICE)
-        restartV2RayIntent.`package` = AppConfig.ANG_PACKAGE
-        restartV2RayIntent.putExtra("key", AppConfig.MSG_STATE_RESTART)
-        restartV2RayIntent.putExtra("content", com.v2ray.ang.core.LauncherManager.connectionRequestVersion())
-        val restartV2RayPendingIntent = PendingIntent.getBroadcast(service, NOTIFICATION_PENDING_INTENT_RESTART_V2RAY, restartV2RayIntent, flags)
+        val stopV2RayPendingIntent = VpnNotificationActionReceiver.pendingIntent(
+            service, NOTIFICATION_PENDING_INTENT_STOP_V2RAY, requestVersion = null
+        )
+        val restartV2RayPendingIntent = VpnNotificationActionReceiver.pendingIntent(
+            service, NOTIFICATION_PENDING_INTENT_RESTART_V2RAY, LauncherManager.connectionRequestVersion()
+        )
 
         val channelId = createNotificationChannel()
 

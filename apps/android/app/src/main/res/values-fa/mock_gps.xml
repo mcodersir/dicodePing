@@ -15,4 +15,9 @@
     <string name="dicode_mock_gps_unavailable">امکان استفاده از موقعیت آزمایشی GPS روی این دستگاه در دسترس نیست.</string>
     <string name="dicode_mock_gps_cleanup">اندروید حذف موقعیت آزمایشی را تأیید نکرد. دوباره توقف را بزنید یا برنامهٔ موقعیت ساختگی را از گزینه‌های توسعه‌دهنده بردارید.</string>
     <string name="dicode_mock_gps_no_settings">گزینه‌های توسعه‌دهنده باز نشد. آن‌ها را از تنظیمات اندروید باز کنید.</string>
+    <string name="dicode_mock_gps_show_presets">انتخاب شهر آماده</string>
+    <string name="dicode_mock_gps_hide_presets">پنهان‌کردن شهرهای آماده</string>
+    <string name="dicode_mock_gps_search_presets">جست‌وجوی شهر یا کشور</string>
+    <string name="dicode_mock_gps_no_presets">شهری با این نام پیدا نشد.</string>
+    <string name="dicode_mock_gps_more_presets">برای پیدا کردن شهرهای دیگر، نامشان را جست‌وجو کنید.</string>
 </resources>

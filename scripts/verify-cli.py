@@ -3,6 +3,11 @@
 import argparse,json,pathlib,subprocess,tempfile,threading,http.server,socket,time,signal,os,sys
 parser=argparse.ArgumentParser();parser.add_argument('--root',required=True,type=pathlib.Path);parser.add_argument('--dotnet');args=parser.parse_args()
 root=args.root.resolve();command=([args.dotnet,str(root/'dicodeping.dll')] if args.dotnet else [str(root/'dicodeping')])
+version = subprocess.check_output(command + ['--version'], text=True, timeout=20).strip()
+assert version and version != '4.9.9', version
+for language in ('fa', 'en'):
+ help_text = subprocess.check_output(command + ['--help', '--lang', language], text=True, timeout=20)
+ assert f'CLI {version}' in help_text and '--stats' in help_text, help_text
 def activeport(process):
  for line in process.stdout:
   if line.startswith(b'{'):

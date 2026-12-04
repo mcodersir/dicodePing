@@ -30,6 +30,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
@@ -85,6 +86,9 @@ internal fun MockLocationPreference(icon: Painter? = null, summary: String? = nu
     var latitude by remember { mutableStateOf("") }
     var longitude by remember { mutableStateOf("") }
     var status by remember { mutableStateOf<MockGpsSession.Result?>(null) }
+    var showPresets by remember { mutableStateOf(false) }
+    var presetQuery by remember { mutableStateOf("") }
+    val persian = LocalConfiguration.current.locales[0].language == "fa"
     var invalid by remember { mutableStateOf(false) }
     var unavailableSettings by remember { mutableStateOf(false) }
     val session = remember(context) { MockGpsSession(AndroidMockGpsBackend(context.applicationContext)) }
@@ -127,7 +131,11 @@ internal fun MockLocationPreference(icon: Painter? = null, summary: String? = nu
     if (!show) return
     fun dismiss() {
         stop()
-        if (status != MockGpsSession.Result.CleanupRequired) show = false
+        if (status != MockGpsSession.Result.CleanupRequired) {
+            show = false
+            showPresets = false
+            presetQuery = ""
+        }
     }
 
     AlertDialog(
@@ -148,6 +156,35 @@ internal fun MockLocationPreference(icon: Painter? = null, summary: String? = nu
                             true
                         }
                     }) { Text(stringResource(R.string.dicode_mock_gps_open_developer)) }
+                }
+                if (!active && !cleanupRequired) {
+                    TextButton(onClick = { showPresets = !showPresets }) {
+                        Text(stringResource(if (showPresets) R.string.dicode_mock_gps_hide_presets
+                            else R.string.dicode_mock_gps_show_presets))
+                    }
+                    if (showPresets) {
+                        OutlinedTextField(
+                            value = presetQuery,
+                            onValueChange = { presetQuery = it.take(64) },
+                            modifier = Modifier.fillMaxWidth(),
+                            label = { Text(stringResource(R.string.dicode_mock_gps_search_presets)) },
+                            singleLine = true,
+                        )
+                        val results = remember(presetQuery) { GpsLocationPresets.search(presetQuery) }
+                        if (results.isEmpty()) Text(stringResource(R.string.dicode_mock_gps_no_presets))
+                        results.take(5).forEach { preset ->
+                            TextButton(onClick = {
+                                latitude = preset.latitude
+                                longitude = preset.longitude
+                                invalid = false
+                                unavailableSettings = false
+                                status = null
+                                showPresets = false
+                                presetQuery = ""
+                            }) { Text(preset.label(persian)) }
+                        }
+                        if (results.size > 5) Text(stringResource(R.string.dicode_mock_gps_more_presets))
+                    }
                 }
                 OutlinedTextField(
                     value = latitude,

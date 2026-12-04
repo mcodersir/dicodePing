@@ -8,6 +8,8 @@ from pathlib import Path
 import queue
 import re
 import secrets
+import shutil
+import socket
 import signal
 import subprocess
 import sys
@@ -154,14 +156,55 @@ def gateway_session():
             fox.stdout.close()
 
 
+
+def status():
+    """Report local readiness without printing account state or proxy credentials."""
+    if not shutil.which("dicode-fox") or not shutil.which("sing-box"):
+        print("Gateway runtime is incomplete.")
+        return 2
+    try:
+        # A status check never changes private state or makes an upstream request.
+        with (DATA / "state.lock").open("rb") as lock:
+            fcntl.flock(lock, fcntl.LOCK_SH | fcntl.LOCK_NB)
+            settings = json.loads(SETTINGS.read_text())
+            state = json.loads(STATE.read_text())
+    except FileNotFoundError:
+        print("Gateway is not configured. Run: dicode-router login")
+        return 1
+    except BlockingIOError:
+        print("Gateway configuration is being updated. Check again in a moment.")
+        return 1
+    except (OSError, ValueError):
+        print("Gateway configuration could not be read.")
+        return 1
+    if (not isinstance(settings, dict) or not isinstance(state, dict)
+            or not all(isinstance(settings.get(key), str) and settings[key] for key in
+                       ("user", "password", "country", "generation"))
+            or not isinstance(state.get("access_token"), str) or not state["access_token"]):
+        print("Gateway configuration is incomplete. Run: dicode-router login")
+        return 1
+    try:
+        with socket.create_connection(("127.0.0.1", 10810), timeout=1):
+            pass
+    except OSError:
+        print("Gateway is configured; the local proxy is not listening yet.")
+        return 1
+    print("Local proxy is listening on TCP 10810. Upstream traffic has not been tested.")
+    return 0
+
 def main():
     os.umask(0o077)
+    if sys.argv[1:] in (["--help"], ["-h"]):
+        print("Usage: dicode-router run | login | status")
+        return 0
+    if sys.argv[1:] == ["status"]:
+        return status()
     DATA.mkdir(exist_ok=True)
     if sys.argv[1:] == ["login"]:
         login()
         return
     if sys.argv[1:] != ["run"]:
-        raise SystemExit("Usage: dicode-router run | login")
+        raise SystemExit("Usage: dicode-router run | login | status")
     for signum in (signal.SIGINT, signal.SIGTERM):
         signal.signal(signum, lambda *_: STOP.set())
     while not STOP.is_set():
@@ -174,6 +217,6 @@ def main():
 
 if __name__ == "__main__":
     try:
-        main()
+        sys.exit(main())
     except (RuntimeError, ValueError, OSError, subprocess.TimeoutExpired) as failure:
         sys.exit(str(failure) if isinstance(failure, (RuntimeError, ValueError)) else "Gateway setup failed.")

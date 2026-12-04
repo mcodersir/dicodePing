@@ -5,7 +5,7 @@ env:
 
 on:
   push:
-    branches: [main, 'codex/release-*', 'codex/desktop-*']
+    branches: [main, 'codex/release-*', 'codex/desktop-*', 'codex/dev-5.1.3']
   pull_request:
 
 jobs:
@@ -27,6 +27,8 @@ jobs:
           python scripts/verify-fox-upstream.py
       - name: Verify download website publication guard
         run: python scripts/test-website-release.py
+      - name: Verify router status without an account or upstream traffic
+        run: python scripts/test-router-status.py
 
   desktop:
     runs-on: ubuntu-latest

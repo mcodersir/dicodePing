@@ -28,6 +28,12 @@ Object.assign(dictionary, {
  ciscoDescription: 'Host the Fox container on Linux on the same LAN as a Cisco router. Native IOS XE App Hosting depends on the device model.',
  ciscoGuide: 'Setup for a Cisco network ↗',
 });
+Object.assign(dictionary, {
+ navTelegram: 'Telegram', navSupport: 'Support',
+ androidPackageTitle: 'Before downloading Android: full or optimized?',
+ androidPackageNote: 'Full includes more cores. Optimized is smaller and includes Fox and Xray. For a regular update, keep the same package type. If Android rejects installing the optimized APK over the full edition, do not uninstall the app; back up your settings and subscriptions first.',
+ optimizedAndroidIntro: 'Includes Fox and Xray. Get the signed full edition from Settings if you need more cores.',
+});
 const elements=[...document.querySelectorAll('[data-i18n]')];
 const persian=new Map(elements.map(el=>[el,el.innerHTML]));
 const readPreference=(key)=>{try{return localStorage.getItem(key)}catch{return null}};

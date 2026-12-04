@@ -1,5 +1,6 @@
 using Avalonia.Layout;
 using NativeWebView.Core;
+using ServiceLib.Common;
 using System.Text.Json;
 
 namespace v2rayN.Desktop.Views;
@@ -25,6 +26,57 @@ public sealed class LocationSimulationWindow : Window
         var latitude = Input("عرض جغرافیایی", "Latitude", "35.6892");
         var longitude = Input("طول جغرافیایی", "Longitude", "51.3890");
         var accuracy = Input("دقت (متر)", "Accuracy (metres)", "20");
+        var presetToggle = new Button { Content = FoxUi.T("انتخاب شهر آماده", "Choose a preset city") };
+        var presetSearchLabel = FoxUi.T("جست‌وجوی شهر یا کشور", "Search cities or countries");
+        var presetSearch = new TextBox
+        {
+            Name = "locationPresetSearch", PlaceholderText = presetSearchLabel, MaxLength = 64,
+        };
+        Avalonia.Automation.AutomationProperties.SetName(presetSearch, presetSearchLabel);
+        var presetList = new ListBox { Name = "locationPresetResults", MaxHeight = 145 };
+        Avalonia.Automation.AutomationProperties.SetName(presetList, FoxUi.T("شهرهای آماده", "Preset cities"));
+        var presetEmpty = new TextBlock
+        {
+            Text = FoxUi.T("شهری با این نام پیدا نشد.", "No matching city."),
+            TextWrapping = TextWrapping.Wrap, IsVisible = false,
+        };
+        var presetApply = new Button
+        {
+            Content = FoxUi.T("استفاده از مختصات شهر", "Use city coordinates"), IsEnabled = false,
+        };
+        var presetPicker = new StackPanel
+        {
+            IsVisible = false, Spacing = 6, Children = { presetSearch, presetList, presetEmpty, presetApply },
+        };
+        IReadOnlyList<GpsLocationPresets.Preset> matches = [];
+        presetSearch.TextChanged += (_, _) => UpdatePresets();
+        presetList.SelectionChanged += (_, _) => presetApply.IsEnabled = presetList.SelectedIndex >= 0;
+        presetApply.Click += (_, _) =>
+        {
+            var index = presetList.SelectedIndex;
+            if (index < 0 || index >= matches.Count) return;
+            var preset = matches[index];
+            latitude.Text = preset.Latitude;
+            longitude.Text = preset.Longitude;
+            presetPicker.IsVisible = false;
+            presetToggle.Focus();
+        };
+        presetToggle.Click += (_, _) =>
+        {
+            presetPicker.IsVisible = !presetPicker.IsVisible;
+            if (!presetPicker.IsVisible) return;
+            UpdatePresets();
+            presetSearch.Focus();
+        };
+
+        void UpdatePresets()
+        {
+            matches = GpsLocationPresets.Search(presetSearch.Text);
+            presetList.ItemsSource = matches.Select(preset => preset.Label(persian)).ToArray();
+            presetList.SelectedIndex = -1;
+            presetList.IsVisible = matches.Count > 0;
+            presetEmpty.IsVisible = matches.Count == 0;
+        }
         var place = new Button { IsEnabled = false, Content = FoxUi.T("آزمایش موقعیت", "Test location") };
         var clear = new Button { IsEnabled = false, Content = FoxUi.T("پاک‌کردن", "Clear") };
         var close = new Button { Content = FoxUi.T("بستن", "Close") };
@@ -41,7 +93,7 @@ public sealed class LocationSimulationWindow : Window
                         "The simulated location applies only to the built-in page in this window. It does not change system location, other sites or your IP address."),
                     TextWrapping = TextWrapping.Wrap,
                 },
-                latitude, longitude, accuracy,
+                presetToggle, presetPicker, latitude, longitude, accuracy,
                 new WrapPanel { Children = { place, clear, close } },
                 state, host,
             },

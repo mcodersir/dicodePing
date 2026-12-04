@@ -44,21 +44,14 @@ class TProxyService(
      * Starts the tun2socks process with the appropriate parameters.
      */
     override fun startTun2Socks(): Boolean {
-//        LogUtil.i(AppConfig.TAG, "Starting HevSocks5Tunnel via JNI")
-
         return try {
-            val configContent = buildConfig()
             val configFile = File(context.filesDir, "hev-socks5-tunnel.yaml").apply {
-                writeText(configContent)
+                writeText(buildConfig())
             }
-//            LogUtil.i(AppConfig.TAG, "Config file created: ${configFile.absolutePath}")
-            LogUtil.d(AppConfig.TAG, "HevSocks5Tunnel Config content:\n$configContent")
-
-//            LogUtil.i(AppConfig.TAG, "TProxyStartService...")
             // False when the native thread could not be created, or when one is still running.
             TProxyStartService(configFile.absolutePath, vpnInterface.fd)
         } catch (e: Exception) {
-            LogUtil.e(AppConfig.TAG, "HevSocks5Tunnel exception: ${e.message}", e)
+            LogUtil.e(AppConfig.TAG, "HevSocks5Tunnel startup failed (${e.javaClass.simpleName})")
             false
         }
     }

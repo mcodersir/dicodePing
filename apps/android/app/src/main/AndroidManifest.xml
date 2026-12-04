@@ -330,6 +330,11 @@
         </service>
 
         <receiver
+            android:name=".receiver.VpnNotificationActionReceiver"
+            android:exported="false"
+            android:process=":daemon" />
+
+        <receiver
             android:name=".receiver.WidgetProvider"
             android:exported="false"
             android:process=":daemon">

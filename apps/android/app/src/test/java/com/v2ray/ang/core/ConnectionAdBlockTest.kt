@@ -23,10 +23,18 @@ class ConnectionAdBlockTest {
     @Test fun onlyExplicitHostAndSubdomainRulesWithBothNullAddresses() {
         val plan = requireNotNull(ConnectionAdBlock.plan(true, ConnectionAdBlock.ProfilePath.BuiltInXray))
         assertEquals(setOf(
-            "domain:adnxs.com", "domain:adservice.google.com", "domain:adsrvr.org",
-            "domain:doubleclick.net", "domain:googleadservices.com", "domain:googlesyndication.com",
+            "domain:aax.amazon-adsystem.com", "domain:adnxs.com", "domain:ads.pubmatic.com",
+            "domain:adservice.google.com", "domain:adsrvr.org", "domain:doubleclick.net",
+            "domain:googleadservices.com", "domain:googlesyndication.com",
         ), plan.domainRules.toSet())
-        assertFalse("domain:google.com" in plan.domainRules)
+        val mediaAndLogin = listOf("youtube.com", "www.youtube.com", "youtubei.googleapis.com",
+            "rr2---sn.googlevideo.com", "i.ytimg.com", "accounts.google.com", "amazon.com", "www.pubmatic.com")
+        mediaAndLogin.forEach { host ->
+            assertFalse(plan.domainRules.any { rule ->
+                val domain = rule.removePrefix("domain:")
+                host == domain || host.endsWith(".$domain")
+            }, host)
+        }
         assertTrue(plan.dnsHosts.values.all { it == listOf("0.0.0.0", "::") })
     }
 

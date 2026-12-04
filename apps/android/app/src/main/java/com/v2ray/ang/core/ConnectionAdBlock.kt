@@ -13,8 +13,11 @@ internal object ConnectionAdBlock {
 
     data class Plan(val domainRules: List<String>, val dnsHosts: Map<String, List<String>>, val blockUdp443: Boolean)
 
+    // Keep YouTube/video delivery, generic CDNs and login endpoints outside ad filtering.
     private val domainRules = listOf(
+        "aax.amazon-adsystem.com",
         "adnxs.com",
+        "ads.pubmatic.com",
         "adservice.google.com",
         "adsrvr.org",
         "doubleclick.net",

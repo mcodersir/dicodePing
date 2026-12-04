@@ -7,8 +7,8 @@ internal static class ManagedConnectionAdBlock
     // Keep this deliberately small and aligned with Android; no generic CDN domains.
     private static readonly string[] Domains =
     [
-        "adservice.google.com", "adnxs.com", "adsrvr.org", "doubleclick.net",
-        "googleadservices.com", "googlesyndication.com",
+        "aax.amazon-adsystem.com", "adnxs.com", "ads.pubmatic.com", "adservice.google.com",
+        "adsrvr.org", "doubleclick.net", "googleadservices.com", "googlesyndication.com",
     ];
 
     private static readonly string[] TrackingDomains =

@@ -1,3 +1,4 @@
+using System.Reflection;
 using System.Text.Json;
 using ServiceLib.Common;
 using ServiceLib.Enums;
@@ -11,11 +12,13 @@ using ServiceLib.Models.Entities;
 using ServiceLib.Services;
 
 CliText.Configure(ref args);
+var cliVersion = typeof(Program).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?
+    .InformationalVersion.Split('+', 2)[0] ?? typeof(Program).Assembly.GetName().Version!.ToString(3);
 
 if (args.Length == 0 || args.Contains("--help") || args[0] == "help")
 {
-    Console.WriteLine(CliText.T("""
-        دیکد پینگ CLI 4.9.9
+    Console.WriteLine(CliText.T($"""
+        دیکد پینگ CLI {cliVersion}
         fox accounts|locations       نمایش حساب‌ها یا کشورها
         fox login                    ورود مرحله‌ای، تأیید و انتخاب کشور
         fox verify <account-id>      واردکردن کد تأیید موزیلا
@@ -30,12 +33,14 @@ if (args.Length == 0 || args.Contains("--help") || args[0] == "help")
         check <file> --engine xray|mihomo
         run <file> --engine xray|mihomo
         scan-cf <file>                تست HTTPS آدرس‌های کلودفلر
+        --version                    نمایش نسخهٔ برنامه
+        --stats                      گزارش ترافیک هنگام اتصال
         --data <directory>           مسیر مستقل ذخیره داده‌ها
         --tun                        تونل کل سیستم؛ نیازمند دسترسی مدیر
         --system-proxy               تنظیم پروکسی سیستم در این اجرا
         --lang fa|en                 زبان راهنما و پیام‌ها
-        """, """
-        DicodePing CLI 4.9.9
+        """, $"""
+        DicodePing CLI {cliVersion}
         fox accounts|locations       List Fox accounts or provider locations
         fox login                    Sign in (email/password read privately from stdin)
         fox verify <account-id>      Enter Mozilla verification code
@@ -50,6 +55,8 @@ if (args.Length == 0 || args.Contains("--help") || args[0] == "help")
         check <file> --engine xray|mihomo
         run <file> --engine xray|mihomo
         scan-cf <file>                Test supplied Cloudflare IPs with verified HTTPS
+        --version                    Show the application version
+        --stats                      Emit traffic samples while connected
         --data <directory>           Separate writable data directory
         --tun                        Enable full-system TUN (requires administrator access)
         --system-proxy               Also set system proxy for this foreground session
@@ -57,7 +64,7 @@ if (args.Length == 0 || args.Contains("--help") || args[0] == "help")
         """));
     return 0;
 }
-if (args[0] is "--version" or "version") { Console.WriteLine("4.9.9"); return 0; }
+if (args[0] is "--version" or "version") { Console.WriteLine(cliVersion); return 0; }
 string? Option(string name) { var i = Array.IndexOf(args, name); return i >= 0 && i+1 < args.Length ? args[i+1] : null; }
 var data = Path.GetFullPath(Option("--data") ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "DicodePing-CLI"));
 Directory.CreateDirectory(data);
@@ -76,7 +83,7 @@ try
     await ConfigHandler.InitBuiltinDNS(config);
     await ConfigHandler.InitBuiltinFullConfigTemplate(config);
     await ProfileExManager.Instance.Init();
-    await BundledRuntimeInstaller.InstallAsync(Path.Combine(AppContext.BaseDirectory, "bin"), Utils.GetBinPath(""), "4.9.9");
+    await BundledRuntimeInstaller.InstallAsync(Path.Combine(AppContext.BaseDirectory, "bin"), Utils.GetBinPath(""), cliVersion);
     Task Output(bool success, string text) { Console.Error.WriteLine(text); return Task.CompletedTask; }
     await CoreManager.Instance.Init(config, Output);
     switch (args[0])

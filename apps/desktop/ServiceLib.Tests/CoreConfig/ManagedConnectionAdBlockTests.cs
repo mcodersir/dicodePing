@@ -36,6 +36,11 @@ public class ManagedConnectionAdBlockTests
         var filtered = Rules();
         var target = Assert.Single(filtered, rule => rule!
             .ToJsonString().Replace("\\\\.", ".").Contains(host));
+        string[] mediaAndLogin =
+        [
+            "youtube.com", "www.youtube.com", "youtubei.googleapis.com", "rr2---sn.googlevideo.com",
+            "i.ytimg.com", "accounts.google.com", "amazon.com", "www.pubmatic.com",
+        ];
         if (core == ECoreType.Xray)
         {
             Assert.Equal(Global.BlockTag, target!["outboundTag"]!.ToString());
@@ -47,7 +52,9 @@ public class ManagedConnectionAdBlockTests
             Assert.True(Matches("a." + host));
             Assert.False(Matches("not" + host));
             Assert.False(Matches(host + ".example.org"));
-            Assert.False(Matches("google.com"));
+            Assert.True(Matches("aax.amazon-adsystem.com"));
+            Assert.True(Matches("ads.pubmatic.com"));
+            Assert.All(mediaAndLogin, name => Assert.False(Matches(name), name));
         }
         else
         {
@@ -58,7 +65,9 @@ public class ManagedConnectionAdBlockTests
             Assert.True(Matches("A." + host.ToUpperInvariant()));
             Assert.False(Matches("not" + host));
             Assert.False(Matches(host + ".example.org"));
-            Assert.False(Matches("google.com"));
+            Assert.True(Matches("aax.amazon-adsystem.com"));
+            Assert.True(Matches("ads.pubmatic.com"));
+            Assert.All(mediaAndLogin, name => Assert.False(Matches(name), name));
         }
 
         filtered.Remove(target);

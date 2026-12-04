@@ -15,4 +15,9 @@
     <string name="dicode_mock_gps_unavailable">The GPS test provider is unavailable on this device.</string>
     <string name="dicode_mock_gps_cleanup">Android did not confirm removal. Try Stop again or clear the selected mock location app in Developer options.</string>
     <string name="dicode_mock_gps_no_settings">Developer options could not be opened. Open them from Android Settings.</string>
+    <string name="dicode_mock_gps_show_presets">Choose a preset city</string>
+    <string name="dicode_mock_gps_hide_presets">Hide city presets</string>
+    <string name="dicode_mock_gps_search_presets">Search cities or countries</string>
+    <string name="dicode_mock_gps_no_presets">No matching city.</string>
+    <string name="dicode_mock_gps_more_presets">Search by name to find more cities.</string>
 </resources>
