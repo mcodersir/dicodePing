@@ -71,8 +71,8 @@ def require_fixture():
         raise RuntimeError("The app-private data fixture did not survive")
 
 
-def verify(baseline, candidate):
-    for apk in (baseline, candidate):
+def verify(baseline, candidate, wrong_signer):
+    for apk in (baseline, candidate, wrong_signer):
         if not apk.is_file():
             raise FileNotFoundError(apk)
     require_emulator()
@@ -90,6 +90,15 @@ def verify(baseline, candidate):
         adb("shell", "am", "force-stop", PACKAGE)
         app_shell(f"mkdir -p files && printf %s {MARKER} > {MARKER_PATH}")
         require_fixture()
+
+        mismatch = adb("install", "--no-streaming", "-r", str(wrong_signer), expected=False)
+        if mismatch.returncode == 0 or "INSTALL_FAILED_UPDATE_INCOMPATIBLE" not in (
+            mismatch.stdout + mismatch.stderr
+        ):
+            raise RuntimeError("Android did not explicitly reject the wrong signer")
+        version_matches("5.1.2", 55100200)
+        require_fixture()
+        print("PASS wrong-signer update rejected without losing existing app data", flush=True)
 
         adb("install", "--no-streaming", "-r", str(candidate))
         version_matches("5.1.3-dev", 55100300)
@@ -115,5 +124,6 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--baseline", required=True, type=Path)
     parser.add_argument("--candidate", required=True, type=Path)
+    parser.add_argument("--wrong-signer", required=True, type=Path)
     args = parser.parse_args()
-    verify(args.baseline, args.candidate)
+    verify(args.baseline, args.candidate, args.wrong_signer)
