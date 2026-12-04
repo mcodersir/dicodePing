@@ -38,6 +38,8 @@ Development only, based on public v5.1.2. The maintainer's latest direction is a
 - [Windows isolated native startup](https://github.com/mcodersir/dicodePing/actions/runs/47270745151/job/144832450494) passed with clean settings. This does not qualify the signed installer, driver or a user's PC.
 - [Android backup regression and emulator](https://github.com/mcodersir/dicodePing/actions/runs/47270677174) passed: empty restored store count does not trigger a configuration refresh or service restart. Local ZIP handling and mock restore count covered; a full MMKV roundtrip still needs validation.
 
+- [Android 16 emulator run](https://github.com/mcodersir/dicodePing/actions/runs/47274305503) passed all 14 scenarios (including Persian Fox country search and live ping order), plus clean install, same-signer upgrade with data, and wrong-signer/downgrade rejection using disposable debug certificates.
+
 ## Still open before prerelease
 
 - Run authorized live Community Configs connectivity checks, without publishing subscription credentials. Controlled native Xray WS/XHTTP routing on Linux does not substitute for the live Windows case.

@@ -31,7 +31,8 @@ jobs:
         run: python scripts/test-router-status.py
 
   desktop:
-    runs-on: ubuntu-latest
+    # Keep the native browser dependencies on a known Ubuntu LTS image.
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v6
