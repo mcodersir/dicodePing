@@ -62,12 +62,16 @@
                 <StackPanel Spacing="8">
                     <TextBlock x:Name="optionalCoreHeading" FontWeight="SemiBold" FontSize="16" TextWrapping="Wrap" />
                     <TextBlock x:Name="optionalCoreDescription" Foreground="{DynamicResource DicodeTextSecondary}" TextWrapping="Wrap" />
+                    <StackPanel x:Name="optionalCoreList" Spacing="6" />
                     <TextBlock x:Name="optionalCoreStatus" TextWrapping="Wrap" />
                     <Grid x:Name="optionalProgressHost" IsVisible="False">
                         <ProgressBar x:Name="optionalCoreProgress" Minimum="0" Maximum="100" />
                         <Border x:Name="optionalCoreSkeleton" Classes="DicodeSkeleton" IsVisible="False" />
                     </Grid>
-                    <Button x:Name="optionalCoreButton" HorizontalAlignment="Left" />
+                    <WrapPanel Orientation="Horizontal">
+                        <Button x:Name="optionalCoreButton" Margin="0,0,6,6" />
+                        <Button x:Name="optionalCancelButton" IsVisible="False" Margin="0,0,6,6" />
+                    </WrapPanel>
                 </StackPanel>
             </Border>
         </StackPanel>

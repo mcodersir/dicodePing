@@ -49,8 +49,15 @@
             <ScrollViewer x:Name="profileToolsScroller" MaxHeight="190" HorizontalScrollBarVisibility="Disabled"><WrapPanel Orientation="Horizontal" IsEnabled="{Binding !IsRefreshing}">
 <StackPanel Margin="4" Spacing="4">
     <TextBlock Text="{x:Static resx:ResUI.DicodeSources}" FontSize="11" Opacity="0.65" />
-    <ComboBox x:Name="lstGroup" Width="260" MaxWidth="280" DisplayMemberBinding="{ReflectionBinding Remarks}">
-        <ComboBox.ContextMenu>
+    <Button x:Name="btnChooseSubscription" Width="236" HorizontalContentAlignment="Stretch" MinHeight="42"
+            AutomationProperties.Name="{x:Static resx:ResUI.DicodeSources}">
+        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+            <TextBlock x:Name="selectedSubscriptionText" Text="{x:Static resx:ResUI.DicodeSources}"
+                       TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+            <Path Grid.Column="1" Width="13" Height="8" Stretch="Uniform" Data="M2,2 L7,7 L12,2"
+                  Stroke="{DynamicResource DicodeTextSecondary}" StrokeThickness="1.5" StrokeLineCap="Round" />
+        </Grid>
+        <Button.ContextMenu>
             <ContextMenu>
                 <MenuItem x:Name="menuSubEdit" Header="{x:Static resx:ResUI.menuSubEdit}" />
                 <MenuItem x:Name="menuSubAdd" Header="{x:Static resx:ResUI.menuSubAdd}" />
@@ -58,8 +65,8 @@
                 <MenuItem x:Name="menuShowHiddenSubs" IsVisible="False" />
                 <MenuItem x:Name="menuSubDelete" Header="{x:Static resx:ResUI.menuSubDelete}" />
             </ContextMenu>
-        </ComboBox.ContextMenu>
-    </ComboBox>
+        </Button.ContextMenu>
+    </Button>
     <Button x:Name="btnShowHiddenSubs" IsVisible="False" HorizontalAlignment="Left" />
 </StackPanel>
 
@@ -164,7 +171,7 @@
     <ItemsControl x:Name="diagnosticRuns" ItemsSource="{Binding ProbeRuns}">
         <ItemsControl.ItemTemplate>
             <DataTemplate x:DataType="dto:ProbeRunModel">
-                <Border IsVisible="{Binding IsRunning}" Classes="DicodeCard" Padding="10" Margin="0,0,0,5">
+                <Border IsVisible="{Binding ShowProgress}" Classes="DicodeCard" Padding="10" Margin="0,0,0,5">
                     <StackPanel Spacing="8">
                         <WrapPanel>
                             <TextBlock Text="{Binding Summary}" TextWrapping="Wrap" FontSize="12" Margin="0,0,12,0" />

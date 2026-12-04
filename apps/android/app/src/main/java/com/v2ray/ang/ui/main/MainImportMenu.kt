@@ -1,7 +1,7 @@
 package com.v2ray.ang.ui.main
 
 import androidx.annotation.StringRes
-import androidx.compose.material3.AlertDialog
+import com.v2ray.ang.ui.compose.GlassAlertDialog
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -93,7 +93,7 @@ fun ShareMethodDialog(
 ) {
     val privateXDrive = XDriveTransport.isTransport(profile.network)
     if (privateXDrive && !more) {
-        AlertDialog(
+        GlassAlertDialog(
             onDismissRequest = onDismiss,
             title = { Text(stringResource(R.string.xdrive_private_title)) },
             text = { Text(stringResource(R.string.xdrive_private_help)) },

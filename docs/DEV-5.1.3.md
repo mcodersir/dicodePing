@@ -5,9 +5,11 @@ Development only, based on the public v5.1.2 tag. No public tag, release, or Pag
 - [x] Add support and Telegram header links; explain full vs optimized Android packages and back up before uninstalling. Verified in both languages, narrow and wide Chromium viewports.
 - [x] CLI displays its actual development version in both help languages and documents traffic output. Built and checked the help/version entry points; packaged network fixture still needs to run.
 - [x] RouterOS container adds a local status command with no account secrets or provider request; focused tests pass. Container image and physical RouterOS not yet qualified.
-- [ ] Liquid Glass only with current default and localized presets. Verify migrated preferences, notification affordances, scrolling edge cues, desktop checkboxes/tabs and physical left header in LTR and RTL.
-- [ ] Desktop subscription chooser search and sizing; finish/stop/restart of concurrent ping runs; diagnose Community Configs against the referenced PattN build. Do not equate synthetic fixtures with live connectivity.
-- [ ] Select and cancel optional core downloads for both apps; validate verified artifacts, cancellation and retention of existing cores.
-- [ ] Searchable GPS presets with unchanged platform scope; safe ad domain filters. In-stream YouTube ads cannot reliably be separated from video by domain rules alone.
-- [ ] Review the five historical CodeQL alerts and re-scan; confirm fixes with current findings before closure. Candidate Android alert hardening landed in development; no old alerts dismissed.
-- [ ] Investigate Android 9 and below optimized build. Current application and native binding floor is API 29; a lower manifest alone is not qualified. Require signed install and actual normal/Fox connectivity before claiming support.
+- [x] Desktop Liquid Glass migration, localized presets, severity icons, search/select/cancel of subscriptions, and clipping edge fades. Focused Avalonia tests passed; the full integrated desktop matrix is still a gate.
+- [ ] Android Liquid Glass scenes and message styles: integrated with native instrumentation; await a debug build and emulator tests.
+- [x] Fix the desktop ping completion card and automatic Xray selection for incompatible Community-style shared profiles. Targeted regression and headless UI tests passed; this does not prove a live Community route on the reporter's network.
+- [x] Desktop optional cores: individual downloads, selected-only shared bundle fallback, verification, progress and cancellation. Tested in 320px RTL and with local HTTP ZIP fixtures. Real release assets have not been produced.
+- [ ] Android optional cores: availability, progress and cancel integrated. Additional cores still arrive together in the signed full APK, not as individual downloads; run the installer path on device.
+- [x] Searchable bilingual GPS presets and narrowly scoped advertising filters. Tests passed for presets/rules; desktop picker verified at 320px in both directions. Android device UI still needs testing. In-stream YouTube ads cannot reliably be separated from video by domain rules alone.
+- [ ] Re-run CodeQL and check the five historical alerts. Candidate Android alert hardening landed in development; no old alerts dismissed.
+- [ ] Qualify Android 9 and below optimized build. Current application and native binding floor is API 29; a lower manifest alone is not qualified. Require signed install and actual normal/Fox connectivity before claiming support.

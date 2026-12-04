@@ -1,55 +1,33 @@
-using Avalonia.Layout;
-using v2rayN.Desktop.ViewModels;
+using Avalonia.Data;
+using v2rayN.Desktop.Views;
 
 namespace v2rayN.Desktop.Common;
 
 internal static class GlassAppearance
 {
-    private const string Glass = "glass";
-    private const string Classic = "classic";
+    // Keep reading any existing configuration, but render Glass even if an old
+    // installation still stores "classic". The next settings save writes the new value.
+    internal static bool IsEnabled => true;
 
-    internal static bool IsEnabled => AppManager.Instance.Config?.UiItem?.AppearanceStyle == Glass;
-
-    internal static async Task<bool> SaveAsync(bool enabled)
+    internal sealed record Scene(string Key, string Label)
     {
-        var config = AppManager.Instance.Config;
-        var previous = config.UiItem.AppearanceStyle;
-        config.UiItem.AppearanceStyle = enabled ? Glass : Classic;
-        if (await ConfigHandler.SaveConfig(config) != 0)
-        {
-            config.UiItem.AppearanceStyle = previous;
-            return false;
-        }
-        ThemeSettingViewModel.RefreshAppearance();
-        return true;
+        public override string ToString() => Label;
     }
 
-    internal static async Task PromptAsync(Window owner)
+    internal static IReadOnlyList<Scene> Scenes() =>
+    [
+        new(nameof(ETheme.FollowSystem), FoxUi.T("پیش‌فرض دستگاه", "System default")),
+        new(nameof(ETheme.Light), FoxUi.T("روشن", "Light")),
+        new(nameof(ETheme.Dark), FoxUi.T("تیرهٔ ثابت", "Always dark")),
+        new(nameof(ETheme.Aquatic), FoxUi.T("آبی دریایی", "Aquatic")),
+        new(nameof(ETheme.Desert), FoxUi.T("کویر", "Desert")),
+        new(nameof(ETheme.Dusk), FoxUi.T("گرگ‌ومیش", "Dusk")),
+        new(nameof(ETheme.NightSky), FoxUi.T("آسمان شب", "Night sky")),
+    ];
+
+    internal static void UseScenes(ComboBox picker)
     {
-        var title = new TextBlock
-        {
-            Text = ResUI.DicodeGlassPromptTitle, FontSize = 22,
-            FontWeight = FontWeight.SemiBold, TextWrapping = TextWrapping.Wrap,
-        };
-        var description = new TextBlock { Text = ResUI.DicodeGlassPromptBody, TextWrapping = TextWrapping.Wrap };
-        var accept = new Button { Content = ResUI.DicodeGlassTry, MinHeight = 44, HorizontalAlignment = HorizontalAlignment.Stretch };
-        var decline = new Button { Content = ResUI.DicodeStyleClassic, IsCancel = true, MinHeight = 44, HorizontalAlignment = HorizontalAlignment.Stretch };
-        var dialog = new Window
-        {
-            Title = ResUI.DicodeInterfaceStyle,
-            Width = Math.Clamp(owner.Bounds.Width, 300, 460),
-            SizeToContent = SizeToContent.Height,
-            CanResize = false,
-            ShowInTaskbar = false,
-            WindowStartupLocation = WindowStartupLocation.CenterOwner,
-            FlowDirection = owner.FlowDirection,
-            Content = new StackPanel { Margin = new Thickness(24), Spacing = 12,
-                Children = { title, description, accept, decline } },
-        };
-        accept.Click += (_, _) => dialog.Close(true);
-        decline.Click += (_, _) => dialog.Close(false);
-        var chosen = await dialog.ShowDialog<bool>(owner);
-        if (!await SaveAsync(chosen))
-            NoticeManager.Instance.Enqueue(ResUI.DicodeAppearanceSaveFailed);
+        picker.ItemsSource = Scenes();
+        picker.SelectedValueBinding = new ReflectionBinding(nameof(Scene.Key));
     }
 }

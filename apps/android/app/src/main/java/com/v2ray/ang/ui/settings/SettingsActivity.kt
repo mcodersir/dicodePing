@@ -2,7 +2,6 @@ package com.v2ray.ang.ui.settings
 
 import android.content.ActivityNotFoundException
 import android.content.Intent
-import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
 import androidx.activity.compose.BackHandler
@@ -21,7 +20,6 @@ import androidx.compose.material3.Text
 import com.v2ray.ang.ui.compose.AppScaffold as Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -55,6 +53,7 @@ import com.v2ray.ang.ui.compose.SettingsEditItem
 import com.v2ray.ang.ui.compose.SettingsListItem
 import com.v2ray.ang.ui.compose.SettingsMenuItem
 import com.v2ray.ang.ui.compose.SettingsSwitchItem
+import com.v2ray.ang.ui.compose.GlassScene
 import com.v2ray.ang.ui.compose.ThemeManager
 import com.v2ray.ang.ui.main.AutoConnectionCheckSettings
 import com.v2ray.ang.ui.compose.verticalScrollbar
@@ -187,7 +186,6 @@ fun SettingsScreen(
         )
     }
     var uiModeNight by rememberMmkvString(AppConfig.PREF_UI_MODE_NIGHT, "0")
-    var dynamicColor by rememberMmkvBool(AppConfig.PREF_DYNAMIC_COLOR, false)
 
     var ipv6Enabled by rememberMmkvBool(AppConfig.PREF_IPV6_ENABLED, false)
     var preferIpv6 by rememberMmkvBool(AppConfig.PREF_PREFER_IPV6, false)
@@ -211,14 +209,6 @@ fun SettingsScreen(
     val localProxyForced = hevTunEnabled
     val effectiveLocalProxy = enableLocalProxy || localProxyForced
     val muxXudpConcurrencyInt = muxXudpConcurrency.toIntOrNull() ?: AppConfig.DEFAULT_MUX_XUDP_CONCURRENCY.toInt()
-
-    val dynamicColorSupported = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
-    LaunchedEffect(dynamicColorSupported) {
-        if (!dynamicColorSupported && dynamicColor) {
-            dynamicColor = false
-            ThemeManager.setDynamicColorEnabled(false)
-        }
-    }
 
     val languageEntries = stringArrayResource(R.array.language_select).toList()
     val languageValues = stringArrayResource(R.array.language_select_value).toList()
@@ -300,14 +290,11 @@ fun SettingsScreen(
                     if (uiSettingsExpanded) {
                         val appearance = ThemeManager.appearanceStyle.collectAsState().value
                         SettingsListItem(
-                            title = stringResource(R.string.dicode_interface_style),
-                            entries = listOf(
-                                stringResource(R.string.dicode_style_classic),
-                                stringResource(R.string.dicode_style_glass),
-                            ),
-                            values = listOf("classic", "glass"),
-                            selectedValue = appearance ?: "classic",
-                            onSelected = { ThemeManager.useGlassAppearance(it == "glass") },
+                            title = stringResource(R.string.dicode_glass_scene_title),
+                            entries = GlassScene.entries.map { stringResource(it.title) },
+                            values = GlassScene.entries.map { it.key },
+                            selectedValue = appearance.key,
+                            onSelected = { ThemeManager.setGlassScene(GlassScene.fromStored(it)) },
                         )
                         SettingsSwitchItem(
                             title = stringResource(R.string.title_pref_double_column_display),
@@ -325,16 +312,6 @@ fun SettingsScreen(
                             onCheckedChange = {
                                 groupAllDisplay = it
                                 SettingsChangeManager.makeSetupGroupTab()
-                            }
-                        )
-                        SettingsSwitchItem(
-                            title = stringResource(R.string.title_pref_dynamic_color),
-                            summary = stringResource(R.string.summary_pref_dynamic_color),
-                            checked = dynamicColor,
-                            enabled = dynamicColorSupported && appearance != "glass",
-                            onCheckedChange = {
-                                dynamicColor = it
-                                ThemeManager.setDynamicColorEnabled(it)
                             }
                         )
                         SettingsListItem(

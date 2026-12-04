@@ -114,7 +114,7 @@
     <string name="server_lab_kcp_mtu">mKCP MTU (optional, default 1350)</string>
     <string name="server_lab_kcp_tti">mKCP TTI (optional, default 50 ms)</string>
     <string name="toast_success">Success</string>
-    <string name="toast_failure">Failure</string>
+    <string name="toast_failure">That didn’t work. Please try again.</string>
     <string name="toast_none_data">No data available</string>
     <string name="toast_incorrect_protocol">Incorrect protocol</string>
     <string name="toast_decoding_failed">Decoding failed</string>
@@ -904,4 +904,15 @@
     <string name="optional_cores_downloading">Downloading the full signed package…</string>
     <string name="optional_cores_download_failed">Could not download or open the package. Tap to retry.</string>
     <string name="optional_cores_android_summary">Install the full build over this one to add sing-box and Aether without deleting your data.</string>
+    <string name="dicode_glass_scene_title">Liquid Glass style</string>
+    <string name="dicode_glass_scene_default">Default</string>
+    <string name="dicode_glass_scene_light">Light</string>
+    <string name="dicode_glass_scene_aquatic">Aquatic</string>
+    <string name="dicode_glass_scene_desert">Desert</string>
+    <string name="dicode_glass_scene_dusk">Dusk</string>
+    <string name="dicode_glass_scene_night_sky">Night Sky</string>
+    <string name="dicode_notice_info">Information</string>
+    <string name="dicode_notice_success">Success</string>
+    <string name="dicode_notice_warning">Warning</string>
+    <string name="dicode_notice_error">Error</string>
 </resources>

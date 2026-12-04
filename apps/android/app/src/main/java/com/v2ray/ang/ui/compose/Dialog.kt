@@ -14,9 +14,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.text.selection.TextSelectionColors
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -49,6 +49,7 @@ fun ConfirmDialog(
     dismissText: String? = stringResource(R.string.action_cancel),
     confirmIcon: @Composable (() -> Unit)? = null,
     messageTextAlign: TextAlign = TextAlign.Start,
+    kind: ToastType? = null,
     onConfirm: () -> Unit,
     onDismiss: () -> Unit
 ) {
@@ -60,8 +61,9 @@ fun ConfirmDialog(
         else confirmFocusRequester.requestFocus()
     }
 
-    AlertDialog(
+    GlassAlertDialog(
         onDismissRequest = onDismiss,
+        kind = kind,
         title = title?.let { { Text(it) } },
         text = {
             Text(
@@ -105,6 +107,7 @@ fun DeleteConfirmDialog(
     ConfirmDialog(
         message = if (itemName.isNullOrBlank()) message else "$message\n\n$itemName",
         messageTextAlign = TextAlign.Center,
+        kind = ToastType.WARNING,
         confirmText = stringResource(R.string.action_delete),
         confirmIcon = {
             Icon(
@@ -135,7 +138,7 @@ fun InputDialog(
     onConfirm: () -> Unit,
     onDismiss: () -> Unit
 ) {
-    AlertDialog(
+    GlassAlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(title) },
         text = {
@@ -181,7 +184,7 @@ fun QRCodeDialog(
     onDismiss: () -> Unit
 ) {
     if (bitmap == null) return
-    AlertDialog(
+    GlassAlertDialog(
         onDismissRequest = onDismiss,
         text = {
             Image(
@@ -214,11 +217,12 @@ fun <T> SelectListDialog(
     selectedOption: T? = null,
     showRadio: Boolean = false
 ) {
-    AlertDialog(
+    GlassAlertDialog(
         onDismissRequest = onDismiss,
         title = title?.let { { Text(it) } },
         text = {
-            LazyColumn {
+            val listState = rememberLazyListState()
+            LazyColumn(state = listState, modifier = Modifier.verticalScrollbar(listState)) {
                 items(options) { option ->
                     val isSelected = option == selectedOption
                     Row(

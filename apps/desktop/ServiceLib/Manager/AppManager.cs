@@ -678,16 +678,30 @@ public sealed class AppManager
 
     public ECoreType GetCoreType(ProfileItem? profileItem, EConfigType eConfigType)
     {
-        // Fox always keeps its original Xray bridge. The independently
-        // bundled sing-box engine is only selected for other profiles.
-        if (FoxProfiles.Read(profileItem) is not null) return ECoreType.Xray;
-        if (profileItem?.CoreType != null)
+        var preferred = _config.CoreTypeItem?.FirstOrDefault(it => it.ConfigType == eConfigType)?.CoreType ?? ECoreType.Xray;
+        return ResolveProfileCore(profileItem, preferred);
+    }
+
+    public static ECoreType ResolveProfileCore(ProfileItem? profile, ECoreType preferred)
+    {
+        // Fox always keeps its original Xray bridge. An explicit core on a
+        // regular profile is still respected, including raw/custom profiles.
+        if (FoxProfiles.Read(profile) is not null) return ECoreType.Xray;
+        if (profile?.CoreType is { } explicitCore) return explicitCore;
+
+        // Shared VLESS URIs don't carry a desktop core selector. To preserve the
+        // same transport/socket fields as PattN in the generated config,
+        // render their Xray transport and socket fields unchanged instead of
+        // feeding them to a backend that rejects or ignores those fields.
+        if (profile?.ConfigType == EConfigType.VLESS &&
+            (profile.GetNetwork() == nameof(ETransport.xhttp) ||
+             !string.IsNullOrWhiteSpace(profile.Finalmask) ||
+             !string.IsNullOrWhiteSpace(profile.DialMode)))
         {
-            return (ECoreType)profileItem.CoreType;
+            return ECoreType.Xray;
         }
 
-        var item = _config.CoreTypeItem?.FirstOrDefault(it => it.ConfigType == eConfigType);
-        return item?.CoreType ?? ECoreType.Xray;
+        return preferred;
     }
 
     #endregion Core Type

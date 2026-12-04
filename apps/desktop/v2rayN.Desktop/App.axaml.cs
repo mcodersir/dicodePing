@@ -11,6 +11,7 @@ public partial class App : Application
         if (!Design.IsDesignMode)
         {
             GlassSelectionAppearance.Register();
+            ScrollEdgeFade.Register();
             Control.LoadedEvent.AddClassHandler<Window>((window, _) =>
             {
                 WindowChrome.ApplyGlassBackdrop(window);
@@ -33,6 +34,13 @@ public partial class App : Application
             if (!Design.IsDesignMode)
             {
                 AppManager.Instance.InitComponents();
+                AppManager.Instance.Config.UiItem.AppearanceStyle = "glass";
+                ViewModels.ThemeSettingViewModel.RefreshAppearance();
+                ActualThemeVariantChanged += (_, _) =>
+                {
+                    if (ViewModels.ThemeSettingViewModel.ReadScene() == nameof(ETheme.FollowSystem))
+                        ViewModels.ThemeSettingViewModel.RefreshAppearance();
+                };
                 DataContext = StatusBarViewModel.Instance;
             }
 
@@ -47,8 +55,6 @@ public partial class App : Application
                     {
                         if (!mainWindow.IsVisible)
                             return;
-                        if (AppManager.Instance.Config.UiItem.AppearanceStyle is null)
-                            await GlassAppearance.PromptAsync(mainWindow);
                         await mainWindow.PromptStartupUpdateAsync();
                     });
                 }

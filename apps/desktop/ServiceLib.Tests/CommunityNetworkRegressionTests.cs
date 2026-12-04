@@ -8,6 +8,24 @@ namespace ServiceLib.Tests;
 public class CommunityNetworkRegressionTests
 {
     [Theory]
+    [InlineData("xhttp", "", "", ECoreType.Xray)]
+    [InlineData("ws", "{}", "", ECoreType.Xray)]
+    [InlineData("ws", "", "oob.0", ECoreType.Xray)]
+    [InlineData("ws", "", "", ECoreType.sing_box)]
+    public void ImportedCommunityRoutesUseACompatibleDefaultCore(
+        string transport, string mask, string dialMode, ECoreType expected)
+    {
+        var profile = Assert.IsType<ProfileItem>(VLESSFmt.Resolve(
+            $"vless://cd531af0-7616-4b2a-973d-c3f637ec2350@192.0.2.10:443?security=tls&type={transport}&sni=fixture.example&host=fixture.example&path=%2Ffixture&fm={Uri.EscapeDataString(mask)}&dialMode={dialMode}",
+            out _));
+        Assert.Null(profile.CoreType);
+        Assert.Equal(expected, AppManager.ResolveProfileCore(profile, ECoreType.sing_box));
+
+        profile.CoreType = ECoreType.sing_box;
+        Assert.Equal(ECoreType.sing_box, AppManager.ResolveProfileCore(profile, ECoreType.Xray));
+    }
+
+    [Theory]
     [InlineData("tls", "edge.example", "front.example:443", "", "edge.example")]
     [InlineData("tls", "edge.example", "front.example", "", "front.example")]
     [InlineData("tls", "edge.example", "front.example:443", "explicit.example", "explicit.example")]

@@ -16,7 +16,18 @@ public partial class ThemeSettingView : ReactiveUserControl<ThemeSettingViewMode
         InitializeComponent();
         ViewModel = new ThemeSettingViewModel();
 
-        cmbCurrentTheme.ItemsSource = Utils.GetEnumNames<ETheme>();
+        GlassAppearance.UseScenes(cmbCurrentTheme);
+        cmbCurrentTheme.SelectionChanged += async (_, _) =>
+        {
+            if (cmbCurrentTheme.SelectedValue is not string selected || selected == ThemeSettingViewModel.ReadScene()) return;
+            cmbCurrentTheme.IsEnabled = false;
+            try
+            {
+                await ThemeSettingViewModel.SetSceneAsync(selected);
+                cmbCurrentTheme.SelectedValue = ThemeSettingViewModel.ReadScene();
+            }
+            finally { cmbCurrentTheme.IsEnabled = true; }
+        };
         cmbCurrentFontSize.ItemsSource = Enumerable.Range(Global.MinFontSize, Global.MinFontSizeCount).ToList();
         cmbCurrentLanguage.ItemsSource = Global.Languages;
 
@@ -25,6 +36,7 @@ public partial class ThemeSettingView : ReactiveUserControl<ThemeSettingViewMode
         {
             flyout.FlyoutPresenterClasses.Set("DicodeThemeGlass", GlassAppearance.IsEnabled);
             chooserViewport.FlowDirection = FlowDirection;
+            cmbCurrentTheme.SelectedValue = ThemeSettingViewModel.ReadScene();
             _chooserOwner = TopLevel.GetTopLevel(this);
             if (_chooserOwner is null) return;
             UpdateChooserSize(_chooserOwner.Bounds.Size);
@@ -44,7 +56,6 @@ public partial class ThemeSettingView : ReactiveUserControl<ThemeSettingViewMode
 
         this.WhenActivated(disposables =>
         {
-            this.Bind(ViewModel, vm => vm.CurrentTheme, v => v.cmbCurrentTheme.SelectedItem).DisposeWith(disposables);
             this.Bind(ViewModel, vm => vm.CurrentFontSize, v => v.cmbCurrentFontSize.SelectedItem).DisposeWith(disposables);
             this.Bind(ViewModel, vm => vm.CurrentLanguage, v => v.cmbCurrentLanguage.SelectedItem).DisposeWith(disposables);
         });

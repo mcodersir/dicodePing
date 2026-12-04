@@ -310,10 +310,20 @@ public partial class MainWindow : WindowBase<MainWindowViewModel>
             DispatcherPriority.Default);
     }
 
-    private async Task DelegateSnackMsg(string content)
+    private Task DelegateSnackMsg(UserNotice notice)
     {
-        _manager?.Show(new Avalonia.Controls.Notifications.Notification(null, content, NotificationType.Information));
-        await Task.CompletedTask;
+        var type = notice.Severity switch
+        {
+            NoticeSeverity.Success => NotificationType.Success,
+            NoticeSeverity.Warning => NotificationType.Warning,
+            NoticeSeverity.Error => NotificationType.Error,
+            _ => NotificationType.Information,
+        };
+        var width = Math.Clamp(Bounds.Width - 48, 180, 350);
+        _manager?.Show(GlassNoticeContent.Create(notice.Content, type, width, FlowDirection), type,
+            TimeSpan.FromSeconds(type is NotificationType.Error or NotificationType.Warning ? 8 : 5),
+            null, null, null);
+        return Task.CompletedTask;
     }
 
     private void OnHotkeyHandler(EGlobalHotkey e)
@@ -680,6 +690,6 @@ public partial class MainWindow : WindowBase<MainWindowViewModel>
     private async void ApplyEmbeddedSettings(object? sender, EventArgs args)
     {
         try { if (ViewModel != null) await ViewModel.Reload(); }
-        catch (Exception error) { Logging.SaveLog("ApplyEmbeddedSettings", error); NoticeManager.Instance.Enqueue(error.Message); }
+        catch (Exception error) { Logging.SaveLog("ApplyEmbeddedSettings", error); NoticeManager.Instance.Enqueue(FoxUi.T("تنظیمات ذخیره نشد. دوباره تلاش کنید.", "Could not save your settings. Try again."), NoticeSeverity.Error); }
     }
 }

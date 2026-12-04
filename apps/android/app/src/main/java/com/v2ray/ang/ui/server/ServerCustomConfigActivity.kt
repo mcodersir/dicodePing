@@ -65,6 +65,7 @@ import com.v2ray.ang.ui.compose.AppTopBar
 import com.v2ray.ang.ui.compose.DeleteConfirmDialog
 import com.v2ray.ang.ui.compose.FormTextField
 import com.v2ray.ang.ui.compose.NavigationBarsSpacer
+import com.v2ray.ang.ui.compose.glassScrollEdges
 import com.v2ray.ang.ui.compose.horizontalScrollbar
 import com.v2ray.ang.ui.compose.verticalScrollbar
 import kotlinx.coroutines.flow.collectLatest
@@ -308,6 +309,7 @@ fun ServerCustomConfigScreen(
                 Row(
                     modifier = Modifier
                         .fillMaxSize()
+                        .glassScrollEdges(verticalScroll)
                         .verticalScroll(verticalScroll)
                 ) {
                     val lineNumberColor =
@@ -373,6 +375,7 @@ fun ServerCustomConfigScreen(
                             state = textFieldState,
                             modifier = Modifier
                                 .weight(1f)
+                                .glassScrollEdges(horizontalScroll, horizontal = true)
                                 .horizontalScroll(horizontalScroll)
                                 .padding(end = 24.dp)
                                 .padding(bottom = 36.dp),

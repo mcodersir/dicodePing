@@ -32,6 +32,16 @@ if (args.Contains("--fox-vault"))
     DicodePoolAndFoxSmoke.VerifyVaultRecovery();
     return;
 }
+if (args.Contains("--desktop-513"))
+{
+    Environment.SetEnvironmentVariable("DICODE_DATA_DIR", Path.Combine(Path.GetTempPath(), "dicode-513-ui-" + Guid.NewGuid()));
+    if (!AppManager.Instance.InitApp()) throw new Exception("Could not initialize desktop 513 fixture");
+    DicodeGlass513Smoke.VerifyScenes();
+    DicodeGlass513Smoke.VerifySubscriptions();
+    DicodeGlass513Smoke.VerifyScrollFade();
+    DicodeGlass513Smoke.VerifyNotices();
+    return;
+}
 // The stock Glass control states need shape/position as well as color.
 foreach (var dark in new[] { false, true })
 {
@@ -71,8 +81,8 @@ foreach (var width in new[] { 320, 360, 480, 800, 1180 })
 foreach (var rtl in new[] { false, true })
 foreach (var dark in new[] { false, true })
 {
-    var glass = width is 360 or 1180;
-    AppManager.Instance.Config.UiItem.AppearanceStyle = glass ? "glass" : "classic";
+    // Older preferences shouldn't disable Glass.
+    AppManager.Instance.Config.UiItem.AppearanceStyle = width == 320 ? "classic" : "glass";
     Application.Current!.RequestedThemeVariant = dark ? ThemeVariant.Dark : ThemeVariant.Light;
     ServiceLib.Resx.ResUI.Culture = new CultureInfo(rtl ? "fa-IR" : "en-US");
     typeof(v2rayN.Desktop.ViewModels.ThemeSettingViewModel).GetMethod("ApplyDicodePalette", BindingFlags.Static | BindingFlags.NonPublic)!
@@ -130,6 +140,12 @@ foreach (var dark in new[] { false, true })
     using var bitmap = new RenderTargetBitmap(new PixelSize(width, 720));
     bitmap.Render(view);
     bitmap.Save($"desktop-qa/profiles-{width}-{(rtl ? "rtl" : "ltr")}-{(dark ? "dark" : "light")}.png", PngBitmapEncoderOptions.Default);
+    var progress = view.FindControl<ItemsControl>("diagnosticRuns")!.GetVisualDescendants().OfType<ProgressBar>().Single();
+    if (!progress.IsEffectivelyVisible) throw new Exception("In-progress latency card is hidden");
+    for (var i = 80; i < 163; i++) run.Complete(i.ToString());
+    Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+    if (progress.IsEffectivelyVisible || !run.IsRunning)
+        throw new Exception("Finished latency card remained visible during result cleanup");
     list.ItemsSource = Enumerable.Range(1, 163).Select(i => new ProfileItemModel {
         RowNumber = i, Remarks = "Server " + i, Address = "example.net", ConfigType = EConfigType.VLESS
     }).ToArray();
@@ -193,6 +209,9 @@ foreach (var size in new[] { new Size(320, 360), new Size(480, 360), new Size(64
     for (var j = i + 1; j < rects.Length; j++)
         if (rects[i].Intersects(rects[j])) throw new Exception($"Update toolbar overlaps at {size}");
     var headerRect = BoundsInShell(shell.FindControl<Border>("mainHeader")!);
+    var brand = BoundsInShell(shell.FindControl<Image>("brandIcon")!);
+    if (brand.Center.X > headerRect.Center.X || rects.Any(r => r.Intersects(brand)))
+        throw new Exception($"Brand icon is not anchored on the physical left at {size}: {brand}");
     foreach (var rect in rects.Append(BoundsInShell(cancelRefresh)))
         if (rect.X < headerRect.X - 1 || rect.Right > headerRect.Right + 1 ||
             rect.Y < headerRect.Y - 1 || rect.Bottom > headerRect.Bottom + 1)
@@ -205,7 +224,7 @@ foreach (var size in new[] { new Size(320, 360), new Size(480, 360), new Size(64
     Console.WriteLine($"Rendered Home shell {size}");
 }
 
-// Home has one glass surface, but the live classic fallback keeps its original cards.
+// Home keeps one Glass material in both the neutral and colored scenes.
 foreach (var width in new[] { 244, 360, 640, 1100 })
 foreach (var rtl in new[] { false, true })
 {
@@ -222,13 +241,12 @@ foreach (var rtl in new[] { false, true })
         ? Avalonia.Media.FlowDirection.RightToLeft : Avalonia.Media.FlowDirection.LeftToRight };
     var window = new Window { Width = width, Height = 470, Content = home };
     window.Show();
-    foreach (var glass in new[] { true, false })
+    foreach (var scene in new[] { rtl ? "Dark" : "Light", rtl ? "NightSky" : "Desert" })
     {
-        AppManager.Instance.Config.UiItem.AppearanceStyle = glass ? "glass" : "classic";
         var dark = rtl;
         Application.Current!.RequestedThemeVariant = dark ? ThemeVariant.Dark : ThemeVariant.Light;
         typeof(v2rayN.Desktop.ViewModels.ThemeSettingViewModel).GetMethod("ApplyDicodePalette", BindingFlags.Static | BindingFlags.NonPublic)!
-            .Invoke(null, new object[] { Application.Current, dark ? "Dark" : "Light", dark });
+            .Invoke(null, new object[] { Application.Current, scene, dark });
         Avalonia.Threading.Dispatcher.UIThread.RunJobs();
         var size = new Size(width, 470);
         home.Measure(size); home.Arrange(new Rect(size));
@@ -237,19 +255,18 @@ foreach (var rtl in new[] { false, true })
         var frame = home.GetVisualDescendants().OfType<Grid>().Single(g => g.Classes.Contains("HomeFrame"));
         var power = home.FindControl<Button>("btnToggleConnection")!;
         var metrics = home.FindControl<WrapPanel>("homeMetrics")!;
-        if (home.Classes.Contains("DicodeGlassHome") != glass || sections.Length != 2
-            || sections.Any(b => b.BorderThickness.Left != (glass ? 0 : 1)))
-            throw new Exception($"Home scope/style mismatch at {width}, glass={glass}, classes={home.Classes}, sections={string.Join(',', sections.Select(b => b.BorderThickness.Left))}");
-        if (frame.MaxWidth != (glass ? 912 : 1040) || power.Command is null ||
+        if (!home.Classes.Contains("DicodeGlassHome") || sections.Length != 2
+            || sections.Any(b => b.BorderThickness.Left != 0))
+            throw new Exception($"Home scope/style mismatch at {width}, scene={scene}, classes={home.Classes}, sections={string.Join(',', sections.Select(b => b.BorderThickness.Left))}");
+        if (frame.MaxWidth != 912 || power.Command is null ||
             !home.FindControl<Button>("btnSmartConnection")!.IsVisible)
             throw new Exception($"Home lost its resize, toggle or smart connection surface at {width}");
-        if (glass && metrics.Children.Any(c => c.Bounds.Width <= 0 ||
+        if (metrics.Children.Any(c => c.Bounds.Width <= 0 ||
             c.Bounds.Width + c.Margin.Left + c.Margin.Right > metrics.Bounds.Width + 1))
             throw new Exception($"Glass metrics overflow at {width}");
         var floatingStatus = home.GetVisualDescendants().OfType<TextBlock>().Single(t => t.Classes.Contains("GlassHomeStatus"));
-        if (floatingStatus.IsVisible != glass || (glass && floatingStatus.Bounds.Height <= 0))
+        if (!floatingStatus.IsVisible || floatingStatus.Bounds.Height <= 0)
             throw new Exception($"Home connection status is clipped or in the wrong appearance at {width}");
-        if (glass)
         {
             var connected = power.Background;
             var hadConnected = power.Classes.Contains("Connected");
@@ -264,12 +281,12 @@ foreach (var rtl in new[] { false, true })
             if ((metricCards[1].Bounds.Top > metricCards[0].Bounds.Top) != expectedStack)
                 throw new Exception($"Glass traffic cards have the wrong stack layout at width {width}");
         }
-        if (glass && home.FindControl<TextBlock>("txtRunningServerDisplay")!.Text != model.RunningServerDisplay)
+        if (home.FindControl<TextBlock>("txtRunningServerDisplay")!.Text != model.RunningServerDisplay)
             throw new Exception("Glass Home lost live route data");
         using var bitmap = new RenderTargetBitmap(new PixelSize(width, 470));
         bitmap.Render(home);
-        bitmap.Save($"desktop-qa/home-material-{width}-{(rtl ? "rtl-dark" : "ltr-light")}-{(glass ? "glass" : "classic")}.png", PngBitmapEncoderOptions.Default);
-        Console.WriteLine($"PASS Home material/layout and live route: {width}px glass={glass} rtl={rtl}");
+        bitmap.Save($"desktop-qa/home-material-{width}-{(rtl ? "rtl" : "ltr")}-{scene}.png", PngBitmapEncoderOptions.Default);
+        Console.WriteLine($"PASS Home material/layout and live route: {width}px scene={scene} rtl={rtl}");
     }
     window.Close();
 }
@@ -344,8 +361,8 @@ foreach (var dark in new[] { false, true })
 foreach (var width in new[] { 320, 580 })
 foreach (var rtl in new[] { false, true })
 foreach (var dark in new[] { false, true })
-foreach (var glass in new[] { false, true }) {
-    AppManager.Instance.Config.UiItem.AppearanceStyle = glass ? "glass" : "classic";
+{
+    AppManager.Instance.Config.UiItem.AppearanceStyle = "glass";
     Application.Current!.RequestedThemeVariant = dark ? ThemeVariant.Dark : ThemeVariant.Light;
     ServiceLib.Resx.ResUI.Culture = new CultureInfo(rtl ? "fa-IR" : "en-US");
     var owner = new MainWindow();
@@ -377,7 +394,7 @@ foreach (var glass in new[] { false, true }) {
     var tabSeparator = tabs.GetVisualDescendants().OfType<Border>().Single(c => c.Name == "PART_BorderSeparator");
     var selectedTab = (TabItem)tabs.Items[0]!;
     var selectedPill = selectedTab.GetVisualDescendants().OfType<Border>().Single(c => c.Name == "PART_RootBorder");
-    if (glass != (tabs.CornerRadius.TopLeft >= 18 && selectedPill.CornerRadius.TopLeft == 12 && !tabSeparator.IsVisible))
+    if (!(tabs.CornerRadius.TopLeft >= 18 && selectedPill.CornerRadius.TopLeft == 15 && !tabSeparator.IsVisible))
         throw new Exception("Fox tabs did not respect the selected appearance");
     tabs.SelectedIndex = 1;
     Avalonia.Threading.Dispatcher.UIThread.RunJobs();
@@ -386,8 +403,8 @@ foreach (var glass in new[] { false, true }) {
     foreach (var control in fox.GetVisualDescendants().OfType<TextBox>())
         if (control.Bounds.Width > width) throw new Exception("Fox input overflowed its viewport");
     using var bitmap = new RenderTargetBitmap(new PixelSize(width,500)); bitmap.Render(fox);
-    bitmap.Save($"desktop-qa/fox-{width}-{(rtl ? "rtl" : "ltr")}-{(dark ? "dark" : "light")}-{(glass ? "glass" : "classic")}.png", PngBitmapEncoderOptions.Default);
-    fox.Close(); owner.Hide(); Console.WriteLine($"PASS Fox tabs {width}px / RTL={rtl} / dark={dark} / glass={glass}");
+    bitmap.Save($"desktop-qa/fox-{width}-{(rtl ? "rtl" : "ltr")}-{(dark ? "dark" : "light")}.png", PngBitmapEncoderOptions.Default);
+    fox.Close(); owner.Hide(); Console.WriteLine($"PASS Fox tabs {width}px / RTL={rtl} / dark={dark}");
 }
 
 foreach (var size in new[] { new Size(320,360), new Size(640,600) }) {
@@ -447,11 +464,9 @@ foreach (var width in new[] { 320, 920 })
 }
 
 // Open the actual nested popups rather than testing only control property defaults.
-foreach (var glass in new[]{ false, true })
 foreach (var windowSize in new[] { new Size(320, 360), new Size(640, 480) })
 {
     ServiceLib.Resx.ResUI.Culture = new CultureInfo("fa-IR");
-    AppManager.Instance.Config.UiItem.AppearanceStyle = glass ? "glass" : "classic";
     Application.Current!.RequestedThemeVariant = ThemeVariant.Dark;
     typeof(v2rayN.Desktop.ViewModels.ThemeSettingViewModel).GetMethod("ApplyDicodePalette", BindingFlags.Static | BindingFlags.NonPublic)!
         .Invoke(null, new object[] { Application.Current, "Dark", true });
@@ -473,7 +488,7 @@ foreach (var windowSize in new[] { new Size(320, 360), new Size(640, 480) })
     var presenter = viewport.GetVisualAncestors().OfType<FlyoutPresenter>().Single();
     if (presenter.Bounds.Width > windowSize.Width || presenter.Bounds.Height > windowSize.Height ||
         viewport.FlowDirection != Avalonia.Media.FlowDirection.RightToLeft ||
-        presenter.Classes.Contains("DicodeThemeGlass") != glass)
+        !presenter.Classes.Contains("DicodeThemeGlass"))
         throw new Exception($"Theme chooser failed size, direction, or appearance at {windowSize}");
     var font = chooser.FindControl<ComboBox>("cmbCurrentFontSize")!;
     font.IsDropDownOpen = true;
@@ -483,67 +498,18 @@ foreach (var windowSize in new[] { new Size(320, 360), new Size(640, 480) })
     if (!popup.IsOpen || list.Viewport.Height <= 0 ||
         list.Viewport.Height > font.MaxDropDownHeight + 1 ||
         list.Extent.Height <= list.Viewport.Height ||
-        font.Classes.Contains("DicodeThemeGlass") != glass)
+        !font.Classes.Contains("DicodeThemeGlass"))
         throw new Exception($"Font chooser did not open a bounded scrollable popup at {windowSize}: {list.Extent}, {list.Viewport}");
     font.IsDropDownOpen = false;
     flyout.Hide();
     host.Close();
-    Console.WriteLine($"PASS bounded RTL theme chooser and scrollable font popup {windowSize}, glass={glass}");
+    Console.WriteLine($"PASS bounded RTL theme chooser and scrollable font popup {windowSize}");
 }
 
-// Exercise the actual Profiles subscription dropdown with long account labels.
-{
-    var app = Application.Current!;
-    var palette = typeof(v2rayN.Desktop.ViewModels.ThemeSettingViewModel)
-        .GetMethod("ApplyDicodePalette", BindingFlags.Static | BindingFlags.NonPublic)!;
-    app.RequestedThemeVariant = ThemeVariant.Dark;
-    ServiceLib.Resx.ResUI.Culture = new CultureInfo("fa-IR");
-    AppManager.Instance.Config.UiItem.AppearanceStyle = "classic";
-    palette.Invoke(null, new object[] { app, "Dark", true });
-    var profiles = new ProfilesView { FlowDirection = Avalonia.Media.FlowDirection.RightToLeft };
-    var subs = profiles.FindControl<ComboBox>("lstGroup")!;
-    var entries = Enumerable.Range(1, 21).Select(i => new ServiceLib.Models.Entities.SubItem
-    {
-        Remarks = $"Subscription {i} · long-test-account-label-{i:D2}@example.invalid",
-    }).ToList();
-    subs.ItemsSource = entries;
-    subs.SelectedIndex = 5;
-    var host = new Window { Width = 320, Height = 360, Content = profiles };
-    host.Show();
-    Avalonia.Threading.Dispatcher.UIThread.RunJobs();
-    if (subs.Classes.Contains("DicodeSelectionGlass"))
-        throw new Exception("Classic subscription selector received Glass styles");
-    var classicHeight = subs.MaxDropDownHeight;
-
-    foreach (var dark in new[] { true, false })
-    {
-        app.RequestedThemeVariant = dark ? ThemeVariant.Dark : ThemeVariant.Light;
-        AppManager.Instance.Config.UiItem.AppearanceStyle = "glass";
-        palette.Invoke(null, new object[] { app, dark ? "Dark" : "Light", dark });
-        Avalonia.Threading.Dispatcher.UIThread.RunJobs();
-        subs.IsDropDownOpen = true;
-        Avalonia.Threading.Dispatcher.UIThread.RunJobs();
-        var popup = subs.GetVisualDescendants().OfType<Avalonia.Controls.Primitives.Popup>().Single();
-        var border = (Border)popup.Child!;
-        var list = border.GetVisualDescendants().OfType<ScrollViewer>().Single();
-        if (!subs.Classes.Contains("DicodeSelectionGlass") || !popup.IsOpen ||
-            list.Extent.Height <= list.Viewport.Height || list.Viewport.Height > subs.MaxDropDownHeight + 1 ||
-            subs.MaxDropDownHeight > 236 || border.Bounds.Width > subs.Bounds.Width + 2 ||
-            !ReferenceEquals(border.Background, app.Resources["DicodeMenuSurface"]))
-            throw new Exception($"Stock Glass subscription popup failed: dark={dark}, trigger={subs.Bounds.Size}, surface={border.Bounds.Size}, extent={list.Extent}, viewport={list.Viewport}, class={subs.Classes.Contains("DicodeSelectionGlass")}, glassBrush={ReferenceEquals(border.Background, app.Resources["DicodeMenuSurface"])}");
-        if (!ReferenceEquals(subs.SelectedItem, entries[5])) throw new Exception("Subscription selection changed just by opening the popup");
-        subs.IsDropDownOpen = false;
-        Console.WriteLine($"PASS bounded Glass profile subscription popup, 320px, RTL, dark={dark}");
-    }
-
-    AppManager.Instance.Config.UiItem.AppearanceStyle = "classic";
-    palette.Invoke(null, new object[] { app, "Dark", true });
-    Avalonia.Threading.Dispatcher.UIThread.RunJobs();
-    if (subs.Classes.Contains("DicodeSelectionGlass") || subs.MaxDropDownHeight != classicHeight)
-        throw new Exception("Classic subscription selector did not restore its original styling");
-    host.Close();
-    Console.WriteLine("PASS switching back to Classic restores the subscription picker");
-}
+DicodeGlass513Smoke.VerifyScenes();
+DicodeGlass513Smoke.VerifySubscriptions();
+DicodeGlass513Smoke.VerifyScrollFade();
+DicodeGlass513Smoke.VerifyNotices();
 
 DicodePoolAndFoxSmoke.VerifyPoolLayout();
 DicodePoolAndFoxSmoke.VerifyReopenedFox();
@@ -641,7 +607,7 @@ DicodePoolAndFoxSmoke.VerifyVaultRecovery();
             config.SubIndexId = subId;
             model.SubItems.ReplaceRange(new[] { all, subscription });
             config.SubIndexId = subId;
-            profiles.FindControl<ComboBox>("lstGroup")!.SelectedItem = subscription;
+            model.SelectedSub = subscription;
             Avalonia.Threading.Dispatcher.UIThread.RunJobs();
         }
         SelectAllowance("No allowance", 0);

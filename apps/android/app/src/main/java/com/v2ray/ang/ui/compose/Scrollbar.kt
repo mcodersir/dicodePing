@@ -17,8 +17,13 @@ import androidx.compose.ui.composed
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Paint
+import androidx.compose.ui.graphics.drawscope.ContentDrawScope
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
@@ -132,11 +137,71 @@ private fun DrawScope.drawHorizontalScrollbar(
     )
 }
 
+/**
+ * A short mask on edges that actually clip more content. At the ends, the corresponding fade
+ * disappears so the first and last controls stay readable. The scrollbar itself is drawn later.
+ */
+private fun ContentDrawScope.drawScrollContent(
+    glass: Boolean,
+    before: Boolean,
+    after: Boolean,
+    horizontal: Boolean,
+    layerPaint: Paint,
+) {
+    val length = if (horizontal) size.width else size.height
+    val band = minOf(14.dp.toPx(), length / 4f)
+    if (!glass || (!before && !after) || band <= 0f || size.width < 24.dp.toPx() || size.height < 24.dp.toPx()) {
+        drawContent()
+        return
+    }
+
+    val canvas = drawContext.canvas
+    canvas.saveLayer(Rect(Offset.Zero, size), layerPaint)
+    try {
+        drawContent()
+        // Leave the actual backdrop intact; unlike a solid-colored overlay this does not add
+        // a bar or seam over a tinted, translucent panel.
+        val edgeMask = Color.Black.copy(alpha = 0.18f)
+        fun mask(start: Float, end: Float, first: Color, last: Color) {
+            val brush = if (horizontal) Brush.horizontalGradient(listOf(first, last), start, end)
+                else Brush.verticalGradient(listOf(first, last), start, end)
+            drawRect(
+                brush = brush,
+                topLeft = if (horizontal) Offset(start, 0f) else Offset(0f, start),
+                size = if (horizontal) Size(end - start, size.height) else Size(size.width, end - start),
+                blendMode = BlendMode.DstIn,
+            )
+        }
+        if (before) mask(0f, band, edgeMask, Color.Black)
+        if (after) mask(length - band, length, Color.Black, edgeMask)
+    } finally {
+        canvas.restore()
+    }
+}
+
+/** For editors that intentionally draw the scrollbar in an overlay separate from the viewport. */
+internal fun Modifier.glassScrollEdges(state: ScrollState, horizontal: Boolean = false): Modifier = composed {
+    val glass = LocalGlassAppearance.current
+    val layerPaint = remember { Paint() }
+    drawWithContent {
+        val flip = horizontal && layoutDirection == LayoutDirection.Rtl
+        drawScrollContent(
+            glass,
+            before = if (flip) state.canScrollForward else state.canScrollBackward,
+            after = if (flip) state.canScrollBackward else state.canScrollForward,
+            horizontal = horizontal,
+            layerPaint = layerPaint,
+        )
+    }
+}
+
 fun Modifier.verticalScrollbar(scrollState: ScrollState, config: ScrollbarConfig = ScrollbarConfig()): Modifier = composed {
     val alpha = rememberScrollbarAlpha(scrollState, config) { scrollState.value }
     val thumbColor = scrollbarThumbColor(config)
+    val glass = LocalGlassAppearance.current
+    val layerPaint = remember { Paint() }
     drawWithContent {
-        drawContent()
+        drawScrollContent(glass, scrollState.canScrollBackward, scrollState.canScrollForward, false, layerPaint)
         if (alpha.value <= 0f) return@drawWithContent
         val viewport = size.height
         val contentLength = viewport + scrollState.maxValue
@@ -149,14 +214,26 @@ fun Modifier.verticalScrollbar(scrollState: ScrollState, config: ScrollbarConfig
 fun Modifier.horizontalScrollbar(scrollState: ScrollState, config: ScrollbarConfig = ScrollbarConfig()): Modifier = composed {
     val alpha = rememberScrollbarAlpha(scrollState, config) { scrollState.value }
     val thumbColor = scrollbarThumbColor(config)
+    val glass = LocalGlassAppearance.current
+    val layerPaint = remember { Paint() }
     drawWithContent {
-        drawContent()
+        val rtl = layoutDirection == LayoutDirection.Rtl
+        drawScrollContent(
+            glass,
+            before = if (rtl) scrollState.canScrollForward else scrollState.canScrollBackward,
+            after = if (rtl) scrollState.canScrollBackward else scrollState.canScrollForward,
+            horizontal = true,
+            layerPaint = layerPaint,
+        )
         if (alpha.value <= 0f) return@drawWithContent
         val viewport = size.width
         val contentLength = viewport + scrollState.maxValue
         val thumb = calculateThumb(viewport, contentLength, scrollState.value.toFloat(), config.minThumbSize.toPx())
             ?: return@drawWithContent
-        drawHorizontalScrollbar(thumb, alpha.value, config, thumbColor)
+        drawHorizontalScrollbar(
+            if (rtl) thumb.copy(offset = thumb.trackLength - thumb.length - thumb.offset) else thumb,
+            alpha.value, config, thumbColor,
+        )
     }
 }
 
@@ -165,8 +242,10 @@ fun Modifier.verticalScrollbar(lazyListState: LazyListState, config: ScrollbarCo
         lazyListState.firstVisibleItemIndex to lazyListState.firstVisibleItemScrollOffset
     }
     val thumbColor = scrollbarThumbColor(config)
+    val glass = LocalGlassAppearance.current
+    val layerPaint = remember { Paint() }
     drawWithContent {
-        drawContent()
+        drawScrollContent(glass, lazyListState.canScrollBackward, lazyListState.canScrollForward, false, layerPaint)
         val layout = lazyListState.layoutInfo
         val visible = layout.visibleItemsInfo
         if (alpha.value <= 0f || visible.isEmpty()) return@drawWithContent
@@ -185,8 +264,10 @@ fun Modifier.verticalScrollbar(lazyGridState: LazyGridState, config: ScrollbarCo
         lazyGridState.firstVisibleItemIndex to lazyGridState.firstVisibleItemScrollOffset
     }
     val thumbColor = scrollbarThumbColor(config)
+    val glass = LocalGlassAppearance.current
+    val layerPaint = remember { Paint() }
     drawWithContent {
-        drawContent()
+        drawScrollContent(glass, lazyGridState.canScrollBackward, lazyGridState.canScrollForward, false, layerPaint)
         val layout = lazyGridState.layoutInfo
         val visible = layout.visibleItemsInfo
         if (alpha.value <= 0f || visible.isEmpty()) return@drawWithContent

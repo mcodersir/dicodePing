@@ -10,6 +10,18 @@ public partial class ProbeRunModel : ReactiveObject
     [Reactive] public partial int Completed { get; set; }
     [Reactive] public partial double Percent { get; set; }
     [Reactive] public partial string Summary { get; set; }
+    public ProbeRunModel()
+    {
+        PropertyChanged += (_, change) =>
+        {
+            if (change.PropertyName is nameof(IsRunning) or nameof(Completed))
+                this.RaisePropertyChanged(nameof(ShowProgress));
+        };
+    }
+
+    // A row may report a result while the probe still saves results or retries
+    // failed routes. Do not leave a full progress bar covering the list.
+    public bool ShowProgress => IsRunning && Completed < Total;
     public string Counter => $"{Completed} / {Total}";
     public void Complete(string id)
     {

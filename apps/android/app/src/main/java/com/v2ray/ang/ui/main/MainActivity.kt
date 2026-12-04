@@ -9,13 +9,12 @@ import android.view.KeyEvent
 import androidx.activity.compose.BackHandler
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
-import androidx.compose.material3.AlertDialog
+import com.v2ray.ang.ui.compose.GlassAlertDialog
+import com.v2ray.ang.ui.compose.ToastType
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
-import com.v2ray.ang.ui.compose.ThemeManager
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.lifecycle.lifecycleScope
@@ -195,27 +194,11 @@ class MainActivity : HelperBaseComponentActivity() {
             },
             onNavigate = { route -> navigateTo(route) },
         )
-        val appearance = ThemeManager.appearanceStyle.collectAsState().value
-        if (appearance == null) {
-            AlertDialog(
-                onDismissRequest = { ThemeManager.useGlassAppearance(false) },
-                title = { Text(stringResource(R.string.dicode_glass_prompt_title)) },
-                text = { Text(stringResource(R.string.dicode_glass_prompt_body)) },
-                confirmButton = {
-                    TextButton(onClick = { ThemeManager.useGlassAppearance(true) }) {
-                        Text(stringResource(R.string.dicode_glass_try))
-                    }
-                },
-                dismissButton = {
-                    TextButton(onClick = { ThemeManager.useGlassAppearance(false) }) {
-                        Text(stringResource(R.string.dicode_style_classic))
-                    }
-                },
-            )
-        } else if (update.value != null) {
+        if (update.value != null) {
             val version = update.value?.latestVersion.orEmpty()
-            AlertDialog(
+            GlassAlertDialog(
                 onDismissRequest = { update.value = null },
+                kind = ToastType.INFO,
                 title = { Text(stringResource(R.string.dicode_update_available)) },
                 text = { Text(stringResource(R.string.dicode_update_version, version)) },
                 confirmButton = {
@@ -231,7 +214,7 @@ class MainActivity : HelperBaseComponentActivity() {
                 }
             )
         } else if (showTelegramPrompt.value) {
-            AlertDialog(
+            GlassAlertDialog(
                 onDismissRequest = ::dismissTelegramPrompt,
                 title = { Text(stringResource(R.string.dicode_channel_title)) },
                 text = { Text(stringResource(R.string.dicode_channel_hint)) },

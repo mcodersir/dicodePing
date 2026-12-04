@@ -265,33 +265,17 @@
         <Setter Property="Stroke" Value="#2E9E5B" />
     </Style>
 
-    <!--  Toasts / alerts follow the active Dicode palette.  -->
+    <!-- The notice's own headline and vector badge communicate severity without relying on color. -->
     <Style Selector="NotificationCard">
-        <Setter Property="Background" Value="{DynamicResource DicodeSurfaceElevated}" />
+        <Setter Property="Background" Value="{DynamicResource DicodeMenuSurface}" />
         <Setter Property="Foreground" Value="{DynamicResource DicodeTextPrimary}" />
-        <Setter Property="BorderBrush" Value="{DynamicResource DicodeBorder}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource DicodeSurfaceEdge}" />
         <Setter Property="BorderThickness" Value="1" />
-        <Setter Property="CornerRadius" Value="10" />
+        <Setter Property="CornerRadius" Value="16" />
+        <Setter Property="Padding" Value="12" />
     </Style>
-
     <Style Selector="NotificationCard /template/ ContentPresenter">
         <Setter Property="Background" Value="Transparent" />
-    </Style>
-
-    <Style Selector="NotificationCard.Information">
-        <Setter Property="BorderBrush" Value="{DynamicResource DicodeAccentOutline}" />
-    </Style>
-
-    <Style Selector="NotificationCard.Warning">
-        <Setter Property="BorderBrush" Value="#9A6700" />
-    </Style>
-
-    <Style Selector="NotificationCard.Critical">
-        <Setter Property="BorderBrush" Value="#B3261E" />
-    </Style>
-
-    <Style Selector="NotificationCard.Success">
-        <Setter Property="BorderBrush" Value="#2E9E5B" />
     </Style>
 
     <!--  Page transition: every navigation lands with a calm slide-fade.  -->
@@ -491,25 +475,25 @@
         <Setter Property="IsVisible" Value="False" />
     </Style>
     <Style Selector=":is(Window).DicodeGlassControls TabControl /template/ ItemsPresenter#PART_ItemsPresenter">
-        <Setter Property="Margin" Value="5" />
+        <Setter Property="Margin" Value="8,7,8,4" />
     </Style>
     <Style Selector=":is(Window).DicodeGlassControls TabItem">
-        <Setter Property="Padding" Value="10,7" />
+        <Setter Property="Padding" Value="12,8" />
         <Setter Property="Margin" Value="2" />
-        <Setter Property="MinHeight" Value="38" />
+        <Setter Property="MinHeight" Value="40" />
     </Style>
     <Style Selector=":is(Window).DicodeGlassControls TabItem /template/ Border#PART_RootBorder">
         <Setter Property="Background" Value="Transparent" />
         <Setter Property="BorderBrush" Value="Transparent" />
         <Setter Property="BorderThickness" Value="1" />
-        <Setter Property="CornerRadius" Value="12" />
+        <Setter Property="CornerRadius" Value="15" />
     </Style>
     <Style Selector=":is(Window).DicodeGlassControls TabItem:pointerover /template/ Border#PART_RootBorder">
         <Setter Property="Background" Value="{DynamicResource DicodeSurfaceElevated}" />
     </Style>
     <Style Selector=":is(Window).DicodeGlassControls TabItem:selected /template/ Border#PART_RootBorder">
         <Setter Property="Background" Value="{DynamicResource DicodeSelection}" />
-        <Setter Property="BorderBrush" Value="{DynamicResource DicodeSurfaceEdge}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource DicodeAccentOutline}" />
     </Style>
     <Style Selector=":is(Window).DicodeGlassControls TabItem:focus-visible /template/ Border#PART_RootBorder">
         <Setter Property="BorderBrush" Value="{DynamicResource DicodeAccentOutline}" />
@@ -520,20 +504,26 @@
     </Style>
     <Style Selector=":is(Window).DicodeGlassControls CheckBox">
         <Setter Property="Padding" Value="10,7,12,7" />
-        <Setter Property="MinHeight" Value="42" />
+        <Setter Property="MinHeight" Value="44" />
+        <Setter Property="VerticalContentAlignment" Value="Center" />
     </Style>
     <Style Selector=":is(Window).DicodeGlassControls CheckBox /template/ Border#RootBorder">
         <Setter Property="CornerRadius" Value="12" />
     </Style>
     <Style Selector=":is(Window).DicodeGlassControls CheckBox /template/ Border#NormalRectangle">
-        <Setter Property="CornerRadius" Value="6" />
-        <Setter Property="Width" Value="20" />
-        <Setter Property="Height" Value="20" />
+        <Setter Property="CornerRadius" Value="7" />
+        <Setter Property="Width" Value="22" />
+        <Setter Property="Height" Value="22" />
+        <Setter Property="BorderThickness" Value="1.25" />
+    </Style>
+    <Style Selector=":is(Window).DicodeGlassControls CheckBox:focus-visible /template/ Border#RootBorder">
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="BorderBrush" Value="{DynamicResource DicodeAccentOutline}" />
     </Style>
     <Style Selector=":is(Window).DicodeGlassControls CheckBox:checked /template/ PathIcon#CheckGlyph">
         <Setter Property="Data" Value="{StaticResource DicodeGlassCheckGlyph}" />
-        <Setter Property="Width" Value="13" />
-        <Setter Property="Height" Value="13" />
+        <Setter Property="Width" Value="14" />
+        <Setter Property="Height" Value="14" />
     </Style>
     <Style Selector=":is(Window).DicodeGlassControls Button.DicodeConnectionAction.Connected">
         <Setter Property="Background" Value="{DynamicResource DicodeConnectedFill}" />

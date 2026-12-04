@@ -55,7 +55,7 @@ class MainActivityRemoteTest {
         MmkvManager.encodeSettings(APPEARANCE_SETUP_503, true)
         MmkvManager.encodeSettings(AppConfig.PREF_DICODE_AUTO_TEST, false)
         MmkvManager.encodeSettings(AppConfig.PREF_TELEGRAM_PROMPT_COUNT, 3)
-        ThemeManager.useGlassAppearance(true)
+        ThemeManager.setGlassScene(com.v2ray.ang.ui.compose.GlassScene.Default)
         val previousGroup = MmkvManager.decodeSettingsString(AppConfig.CACHE_SUBSCRIPTION_ID, "").orEmpty()
         val group = Utils.getUuid()
         val groupName = "Remote navigation test"

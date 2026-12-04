@@ -11,7 +11,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
+import com.v2ray.ang.ui.compose.GlassAlertDialog
 import androidx.compose.material3.MaterialTheme
 import com.v2ray.ang.ui.compose.AppScaffold as Scaffold
 import androidx.compose.material3.Text
@@ -129,7 +129,7 @@ fun AboutScreen(
     }
 
     if (showOssDialog) {
-        AlertDialog(
+        GlassAlertDialog(
             onDismissRequest = { showOssDialog = false },
             title = { Text(stringResource(R.string.title_oss_license)) },
             text = {

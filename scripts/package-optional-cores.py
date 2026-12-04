@@ -9,7 +9,7 @@ import subprocess
 import tempfile
 import zipfile
 
-CORE_FOLDERS = ("aether", "sing_box", "mihomo")
+CORE_FOLDERS = {"aether": "aether", "sing_box": "sing-box", "mihomo": "mihomo"}
 
 
 def archive_tree(source, archive, root):
@@ -37,6 +37,11 @@ for directory in optional:
 
 runtime_pack = dist / f"{prefix}-optional-cores.zip"
 archive_tree(optional, runtime_pack, full / bin_path)
+individual_packs = []
+for folder, slug in CORE_FOLDERS.items():
+    archive = dist / f"{prefix}-optional-{slug}.zip"
+    archive_tree((full / bin_path / folder,), archive, full / bin_path)
+    individual_packs.append(archive)
 portable = dist / f"{prefix}-optimized.zip"
 executable = ".exe" if is_windows else ""
 with tempfile.TemporaryDirectory(prefix="dicode-optimized-") as directory:
@@ -57,7 +62,7 @@ with tempfile.TemporaryDirectory(prefix="dicode-optimized-") as directory:
                 output.write(file, file.relative_to(optimized))
 
 with (dist / f"SHA256SUMS-{args.platform}.txt").open("a", encoding="utf-8") as sums:
-    for asset in (runtime_pack, portable):
+    for asset in (runtime_pack, *individual_packs, portable):
         with asset.open("rb") as file:
             digest = hashlib.file_digest(file, "sha256").hexdigest()
         sums.write(f"{digest}  {asset.name}\n")

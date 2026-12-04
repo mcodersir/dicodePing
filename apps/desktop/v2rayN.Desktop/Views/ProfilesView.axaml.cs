@@ -17,6 +17,8 @@ public partial class ProfilesView : ReactiveUserControl<ProfilesViewModel>
     private readonly HashSet<string> _hiddenSubscriptionIds = new(StringComparer.Ordinal);
     private bool _showHiddenSubscriptions;
     private bool _syncingSubscriptionPicker;
+    private bool _subscriptionDialogOpen;
+    private SubItem[] _visibleSubscriptions = [];
 
     private sealed class VisibilitySubscription(Action unsubscribe) : IDisposable
     {
@@ -108,16 +110,31 @@ public partial class ProfilesView : ReactiveUserControl<ProfilesViewModel>
             var groups = _showHiddenSubscriptions || _hiddenSubscriptionIds.Count == 0
                 ? model.SubItems.ToArray()
                 : model.SubItems.Where(item => item.Id is null || !_hiddenSubscriptionIds.Contains(item.Id)).ToArray();
-            if (lstGroup.ItemsSource is not SubItem[] old || !old.SequenceEqual(groups))
-                lstGroup.ItemsSource = groups;
+            _visibleSubscriptions = groups;
             var selected = groups.FirstOrDefault(item => item.Id == model.SelectedSub?.Id) ?? groups.FirstOrDefault();
             if (selected is not null && model.SelectedSub != selected)
                 model.SelectedSub = selected;
-            if (lstGroup.SelectedItem != selected)
-                lstGroup.SelectedItem = selected;
+            selectedSubscriptionText.Text = selected?.Remarks ?? ResUI.DicodeSources;
+            btnChooseSubscription.IsEnabled = groups.Length != 0;
             UpdateSubscriptionVisibilityLabels();
         }
         finally { _syncingSubscriptionPicker = false; }
+    }
+
+    private async Task ChooseSubscriptionAsync()
+    {
+        if (_subscriptionDialogOpen || TopLevel.GetTopLevel(this) is not Window owner || ViewModel is not { } model)
+            return;
+        _subscriptionDialogOpen = true;
+        try
+        {
+            var chosen = await new SubscriptionPickerWindow(owner, _visibleSubscriptions, model.SelectedSub)
+                .ShowDialog<SubItem?>(owner);
+            // Resolve against current entries in case a sync replaced the rows while the dialog was open.
+            if (chosen is not null && _visibleSubscriptions.FirstOrDefault(item => item.Id == chosen.Id) is { } current)
+                model.SelectedSub = current;
+        }
+        finally { _subscriptionDialogOpen = false; }
     }
 
     private void RefreshVisibleProfiles()
@@ -162,7 +179,7 @@ public partial class ProfilesView : ReactiveUserControl<ProfilesViewModel>
         InitializeComponent();
         SizeChanged += (_, e) => {
             profileToolsScroller.MaxHeight = Math.Clamp(e.NewSize.Height * 0.25, 64, 190);
-            lstGroup.Width = Math.Clamp(e.NewSize.Width - 40, 140, 260);
+            btnChooseSubscription.Width = Math.Clamp(e.NewSize.Width - 44, 140, 236);
             txtServerFilter.Width = Math.Clamp(e.NewSize.Width - 44, 120, 200);
             listHint.IsVisible = e.NewSize.Width >= 480 && e.NewSize.Height >= 480;
         };
@@ -174,11 +191,7 @@ public partial class ProfilesView : ReactiveUserControl<ProfilesViewModel>
         menuToggleSubVisibility.Click += (_, _) => ToggleSelectedSubscriptionVisibility();
         menuShowHiddenSubs.Click += (_, _) => ToggleShowHiddenSubscriptions();
         btnShowHiddenSubs.Click += (_, _) => ToggleShowHiddenSubscriptions();
-        lstGroup.SelectionChanged += (_, _) =>
-        {
-            if (!_syncingSubscriptionPicker && ViewModel is { } model && lstGroup.SelectedItem is SubItem selected)
-                model.SelectedSub = selected;
-        };
+        btnChooseSubscription.Click += async (_, _) => await ChooseSubscriptionAsync();
 
         menuSelectAll.Click += menuSelectAll_Click;
         btnAutofitColumnWidth.Click += BtnAutofitColumnWidth_Click;

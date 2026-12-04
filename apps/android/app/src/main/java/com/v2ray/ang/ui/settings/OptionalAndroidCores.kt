@@ -2,12 +2,10 @@ package com.v2ray.ang.ui.settings
 
 import android.app.DownloadManager
 import android.content.Context
-import android.content.Intent
-import android.os.Build
 import android.os.Environment
-import android.provider.Settings
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -18,6 +16,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -35,8 +34,11 @@ import com.v2ray.ang.ui.compose.SettingsMenuItem
 import com.v2ray.ang.ui.compose.LocalGlassAppearance
 import com.v2ray.ang.ui.compose.glassPanel
 import java.io.File
+import java.util.UUID
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 private const val DownloadMime = "application/vnd.android.package-archive"
@@ -47,7 +49,10 @@ internal fun OptionalAndroidCores(showInstalledPackage: Boolean = false) {
     val context = LocalContext.current
     val nativeDir = context.applicationInfo.nativeLibraryDir
     if (context.packageName != "ir.dicode.ping.fdroid" || !File(nativeDir, "libdicodefox.so").exists()) return
-    if (File(nativeDir, "libsingbox.so").exists()) {
+    val singBoxInstalled = File(nativeDir, "libsingbox.so").isFile
+    val aetherInstalled = File(nativeDir, "libaether.so").isFile
+    val fullInstalled = singBoxInstalled && aetherInstalled
+    if (fullInstalled) {
         if (showInstalledPackage) {
             Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp)) {
                 Text(
@@ -61,6 +66,7 @@ internal fun OptionalAndroidCores(showInstalledPackage: Boolean = false) {
                     style = MaterialTheme.typography.bodyMedium,
                     modifier = Modifier.padding(top = 5.dp),
                 )
+                OptionalCoreAvailability(true, true, Modifier.padding(top = 10.dp))
             }
         }
         return
@@ -72,25 +78,36 @@ internal fun OptionalAndroidCores(showInstalledPackage: Boolean = false) {
     val preferences = remember(context, version) { context.getSharedPreferences("core-package-download-$version", Context.MODE_PRIVATE) }
     var downloadId by rememberSaveable { mutableLongStateOf(preferences.getLong("id", -1L)) }
     var download by remember(downloadId) { mutableStateOf(DownloadState()) }
+    var canceled by rememberSaveable { mutableStateOf(false) }
+    var rejected by remember(downloadId) { mutableStateOf(false) }
+    var opening by remember { mutableStateOf(false) }
+    var canceling by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
     LaunchedEffect(downloadId) {
-        if (downloadId < 0) return@LaunchedEffect
+        val trackedId = downloadId
+        if (trackedId < 0) return@LaunchedEffect
         while (true) {
-            download = withContext(Dispatchers.IO) {
-                downloadManager.query(DownloadManager.Query().setFilterById(downloadId))?.use { cursor ->
-                    if (!cursor.moveToFirst()) return@use null
-                    val status = cursor.getInt(cursor.getColumnIndexOrThrow(DownloadManager.COLUMN_STATUS))
-                    val total = cursor.getLong(cursor.getColumnIndexOrThrow(DownloadManager.COLUMN_TOTAL_SIZE_BYTES))
-                    val received = cursor.getLong(cursor.getColumnIndexOrThrow(DownloadManager.COLUMN_BYTES_DOWNLOADED_SO_FAR))
-                    DownloadState(status, if (total > 0) (received.toDouble() / total).toFloat().coerceIn(0f, 1f) else null)
-                } ?: DownloadState(DownloadManager.STATUS_FAILED)
+            val result = withContext(Dispatchers.IO) {
+                runCatching {
+                    downloadManager.query(DownloadManager.Query().setFilterById(trackedId))?.use { cursor ->
+                        if (!cursor.moveToFirst()) return@use null
+                        val status = cursor.getInt(cursor.getColumnIndexOrThrow(DownloadManager.COLUMN_STATUS))
+                        val total = cursor.getLong(cursor.getColumnIndexOrThrow(DownloadManager.COLUMN_TOTAL_SIZE_BYTES))
+                        val received = cursor.getLong(cursor.getColumnIndexOrThrow(DownloadManager.COLUMN_BYTES_DOWNLOADED_SO_FAR))
+                        DownloadState(status, if (total > 0) (received.toDouble() / total).toFloat().coerceIn(0f, 1f) else null)
+                    }
+                }.getOrNull() ?: DownloadState(DownloadManager.STATUS_FAILED)
             }
-            if (download.status in listOf(DownloadManager.STATUS_FAILED, DownloadManager.STATUS_SUCCESSFUL)) break
+            // Ignore a late poll if the user already replaced or canceled the request.
+            if (downloadId != trackedId) break
+            download = result
+            if (result.status == DownloadManager.STATUS_FAILED || result.status == DownloadManager.STATUS_SUCCESSFUL) break
             delay(750)
         }
     }
 
-    val ready = download.status == DownloadManager.STATUS_SUCCESSFUL
-    val downloading = downloadId >= 0 && !ready && download.status != DownloadManager.STATUS_FAILED
+    val ready = download.status == DownloadManager.STATUS_SUCCESSFUL && !rejected
+    val downloading = downloadId >= 0 && !ready && download.status != DownloadManager.STATUS_FAILED && !rejected
     val title = stringResource(R.string.optional_cores_android)
     Column(
         Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp)
@@ -108,9 +125,12 @@ internal fun OptionalAndroidCores(showInstalledPackage: Boolean = false) {
             style = MaterialTheme.typography.bodyMedium,
             modifier = Modifier.padding(start = 16.dp, top = 5.dp, end = 16.dp),
         )
+        OptionalCoreAvailability(singBoxInstalled, aetherInstalled, Modifier.padding(start = 16.dp, top = 10.dp, end = 16.dp))
         val percent = download.fraction?.let { (it * 100).toInt() }
-        val failed = download.status == DownloadManager.STATUS_FAILED
+        val failed = download.status == DownloadManager.STATUS_FAILED || rejected
         val action = when {
+            canceling -> R.string.dicode_optional_canceling
+            opening -> R.string.dicode_upgrade_checking_package
             ready -> R.string.dicode_optional_open_installer
             downloading -> R.string.optional_cores_downloading
             failed -> R.string.dicode_optional_retry
@@ -119,50 +139,95 @@ internal fun OptionalAndroidCores(showInstalledPackage: Boolean = false) {
         val status = when {
             ready -> stringResource(R.string.dicode_optional_ready)
             downloading && percent != null -> stringResource(R.string.dicode_optional_progress, percent)
+            rejected -> stringResource(R.string.dicode_optional_rejected)
             failed -> stringResource(R.string.optional_cores_download_failed)
+            canceled -> stringResource(R.string.dicode_optional_canceled)
             else -> null
         }
         SettingsMenuItem(
             title = stringResource(action),
             subtitle = status,
-            enabled = !downloading,
+            enabled = !downloading && !opening && !canceling,
             onClick = {
-                if (!downloading) {
-                    try {
-                        if (ready) {
-                            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && !context.packageManager.canRequestPackageInstalls()) {
-                                context.startActivity(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, "package:${context.packageName}".toUri()))
-                            } else {
-                                val uri = downloadManager.getUriForDownloadedFile(downloadId)
-                                if (uri != null) {
-                                    context.startActivity(Intent(Intent.ACTION_VIEW).setDataAndType(uri, DownloadMime)
-                                        .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION))
-                                } else {
-                                    context.toastError(R.string.optional_cores_download_failed)
-                                }
+                if (!downloading && !opening && !canceling) {
+                    if (ready) {
+                        val id = downloadId
+                        opening = true
+                        scope.launch {
+                            try {
+                                if (!openVerifiedOptionalPackage(context, downloadManager, id, version)) rejected = true
+                            } catch (cancelled: CancellationException) {
+                                throw cancelled
+                            } catch (_: RuntimeException) {
+                                context.toastError(R.string.dicode_upgrade_installer_failed)
+                            } finally {
+                                opening = false
                             }
-                        } else {
-                            if (downloadId >= 0) downloadManager.remove(downloadId)
-                            val name = "DicodePing-$version-universal.apk"
-                            val url = "https://github.com/mcodersir/dicodePing/releases/download/v$version/$name"
+                        }
+                    } else {
+                        try {
+                            // A unique destination makes retry independent of an earlier transfer.
+                            val name = "optional-${UUID.randomUUID()}.apk"
+                            val url = "https://github.com/mcodersir/dicodePing/releases/download/v$version/DicodePing-$version-universal.apk"
+                            val before = downloadId
                             downloadId = downloadManager.enqueue(DownloadManager.Request(url.toUri())
                                 .setTitle(title)
                                 .setMimeType(DownloadMime)
                                 .setDestinationInExternalFilesDir(context, Environment.DIRECTORY_DOWNLOADS, name)
-                                .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED))
+                                .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE))
                             preferences.edit().putLong("id", downloadId).apply()
+                            canceled = false
+                            rejected = false
+                            if (before >= 0) runCatching { downloadManager.remove(before) }
+                        } catch (_: RuntimeException) {
+                            context.toastError(R.string.optional_cores_download_failed)
                         }
-                    } catch (_: RuntimeException) {
-                        context.toastError(R.string.optional_cores_download_failed)
                     }
                 }
             },
         )
         if (downloading) {
+            SettingsMenuItem(
+                title = stringResource(R.string.dicode_optional_cancel),
+                enabled = !canceling,
+                onClick = {
+                    val id = downloadId
+                    if (!canceling && id >= 0) {
+                        canceling = true
+                        // DownloadManager removes this job and its partial file; installed APKs are untouched.
+                        try {
+                            downloadManager.remove(id)
+                            preferences.edit().remove("id").apply()
+                            downloadId = -1
+                            canceled = true
+                        } catch (_: RuntimeException) {
+                            context.toastError(R.string.dicode_optional_cancel_failed)
+                        } finally {
+                            canceling = false
+                        }
+                    }
+                },
+            )
+        }
+        if (downloading) {
             val modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp)
             val fraction = download.fraction
             if (fraction == null) AppLoadingPlaceholder(modifier)
             else LinearProgressIndicator(progress = { fraction }, modifier = modifier)
+        }
+    }
+}
+
+
+@Composable
+private fun OptionalCoreAvailability(singBoxInstalled: Boolean, aetherInstalled: Boolean, modifier: Modifier = Modifier) {
+    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        listOf("sing-box" to singBoxInstalled, "Aether" to aetherInstalled).forEach { (name, installed) ->
+            Text(
+                text = stringResource(if (installed) R.string.dicode_optional_core_installed else R.string.dicode_optional_core_in_full, name),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurface,
+            )
         }
     }
 }

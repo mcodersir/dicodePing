@@ -10,83 +10,74 @@ namespace v2rayN.Desktop.Common;
 internal static class OptionalCoreInstaller
 {
     private static readonly SemaphoreSlim InstallLock = new(1, 1);
-    private static readonly string[] CoreFolders = ["aether", "sing_box", "mihomo"];
     private static readonly IReadOnlyDictionary<string, string> Binaries = new Dictionary<string, string>
     { ["aether"] = "aether", ["sing_box"] = "sing-box", ["mihomo"] = "mihomo" };
 
-    internal static string[] MissingCores() => Binaries
-        .Where(pair => !File.Exists(Path.Combine(Utils.GetBinPath(""), pair.Key, Utils.GetExeName(pair.Value))))
-        .Select(pair => pair.Value).ToArray();
+    internal static IEnumerable<(string Id, string Name, bool Installed)> GetCores() =>
+        Binaries.Select(pair => (pair.Key, pair.Key == "aether" ? "Aether" : pair.Key == "mihomo" ? "Mihomo" : pair.Value,
+            File.Exists(Path.Combine(Utils.GetBinPath(""), pair.Key, Utils.GetExeName(pair.Value)))));
 
     private const long MaximumDownload = 256L * 1024 * 1024;
     private const long MaximumExtractedSize = 512L * 1024 * 1024;
+    private sealed record Payload(string Url, long Length, string Digest, HashSet<string> Folders, bool Shared);
+    internal sealed record DownloadProgress(double Percent, bool Shared, bool Verifying);
 
-    internal static async Task InstallAsync(IProgress<double> progress, CancellationToken cancellationToken)
+    internal static async Task InstallAsync(
+        IEnumerable<string> selected, IProgress<DownloadProgress> progress, CancellationToken cancellationToken)
     {
-        var binDirectory = Utils.GetBinPath("");
+        var requested = selected.ToHashSet(StringComparer.Ordinal);
+        if (requested.Count == 0 || !requested.All(Binaries.ContainsKey))
+            throw new ArgumentException("Select at least one supported optional runtime.", nameof(selected));
+
+        var platform = (OperatingSystem.IsWindows(), OperatingSystem.IsMacOS(), RuntimeInformation.ProcessArchitecture) switch
+        {
+            (true, false, Architecture.X64) => "windows-x64",
+            (false, true, Architecture.X64) => "macos-x64",
+            (false, true, Architecture.Arm64) => "macos-arm64",
+            (false, false, Architecture.X64) when OperatingSystem.IsLinux() => "linux-x64",
+            _ => throw new PlatformNotSupportedException(),
+        };
+        var version = typeof(OptionalCoreInstaller).Assembly.GetName().Version!.ToString(3);
+        using var http = new HttpClient();
+        http.DefaultRequestHeaders.UserAgent.Add(new ProductInfoHeaderValue("DicodePing", version));
+        await InstallSelectedAsync(Utils.GetBinPath(""), version, platform, requested, http,
+            (percent, shared, verifying) => progress.Report(new(percent, shared, verifying)), cancellationToken);
+    }
+
+    private static async Task InstallSelectedAsync(
+        string binDirectory, string version, string platform, HashSet<string> requested,
+        HttpClient http, Action<double, bool, bool> report, CancellationToken cancellationToken)
+    {
         var staging = Path.Combine(binDirectory, $".optional-{Guid.NewGuid():N}");
         await InstallLock.WaitAsync(cancellationToken);
         try
         {
-            var platform = (OperatingSystem.IsWindows(), OperatingSystem.IsMacOS(), RuntimeInformation.ProcessArchitecture) switch
-            {
-                (true, false, Architecture.X64) => "windows-x64",
-                (false, true, Architecture.X64) => "macos-x64",
-                (false, true, Architecture.Arm64) => "macos-arm64",
-                (false, false, Architecture.X64) when OperatingSystem.IsLinux() => "linux-x64",
-                _ => throw new PlatformNotSupportedException(),
-            };
-            var version = typeof(OptionalCoreInstaller).Assembly.GetName().Version!.ToString(3);
-            var assetName = $"DicodePing-{version}-{platform}-optional-cores.zip";
-            var releaseUrl = $"https://github.com/mcodersir/dicodePing/releases/download/v{version}/{assetName}";
-            using var http = new HttpClient { Timeout = TimeSpan.FromMinutes(8) };
-            http.DefaultRequestHeaders.UserAgent.Add(new ProductInfoHeaderValue("DicodePing", version));
+            requested.RemoveWhere(folder => File.Exists(Path.Combine(binDirectory, folder, Utils.GetExeName(Binaries[folder]))));
+            if (requested.Count == 0) return;
+            using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+            timeout.CancelAfter(TimeSpan.FromMinutes(8));
+            var token = timeout.Token;
             using var release = JsonDocument.Parse(await http.GetStringAsync(
-                $"https://api.github.com/repos/mcodersir/dicodePing/releases/tags/v{version}", cancellationToken));
-            var metadata = release.RootElement;
-            if (metadata.GetProperty("tag_name").GetString() != $"v{version}" ||
-                metadata.GetProperty("draft").GetBoolean() || metadata.GetProperty("prerelease").GetBoolean())
-                throw new InvalidDataException("A matching stable runtime release is required.");
-            var asset = metadata.GetProperty("assets").EnumerateArray()
-                .SingleOrDefault(x => x.GetProperty("name").GetString() == assetName);
-            if (asset.ValueKind == JsonValueKind.Undefined)
-                throw new FileNotFoundException("No optional runtime package exists for this release and platform.");
-            var digest = asset.GetProperty("digest").GetString() ?? "";
-            var length = asset.GetProperty("size").GetInt64();
-            if (asset.GetProperty("browser_download_url").GetString() != releaseUrl ||
-                length is <= 0 or > MaximumDownload ||
-                !digest.StartsWith("sha256:", StringComparison.Ordinal) || digest.Length != 71)
-                throw new InvalidDataException("Invalid optional runtime release metadata.");
-
+                $"https://api.github.com/repos/mcodersir/dicodePing/releases/tags/v{version}", token).ConfigureAwait(false));
+            var payloads = MakePlan(release.RootElement, version, platform, requested);
+            var total = payloads.Sum(p => p.Length);
+            var extraction = Path.Combine(staging, "runtime");
             Directory.CreateDirectory(staging);
             var package = Path.Combine(staging, "download.zip");
-            using (var response = await http.GetAsync(releaseUrl, HttpCompletionOption.ResponseHeadersRead, cancellationToken))
+            var downloaded = 0L;
+            foreach (var payload in payloads)
             {
-                response.EnsureSuccessStatusCode();
-                await using var remote = await response.Content.ReadAsStreamAsync(cancellationToken);
-                await using var local = File.Create(package);
-                using var sha256 = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
-                var buffer = new byte[128 * 1024];
-                long downloaded = 0;
-                for (int count; (count = await remote.ReadAsync(buffer, cancellationToken)) > 0;)
-                {
-                    if ((downloaded += count) > length)
-                        throw new InvalidDataException("Optional runtime download exceeds its expected length.");
-                    sha256.AppendData(buffer, 0, count);
-                    await local.WriteAsync(buffer.AsMemory(0, count), cancellationToken);
-                    progress.Report(downloaded * 90d / length);
-                }
-
-                if (downloaded != length ||
-                    !Convert.ToHexString(sha256.GetHashAndReset()).Equals(digest[7..], StringComparison.OrdinalIgnoreCase))
-                    throw new InvalidDataException("Optional runtime download failed its SHA-256 verification.");
+                report(downloaded * 100d / total, payload.Shared, false);
+                await DownloadAsync(http, payload, package, bytes =>
+                    report((downloaded + bytes) * 100d / total, payload.Shared, false), token).ConfigureAwait(false);
+                downloaded += payload.Length;
+                report(downloaded * 100d / total, payload.Shared, true);
+                await ExtractSelectedAsync(package, extraction, payload.Folders, requested, token).ConfigureAwait(false);
+                File.Delete(package);
             }
-
-            var extraction = Path.Combine(staging, "runtime");
-            await ExtractAsync(package, extraction, cancellationToken);
-            cancellationToken.ThrowIfCancellationRequested();
-            InstallMissingFolders(extraction, binDirectory);
-            progress.Report(100);
+            // Cancellation is accepted until every selected archive has been verified and staged.
+            token.ThrowIfCancellationRequested();
+            InstallMissingFolders(extraction, binDirectory, requested);
         }
         finally
         {
@@ -102,7 +93,68 @@ internal static class OptionalCoreInstaller
         }
     }
 
-    private static async Task ExtractAsync(string package, string staging, CancellationToken cancellationToken)
+    private static List<Payload> MakePlan(JsonElement metadata, string version, string platform, HashSet<string> requested)
+    {
+        if (metadata.GetProperty("tag_name").GetString() != $"v{version}" ||
+            metadata.GetProperty("draft").GetBoolean() || metadata.GetProperty("prerelease").GetBoolean())
+            throw new InvalidDataException("A matching stable runtime release is required.");
+
+        var assets = metadata.GetProperty("assets").EnumerateArray().ToArray();
+        Payload? Find(string suffix, HashSet<string> folders, bool shared)
+        {
+            var name = $"DicodePing-{version}-{platform}-{suffix}.zip";
+            var url = $"https://github.com/mcodersir/dicodePing/releases/download/v{version}/{name}";
+            var asset = assets.SingleOrDefault(x => x.GetProperty("name").GetString() == name);
+            if (asset.ValueKind == JsonValueKind.Undefined) return null;
+            var digest = asset.GetProperty("digest").GetString() ?? "";
+            var length = asset.GetProperty("size").GetInt64();
+            if (asset.GetProperty("browser_download_url").GetString() != url ||
+                length is <= 0 or > MaximumDownload ||
+                !digest.StartsWith("sha256:", StringComparison.Ordinal) || digest.Length != 71 ||
+                !digest.Skip(7).All(Uri.IsHexDigit))
+                throw new InvalidDataException("Invalid optional runtime release metadata.");
+            return new(url, length, digest[7..], folders, shared);
+        }
+
+        var separate = requested.Order(StringComparer.Ordinal)
+            .Select(folder => Find($"optional-{Binaries[folder]}", [folder], false)).ToArray();
+        if (separate.All(p => p is not null))
+            return separate.Select(p => p!).ToList();
+
+        var bundle = Find("optional-cores", Binaries.Keys.ToHashSet(StringComparer.Ordinal), true);
+        return bundle is not null ? [bundle] :
+            throw new FileNotFoundException("No optional runtime package exists for this release and platform.");
+    }
+
+    private static async Task DownloadAsync(
+        HttpClient http, Payload payload, string path, Action<long> report, CancellationToken token)
+    {
+        using var response = await http.GetAsync(payload.Url, HttpCompletionOption.ResponseHeadersRead, token).ConfigureAwait(false);
+        response.EnsureSuccessStatusCode();
+        await using var remote = await response.Content.ReadAsStreamAsync(token).ConfigureAwait(false);
+        await using var local = new FileStream(path, FileMode.CreateNew, FileAccess.Write, FileShare.None);
+        using var sha256 = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
+        var buffer = new byte[128 * 1024];
+        long downloaded = 0;
+        var lastPercent = -1;
+        for (int count; (count = await remote.ReadAsync(buffer, token).ConfigureAwait(false)) > 0;)
+        {
+            if ((downloaded += count) > payload.Length)
+                throw new InvalidDataException("Optional runtime download exceeds its expected length.");
+            sha256.AppendData(buffer, 0, count);
+            await local.WriteAsync(buffer.AsMemory(0, count), token).ConfigureAwait(false);
+            var percent = (int)(downloaded * 100 / payload.Length);
+            if (lastPercent != percent) report(downloaded);
+            lastPercent = percent;
+        }
+
+        if (downloaded != payload.Length ||
+            !Convert.ToHexString(sha256.GetHashAndReset()).Equals(payload.Digest, StringComparison.OrdinalIgnoreCase))
+            throw new InvalidDataException("Optional runtime download failed its SHA-256 verification.");
+    }
+
+    private static async Task ExtractSelectedAsync(string package, string staging, HashSet<string> allowed,
+        HashSet<string> selected, CancellationToken cancellationToken)
     {
         using var archive = ZipFile.OpenRead(package);
         if (archive.Entries.Count > 2048)
@@ -113,8 +165,9 @@ internal static class OptionalCoreInstaller
         long totalLength = 0;
         foreach (var entry in archive.Entries)
         {
+            cancellationToken.ThrowIfCancellationRequested();
             var segments = entry.FullName.Split('/');
-            if (segments.Length < 2 || !CoreFolders.Contains(segments[0]) ||
+            if (segments.Length < 2 || !allowed.Contains(segments[0]) ||
                 segments.Any(part => part.Length == 0 || part is "." or ".." ||
                     part.EndsWith('.') || part.EndsWith(' ') ||
                     part.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0 || part.Contains('\\') || part.Contains(':')) ||
@@ -122,6 +175,7 @@ internal static class OptionalCoreInstaller
                 entry.Length > MaximumExtractedSize - totalLength)
                 throw new InvalidDataException("Invalid file path, type or size in the optional runtime archive.");
             totalLength += entry.Length;
+            if (!selected.Contains(segments[0])) continue;
 
             var target = Path.GetFullPath(Path.Combine(root, Path.Combine(segments)));
             // A canonical, separator-delimited root also protects this boundary
@@ -131,22 +185,22 @@ internal static class OptionalCoreInstaller
             Directory.CreateDirectory(Path.GetDirectoryName(target)!);
             await using var source = entry.Open();
             await using (var destination = new FileStream(target, FileMode.CreateNew, FileAccess.Write, FileShare.None))
-                await source.CopyToAsync(destination, cancellationToken);
+                await source.CopyToAsync(destination, cancellationToken).ConfigureAwait(false);
             if (!OperatingSystem.IsWindows() && ((entry.ExternalAttributes >> 16) & 0x49) != 0)
                 File.SetUnixFileMode(target, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
         }
     }
 
-    private static void InstallMissingFolders(string extraction, string binDirectory)
+    private static void InstallMissingFolders(string extraction, string binDirectory, HashSet<string> selected)
     {
-        foreach (var (folder, binary) in Binaries)
+        foreach (var (folder, binary) in Binaries.Where(pair => selected.Contains(pair.Key)))
         {
             if (!File.Exists(Path.Combine(extraction, folder, Utils.GetExeName(binary))))
                 throw new InvalidDataException($"Missing executable for optional runtime: {folder}");
         }
 
         var pending = new List<(string Source, string Target)>();
-        foreach (var (folder, binary) in Binaries)
+        foreach (var (folder, binary) in Binaries.Where(pair => selected.Contains(pair.Key)))
         {
             var target = Path.Combine(binDirectory, folder);
             if (File.Exists(Path.Combine(target, Utils.GetExeName(binary))))
@@ -156,11 +210,25 @@ internal static class OptionalCoreInstaller
             pending.Add((Path.Combine(extraction, folder), target));
         }
 
-        foreach (var (source, target) in pending)
+        var installed = new Stack<(string Source, string Target)>();
+        try
         {
-            if (Directory.Exists(target))
-                Directory.Delete(target);
-            Directory.Move(source, target);
+            foreach (var (source, target) in pending)
+            {
+                if (Directory.Exists(target))
+                    Directory.Delete(target);
+                Directory.Move(source, target);
+                installed.Push((source, target));
+            }
+        }
+        catch
+        {
+            foreach (var (source, target) in installed)
+            {
+                try { Directory.Move(target, source); }
+                catch (Exception ex) { Logging.SaveLog("Could not roll back optional runtime installation", ex); }
+            }
+            throw;
         }
     }
 }

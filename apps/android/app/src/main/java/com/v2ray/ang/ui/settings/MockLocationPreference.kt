@@ -16,7 +16,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -39,6 +38,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.v2ray.ang.R
+import com.v2ray.ang.ui.compose.GlassAlertDialog
 import com.v2ray.ang.ui.compose.SettingsMenuItem
 import kotlinx.coroutines.delay
 
@@ -138,7 +138,7 @@ internal fun MockLocationPreference(icon: Painter? = null, summary: String? = nu
         }
     }
 
-    AlertDialog(
+    GlassAlertDialog(
         onDismissRequest = ::dismiss,
         title = { Text(stringResource(R.string.dicode_mock_gps_title)) },
         text = {

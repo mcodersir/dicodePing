@@ -114,7 +114,7 @@
     <string name="server_lab_kcp_mtu">mKCP MTU (اختیاری، پیش‌فرض 1350)</string>
     <string name="server_lab_kcp_tti">mKCP TTI (اختیاری، پیش‌فرض 50 میلی‌ثانیه)</string>
     <string name="toast_success">موفقیت‌آمیز</string>
-    <string name="toast_failure">شکست!</string>
+    <string name="toast_failure">عملیات انجام نشد. دوباره امتحان کنید.</string>
     <string name="toast_none_data">داده‌ای یافت نشد</string>
     <string name="toast_incorrect_protocol">پروتکل نادرست</string>
     <string name="toast_decoding_failed">رمزگشایی انجام نشد</string>
@@ -901,4 +901,15 @@
     <string name="optional_cores_downloading">در حال دریافت بستهٔ کامل امضاشده…</string>
     <string name="optional_cores_download_failed">دریافت یا باز کردن بسته ناموفق بود. برای تلاش دوباره لمس کنید.</string>
     <string name="optional_cores_android_summary">با نصب نسخهٔ کامل روی همین نسخه، sing-box و Aether به برنامه اضافه می‌شوند و داده‌ها باقی می‌مانند.</string>
+    <string name="dicode_glass_scene_title">سبک شیشهٔ مایع</string>
+    <string name="dicode_glass_scene_default">پیش‌فرض</string>
+    <string name="dicode_glass_scene_light">روشن</string>
+    <string name="dicode_glass_scene_aquatic">آبی دریایی</string>
+    <string name="dicode_glass_scene_desert">کویر</string>
+    <string name="dicode_glass_scene_dusk">گرگ‌ومیش</string>
+    <string name="dicode_glass_scene_night_sky">آسمان شب</string>
+    <string name="dicode_notice_info">اطلاعات</string>
+    <string name="dicode_notice_success">موفق</string>
+    <string name="dicode_notice_warning">هشدار</string>
+    <string name="dicode_notice_error">خطا</string>
 </resources>

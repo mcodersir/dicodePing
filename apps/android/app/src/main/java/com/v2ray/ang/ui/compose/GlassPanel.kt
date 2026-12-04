@@ -40,12 +40,13 @@ internal val LocalGlassBackdrop = staticCompositionLocalOf<HazeState?> { null }
 internal fun GlassBackdrop(captureForBlur: Boolean = true) {
     val colors = MaterialTheme.colorScheme
     val dark = LocalDarkTheme.current
+    val (glow, shade) = LocalGlassScene.current.backdropColors(dark)
     val state = if (captureForBlur) LocalGlassBackdrop.current else null
     Canvas(Modifier.fillMaxSize().then(if (state == null) Modifier else Modifier.hazeSource(state))) {
         drawRect(colors.background)
-        drawCircle(if (dark) Color(0xFF343434) else Color(0xFFFAFAFA),
+        drawCircle(glow,
             radius = size.width * 0.59f, center = Offset(size.width * 0.93f, size.height * 0.03f))
-        drawCircle(if (dark) Color(0xFF292929) else Color(0xFFDFDFDF),
+        drawCircle(shade,
             radius = size.width * 0.64f, center = Offset(size.width * 0.07f, size.height * 0.94f))
     }
 }
@@ -56,11 +57,12 @@ internal fun Modifier.glassPanel(
     blurBackdrop: Boolean = false,
     sampleBackdrop: Boolean = true,
     shape: Shape = MaterialTheme.shapes.large,
+    tintOverride: Color? = null,
 ): Modifier {
     val colors = MaterialTheme.colorScheme
     val dark = LocalDarkTheme.current
     val state = if (blurBackdrop && sampleBackdrop) LocalGlassBackdrop.current else null
-    val tint = if (selected) colors.primaryContainer else colors.surface
+    val tint = tintOverride ?: if (selected) colors.primaryContainer else colors.surface
     val panel = clip(shape)
     val material = if (state != null) {
         panel.hazeEffect(

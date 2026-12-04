@@ -6,7 +6,7 @@
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:resx="clr-namespace:ServiceLib.Resx;assembly=ServiceLib"
     Width="420"
-    MinWidth="350"
+    MinWidth="272"
     MaxWidth="600"
     CanResize="False"
     ShowInTaskbar="False"
@@ -15,39 +15,24 @@
     WindowStartupLocation="CenterOwner"
     mc:Ignorable="d">
 
-    <Grid Margin="24" RowDefinitions="*,Auto">
-        <ScrollViewer
-            Grid.Row="0"
-            MinHeight="60"
-            MaxHeight="300"
-            Margin="0,0,0,24"
-            HorizontalScrollBarVisibility="Disabled"
-            VerticalScrollBarVisibility="Auto">
-            <TextBlock
-                x:Name="txtMessage"
-                VerticalAlignment="Center"
-                FontSize="14"
-                LineHeight="22"
-                TextWrapping="Wrap" />
-        </ScrollViewer>
-
-        <StackPanel
-            Grid.Row="1"
-            HorizontalAlignment="Right"
-            Orientation="Horizontal"
-            Spacing="12">
-            <Button
-                x:Name="btnYes"
-                MinWidth="90"
-                HorizontalContentAlignment="Center"
-                Content="{x:Static resx:ResUI.TbConfirm}"
-                IsDefault="True" />
-            <Button
-                x:Name="btnNo"
-                MinWidth="90"
-                HorizontalContentAlignment="Center"
-                Content="{x:Static resx:ResUI.TbCancel}"
-                IsCancel="True" />
-        </StackPanel>
-    </Grid>
+    <Border Classes="DicodeCard" Margin="12" Padding="16">
+        <Grid RowDefinitions="Auto,*,Auto" RowSpacing="12">
+            <Grid ColumnDefinitions="20,*" ColumnSpacing="10">
+                <Path Width="18" Height="18" Stretch="Uniform" StrokeThickness="1.6" StrokeLineCap="Round"
+                      Stroke="{DynamicResource DicodeNoticeWarning}"
+                      Data="M12,3 A9,9 0 1,0 12,21 A9,9 0 1,0 12,3 Z M12,8 V12 M12,15 V15.2" />
+                <TextBlock Grid.Column="1" x:Name="txtDecisionTitle" FontSize="16" FontWeight="SemiBold" TextWrapping="Wrap" />
+            </Grid>
+            <ScrollViewer Grid.Row="1" x:Name="messageScroller" MaxHeight="270"
+                          HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+                <TextBlock x:Name="txtMessage" FontSize="14" LineHeight="22" TextWrapping="Wrap" />
+            </ScrollViewer>
+            <Grid Grid.Row="2" ColumnDefinitions="*,*" ColumnSpacing="8">
+                <Button x:Name="btnNo" MinHeight="42" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
+                        Content="{x:Static resx:ResUI.TbCancel}" IsCancel="True" />
+                <Button Grid.Column="1" x:Name="btnYes" MinHeight="42" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
+                        Content="{x:Static resx:ResUI.TbConfirm}" />
+            </Grid>
+        </Grid>
+    </Border>
 </Window>

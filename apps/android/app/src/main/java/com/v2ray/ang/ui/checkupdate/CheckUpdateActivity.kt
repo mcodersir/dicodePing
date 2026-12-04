@@ -11,7 +11,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
+import com.v2ray.ang.ui.compose.GlassAlertDialog
+import com.v2ray.ang.ui.compose.ToastType
 import androidx.compose.material3.MaterialTheme
 import com.v2ray.ang.ui.compose.AppScaffold as Scaffold
 import androidx.compose.material3.Text
@@ -128,8 +129,9 @@ fun CheckUpdateScreen(
 
     if (showUpdateDialog && updateResult != null) {
         val result = updateResult!!
-        AlertDialog(
+        GlassAlertDialog(
             onDismissRequest = { viewModel.dismissUpdateDialog() },
+            kind = ToastType.INFO,
             title = { Text(stringResource(R.string.update_new_version_found, result.latestVersion ?: "")) },
             text = {
                 val scrollState = rememberScrollState()
@@ -137,8 +139,8 @@ fun CheckUpdateScreen(
                     text = result.releaseNotes.orEmpty(),
                     modifier = Modifier
                         .fillMaxWidth()
-                        .verticalScroll(scrollState)
                         .verticalScrollbar(scrollState)
+                        .verticalScroll(scrollState)
                 )
             },
             confirmButton = {
