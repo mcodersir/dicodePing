@@ -24,6 +24,7 @@ public partial class ThemeSettingViewModel : MyReactiveObject
 
     private void RestoreUI()
     {
+        DesktopLiveLanguage.UpdateCaptions(ResUI.Culture ?? CultureInfo.CurrentUICulture);
         ModifyTheme();
         ModifyFontFamily();
         ModifyFontSize();
@@ -64,12 +65,12 @@ public partial class ThemeSettingViewModel : MyReactiveObject
                 y => y != null && !y.IsNullOrEmpty())
             .Subscribe(c =>
             {
-                if (CurrentLanguage.IsNotEmpty() && _config.UiItem.CurrentLanguage != CurrentLanguage)
+                if (Global.Languages.Contains(CurrentLanguage) && _config.UiItem.CurrentLanguage != CurrentLanguage)
                 {
                     _config.UiItem.CurrentLanguage = CurrentLanguage;
-                    Thread.CurrentThread.CurrentUICulture = new(CurrentLanguage);
+                    DesktopLiveLanguage.Apply(CurrentLanguage);
+                    RefreshAppearance();
                     _ = ConfigHandler.SaveConfig(_config);
-                    NoticeManager.Instance.Enqueue(ResUI.NeedRebootTips);
                 }
             });
     }
@@ -122,6 +123,7 @@ public partial class ThemeSettingViewModel : MyReactiveObject
             // Semi custom variants and Avalonia built-in variants do not share the
             // same resource ancestry. Apply both the variant and one explicit palette
             // so a live switch can never mix light surfaces with dark foregrounds.
+            ApplyDicodePalette(app, currentTheme, app.ActualThemeVariant == ThemeVariant.Dark);
             app.RequestedThemeVariant = requestedVariant;
             if (app.ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
             {
@@ -131,10 +133,9 @@ public partial class ThemeSettingViewModel : MyReactiveObject
                 }
             }
 
-            ApplyDicodePalette(app, currentTheme, app.ActualThemeVariant == ThemeVariant.Dark);
-            Dispatcher.UIThread.Post(
-                () => ApplyDicodePalette(app, currentTheme, app.ActualThemeVariant == ThemeVariant.Dark),
-                DispatcherPriority.Render);
+            RefreshAppearance();
+            // The renderer must read the latest selection, not replay a queued older scene.
+            Dispatcher.UIThread.Post(RefreshAppearance, DispatcherPriority.Render);
         }
     }
 
@@ -174,6 +175,7 @@ public partial class ThemeSettingViewModel : MyReactiveObject
         SetBrush(app, "DicodeSelection", palette.Item7);
         SetBrush(app, "DicodeAccent", palette.Item8);
         SetBrush(app, "DicodeAccentOutline", neutral ? (dark ? "#858585" : "#767676") : palette.Item8);
+        SetBrush(app, "DicodeChooserSurface", palette.Item3);
         SetBrush(app, "DicodeMenuSurface", palette.Item3);
         SetBrush(app, "DicodeSelectionSurface", palette.Item2);
         SetBrush(app, "DicodeSwitchTrack", palette.Item4);

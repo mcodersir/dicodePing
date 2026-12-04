@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="gps_lab_real_not_read">الموقع الحقيقي: لا تتم قراءته أو حفظه</string>
+    <string name="gps_lab_synthetic_scope">موقع الاختبار: يميّزه Android بأنه وهمي. قد تستلمه التطبيقات التي تستخدم موفّر GPS التجريبي؛ لا يتغيّر عنوان IP.</string>
+    <string name="gps_lab_show_map">اختر نقطة من الخريطة غير المتصلة</string>
+    <string name="gps_lab_hide_map">إخفاء الخريطة غير المتصلة</string>
+    <string name="gps_lab_map_hint">اضغط على الخريطة التقريبية لملء إحداثيات الاختبار. للدقة، أدخل خط العرض والطول يدويًا.</string>
+    <string name="gps_lab_save_favorite">حفظ نقطة الاختبار في المفضلة</string>
+    <string name="gps_lab_remove_favorite">إزالة نقطة الاختبار من المفضلة</string>
+    <string name="gps_lab_show_saved">المفضلة والاختبارات الأخيرة</string>
+    <string name="gps_lab_hide_saved">إخفاء نقاط الاختبار المحفوظة</string>
+    <string name="gps_lab_favorites">نقاط الاختبار المفضلة</string>
+    <string name="gps_lab_recent">نقاط الاختبار الأخيرة</string>
+    <string name="gps_lab_no_points">لا توجد نقاط اختبار بعد.</string>
+    <string name="gps_lab_clear_history">محو الاختبارات الأخيرة</string>
+    <string name="gps_lab_save_failed">تعذّر حفظ نقاط الاختبار على هذا الجهاز.</string>
+</resources>

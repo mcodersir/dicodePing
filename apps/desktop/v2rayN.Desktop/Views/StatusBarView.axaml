@@ -108,12 +108,12 @@
               x:Name="btnSmartConnection"
               Classes="HomeSmart"
               HorizontalAlignment="Center"
-              Content="{x:Static resx:ResUI.DicodeSmartConnect}"
-              ToolTip.Tip="{x:Static resx:ResUI.DicodeSmartConnect}">
+              Content="{DynamicResource DicodeLoc.DicodeSmartConnect}"
+              ToolTip.Tip="{DynamicResource DicodeLoc.DicodeSmartConnect}">
             <Button.Flyout>
               <MenuFlyout>
-                <MenuItem x:Name="menuQuickConnection" Header="{x:Static resx:ResUI.DicodeQuickConnect}" />
-                <MenuItem x:Name="menuBestConnection" Header="{x:Static resx:ResUI.DicodeBestConnect}" />
+                <MenuItem x:Name="menuQuickConnection" Header="{DynamicResource DicodeLoc.DicodeQuickConnect}" />
+                <MenuItem x:Name="menuBestConnection" Header="{DynamicResource DicodeLoc.DicodeBestConnect}" />
               </MenuFlyout>
             </Button.Flyout>
           </Button>
@@ -122,7 +122,7 @@
         <StackPanel Classes="ConnectionDetails" Grid.Row="0" Grid.Column="1" VerticalAlignment="Center" Spacing="12">
           <Border Classes="HomeSection HomeRoute">
             <StackPanel Spacing="8">
-              <TextBlock Classes="HomeSectionLabel" FontSize="13" Opacity="0.68" Text="{x:Static resx:ResUI.DicodeRoute}" />
+              <TextBlock Classes="HomeSectionLabel" FontSize="13" Opacity="0.68" Text="{DynamicResource DicodeLoc.DicodeRoute}" />
               <TextBlock x:Name="txtRunningServerDisplay" ToolTip.Tip="{Binding RunningServerDisplay}" FontSize="18" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
               <StackPanel Orientation="Horizontal" Spacing="14">
                 <TextBlock Text="{Binding PingDisplay}" Opacity="0.82" />
@@ -149,7 +149,7 @@
           </Border>
           <Border Classes="HomeSection">
             <StackPanel Classes="HomeTraffic" Spacing="4">
-              <TextBlock Classes="HomeSectionLabel" FontSize="13" Opacity="0.82" Text="{x:Static resx:ResUI.DicodeTraffic}" />
+              <TextBlock Classes="HomeSectionLabel" FontSize="13" Opacity="0.82" Text="{DynamicResource DicodeLoc.DicodeTraffic}" />
               <StackPanel Classes="HomeTrafficMetadata">
                 <TextBlock x:Name="txtInboundDisplay" TextWrapping="Wrap" />
                 <TextBlock x:Name="txtInboundLanDisplay" Opacity="0.72" TextWrapping="Wrap" />
@@ -159,7 +159,7 @@
               <WrapPanel x:Name="homeMetrics" Orientation="Horizontal" SizeChanged="HomeMetricsSizeChanged">
                 <Border Classes="HomeMetric">
                   <StackPanel Spacing="3">
-                    <TextBlock Classes="HomeMetricLabel" TextWrapping="Wrap" Text="{x:Static resx:ResUI.DicodeDownloadLabel}" />
+                    <TextBlock Classes="HomeMetricLabel" TextWrapping="Wrap" Text="{DynamicResource DicodeLoc.DicodeDownloadLabel}" />
                     <TextBlock Text="{Binding ThisConnectionLabel}" Foreground="{DynamicResource DicodeTextSecondary}" TextWrapping="Wrap" />
                     <TextBlock x:Name="sessionDownloadValue" Classes="HomeRate" Text="{Binding SessionDownload}" FontSize="20" FontWeight="SemiBold" FlowDirection="LeftToRight" />
                     <TextBlock Text="{Binding TrafficRateLabel}" Foreground="{DynamicResource DicodeTextSecondary}" TextWrapping="Wrap" />
@@ -168,7 +168,7 @@
                 </Border>
                 <Border Classes="HomeMetric">
                   <StackPanel Spacing="3">
-                    <TextBlock Classes="HomeMetricLabel" TextWrapping="Wrap" Text="{x:Static resx:ResUI.DicodeUploadLabel}" />
+                    <TextBlock Classes="HomeMetricLabel" TextWrapping="Wrap" Text="{DynamicResource DicodeLoc.DicodeUploadLabel}" />
                     <TextBlock Text="{Binding ThisConnectionLabel}" Foreground="{DynamicResource DicodeTextSecondary}" TextWrapping="Wrap" />
                     <TextBlock x:Name="sessionUploadValue" Classes="HomeRate" Text="{Binding SessionUpload}" FontSize="20" FontWeight="SemiBold" FlowDirection="LeftToRight" />
                     <TextBlock Text="{Binding TrafficRateLabel}" Foreground="{DynamicResource DicodeTextSecondary}" TextWrapping="Wrap" />
@@ -179,11 +179,11 @@
               <TextBlock IsVisible="{Binding HasSessionTraffic}" Text="{Binding StoredProfileUsageLabel}" Foreground="{DynamicResource DicodeTextSecondary}" TextWrapping="Wrap" />
               <WrapPanel Orientation="Horizontal" IsVisible="{Binding HasSessionTraffic}">
                 <StackPanel Margin="0,0,14,0" Orientation="Horizontal" Spacing="6">
-                  <TextBlock Text="{x:Static resx:ResUI.DicodeDownloadLabel}" />
+                  <TextBlock Text="{DynamicResource DicodeLoc.DicodeDownloadLabel}" />
                   <TextBlock Text="{Binding DownloadTotal}" FlowDirection="LeftToRight" />
                 </StackPanel>
                 <StackPanel Orientation="Horizontal" Spacing="6">
-                  <TextBlock Text="{x:Static resx:ResUI.DicodeUploadLabel}" />
+                  <TextBlock Text="{DynamicResource DicodeLoc.DicodeUploadLabel}" />
                   <TextBlock Text="{Binding UploadTotal}" FlowDirection="LeftToRight" />
                 </StackPanel>
               </WrapPanel>
@@ -191,7 +191,7 @@
           </Border>
         </StackPanel>
 
-        <TextBlock Classes="ConnectionHint" Grid.Row="2" Grid.ColumnSpan="2" Text="{x:Static resx:ResUI.DicodeHomeHint}" Opacity="0.65" TextWrapping="Wrap" />
+        <TextBlock Classes="ConnectionHint" Grid.Row="2" Grid.ColumnSpan="2" Text="{DynamicResource DicodeLoc.DicodeHomeHint}" Opacity="0.65" TextWrapping="Wrap" />
         <TextBlock x:Name="txtSpeedProxyDisplay" Grid.Row="1" IsVisible="False" />
         <TextBlock x:Name="txtSpeedDirectDisplay" Grid.Row="1" IsVisible="False" />
         <ToggleSwitch x:Name="togEnableTun" Grid.Row="1" IsVisible="False" />

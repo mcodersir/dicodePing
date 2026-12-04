@@ -53,6 +53,61 @@ internal static class DicodeGlass513Smoke
             throw new Exception("The actual Persian picker exposes missing or removed style names");
         host.Close();
         Console.WriteLine("PASS 513: former Classic uses distinct, translucent Glass scenes with Persian names");
+        VerifyLiveAppearanceChooser();
+    }
+
+    private static void VerifyLiveAppearanceChooser()
+    {
+        var config = AppManager.Instance.Config.UiItem;
+        var oldLanguage = config.CurrentLanguage;
+        var oldCulture = ResUI.Culture;
+        var oldDefaultCulture = CultureInfo.DefaultThreadCurrentUICulture;
+        var oldThreadCulture = CultureInfo.CurrentUICulture;
+        config.CurrentLanguage = "en";
+        ResUI.Culture = CultureInfo.GetCultureInfo("en");
+        var chooser = new ThemeSettingView();
+        var host = new Window { Width = 320, Height = 360, Content = chooser };
+        try
+        {
+            host.Show();
+            Dispatcher.UIThread.RunJobs();
+            var trigger = chooser.FindControl<Button>("chooserButton")!;
+            var viewport = chooser.FindControl<ScrollViewer>("chooserViewport")!;
+            var languages = chooser.FindControl<ComboBox>("cmbCurrentLanguage")!;
+            var flyout = trigger.Flyout!;
+            flyout.ShowAt(trigger);
+            Dispatcher.UIThread.RunJobs();
+            Border Surface() => viewport.GetVisualAncestors().OfType<Border>().First(x => x.Name == "DicodeAppearancePopupSurface");
+            var border = Surface();
+            var colors = new HashSet<Color>();
+            foreach (var scene in new[] { "Desert", "Dusk", "Light", "Dark", "Aquatic" })
+            {
+                Palette.Invoke(null, new object[] { App, scene, false });
+                Dispatcher.UIThread.RunJobs();
+                var color = ((ISolidColorBrush)border.Background!).Color;
+                if (color != ((ISolidColorBrush)App.Resources["DicodeChooserSurface"]!).Color || Surface() != border)
+                    throw new Exception($"Open chooser uses a stale surface for {scene}");
+                colors.Add(color);
+            }
+            var before = Avalonia.Automation.AutomationProperties.GetName(languages);
+            languages.SelectedValue = "fa";
+            Dispatcher.UIThread.RunJobs();
+            if (colors.Count != 5 || before == Avalonia.Automation.AutomationProperties.GetName(languages)
+                || viewport.FlowDirection != FlowDirection.RightToLeft || ResUI.Culture?.Name != "fa"
+                || !languages.GetVisualDescendants().OfType<CountryFlagIcon>().Any(icon => icon.SourceText == "IR")
+                || !languages.GetVisualDescendants().OfType<TextBlock>().Any(x => x.Text == "fa"))
+                throw new Exception("Open chooser did not update its surface, language labels, flag, code or RTL");
+            flyout.Hide();
+            Console.WriteLine("PASS 514: open appearance chooser repaints live and switches English/Persian in place");
+        }
+        finally
+        {
+            host.Close();
+            config.CurrentLanguage = oldLanguage;
+            ResUI.Culture = oldCulture;
+            CultureInfo.DefaultThreadCurrentUICulture = oldDefaultCulture;
+            CultureInfo.CurrentUICulture = oldThreadCulture;
+        }
     }
 
     internal static void VerifySubscriptions()
@@ -138,10 +193,11 @@ internal static class DicodeGlass513Smoke
         {
             var toast = toasts.SingleOrDefault(x => x.NotificationType == type);
             if (toast is null || !toast.GetVisualDescendants().OfType<TextBlock>().Any(x => x.Text == headline)
-                || !toast.GetVisualDescendants().OfType<Avalonia.Controls.Shapes.Path>().Any())
-                throw new Exception($"Typed Glass notification failed to render {headline}: cards={string.Join(",", toasts.Select(t => t.NotificationType))}; headlines={string.Join(",", toasts.SelectMany(t => t.GetVisualDescendants().OfType<TextBlock>()).Select(t => t.Text))}");
+                || toast.GetVisualDescendants().OfType<Avalonia.Controls.Shapes.Path>().Count(x => x.IsEffectivelyVisible) != 1
+                || toast.GetVisualDescendants().OfType<PathIcon>().Any(x => x.IsEffectivelyVisible))
+                throw new Exception($"Typed Glass notification failed to render {headline}: cards={string.Join(",", toasts.Select(t => t.NotificationType))}; icons={string.Join(",", toast?.GetVisualDescendants().OfType<Control>().Where(x => x is PathIcon or Avalonia.Controls.Shapes.Path).Select(x => $"{x.GetType().Name}{{{x.Name}}}:{x.IsEffectivelyVisible}") ?? [])}; headlines={string.Join(",", toasts.SelectMany(t => t.GetVisualDescendants().OfType<TextBlock>()).Select(t => t.Text))}");
         }
         host.Close();
-        Console.WriteLine("PASS 513: app's notification manager renders distinct localized error, warning and success icons");
+        Console.WriteLine("PASS 514: one visible severity glyph each for localized error, warning and success notices");
     }
 }

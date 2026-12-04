@@ -60,7 +60,7 @@ public partial class App : Application
                 }
                 if (show) mainWindow.Show();
             }
-            if (!Design.IsDesignMode && !System.IO.File.Exists(AppearanceSetupWindow.MarkerPath))
+            if (!Design.IsDesignMode && AppearanceSetupWindow.NeedsSetup(AppearanceSetupWindow.MarkerPath))
                 desktop.MainWindow = new AppearanceSetupWindow(() => CreateMainWindow(true));
             else CreateMainWindow(false);
 

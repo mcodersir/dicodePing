@@ -1,4 +1,4 @@
-using Avalonia.VisualTree;
+using Avalonia.Data;
 using v2rayN.Desktop.ViewModels;
 using v2rayN.Desktop.Common;
 
@@ -29,23 +29,27 @@ public partial class ThemeSettingView : ReactiveUserControl<ThemeSettingViewMode
             finally { cmbCurrentTheme.IsEnabled = true; }
         };
         cmbCurrentFontSize.ItemsSource = Enumerable.Range(Global.MinFontSize, Global.MinFontSizeCount).ToList();
-        cmbCurrentLanguage.ItemsSource = Global.Languages;
+        cmbCurrentLanguage.ItemsSource = DesktopLiveLanguage.Choices();
+        cmbCurrentLanguage.SelectedValueBinding = new ReflectionBinding(nameof(DesktopLiveLanguage.Choice.Key));
+        cmbCurrentLanguage.ItemTemplate = DesktopLiveLanguage.ChoiceTemplate;
+        cmbCurrentLanguage.SelectedValue = ViewModel.CurrentLanguage;
+        cmbCurrentLanguage.SelectionChanged += (_, _) =>
+        {
+            if (cmbCurrentLanguage.SelectedValue is not string selected || selected == ViewModel.CurrentLanguage) return;
+            ViewModel.CurrentLanguage = selected;
+            GlassAppearance.UseScenes(cmbCurrentTheme);
+            cmbCurrentTheme.SelectedValue = ThemeSettingViewModel.ReadScene();
+        };
 
         var flyout = (Flyout)chooserButton.Flyout!;
         flyout.Opening += (_, _) =>
         {
-            flyout.FlyoutPresenterClasses.Set("DicodeThemeGlass", GlassAppearance.IsEnabled);
-            chooserViewport.FlowDirection = FlowDirection;
+            GlassAppearance.UseScenes(cmbCurrentTheme);
             cmbCurrentTheme.SelectedValue = ThemeSettingViewModel.ReadScene();
             _chooserOwner = TopLevel.GetTopLevel(this);
             if (_chooserOwner is null) return;
             UpdateChooserSize(_chooserOwner.Bounds.Size);
             _chooserOwner.SizeChanged += ResizeOpenChooser;
-        };
-        flyout.Opened += (_, _) =>
-        {
-            chooserViewport.GetVisualAncestors().OfType<FlyoutPresenter>().FirstOrDefault()?
-                .Classes.Set("DicodeThemeGlass", GlassAppearance.IsEnabled);
         };
         flyout.Closed += (_, _) =>
         {
@@ -57,7 +61,6 @@ public partial class ThemeSettingView : ReactiveUserControl<ThemeSettingViewMode
         this.WhenActivated(disposables =>
         {
             this.Bind(ViewModel, vm => vm.CurrentFontSize, v => v.cmbCurrentFontSize.SelectedItem).DisposeWith(disposables);
-            this.Bind(ViewModel, vm => vm.CurrentLanguage, v => v.cmbCurrentLanguage.SelectedItem).DisposeWith(disposables);
         });
     }
 

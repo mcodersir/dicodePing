@@ -47,6 +47,14 @@ AppBuilder.Configure<v2rayN.Desktop.App>().WithFontByDefault().UseSkia()
 typeof(AppManager).GetField("_config", BindingFlags.Instance | BindingFlags.NonPublic)!
     .SetValue(AppManager.Instance, new Config { UiItem = new UIItem(), MsgUIItem = new MsgUIItem { AutoRefresh = false } });
 Directory.CreateDirectory("desktop-qa");
+if (args.Contains("--desktop-onboarding-514"))
+{
+    Environment.SetEnvironmentVariable("DICODE_DATA_DIR", Path.Combine(Path.GetTempPath(), "dicode-onboarding-ui-" + Guid.NewGuid()));
+    if (!AppManager.Instance.InitApp()) throw new Exception("Could not initialize onboarding fixture");
+    VerifyOnboarding514();
+    return;
+}
+
 if (args.Contains("--fox-vault"))
 {
     Environment.SetEnvironmentVariable("DICODE_DATA_DIR", Path.Combine(Path.GetTempPath(), "dicode-vault-ui-app-" + Guid.NewGuid()));
@@ -440,18 +448,128 @@ foreach (var dark in new[] { false, true })
     fox.Close(); owner.Hide(); Console.WriteLine($"PASS Fox tabs {width}px / RTL={rtl} / dark={dark}");
 }
 
-foreach (var size in new[] { new Size(320,360), new Size(640,600) }) {
-    var setup = new AppearanceSetupWindow(() => {}) { Width = size.Width, Height = size.Height };
-    setup.Show(); setup.Measure(size); setup.Arrange(new Rect(size));
-    Avalonia.Threading.Dispatcher.UIThread.RunJobs();
-    if (!setup.GetVisualDescendants().OfType<ComboBox>().Any()) throw new Exception("Language/theme setup controls missing");
-    var complete = setup.GetVisualDescendants().OfType<Button>().Single(b => b.Name == "CompleteAppearanceSetup");
-    var origin = complete.TranslatePoint(new Point(0,0), setup)!.Value;
-    if (origin.Y < 0 || origin.Y + complete.Bounds.Height > size.Height)
-        throw new Exception("First-run Continue button was clipped below the viewport");
-    using var image = new RenderTargetBitmap(new PixelSize((int)size.Width,(int)size.Height));
-    image.Render(setup); image.Save($"desktop-qa/appearance-503-{size.Width}.png", PngBitmapEncoderOptions.Default);
-    setup.Close();
+VerifyOnboarding514();
+
+static void VerifyOnboarding514()
+{
+    var config = AppManager.Instance.Config;
+    config.GuiItem ??= new GUIItem();
+    var oldLanguage = config.UiItem.CurrentLanguage;
+    var oldTheme = config.UiItem.CurrentTheme;
+    foreach (var (size, locale) in new[] { (new Size(320,360), "fa"), (new Size(640,600), "en") })
+    {
+        config.UiItem.CurrentLanguage = locale;
+        config.UiItem.CurrentTheme = "Dusk";
+        var setup = new AppearanceSetupWindow(() => throw new Exception("Closing without completing must not launch main window"))
+            { Width = size.Width, Height = size.Height };
+        setup.Show(); setup.Measure(size); setup.Arrange(new Rect(size));
+        Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+        var pickers = setup.GetVisualDescendants().OfType<ComboBox>().ToList();
+        if (pickers.Count != 2 || pickers[1].Items.Count != Enum.GetValues<ETheme>().Length ||
+            !Equals(pickers[1].SelectedValue, "Dusk") || pickers.Any(c => string.IsNullOrEmpty(Avalonia.Automation.AutomationProperties.GetName(c))) ||
+            setup.FlowDirection != (locale == "fa" ? FlowDirection.RightToLeft : FlowDirection.LeftToRight))
+            throw new Exception("Onboarding controls must preserve the configured scene, support every appearance style and be named/RTL");
+        if (!setup.GetVisualDescendants().OfType<CountryFlagIcon>().Any(c => c.SourceText == (locale == "fa" ? "IR" : "GB")))
+            throw new Exception("The selected language's bundled flag was not rendered");
+
+        var complete = setup.GetVisualDescendants().OfType<Button>().Single(b => b.Name == "CompleteAppearanceSetup");
+        ValidateButton(complete);
+        var footerTop = complete.TranslatePoint(new Point(0, 0), setup)!.Value.Y;
+        foreach (var picker in pickers)
+        {
+            var bottom = picker.TranslatePoint(new Point(0, picker.Bounds.Height), setup)!.Value.Y;
+            if (bottom > footerTop - 8) throw new Exception($"Picker {picker.Name} was clipped under the sticky footer at {locale} {size}: {bottom} vs {footerTop}");
+        }
+        for (var i = 0; i < 10 && !complete.IsFocused; i++)
+        {
+            setup.KeyPress(Key.Tab, RawInputModifiers.None, PhysicalKey.Tab, "\t");
+            setup.KeyRelease(Key.Tab, RawInputModifiers.None, PhysicalKey.Tab, "\t");
+            Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+        }
+        if (!complete.IsFocused) throw new Exception("Continue was not reachable by keyboard");
+        setup.KeyPress(Key.Enter, RawInputModifiers.None, PhysicalKey.Enter, "\r");
+        setup.KeyRelease(Key.Enter, RawInputModifiers.None, PhysicalKey.Enter, "\r");
+        Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+
+        if (setup.GetVisualDescendants().OfType<ComboBox>().Any() ||
+            !setup.GetVisualDescendants().OfType<TextBlock>().Any(x => x.Text == (locale == "fa" ? "آزمایش موقعیت GPS" : "GPS location lab")))
+            throw new Exception("Keyboard continuation did not show the actual Modules examples");
+        ValidateButton(complete);
+        var back = setup.GetVisualDescendants().OfType<Button>().Single(b => b.Name == "SetupBack");
+        ValidateButton(back);
+        ValidateButton(setup.GetVisualDescendants().OfType<Button>().Single(b => b.Name == "SetupSkipModules"));
+        var moduleChoices = setup.GetVisualDescendants().OfType<CheckBox>().Where(c => c.Name?.StartsWith("Setup") == true).ToArray();
+        if (moduleChoices.Length != 4 || moduleChoices.Any(c => string.IsNullOrEmpty(Avalonia.Automation.AutomationProperties.GetName(c))))
+            throw new Exception("Module choices were missing or not named");
+        back.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
+        Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+        if (!Equals(setup.GetVisualDescendants().OfType<ComboBox>().Single(x => x.Name == "SetupGlassScene").SelectedValue, "Dusk"))
+            throw new Exception("Going back lost the selected scene");
+        using var image = new RenderTargetBitmap(new PixelSize((int)size.Width,(int)size.Height));
+        image.Render(setup); image.Save($"desktop-qa/appearance-514-{size.Width}-{locale}.png", PngBitmapEncoderOptions.Default);
+        setup.Close();
+
+        void ValidateButton(Button button)
+        {
+            var start = button.TranslatePoint(new Point(0,0), setup)!.Value;
+            var end = button.TranslatePoint(new Point(button.Bounds.Width, button.Bounds.Height), setup)!.Value;
+            if (Math.Min(start.X, end.X) < -.5 || Math.Max(start.X, end.X) > size.Width + .5 ||
+                Math.Min(start.Y, end.Y) < -.5 || Math.Max(start.Y, end.Y) > size.Height + .5)
+                throw new Exception($"Onboarding action clipped at {locale} {size}: {button.Name}, {start}..{end}");
+        }
+    }
+
+    var marker = AppearanceSetupWindow.MarkerPath;
+    // The full smoke suite must not write a real marker; only its dedicated mode has a disposable data dir.
+    if (Environment.GetEnvironmentVariable("DICODE_DATA_DIR")?.Contains("dicode-onboarding-ui-", StringComparison.Ordinal) == true)
+    {
+        var oldMarker = Path.Combine(Path.GetDirectoryName(marker)!, "appearance-setup-503.done");
+        File.WriteAllText(oldMarker, "5.0.5");
+        if (!AppearanceSetupWindow.NeedsSetup(marker)) throw new Exception("An older setup marker suppressed the 5.1.4 introduction");
+        var gui = config.GuiItem;
+        gui.BlockManagedAdvertisingDomains = false;
+        gui.BlockManagedTrackingDomains = true;
+        gui.AutoCheckConnectedRoute = false;
+        gui.BlockManagedUdp443 = true;
+        foreach (var apply in new[] { false, true })
+        {
+            if (File.Exists(marker)) File.Delete(marker); // The next isolated scenario is a fresh upgrade.
+            var done = false;
+            var setup = new AppearanceSetupWindow(() => done = true) { Width = 320, Height = 360 };
+            setup.Show();
+            Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+            var finish = setup.GetVisualDescendants().OfType<Button>().Single(b => b.Name == "CompleteAppearanceSetup");
+            finish.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
+            Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+            if (File.Exists(marker)) throw new Exception("Setup was marked complete after step one");
+            var toggles = setup.GetVisualDescendants().OfType<CheckBox>().Where(c => c.Name?.StartsWith("Setup") == true).ToDictionary(c => c.Name!);
+            if (toggles["SetupBlockAds"].IsChecked != false || toggles["SetupBlockTrackers"].IsChecked != true ||
+                toggles["SetupRouteCheck"].IsChecked != false || toggles["SetupBlockUdp443"].IsChecked != true)
+                throw new Exception("Existing module preferences did not load");
+            toggles["SetupBlockAds"].IsChecked = true;
+            toggles["SetupBlockTrackers"].IsChecked = false;
+            if (gui.BlockManagedAdvertisingDomains || !gui.BlockManagedTrackingDomains)
+                throw new Exception("Draft selections changed active settings before Apply");
+            var action = apply ? finish : setup.GetVisualDescendants().OfType<Button>().Single(b => b.Name == "SetupSkipModules");
+            action.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
+            for (var i = 0; i < 200 && !done; i++) { Thread.Sleep(10); Avalonia.Threading.Dispatcher.UIThread.RunJobs(); }
+            if (!done || AppearanceSetupWindow.NeedsSetup(marker) || File.ReadAllText(marker) != "5.1.4" ||
+                File.ReadAllText(oldMarker) != "5.0.5" || config.UiItem.CurrentLanguage != "en" || config.UiItem.CurrentTheme != "Dusk" ||
+                gui.BlockManagedAdvertisingDomains != apply || gui.BlockManagedTrackingDomains == apply ||
+                gui.AutoCheckConnectedRoute || !gui.BlockManagedUdp443)
+                throw new Exception("Apply/Skip did not honor preferences and make setup one-time");
+            if (apply)
+            {
+                var saved = ServiceLib.Handler.ConfigHandler.LoadConfig() ?? throw new Exception("Could not reload persisted onboarding settings");
+                if (!saved.GuiItem.BlockManagedAdvertisingDomains || saved.GuiItem.BlockManagedTrackingDomains ||
+                    saved.GuiItem.AutoCheckConnectedRoute || !saved.GuiItem.BlockManagedUdp443)
+                    throw new Exception("Applied module preferences were not persisted in the real desktop configuration");
+            }
+        }
+    }
+    config.UiItem.CurrentLanguage = oldLanguage;
+    config.UiItem.CurrentTheme = oldTheme;
+    Console.WriteLine("PASS 5.1.4 onboarding on narrow RTL and wide LTR, accessible language/appearance and keyboard continuation");
 }
 
 // Keep real settings panels reachable through both levels and expose useful proxy fallback.

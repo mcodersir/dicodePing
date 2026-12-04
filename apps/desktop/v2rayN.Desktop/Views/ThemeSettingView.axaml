@@ -13,49 +13,51 @@
     <Button
         x:Name="chooserButton"
         Margin="{StaticResource MarginLr8}"
-        AutomationProperties.Name="{x:Static resx:ResUI.DicodeInterfaceStyle}"
+        AutomationProperties.Name="{DynamicResource DicodeLoc.DicodeInterfaceStyle}"
         Classes="IconButton"
-        ToolTip.Tip="{x:Static resx:ResUI.DicodeInterfaceStyle}">
+        ToolTip.Tip="{DynamicResource DicodeLoc.DicodeInterfaceStyle}">
         <Button.Content>
             <PathIcon Data="{StaticResource SemiIconMore}">
                 <PathIcon.RenderTransform><RotateTransform Angle="90" /></PathIcon.RenderTransform>
             </PathIcon>
         </Button.Content>
         <Button.Flyout>
-            <Flyout Placement="Bottom">
+            <Flyout Placement="Bottom" FlyoutPresenterClasses="DicodeThemeGlass">
                 <ScrollViewer
                     x:Name="chooserViewport"
+                    Classes="DicodeAppearanceViewport"
+                    FlowDirection="{DynamicResource DicodeLoc.FlowDirection}"
                     Width="294"
                     MaxHeight="270"
                     AllowAutoHide="True"
                     HorizontalScrollBarVisibility="Disabled"
                     VerticalScrollBarVisibility="Auto">
                     <Grid Margin="4" ColumnDefinitions="2*,3*" RowDefinitions="Auto,Auto,Auto" ColumnSpacing="10" RowSpacing="8">
-                        <TextBlock VerticalAlignment="Center" TextWrapping="Wrap" Text="{x:Static resx:ResUI.TbSettingsTheme}" />
+                        <TextBlock VerticalAlignment="Center" TextWrapping="Wrap" Text="{DynamicResource DicodeLoc.TbSettingsTheme}" />
                         <ComboBox
                             x:Name="cmbCurrentTheme"
                             Grid.Column="1"
                             HorizontalAlignment="Stretch"
                             MaxDropDownHeight="192"
-                            AutomationProperties.Name="{x:Static resx:ResUI.TbSettingsTheme}"
+                            AutomationProperties.Name="{DynamicResource DicodeLoc.TbSettingsTheme}"
                             Classes.DicodeThemeGlass="{DynamicResource DicodeGlassEnabled}" />
-                        <TextBlock Grid.Row="1" VerticalAlignment="Center" TextWrapping="Wrap" Text="{x:Static resx:ResUI.TbSettingsFontSize}" />
+                        <TextBlock Grid.Row="1" VerticalAlignment="Center" TextWrapping="Wrap" Text="{DynamicResource DicodeLoc.TbSettingsFontSize}" />
                         <ComboBox
                             x:Name="cmbCurrentFontSize"
                             Grid.Row="1"
                             Grid.Column="1"
                             HorizontalAlignment="Stretch"
                             MaxDropDownHeight="192"
-                            AutomationProperties.Name="{x:Static resx:ResUI.TbSettingsFontSize}"
+                            AutomationProperties.Name="{DynamicResource DicodeLoc.TbSettingsFontSize}"
                             Classes.DicodeThemeGlass="{DynamicResource DicodeGlassEnabled}" />
-                        <TextBlock Grid.Row="2" VerticalAlignment="Center" TextWrapping="Wrap" Text="{x:Static resx:ResUI.TbSettingsLanguage}" />
+                        <TextBlock Grid.Row="2" VerticalAlignment="Center" TextWrapping="Wrap" Text="{DynamicResource DicodeLoc.TbSettingsLanguage}" />
                         <ComboBox
                             x:Name="cmbCurrentLanguage"
                             Grid.Row="2"
                             Grid.Column="1"
                             HorizontalAlignment="Stretch"
                             MaxDropDownHeight="192"
-                            AutomationProperties.Name="{x:Static resx:ResUI.TbSettingsLanguage}"
+                            AutomationProperties.Name="{DynamicResource DicodeLoc.TbSettingsLanguage}"
                             Classes.DicodeThemeGlass="{DynamicResource DicodeGlassEnabled}" />
                     </Grid>
                 </ScrollViewer>

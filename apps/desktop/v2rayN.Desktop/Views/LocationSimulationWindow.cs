@@ -51,16 +51,6 @@ public sealed class LocationSimulationWindow : Window
         IReadOnlyList<GpsLocationPresets.Preset> matches = [];
         presetSearch.TextChanged += (_, _) => UpdatePresets();
         presetList.SelectionChanged += (_, _) => presetApply.IsEnabled = presetList.SelectedIndex >= 0;
-        presetApply.Click += (_, _) =>
-        {
-            var index = presetList.SelectedIndex;
-            if (index < 0 || index >= matches.Count) return;
-            var preset = matches[index];
-            latitude.Text = preset.Latitude;
-            longitude.Text = preset.Longitude;
-            presetPicker.IsVisible = false;
-            presetToggle.Focus();
-        };
         presetToggle.Click += (_, _) =>
         {
             presetPicker.IsVisible = !presetPicker.IsVisible;
@@ -77,6 +67,162 @@ public sealed class LocationSimulationWindow : Window
             presetList.IsVisible = matches.Count > 0;
             presetEmpty.IsVisible = matches.Count == 0;
         }
+
+        GpsLabPoints? savedPoints = null;
+        var pendingHistory = new GpsLabPoints();
+        var persistence = GpsLabPersistence.Shared;
+        var lifetime = _closing.Token;
+        long saveRevision = 0;
+        var mapHint = FoxUi.T("نقشهٔ شماتیک آفلاین: برای پر کردن مختصات آزمایشی روی نقشه بزنید؛ برای دقت بیشتر، از کادرهای مختصات استفاده کنید.",
+            "Offline schematic map: click to fill the test coordinates; use the fields for a precise point.");
+        var map = new GpsLabMap(mapHint);
+        var mapToggle = new Button { Content = FoxUi.T("انتخاب روی نقشهٔ آفلاین", "Pick on the offline map") };
+        var mapHolder = new StackPanel
+        {
+            IsVisible = false, Spacing = 6,
+            Children =
+            {
+                new TextBlock { Text = mapHint, TextWrapping = TextWrapping.Wrap },
+                new Border { CornerRadius = new CornerRadius(10), ClipToBounds = true, Child = map },
+            },
+        };
+        var favorite = new Button();
+        var savedToggle = new Button
+        {
+            Content = FoxUi.T("علاقه‌مندی‌ها و آزمایش‌های اخیر", "Favorites and recent tests"),
+            IsEnabled = false,
+        };
+        var favorites = new StackPanel { Spacing = 4 };
+        var recents = new StackPanel { Spacing = 4 };
+        var clearHistory = new Button { Content = FoxUi.T("پاک کردن آزمایش‌های اخیر", "Clear recent tests") };
+        var savedPanel = new StackPanel
+        {
+            IsVisible = false, Spacing = 6,
+            Children =
+            {
+                new TextBlock { Text = FoxUi.T("نقاط آزمایشی موردعلاقه", "Favorite test points") },
+                favorites,
+                new TextBlock { Text = FoxUi.T("نقاط آزمایشی اخیر", "Recent test points") },
+                recents, clearHistory,
+            },
+        };
+        var storeStatus = new TextBlock
+        {
+            TextWrapping = TextWrapping.Wrap,
+            Text = FoxUi.T("در حال خواندن نقاط آزمایشی ذخیره‌شده…", "Loading saved test points…"),
+        };
+        void SelectPoint(GpsLabPoint point)
+        {
+            latitude.Text = GpsLabPoint.Input(point.Latitude);
+            longitude.Text = GpsLabPoint.Input(point.Longitude);
+            RefreshSelection();
+        }
+        void RefreshSelection()
+        {
+            var valid = GpsLabPoint.TryParse(latitude.Text, longitude.Text, out var point);
+            map.Select(valid ? point : null);
+            favorite.IsEnabled = valid && savedPoints is not null;
+            favorite.Content = valid && savedPoints?.IsFavorite(point) == true
+                ? FoxUi.T("حذف از علاقه‌مندی‌ها", "Remove from favorites")
+                : FoxUi.T("افزودن به علاقه‌مندی‌ها", "Save as favorite");
+        }
+        void FillPoints(StackPanel panel, IReadOnlyList<GpsLabPoint> selections)
+        {
+            panel.Children.Clear();
+            if (selections.Count == 0)
+                panel.Children.Add(new TextBlock { Text = FoxUi.T("هنوز نقطهٔ آزمایشی ندارید.", "No test points yet.") });
+            foreach (var point in selections)
+            {
+                var item = new Button
+                {
+                    Content = $"{GpsLabPoint.Input(point.Latitude)}, {GpsLabPoint.Input(point.Longitude)}",
+                    FlowDirection = FlowDirection.LeftToRight,
+                };
+                item.Click += (_, _) => SelectPoint(point);
+                panel.Children.Add(item);
+            }
+        }
+        void RefreshSaved()
+        {
+            if (savedPoints is not { } points) return;
+            FillPoints(favorites, points.Favorites);
+            FillPoints(recents, points.Recent);
+            clearHistory.IsVisible = points.Recent.Count > 0;
+            RefreshSelection();
+        }
+        async Task ObserveSaveAsync(Task<GpsLabPersistence.SaveResult> pending, long revision)
+        {
+            try
+            {
+                var result = await pending.WaitAsync(lifetime).ConfigureAwait(false);
+                if (result == GpsLabPersistence.SaveResult.Superseded || lifetime.IsCancellationRequested) return;
+                await Dispatcher.UIThread.InvokeAsync(() =>
+                {
+                    if (_closed || revision != saveRevision) return;
+                    storeStatus.IsVisible = result == GpsLabPersistence.SaveResult.Failed;
+                    storeStatus.Text = FoxUi.T("نقاط آزمایشی روی این دستگاه ذخیره نشدند.",
+                        "Could not save your test points on this device.");
+                });
+            }
+            catch (OperationCanceledException) when (lifetime.IsCancellationRequested) { }
+        }
+        void Persist()
+        {
+            if (savedPoints is not { } points) return;
+            RefreshSaved();
+            storeStatus.IsVisible = false;
+            var revision = ++saveRevision;
+            _ = ObserveSaveAsync(persistence.QueueSave(points), revision);
+        }
+        async Task HydrateAsync()
+        {
+            try
+            {
+                var stored = await persistence.LoadAsync(lifetime).ConfigureAwait(false);
+                await Dispatcher.UIThread.InvokeAsync(() =>
+                {
+                    if (_closed || savedPoints is not null) return;
+                    // No favorite/history edits are allowed before hydration, but a test may
+                    // already have been submitted. Fold only those bounded recent actions in.
+                    var early = pendingHistory.Recent;
+                    foreach (var point in early.Reverse()) stored.RecordSuccessfulTest(point);
+                    savedPoints = stored;
+                    savedToggle.IsEnabled = true;
+                    storeStatus.IsVisible = false;
+                    RefreshSaved();
+                    if (early.Count > 0) Persist();
+                });
+            }
+            catch (OperationCanceledException) when (lifetime.IsCancellationRequested) { }
+        }
+        presetApply.Click += (_, _) =>
+        {
+            var index = presetList.SelectedIndex;
+            if (index < 0 || index >= matches.Count) return;
+            var preset = matches[index];
+            if (GpsLabPoint.TryParse(preset.Latitude, preset.Longitude, out var point)) SelectPoint(point);
+            presetPicker.IsVisible = false;
+            presetToggle.Focus();
+        };
+        map.Picked += SelectPoint;
+        mapToggle.Click += (_, _) => mapHolder.IsVisible = !mapHolder.IsVisible;
+        latitude.TextChanged += (_, _) => RefreshSelection();
+        longitude.TextChanged += (_, _) => RefreshSelection();
+        favorite.Click += (_, _) =>
+        {
+            if (savedPoints is not { } points || !GpsLabPoint.TryParse(latitude.Text, longitude.Text, out var point)) return;
+            points.ToggleFavorite(point);
+            Persist();
+        };
+        savedToggle.Click += (_, _) => savedPanel.IsVisible = !savedPanel.IsVisible;
+        clearHistory.Click += (_, _) =>
+        {
+            if (savedPoints is not { } points) return;
+            points.ClearHistory();
+            Persist();
+        };
+        RefreshSelection();
+
         var place = new Button { IsEnabled = false, Content = FoxUi.T("آزمایش موقعیت", "Test location") };
         var clear = new Button { IsEnabled = false, Content = FoxUi.T("پاک‌کردن", "Clear") };
         var close = new Button { Content = FoxUi.T("بستن", "Close") };
@@ -89,11 +235,17 @@ public sealed class LocationSimulationWindow : Window
             {
                 new TextBlock
                 {
+                    Text = FoxUi.T("موقعیت واقعی: خوانده یا ذخیره نمی‌شود.", "Real location: not read or saved."),
+                    TextWrapping = TextWrapping.Wrap,
+                },
+                new TextBlock
+                {
                     Text = FoxUi.T("موقعیت آزمایشی فقط در صفحهٔ داخلی همین پنجره اعمال می‌شود؛ موقعیت سیستم، سایت‌های دیگر و IP تغییر نمی‌کنند.",
                         "The simulated location applies only to the built-in page in this window. It does not change system location, other sites or your IP address."),
                     TextWrapping = TextWrapping.Wrap,
                 },
-                presetToggle, presetPicker, latitude, longitude, accuracy,
+                new WrapPanel { Children = { mapToggle, presetToggle, savedToggle } },
+                mapHolder, presetPicker, savedPanel, latitude, longitude, accuracy, favorite, storeStatus,
                 new WrapPanel { Children = { place, clear, close } },
                 state, host,
             },
@@ -109,7 +261,16 @@ public sealed class LocationSimulationWindow : Window
                     "Enter latitude −90 to 90, longitude −180 to 180 and accuracy 0 to 100,000 metres.");
                 return;
             }
-            ShowPoint(point);
+            if (ShowPoint(point) && GpsLabPoint.TryParse(latitude.Text, longitude.Text, out var selected))
+            {
+                // A valid request was accepted by the contained WebView; no real GPS read is made.
+                if (savedPoints is { } points)
+                {
+                    points.RecordSuccessfulTest(selected);
+                    Persist();
+                }
+                else pendingHistory.RecordSuccessfulTest(selected);
+            }
         };
         clear.Click += (_, _) => ShowPoint(null);
         Closed += (_, _) =>
@@ -121,6 +282,7 @@ public sealed class LocationSimulationWindow : Window
             _allowedPage = null;
             _closing.Dispose();
         };
+        Opened += (_, _) => _ = HydrateAsync();
         Opened += async (_, _) =>
         {
             try
@@ -172,17 +334,19 @@ public sealed class LocationSimulationWindow : Window
             return box;
         }
 
-        void ShowPoint(LocationSimulationPage.Point? point)
+        bool ShowPoint(LocationSimulationPage.Point? point)
         {
-            if (_closed || _web is null) return;
+            if (_closed || _web is null) return false;
             try
             {
                 _allowedPage = LocationSimulationPage.UriFor(point, persian);
                 _web.Navigate(_allowedPage);
+                return true;
             }
             catch (Exception)
             {
                 state.Text = FoxUi.T("صفحهٔ آزمایش باز نشد. دوباره تلاش کنید.", "The test page did not load. Try again.");
+                return false;
             }
         }
     }
@@ -195,21 +359,11 @@ internal static class LocationSimulationPage
     internal static bool TryPoint(string? lat, string? lon, string? accuracy, out Point? point)
     {
         point = null;
-        if (!TryNumber(lat, -90, 90, out var y)
-            || !TryNumber(lon, -180, 180, out var x)
-            || !TryNumber(accuracy, 0, 100000, out var a))
+        if (!GpsLabPoint.TryParse(lat, lon, out var coordinate)
+            || !GpsLabPoint.TryAccuracy(accuracy, out var a))
             return false;
-        point = new Point(y, x, a);
+        point = new Point(coordinate.Latitude, coordinate.Longitude, a);
         return true;
-    }
-
-    private static bool TryNumber(string? raw, double min, double max, out double result)
-    {
-        var normalized = (raw ?? "").Trim().Replace('٫', '.').Replace('−', '-');
-        for (var i = 0; i < 10; i++) normalized = normalized.Replace((char)('۰' + i), (char)('0' + i)).Replace((char)('٠' + i), (char)('0' + i));
-        return (double.TryParse(normalized, NumberStyles.Float, CultureInfo.InvariantCulture, out result)
-                || double.TryParse(normalized, NumberStyles.Float, CultureInfo.CurrentCulture, out result))
-            && double.IsFinite(result) && result >= min && result <= max;
     }
 
     internal static string UriFor(Point? point, bool persian) =>

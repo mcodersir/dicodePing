@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -28,6 +29,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -45,6 +48,11 @@ import com.v2ray.ang.R
 import com.v2ray.ang.ui.compose.GlassAlertDialog
 import com.v2ray.ang.ui.compose.SettingsMenuItem
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 
 private class AndroidMockGpsBackend(context: Context) : MockGpsBackend {
     private val manager by lazy { checkNotNull(context.getSystemService(LocationManager::class.java)) }
@@ -99,6 +107,34 @@ internal fun MockLocationPreference(icon: Painter? = null, summary: String? = nu
     var remainingSeconds by remember { mutableStateOf(0L) }
     var invalid by remember { mutableStateOf(false) }
     var unavailableSettings by remember { mutableStateOf(false) }
+    var showMap by remember { mutableStateOf(false) }
+    var showSaved by remember { mutableStateOf(false) }
+    var points by remember { mutableStateOf<GpsLabPoints?>(null) }
+    var pointsRevision by remember { mutableIntStateOf(0) }
+    var writeFailed by remember { mutableStateOf(false) }
+    val store = remember(context.applicationContext) { GpsLabStore(context.applicationContext) }
+    val storageLock = remember { Mutex() }
+    val scope = rememberCoroutineScope()
+    LaunchedEffect(store) { points = withContext(Dispatchers.IO) { store.load() } }
+    val favorites = remember(points, pointsRevision) { points?.favorites.orEmpty() }
+    val recents = remember(points, pointsRevision) { points?.recent.orEmpty() }
+    fun savePoints() {
+        val snapshot = points?.serialize() ?: return
+        val expected = ++pointsRevision
+        scope.launch {
+            val result = storageLock.withLock {
+                withContext(Dispatchers.IO) { store.save(GpsLabPoints.parse(snapshot)) }
+            }
+            if (pointsRevision == expected) writeFailed = !result
+        }
+    }
+    fun select(point: MockGpsPoint) {
+        latitude = GpsLabProjection.input(point.latitude)
+        longitude = GpsLabProjection.input(point.longitude)
+        invalid = false
+        unavailableSettings = false
+        status = null
+    }
     val session = remember(context.applicationContext) {
         MockGpsSession(AndroidMockGpsBackend(context.applicationContext), SystemClock::elapsedRealtime)
     }
@@ -145,6 +181,8 @@ internal fun MockLocationPreference(icon: Painter? = null, summary: String? = nu
             show = false
             durationMenu = false
             showPresets = false
+            showMap = false
+            showSaved = false
             presetQuery = ""
         }
     }
@@ -157,6 +195,8 @@ internal fun MockLocationPreference(icon: Painter? = null, summary: String? = nu
                 Modifier.heightIn(max = 350.dp).verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
+                Text(stringResource(R.string.gps_lab_real_not_read), style = MaterialTheme.typography.titleSmall)
+                Text(stringResource(R.string.gps_lab_synthetic_scope))
                 Text(stringResource(R.string.dicode_mock_gps_instructions))
                 if (!active) {
                     TextButton(onClick = {
@@ -186,6 +226,15 @@ internal fun MockLocationPreference(icon: Painter? = null, summary: String? = nu
                             }
                         }
                     }
+                    val point = MockGpsPoint.parse(latitude, longitude)
+                    TextButton(onClick = { showMap = !showMap }) {
+                        Text(stringResource(if (showMap) R.string.gps_lab_hide_map else R.string.gps_lab_show_map))
+                    }
+                    if (showMap) {
+                        val mapDescription = stringResource(R.string.gps_lab_map_hint)
+                        Text(mapDescription, style = MaterialTheme.typography.bodySmall)
+                        GpsLabMap(point, mapDescription, ::select, Modifier.fillMaxWidth().padding(vertical = 3.dp))
+                    }
                     TextButton(onClick = { showPresets = !showPresets }) {
                         Text(stringResource(if (showPresets) R.string.dicode_mock_gps_hide_presets
                             else R.string.dicode_mock_gps_show_presets))
@@ -202,17 +251,46 @@ internal fun MockLocationPreference(icon: Painter? = null, summary: String? = nu
                         if (results.isEmpty()) Text(stringResource(R.string.dicode_mock_gps_no_presets))
                         results.take(5).forEach { preset ->
                             TextButton(onClick = {
-                                latitude = preset.latitude
-                                longitude = preset.longitude
-                                invalid = false
-                                unavailableSettings = false
-                                status = null
+                                MockGpsPoint.parse(preset.latitude, preset.longitude)?.let(::select)
                                 showPresets = false
                                 presetQuery = ""
                             }) { Text(preset.label(persian)) }
                         }
                         if (results.size > 5) Text(stringResource(R.string.dicode_mock_gps_more_presets))
                     }
+                    if (points != null) {
+                        val label = if (point != null && favorites.any {
+                                GpsLabProjection.input(it.latitude) == GpsLabProjection.input(point.latitude) &&
+                                    GpsLabProjection.input(it.longitude) == GpsLabProjection.input(point.longitude)
+                            }) R.string.gps_lab_remove_favorite else R.string.gps_lab_save_favorite
+                        TextButton(onClick = {
+                            if (point != null) {
+                                points?.toggleFavorite(point)
+                                savePoints()
+                            }
+                        }, enabled = point != null) { Text(stringResource(label)) }
+                        TextButton(onClick = { showSaved = !showSaved }) {
+                            Text(stringResource(if (showSaved) R.string.gps_lab_hide_saved else R.string.gps_lab_show_saved))
+                        }
+                        if (showSaved) {
+                            Text(stringResource(R.string.gps_lab_favorites), style = MaterialTheme.typography.titleSmall)
+                            if (favorites.isEmpty()) Text(stringResource(R.string.gps_lab_no_points))
+                            favorites.forEach { saved ->
+                                TextButton(onClick = { select(saved) }) { Text(saved.labText()) }
+                            }
+                            Text(stringResource(R.string.gps_lab_recent), style = MaterialTheme.typography.titleSmall)
+                            if (recents.isEmpty()) Text(stringResource(R.string.gps_lab_no_points))
+                            recents.forEach { saved ->
+                                TextButton(onClick = { select(saved) }) { Text(saved.labText()) }
+                            }
+                            if (recents.isNotEmpty()) TextButton(onClick = {
+                                points?.clearHistory()
+                                savePoints()
+                            }) { Text(stringResource(R.string.gps_lab_clear_history)) }
+                        }
+                    }
+                    if (writeFailed) Text(stringResource(R.string.gps_lab_save_failed),
+                        color = MaterialTheme.colorScheme.error)
                 }
                 OutlinedTextField(
                     value = latitude,
@@ -269,6 +347,10 @@ internal fun MockLocationPreference(icon: Painter? = null, summary: String? = nu
                     unavailableSettings = false
                     if (point != null) {
                         status = session.start(point, duration)
+                        if (status == MockGpsSession.Result.Started) {
+                            points?.recordSuccessfulTest(point)
+                            savePoints()
+                        }
                         remainingSeconds = session.remainingSeconds()
                     }
                 }
@@ -280,3 +362,7 @@ internal fun MockLocationPreference(icon: Painter? = null, summary: String? = nu
         },
     )
 }
+
+
+private fun MockGpsPoint.labText() =
+    "\u2066${GpsLabProjection.input(latitude)}, ${GpsLabProjection.input(longitude)}\u2069"

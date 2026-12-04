@@ -75,6 +75,9 @@ jobs:
           python scripts/test-cli-profile-persistence.py apps/desktop/DicodePing.Cli/bin/Release/net10.0/dicodeping.dll
       - name: Render desktop layout in both directions and themes
         run: dotnet run --project apps/desktop/DicodeUi.Smoke -c Release
+      - name: Verify 5.1.4 desktop onboarding and settings preservation
+        if: github.ref == 'refs/heads/codex/dev-5.1.4'
+        run: dotnet run --project apps/desktop/DicodeUi.Smoke -c Release -- --desktop-onboarding-514
       - uses: actions/upload-artifact@v7
         with:
           name: desktop-ui-checks

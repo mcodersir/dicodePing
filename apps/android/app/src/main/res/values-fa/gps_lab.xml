@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="gps_lab_real_not_read">موقعیت واقعی: خوانده یا ذخیره نمی‌شود</string>
+    <string name="gps_lab_synthetic_scope">موقعیت آزمایشی: اندروید آن را ساختگی علامت می‌زند. برنامه‌هایی که از ارائه‌دهندهٔ GPS آزمایشی استفاده می‌کنند ممکن است آن را دریافت کنند؛ نشانی IP تغییر نمی‌کند.</string>
+    <string name="gps_lab_show_map">انتخاب نقطه روی نقشهٔ آفلاین</string>
+    <string name="gps_lab_hide_map">بستن نقشهٔ آفلاین</string>
+    <string name="gps_lab_map_hint">برای وارد کردن مختصات آزمایشی، روی نقشهٔ شماتیک بزنید. برای انتخاب دقیق، عرض و طول جغرافیایی را در کادرها بنویسید.</string>
+    <string name="gps_lab_save_favorite">افزودن نقطهٔ آزمایشی به علاقه‌مندی‌ها</string>
+    <string name="gps_lab_remove_favorite">حذف نقطهٔ آزمایشی از علاقه‌مندی‌ها</string>
+    <string name="gps_lab_show_saved">علاقه‌مندی‌ها و آزمایش‌های اخیر</string>
+    <string name="gps_lab_hide_saved">پنهان کردن نقاط ذخیره‌شده</string>
+    <string name="gps_lab_favorites">نقاط آزمایشی موردعلاقه</string>
+    <string name="gps_lab_recent">نقاط آزمایشی اخیر</string>
+    <string name="gps_lab_no_points">هنوز نقطهٔ آزمایشی ندارید.</string>
+    <string name="gps_lab_clear_history">پاک کردن آزمایش‌های اخیر</string>
+    <string name="gps_lab_save_failed">نقاط آزمایشی روی این دستگاه ذخیره نشدند.</string>
+</resources>
