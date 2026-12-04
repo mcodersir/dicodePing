@@ -13,7 +13,8 @@ val approvedFoxWarpStage = providers.gradleProperty("dicodeOwnedWarpStage").orNu
     require(providers.gradleProperty("dicodeVersion").orNull == "5.1.3") {
         "The dedicated Fox provider is only qualified for the 5.1.3 candidate."
     }
-    require(providers.gradleProperty("ABI_FILTERS").orNull == "arm64-v8a" &&
+    val requestedAbis = providers.gradleProperty("ABI_FILTERS").orNull?.split(';')
+    require((requestedAbis == null || "arm64-v8a" in requestedAbis) &&
         path.resolve("jniLibs/arm64-v8a/libdicode_fox_owned_entry.so").isFile &&
         path.resolve("assets/dicode/fox-owned-entry/allowlist-v1.json").isFile) {
         "The approved Fox provider stage must include the ARM64 executable and signed allowlist asset."

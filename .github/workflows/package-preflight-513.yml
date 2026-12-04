@@ -228,6 +228,7 @@ jobs:
         if ($env:DICODE_OWNED_WARP_SHA -notmatch '^[a-f0-9]{64}$') { throw 'Owned provider pin missing' }
         Copy-Item "$env:RUNNER_TEMP/dicode-owned-warp/dicode-fox-owned-provider.exe" publish/bin/fox/
         Copy-Item "$env:RUNNER_TEMP/dicode-owned-warp/owned-warp.sha256" publish/bin/fox/
+        Copy-Item "$env:RUNNER_TEMP/dicode-owned-warp/LICENSE-Aether-AGPL.txt" publish/bin/fox/
     - name: Stage the optimized primary tree and independently downloadable runtimes
       shell: pwsh
       run: |
@@ -378,6 +379,8 @@ jobs:
           apps/android/app/src/main/assets/geo*.dat
           apps/android/app/src/main/assets/psiphon_servers.*
         key: ${{ steps.android-native-key.outputs.key }}
+    - name: Build the attested ARM64 Fox WARP payload before signing
+      run: bash tools/qa/fox-warp/stage-android-provider.sh "$RUNNER_TEMP/fox-owned-android-stage"
     - name: Build signed installable APKs
       env:
         DICODE_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
@@ -395,7 +398,7 @@ jobs:
         export DICODE_KEYSTORE_PATH="$RUNNER_TEMP/dicodeping-release.jks"
         chmod +x gradlew
         ./gradlew testFdroidDebugUnitTest --no-daemon -PdicodeVersion=5.1.3
-        ./gradlew assembleFdroidRelease --no-daemon -PdicodeVersion=5.1.3
+        ./gradlew assembleFdroidRelease --no-daemon -PdicodeVersion=5.1.3 "-PdicodeOwnedWarpStage=$RUNNER_TEMP/fox-owned-android-stage"
         ./gradlew assembleTvRelease --no-daemon -PdicodeVersion=5.1.3
         cd "$GITHUB_WORKSPACE"
         mkdir -p install-check
@@ -428,6 +431,14 @@ jobs:
       run: python scripts/canonicalize-apks.py --version 5.1.3 --code 55100300 --count 8 --optimized-primary
     - name: Validate APK identity, signature and bundled native cores
       run: python scripts/verify-release-apks.py --version 5.1.3 --code 55100300 --tv-splits --optimized-primary
+    - name: Validate the exact provider in signed ARM64 and Universal APKs
+      run: |
+        export PYTHONPATH="$GITHUB_WORKSPACE/scripts"
+        pin=$(cat "$RUNNER_TEMP/fox-owned-android-stage/owned-warp.sha256")
+        for edition in arm64-v8a universal; do
+          python tools/qa/fox-warp/stage_android_owned_provider.py verify-apk \
+            "dist-android/DicodePing-5.1.3-$edition.apk" --abi arm64-v8a --sha256 "$pin"
+        done
     - name: Remove temporary signing material
       if: always()
       run: rm -f -- "$RUNNER_TEMP/dicodeping-release.jks"

@@ -91,6 +91,16 @@ public sealed class FoxWindow : Window
         var connectionPanel = new StackPanel { Spacing = 12, Children = {
             new TextBlock { Text = FoxUi.T("پس از ورود، سرور روباه در فهرست پروفایل‌ها هم قابل اتصال است.", "After sign-in, connect from the profile list or this page."), TextWrapping = TextWrapping.Wrap }, new TextBlock { Text = FoxUi.T("کشور سرور", "Server country") }, country, copyProxy } };
         var warpHost = new ContentControl { IsVisible = false, HorizontalContentAlignment = HorizontalAlignment.Stretch };
+        var warpPrepare = new Button { Content = FoxUi.T("آماده‌سازی وارپ خودکار", "Prepare automatic WARP"),
+            HorizontalAlignment = HorizontalAlignment.Stretch };
+        var warpPreparation = new StackPanel { IsVisible = false, Spacing = 8, Children = {
+            new TextBlock { Text = FoxUi.T(
+                "وقتی وی‌پی‌ان قطع است، یک هویت جداگانهٔ کلادفلر برای مسیر پشتیبان روباه بسازید. ورود به حساب روباه تغییر نمی‌کند.",
+                "While disconnected, prepare a separate Cloudflare WARP identity for Fox as a backup route. Your Fox sign-in is unchanged."),
+                TextWrapping = TextWrapping.Wrap },
+            warpPrepare,
+        } };
+        bool canPrepareWarp = false;
         var warpEnabled = FoxAutomaticWindowsWarpActivation.IsOptedIn();
         bool warpAvailable = false;
         int warpCheckGeneration = 0;
@@ -174,6 +184,8 @@ public sealed class FoxWindow : Window
                 });
             }
             warpHost.IsEnabled = !connectPending;
+            warpPreparation.IsVisible = ready && canPrepareWarp;
+            warpPrepare.IsEnabled = !busy && !connectPending && !CoreManager.Instance.IsRunning;
             refresh.IsEnabled = !busy && ready;
             remove.IsEnabled = !busy && account is not null;
             accounts.IsEnabled = country.IsEnabled = add.IsEnabled = back.IsEnabled = !busy;
@@ -181,12 +193,15 @@ public sealed class FoxWindow : Window
         var cts = new CancellationTokenSource(); Closed += (_, _) => cts.Cancel();
         async Task CheckWarpAvailabilityAsync(bool reset = false) {
             var generation = ++warpCheckGeneration;
-            if (reset) { warpAvailable = false; Render(); }
+            if (reset) { warpAvailable = false; canPrepareWarp = false; Render(); }
             var selectedCountry = country.SelectedItem as string ?? "REC";
             var bindInterface = AppManager.Instance.Config.CoreBasicItem.BindInterface;
-            var available = await Task.Run(() => FoxAutomaticWindowsWarpActivation.IsAvailable(selectedCountry, bindInterface));
+            var check = await Task.Run(() => (
+                Available: FoxAutomaticWindowsWarpActivation.IsAvailable(selectedCountry, bindInterface),
+                CanPrepare: FoxAutomaticWindowsWarpActivation.CanPrepareIdentity()));
             if (cts.IsCancellationRequested || generation != warpCheckGeneration) return;
-            warpAvailable = available;
+            warpAvailable = check.Available;
+            canPrepareWarp = check.CanPrepare;
             Render();
         }
         async Task Load(string? id = null) {
@@ -267,6 +282,14 @@ public sealed class FoxWindow : Window
             account.Country = country.SelectedItem?.ToString() ?? "REC"; await FoxAccounts.SaveAsync(account);
             await FoxAccounts.RefreshAsync(account.Id, true, cts.Token); await Load(account.Id); await RefreshViews(); status.Text = FoxUi.T("سهمیه و ساب تازه شدند؛ یک سرور برای این حساب باقی می‌ماند.", "Allowance and subscription refreshed; this account retains one profile.");
         });
+        warpPrepare.Click += async (_, _) => await Run(async () => {
+            if (connectPending || CoreManager.Instance.IsRunning) return;
+            var prepared = await CoreManager.Instance.PrepareFoxWarpIdentityAsync(cts.Token);
+            await CheckWarpAvailabilityAsync(reset: true);
+            status.Text = prepared
+                ? FoxUi.T("وارپ آماده شد. حالا می‌توانید وارپ خودکار را روشن کنید.", "WARP is prepared. You can now turn on automatic WARP.")
+                : FoxUi.T("وارپ آماده نشد. وی‌پی‌ان را قطع کنید و دوباره امتحان کنید.", "WARP could not be prepared. Disconnect any VPN and try again.");
+        });
         connect.Click += async (_, _) => {
             if (connectPending || CurrentFoxConnected()) {
                 if (main.ProfilesViewModel.StopConnection is { } stop) await stop();
@@ -322,7 +345,7 @@ public sealed class FoxWindow : Window
         tabs.ItemsSource = new[] {
             new TabItem {
                 Header = TabHeader(FoxUi.T("اتصال و موقعیت", "Connection & location")),
-                Content = TabContent(accountPrompt, connect, connectionPanel, warpHost, allowancePanel, tutorial, new SponsorBanner { Placement = "fox" },
+                Content = TabContent(accountPrompt, connect, connectionPanel, warpPreparation, warpHost, allowancePanel, tutorial, new SponsorBanner { Placement = "fox" },
                     new TextBlock { Text = FoxUi.T("TCP و DNS رمزگذاری‌شده پشتیبانی می‌شوند؛ UDP عمومی پشتیبانی نمی‌شود.", "Supports TCP and encrypted DNS, not arbitrary UDP."), TextWrapping = TextWrapping.Wrap })
             },
             new TabItem {

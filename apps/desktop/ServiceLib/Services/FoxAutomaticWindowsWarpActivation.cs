@@ -26,6 +26,7 @@ public static class FoxAutomaticWindowsWarpActivation
 
     private sealed record Catalog(long SavedTicks, IReadOnlyDictionary<string, HashSet<string>> Entries);
     private sealed record Qualified(string Install, string UserRoot, byte[] Pin, uint Interface, HashSet<string> Authorities);
+    internal sealed record EnrollmentPackage(string Install, string UserRoot, byte[] Pin);
 
     /// <summary>Only use the successful result of the trusted private helper's live locations operation.</summary>
     public static void RememberTrustedLocations(JsonObject result)
@@ -127,6 +128,26 @@ public static class FoxAutomaticWindowsWarpActivation
             var now = Environment.TickCount64;
             if (!ValidCountry(country) || snapshot is null || now < snapshot.SavedTicks ||
                 now - snapshot.SavedTicks > MaxAgeMs || !snapshot.Entries.TryGetValue(country, out var authorities)) return null;
+            if (ReadEnrollmentPackage() is not { } package || !ValidPrivateIdentity(package.UserRoot)) return null;
+            var index = PhysicalInterface(configuredName);
+            return index == 0 ? null : new Qualified(package.Install, package.UserRoot, package.Pin, index, authorities);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Security.SecurityException or
+            NetworkInformationException or ArgumentException or CryptographicException or NotSupportedException) { return null; }
+    }
+
+    public static bool CanPrepareIdentity()
+    {
+        if (!OperatingSystem.IsWindows() || ReadEnrollmentPackage() is not { } package) return false;
+        try { return !ValidPrivateIdentity(package.UserRoot); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or CryptographicException) { return true; }
+    }
+
+    [SupportedOSPlatform("windows")]
+    internal static EnrollmentPackage? ReadEnrollmentPackage()
+    {
+        try
+        {
             var pins = typeof(FoxAutomaticWindowsWarpActivation).Assembly.GetCustomAttributes<AssemblyMetadataAttribute>()
                 .Where(a => string.Equals(a.Key, PinKey, StringComparison.Ordinal)).ToArray();
             if (pins is not [var declared] || declared.Value is not { Length: 64 } pin ||
@@ -147,12 +168,11 @@ public static class FoxAutomaticWindowsWarpActivation
                     !CryptographicOperations.FixedTimeEquals(SHA256.HashData(file), bytes)) return null;
             }
             var userRoot = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "DicodePing");
-            if (!ValidPrivateIdentity(userRoot)) return null;
-            var index = PhysicalInterface(configuredName);
-            return index == 0 ? null : new Qualified(appRoot, userRoot, bytes, index, authorities);
+
+            return new EnrollmentPackage(appRoot, userRoot, bytes);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Security.SecurityException or
-            NetworkInformationException or ArgumentException or CryptographicException or NotSupportedException) { return null; }
+            ArgumentException or CryptographicException or NotSupportedException) { return null; }
     }
 
     [SupportedOSPlatform("windows")]

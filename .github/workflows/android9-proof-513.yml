@@ -102,6 +102,9 @@ jobs:
           disable-animations: true
           script: bash scripts/test-android9-proof.sh
 
+      - name: Build attested native Fox WARP provider for API 28
+        if: matrix.abi == 'arm64-v8a' && github.repository == 'mcodersir/dicodePing'
+        run: bash tools/qa/fox-warp/stage-android-provider.sh "$RUNNER_TEMP/fox-owned-legacy-android-stage"
       - name: Build signed optimized ARM64 API 28 preflight package
         if: matrix.abi == 'arm64-v8a' && github.repository == 'mcodersir/dicodePing'
         working-directory: apps/android
@@ -117,10 +120,13 @@ jobs:
           trap 'rm -f -- "$DICODE_KEYSTORE_PATH"' EXIT
           printf '%s' "$DICODE_KEYSTORE_BASE64" | base64 --decode > "$DICODE_KEYSTORE_PATH"
           unset DICODE_KEYSTORE_BASE64
-          ./gradlew :app:assembleFdroidRelease --no-daemon -PdicodeAndroid9Release=true -PdicodeVersion=5.1.3 -PABI_FILTERS=arm64-v8a
+          ./gradlew :app:assembleFdroidRelease --no-daemon -PdicodeAndroid9Release=true -PdicodeVersion=5.1.3 -PABI_FILTERS=arm64-v8a "-PdicodeOwnedWarpStage=$RUNNER_TEMP/fox-owned-legacy-android-stage"
       - name: Validate release identity and produce local checksums
         if: matrix.abi == 'arm64-v8a' && github.repository == 'mcodersir/dicodePing'
         run: |
           apk="apps/android/app/build/outputs/apk/fdroid/release/DicodePing-5.1.3-android9-optimized-arm64-v8a.apk"
           python scripts/verify-android9-release.py "$apk"
+          export PYTHONPATH="$GITHUB_WORKSPACE/scripts"
+          pin=$(cat "$RUNNER_TEMP/fox-owned-legacy-android-stage/owned-warp.sha256")
+          python tools/qa/fox-warp/stage_android_owned_provider.py verify-apk "$apk" --abi arm64-v8a --sha256 "$pin"
           sha256sum "$apk" > "$RUNNER_TEMP/android9-package-sha256.txt"

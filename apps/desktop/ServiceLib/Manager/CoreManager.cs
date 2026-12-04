@@ -20,6 +20,7 @@ public class CoreManager
     private bool _linuxSudo = false;
     private Func<bool, string, Task>? _updateFunc;
     private readonly SemaphoreSlim _lifecycleGate = new(1, 1);
+    private readonly FoxOwnedWindowsPreVpnGate _foxEnrollmentGate = new();
     public long SessionId { get; private set; }
     public string? ActiveProfileId { get; private set; }
     // Use the route resolved at startup, not the current selection or an unchanged stored profile.
@@ -99,7 +100,31 @@ public class CoreManager
     public async Task LoadCore(CoreConfigContext? mainContext, CoreConfigContext? preContext)
     {
         await _lifecycleGate.WaitAsync();
-        try { await LoadCoreExclusive(mainContext, preContext); }
+        try
+        {
+            using var transition = OperatingSystem.IsWindows() ? await _foxEnrollmentGate.EnterVpnMutationAsync() : null;
+            await LoadCoreExclusive(mainContext, preContext);
+        }
+        finally { _lifecycleGate.Release(); }
+    }
+
+    public async Task<bool> PrepareFoxWarpIdentityAsync(CancellationToken cancellation)
+    {
+        if (!OperatingSystem.IsWindows() || FoxAutomaticWindowsWarpActivation.ReadEnrollmentPackage() is not { } package)
+            return false;
+        // Don't queue a preparation for later. The user must choose it while
+        // disconnected, and a pending app profile start takes precedence.
+        if (!await _lifecycleGate.WaitAsync(0, cancellation)) return false;
+        try
+        {
+            bool Disconnected() => !_chainReady &&
+                (_processService is null || _processService.HasExited) &&
+                (_processPreService is null || _processPreService.HasExited) &&
+                (_foxProcess is null || _foxProcess.HasExited);
+            if (!Disconnected()) return false;
+            var reviewedRoots = System.Text.Encoding.ASCII.GetBytes(EmbedUtils.GetEmbedText(Global.MozillaRootCertFileName));
+            return await _foxEnrollmentGate.PrepareApprovedAsync(Disconnected, package.Install, package.Pin, reviewedRoots, cancellation);
+        }
         finally { _lifecycleGate.Release(); }
     }
 
@@ -292,7 +317,11 @@ public class CoreManager
     public async Task CoreStop(bool keepEntryHop = false)
     {
         await _lifecycleGate.WaitAsync();
-        try { await CoreStopExclusive(keepEntryHop); }
+        try
+        {
+            using var transition = OperatingSystem.IsWindows() ? await _foxEnrollmentGate.EnterVpnMutationAsync() : null;
+            await CoreStopExclusive(keepEntryHop);
+        }
         finally { _lifecycleGate.Release(); }
     }
 
