@@ -43,9 +43,9 @@ internal fun GpsLabMap(selected: MockGpsPoint?, description: String, onPick: (Mo
         }
         for (outline in outlines) {
             val shape = Path()
-            outline.chunked(2).forEachIndexed { index, p ->
-                val x = ((p[0] + 180f) / 360f) * size.width
-                val y = ((90f - p[1]) / 180f) * size.height
+            for (index in 0 until (outline.size - 1) step 2) {
+                val x = ((outline[index] + 180f) / 360f) * size.width
+                val y = ((90f - outline[index + 1]) / 180f) * size.height
                 if (index == 0) shape.moveTo(x, y) else shape.lineTo(x, y)
             }
             shape.close()
