@@ -54,6 +54,7 @@ internal static class DicodeGlass513Smoke
         host.Close();
         Console.WriteLine("PASS 513: former Classic uses distinct, translucent Glass scenes with Persian names");
         VerifyLiveAppearanceChooser();
+        VerifyLiveLocalePreservesSubscriptionDraft();
     }
 
     private static void VerifyLiveAppearanceChooser()
@@ -108,6 +109,60 @@ internal static class DicodeGlass513Smoke
             CultureInfo.DefaultThreadCurrentUICulture = oldDefaultCulture;
             CultureInfo.CurrentUICulture = oldThreadCulture;
         }
+    }
+
+    private static void VerifyLiveLocalePreservesSubscriptionDraft()
+    {
+        var oldDefaultCulture = CultureInfo.DefaultThreadCurrentUICulture;
+        var oldThreadCulture = CultureInfo.CurrentUICulture;
+        var oldResourceCulture = ResUI.Culture;
+        var language = typeof(ThemeSettingViewModel).Assembly.GetType("v2rayN.Desktop.Common.DesktopLiveLanguage")!;
+        var apply = language.GetMethod("Apply", BindingFlags.Static | BindingFlags.NonPublic)!;
+        var captions = language.GetMethod("UpdateCaptions", BindingFlags.Static | BindingFlags.NonPublic)!;
+        var original = new SubItem { Id = "locale-draft", Remarks = "Saved subscription", Url = "https://example.invalid/subscription" };
+        var model = new ServiceLib.ViewModels.SubEditViewModel(original);
+        var dialog = new SubEditWindow { ViewModel = model };
+        try
+        {
+            apply.Invoke(null, ["en"]);
+            dialog.Show();
+            Dispatcher.UIThread.RunJobs();
+            var title = dialog.Title;
+            var save = dialog.FindControl<Button>("btnSave")!;
+            var oldSave = save.Content;
+            var draft = dialog.FindControl<TextBox>("txtRemarks")!;
+            draft.Text = "Unsaved live draft";
+            Dispatcher.UIThread.RunJobs();
+            draft.SelectionStart = 8;
+            draft.SelectionEnd = 12;
+
+            apply.Invoke(null, ["fa"]);
+            Dispatcher.UIThread.RunJobs();
+            if (!dialog.IsVisible || !ReferenceEquals(dialog.ViewModel, model)
+                || dialog.Title == title || dialog.Title != ResUI.menuSubSetting
+                || Equals(save.Content, oldSave) || !Equals(save.Content, ResUI.TbConfirm)
+                || dialog.FlowDirection != FlowDirection.RightToLeft
+                || !ReferenceEquals(dialog.FindControl<TextBox>("txtRemarks"), draft)
+                || draft.Text != "Unsaved live draft" || model.SelectedSource.Remarks != draft.Text
+                || draft.SelectionStart != 8 || draft.SelectionEnd != 12
+                || original.Remarks != "Saved subscription")
+                throw new Exception("Live locale change didn't update the existing dialog or disturbed its draft");
+
+            apply.Invoke(null, ["en"]);
+            Dispatcher.UIThread.RunJobs();
+            if (dialog.Title != title || !Equals(save.Content, oldSave)
+                || dialog.FlowDirection != FlowDirection.LeftToRight || draft.Text != "Unsaved live draft")
+                throw new Exception("Live locale change didn't round-trip the existing dialog");
+        }
+        finally
+        {
+            dialog.Close();
+            ResUI.Culture = oldResourceCulture;
+            CultureInfo.DefaultThreadCurrentUICulture = oldDefaultCulture;
+            CultureInfo.CurrentUICulture = oldThreadCulture;
+            captions.Invoke(null, [oldResourceCulture ?? oldThreadCulture]);
+        }
+        Console.WriteLine("PASS 514: existing subscription dialog re-localizes EN/FA without rebuilding or saving its draft");
     }
 
     internal static void VerifySubscriptions()

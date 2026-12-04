@@ -5,7 +5,6 @@
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:dd="clr-namespace:v2rayN.Desktop.DesignData"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-    xmlns:resx="clr-namespace:ServiceLib.Resx;assembly=ServiceLib"
     xmlns:vms="clr-namespace:ServiceLib.ViewModels;assembly=ServiceLib"
     x:DataType="vms:RoutingSettingViewModel"
     Design.DataContext="{x:Static dd:DesignData.RoutingSetting}"
@@ -13,8 +12,8 @@
 
     <DockPanel>
         <Menu Margin="{StaticResource Margin4}" DockPanel.Dock="Top">
-            <MenuItem x:Name="menuRoutingAdvancedAdd2" Header="{x:Static resx:ResUI.menuRoutingAdvancedAdd}" />
-            <MenuItem x:Name="menuRoutingAdvancedImportRules2" Header="{x:Static resx:ResUI.menuRoutingAdvancedImportRules}" />
+            <MenuItem x:Name="menuRoutingAdvancedAdd2" Header="{DynamicResource DicodeLoc.menuRoutingAdvancedAdd}" />
+            <MenuItem x:Name="menuRoutingAdvancedImportRules2" Header="{DynamicResource DicodeLoc.menuRoutingAdvancedImportRules}" />
         </Menu>
 
         <Grid
@@ -29,7 +28,7 @@
                 Margin="{StaticResource Margin4}"
                 VerticalAlignment="Center">
                 <HyperlinkButton Classes="WithIcon" Click="linkdomainStrategy_Click">
-                    <TextBlock Text="{x:Static resx:ResUI.TbdomainStrategy}" />
+                    <TextBlock Text="{DynamicResource DicodeLoc.TbdomainStrategy}" />
                 </HyperlinkButton>
             </TextBlock>
             <ComboBox
@@ -46,7 +45,7 @@
                 Margin="{StaticResource Margin4}"
                 VerticalAlignment="Center">
                 <HyperlinkButton Classes="WithIcon" Click="linkdomainStrategy4Singbox_Click">
-                    <TextBlock Text="{x:Static resx:ResUI.TbdomainStrategy4Singbox}" />
+                    <TextBlock Text="{DynamicResource DicodeLoc.TbdomainStrategy4Singbox}" />
                 </HyperlinkButton>
             </TextBlock>
             <ComboBox
@@ -57,14 +56,14 @@
                 HorizontalAlignment="Left"
                 VerticalAlignment="Center" />
 
-            <TextBlock Grid.Row="2" Grid.Column="0" Margin="{StaticResource Margin4}" VerticalAlignment="Center" Text="{x:Static resx:ResUI.DicodeDomainFilter}" />
+            <TextBlock Grid.Row="2" Grid.Column="0" Margin="{StaticResource Margin4}" VerticalAlignment="Center" Text="{DynamicResource DicodeLoc.DicodeDomainFilter}" />
             <ComboBox
                 x:Name="cmbDomainFilterMode"
                 Grid.Row="2"
                 Grid.Column="1"
                 Margin="{StaticResource Margin4}"
                 HorizontalAlignment="Left" />
-            <TextBlock Grid.Row="3" Grid.Column="0" Margin="{StaticResource Margin4}" VerticalAlignment="Center" Text="{x:Static resx:ResUI.DicodeDomainList}" />
+            <TextBlock Grid.Row="3" Grid.Column="0" Margin="{StaticResource Margin4}" VerticalAlignment="Center" Text="{DynamicResource DicodeLoc.DicodeDomainList}" />
             <TextBox
                 x:Name="txtDomainFilter"
                 Grid.Row="3"
@@ -72,11 +71,11 @@
                 Margin="{StaticResource Margin4}"
                 AcceptsReturn="True"
                 TextWrapping="Wrap"
-                PlaceholderText="{x:Static resx:ResUI.DicodeDomainFilterWatermark}" />
+                PlaceholderText="{DynamicResource DicodeLoc.DicodeDomainFilterWatermark}" />
         </Grid>
 
         <TabControl x:Name="tabAdvanced">
-            <TabItem HorizontalAlignment="Left" Header="{x:Static resx:ResUI.TbRoutingTabRuleList}">
+            <TabItem HorizontalAlignment="Left" Header="{DynamicResource DicodeLoc.TbRoutingTabRuleList}">
                 <DataGrid
                     x:Name="lstRoutings"
                     AutoGenerateColumns="False"
@@ -92,21 +91,21 @@
                     </DataGrid.KeyBindings>
                     <DataGrid.ContextMenu>
                         <ContextMenu>
-                            <MenuItem x:Name="menuRoutingAdvancedAdd" Header="{x:Static resx:ResUI.menuRoutingAdvancedAdd}" />
+                            <MenuItem x:Name="menuRoutingAdvancedAdd" Header="{DynamicResource DicodeLoc.menuRoutingAdvancedAdd}" />
                             <MenuItem
                                 x:Name="menuRoutingAdvancedRemove"
-                                Header="{x:Static resx:ResUI.menuRoutingAdvancedRemove}"
+                                Header="{DynamicResource DicodeLoc.menuRoutingAdvancedRemove}"
                                 InputGesture="Back" />
                             <MenuItem
                                 x:Name="menuRoutingAdvancedSelectAll"
-                                Header="{x:Static resx:ResUI.menuSelectAll}"
+                                Header="{DynamicResource DicodeLoc.menuSelectAll}"
                                 InputGesture="Ctrl+A" />
                             <MenuItem
                                 x:Name="menuRoutingAdvancedSetDefault"
-                                Header="{x:Static resx:ResUI.menuRoutingAdvancedSetDefault}"
+                                Header="{DynamicResource DicodeLoc.menuRoutingAdvancedSetDefault}"
                                 InputGesture="Enter" />
                             <Separator />
-                            <MenuItem x:Name="menuRoutingAdvancedImportRules" Header="{x:Static resx:ResUI.menuRoutingAdvancedImportRules}" />
+                            <MenuItem x:Name="menuRoutingAdvancedImportRules" Header="{DynamicResource DicodeLoc.menuRoutingAdvancedImportRules}" />
                         </ContextMenu>
                     </DataGrid.ContextMenu>
 
@@ -114,16 +113,16 @@
                         <DataGridCheckBoxColumn Binding="{Binding IsActive}" />
                         <DataGridTextColumn
                             Binding="{Binding Remarks}"
-                            Header="{x:Static resx:ResUI.LvRemarks}" />
+                            Header="{DynamicResource DicodeLoc.LvRemarks}" />
                         <DataGridTextColumn
                             Binding="{Binding RuleNum}"
-                            Header="{x:Static resx:ResUI.LvCount}" />
+                            Header="{DynamicResource DicodeLoc.LvCount}" />
                         <DataGridTextColumn
                             Binding="{Binding Sort}"
-                            Header="{x:Static resx:ResUI.LvSort}" />
+                            Header="{DynamicResource DicodeLoc.LvSort}" />
                         <DataGridTextColumn
                             Binding="{Binding Url}"
-                            Header="{x:Static resx:ResUI.LvUrl}" />
+                            Header="{DynamicResource DicodeLoc.LvUrl}" />
                     </DataGrid.Columns>
                 </DataGrid>
             </TabItem>

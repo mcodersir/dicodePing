@@ -4,7 +4,6 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-    xmlns:resx="clr-namespace:ServiceLib.Resx;assembly=ServiceLib"
     Width="420"
     MinWidth="272"
     MaxWidth="600"
@@ -29,9 +28,9 @@
             </ScrollViewer>
             <Grid Grid.Row="2" ColumnDefinitions="*,*" ColumnSpacing="8">
                 <Button x:Name="btnNo" MinHeight="42" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
-                        Content="{x:Static resx:ResUI.TbCancel}" IsCancel="True" />
+                        Content="{DynamicResource DicodeLoc.TbCancel}" IsCancel="True" />
                 <Button Grid.Column="1" x:Name="btnYes" MinHeight="42" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
-                        Content="{x:Static resx:ResUI.TbConfirm}" />
+                        Content="{DynamicResource DicodeLoc.TbConfirm}" />
             </Grid>
         </Grid>
     </Border>

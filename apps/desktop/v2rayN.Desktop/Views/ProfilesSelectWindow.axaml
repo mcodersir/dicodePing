@@ -1,13 +1,13 @@
 <Window
+    FlowDirection="{DynamicResource DicodeLoc.FlowDirection}"
     x:Class="v2rayN.Desktop.Views.ProfilesSelectWindow"
     xmlns="https://github.com/avaloniaui"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:dd="clr-namespace:v2rayN.Desktop.DesignData"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-    xmlns:resx="clr-namespace:ServiceLib.Resx;assembly=ServiceLib"
     xmlns:vms="clr-namespace:ServiceLib.ViewModels;assembly=ServiceLib"
-    Title="{x:Static resx:ResUI.TbSelectProfile}"
+    Title="{DynamicResource DicodeLoc.TbSelectProfile}"
     Width="800"
     Height="450"
     x:DataType="vms:ProfilesSelectViewModel"
@@ -24,13 +24,13 @@
             <Button
                 x:Name="btnSave"
                 Width="100"
-                Content="{x:Static resx:ResUI.TbConfirm}"
+                Content="{DynamicResource DicodeLoc.TbConfirm}"
                 IsDefault="True" />
             <Button
                 x:Name="btnCancel"
                 Width="100"
                 Margin="{StaticResource MarginLr8}"
-                Content="{x:Static resx:ResUI.TbCancel}"
+                Content="{DynamicResource DicodeLoc.TbCancel}"
                 IsCancel="True" />
         </StackPanel>
 
@@ -55,7 +55,7 @@
                         x:Name="btnAutofitColumnWidth"
                         Margin="{StaticResource MarginLr4}"
                         Classes="IconButton Success"
-                        ToolTip.Tip="{x:Static resx:ResUI.menuProfileAutofitColumnWidth}">
+                        ToolTip.Tip="{DynamicResource DicodeLoc.menuProfileAutofitColumnWidth}">
                         <Button.Content>
                             <PathIcon Data="{StaticResource SemiIconExpand}" />
                         </Button.Content>
@@ -67,7 +67,7 @@
                         Margin="{StaticResource MarginLr4}"
                         VerticalContentAlignment="Center"
                         Text="{Binding ServerFilter, Mode=TwoWay}"
-                        PlaceholderText="{x:Static resx:ResUI.MsgServerTitle}" />
+                        PlaceholderText="{DynamicResource DicodeLoc.MsgServerTitle}" />
                 </WrapPanel>
 
                 <!--  Profiles grid  -->
@@ -89,37 +89,37 @@
                         <DataGridTextColumn
                             Width="80"
                             Binding="{Binding ConfigType}"
-                            Header="{x:Static resx:ResUI.LvServiceType}"
+                            Header="{DynamicResource DicodeLoc.LvServiceType}"
                             Tag="ConfigType" />
                         <DataGridTextColumn
                             Width="200"
                             Binding="{Binding Remarks}"
-                            Header="{x:Static resx:ResUI.LvRemarks}"
+                            Header="{DynamicResource DicodeLoc.LvRemarks}"
                             Tag="Remarks" />
                         <DataGridTextColumn
                             Width="200"
                             Binding="{Binding Address}"
-                            Header="{x:Static resx:ResUI.LvAddress}"
+                            Header="{DynamicResource DicodeLoc.LvAddress}"
                             Tag="Address" />
                         <DataGridTextColumn
                             Width="100"
                             Binding="{Binding Port}"
-                            Header="{x:Static resx:ResUI.LvPort}"
+                            Header="{DynamicResource DicodeLoc.LvPort}"
                             Tag="Port" />
                         <DataGridTextColumn
                             Width="100"
                             Binding="{Binding Network}"
-                            Header="{x:Static resx:ResUI.LvTransportProtocol}"
+                            Header="{DynamicResource DicodeLoc.LvTransportProtocol}"
                             Tag="Network" />
                         <DataGridTextColumn
                             Width="100"
                             Binding="{Binding StreamSecurity}"
-                            Header="{x:Static resx:ResUI.LvTLS}"
+                            Header="{DynamicResource DicodeLoc.LvTLS}"
                             Tag="StreamSecurity" />
                         <DataGridTextColumn
                             Width="100"
                             Binding="{Binding SubRemarks}"
-                            Header="{x:Static resx:ResUI.LvSubscription}"
+                            Header="{DynamicResource DicodeLoc.LvSubscription}"
                             Tag="SubRemarks" />
                     </DataGrid.Columns>
                 </DataGrid>

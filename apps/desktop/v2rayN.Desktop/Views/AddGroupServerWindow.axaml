@@ -1,13 +1,13 @@
 <Window
+    FlowDirection="{DynamicResource DicodeLoc.FlowDirection}"
     x:Class="v2rayN.Desktop.Views.AddGroupServerWindow"
     xmlns="https://github.com/avaloniaui"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:dd="clr-namespace:v2rayN.Desktop.DesignData"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-    xmlns:resx="clr-namespace:ServiceLib.Resx;assembly=ServiceLib"
     xmlns:vms="clr-namespace:ServiceLib.ViewModels;assembly=ServiceLib"
-    Title="{x:Static resx:ResUI.menuServers}"
+    Title="{DynamicResource DicodeLoc.menuServers}"
     Width="900"
     Height="700"
     x:DataType="vms:AddGroupServerViewModel"
@@ -41,13 +41,13 @@
             <Button
                 x:Name="btnSave"
                 Width="100"
-                Content="{x:Static resx:ResUI.TbConfirm}"
+                Content="{DynamicResource DicodeLoc.TbConfirm}"
                 IsDefault="True" />
             <Button
                 x:Name="btnCancel"
                 Width="100"
                 Margin="{StaticResource MarginLr8}"
-                Content="{x:Static resx:ResUI.TbCancel}"
+                Content="{DynamicResource DicodeLoc.TbCancel}"
                 IsCancel="True" />
         </StackPanel>
 
@@ -59,14 +59,14 @@
                 Grid.Row="0"
                 Grid.Column="0"
                 Margin="{StaticResource Margin4}"
-                Text="{x:Static resx:ResUI.menuServers}" />
+                Text="{DynamicResource DicodeLoc.menuServers}" />
 
             <TextBlock x:Name="remarksLabel"
                 Grid.Row="1"
                 Grid.Column="0"
                 Margin="{StaticResource Margin4}"
                 VerticalAlignment="Center"
-                Text="{x:Static resx:ResUI.TbRemarks}" />
+                Text="{DynamicResource DicodeLoc.TbRemarks}" />
             <TextBox
                 x:Name="txtRemarks"
                 Grid.Row="1"
@@ -79,7 +79,7 @@
                 Grid.Column="0"
                 Margin="{StaticResource Margin4}"
                 VerticalAlignment="Center"
-                Text="{x:Static resx:ResUI.TbCoreType}" />
+                Text="{DynamicResource DicodeLoc.TbCoreType}" />
             <ComboBox
                 x:Name="cmbCoreType"
                 Grid.Row="2"
@@ -97,7 +97,7 @@
                     Grid.Column="0"
                     Margin="{StaticResource Margin4}"
                     VerticalAlignment="Center"
-                    Text="{x:Static resx:ResUI.TbPolicyGroupType}" />
+                    Text="{DynamicResource DicodeLoc.TbPolicyGroupType}" />
                 <ComboBox
                     x:Name="cmbPolicyGroupType"
                     Grid.Column="1"
@@ -110,7 +110,7 @@
             x:Name="tabControl"
             HorizontalContentAlignment="Stretch"
             DockPanel.Dock="Top">
-            <TabItem HorizontalAlignment="Left" Header="{x:Static resx:ResUI.menuServerList}">
+            <TabItem HorizontalAlignment="Left" Header="{DynamicResource DicodeLoc.menuServerList}">
                 <Grid
                     Margin="{StaticResource Margin8}"
                     ColumnDefinitions="Auto,Auto,Auto"
@@ -121,7 +121,7 @@
                         Grid.Column="0"
                         Margin="{StaticResource Margin4}"
                         VerticalAlignment="Center"
-                        Text="{x:Static resx:ResUI.menuSubscription}" />
+                        Text="{DynamicResource DicodeLoc.menuSubscription}" />
                     <ComboBox
                         x:Name="cmbSubChildItems"
                         Grid.Row="0"
@@ -135,7 +135,7 @@
                         Grid.Column="2"
                         Margin="{StaticResource Margin4}"
                         VerticalAlignment="Center"
-                        Text="{x:Static resx:ResUI.TbPolicyGroupSubChildTip}"
+                        Text="{DynamicResource DicodeLoc.TbPolicyGroupSubChildTip}"
                         TextWrapping="Wrap" />
 
                     <TextBlock
@@ -143,7 +143,7 @@
                         Grid.Column="0"
                         Margin="{StaticResource Margin4}"
                         VerticalAlignment="Center"
-                        Text="{x:Static resx:ResUI.LvFilter}" />
+                        Text="{DynamicResource DicodeLoc.LvFilter}" />
                     <ComboBox
                         x:Name="cmbFilter"
                         Grid.Row="1"
@@ -155,7 +155,7 @@
                 </Grid>
             </TabItem>
 
-            <TabItem HorizontalAlignment="Left" Header="{x:Static resx:ResUI.menuServerList2}">
+            <TabItem HorizontalAlignment="Left" Header="{DynamicResource DicodeLoc.menuServerList2}">
                 <DockPanel>
                     <WrapPanel x:Name="chainHopActions" IsVisible="False" DockPanel.Dock="Top" Margin="0,0,0,8" ItemSpacing="6" LineSpacing="6">
                         <Button x:Name="btnChainAdd" />
@@ -178,31 +178,31 @@
                     SelectionMode="Extended">
                     <DataGrid.ContextMenu>
                         <ContextMenu>
-                            <MenuItem x:Name="menuAddChildServer" Header="{x:Static resx:ResUI.menuAddChildServer}" />
+                            <MenuItem x:Name="menuAddChildServer" Header="{DynamicResource DicodeLoc.menuAddChildServer}" />
                             <MenuItem
                                 x:Name="menuRemoveChildServer"
-                                Header="{x:Static resx:ResUI.menuRemoveChildServer}"
+                                Header="{DynamicResource DicodeLoc.menuRemoveChildServer}"
                                 InputGesture="Back" />
                             <MenuItem
                                 x:Name="menuSelectAllChild"
-                                Header="{x:Static resx:ResUI.menuSelectAll}"
+                                Header="{DynamicResource DicodeLoc.menuSelectAll}"
                                 InputGesture="Ctrl+A" />
                             <Separator />
                             <MenuItem
                                 x:Name="menuMoveTop"
-                                Header="{x:Static resx:ResUI.menuMoveTop}"
+                                Header="{DynamicResource DicodeLoc.menuMoveTop}"
                                 InputGesture="T" />
                             <MenuItem
                                 x:Name="menuMoveUp"
-                                Header="{x:Static resx:ResUI.menuMoveUp}"
+                                Header="{DynamicResource DicodeLoc.menuMoveUp}"
                                 InputGesture="U" />
                             <MenuItem
                                 x:Name="menuMoveDown"
-                                Header="{x:Static resx:ResUI.menuMoveDown}"
+                                Header="{DynamicResource DicodeLoc.menuMoveDown}"
                                 InputGesture="D" />
                             <MenuItem
                                 x:Name="menuMoveBottom"
-                                Header="{x:Static resx:ResUI.menuMoveBottom}"
+                                Header="{DynamicResource DicodeLoc.menuMoveBottom}"
                                 InputGesture="B" />
                         </ContextMenu>
                     </DataGrid.ContextMenu>
@@ -210,32 +210,32 @@
                         <DataGridTextColumn
                             Width="150"
                             Binding="{Binding ConfigType}"
-                            Header="{x:Static resx:ResUI.LvServiceType}" />
+                            Header="{DynamicResource DicodeLoc.LvServiceType}" />
                         <DataGridTextColumn
                             Width="200"
                             Binding="{Binding Remarks}"
-                            Header="{x:Static resx:ResUI.LvRemarks}" />
+                            Header="{DynamicResource DicodeLoc.LvRemarks}" />
                         <DataGridTextColumn
                             Width="200"
                             Binding="{Binding Address}"
-                            Header="{x:Static resx:ResUI.LvAddress}" />
+                            Header="{DynamicResource DicodeLoc.LvAddress}" />
                         <DataGridTextColumn
                             Width="100"
                             Binding="{Binding Port}"
-                            Header="{x:Static resx:ResUI.LvPort}" />
+                            Header="{DynamicResource DicodeLoc.LvPort}" />
                         <DataGridTextColumn
                             Width="100"
                             Binding="{Binding Network}"
-                            Header="{x:Static resx:ResUI.LvTransportProtocol}" />
+                            Header="{DynamicResource DicodeLoc.LvTransportProtocol}" />
                         <DataGridTextColumn
                             Width="100"
                             Binding="{Binding StreamSecurity}"
-                            Header="{x:Static resx:ResUI.LvTLS}" />
+                            Header="{DynamicResource DicodeLoc.LvTLS}" />
                     </DataGrid.Columns>
                     </DataGrid>
                 </DockPanel>
             </TabItem>
-            <TabItem HorizontalAlignment="Left" Header="{x:Static resx:ResUI.menuServerListPreview}">
+            <TabItem HorizontalAlignment="Left" Header="{DynamicResource DicodeLoc.menuServerListPreview}">
                 <DataGrid
                     x:Name="lstPreviewChild"
                     AutoGenerateColumns="False"
@@ -253,27 +253,27 @@
                         <DataGridTextColumn
                             Width="150"
                             Binding="{Binding ConfigType}"
-                            Header="{x:Static resx:ResUI.LvServiceType}" />
+                            Header="{DynamicResource DicodeLoc.LvServiceType}" />
                         <DataGridTextColumn
                             Width="200"
                             Binding="{Binding Remarks}"
-                            Header="{x:Static resx:ResUI.LvRemarks}" />
+                            Header="{DynamicResource DicodeLoc.LvRemarks}" />
                         <DataGridTextColumn
                             Width="200"
                             Binding="{Binding Address}"
-                            Header="{x:Static resx:ResUI.LvAddress}" />
+                            Header="{DynamicResource DicodeLoc.LvAddress}" />
                         <DataGridTextColumn
                             Width="100"
                             Binding="{Binding Port}"
-                            Header="{x:Static resx:ResUI.LvPort}" />
+                            Header="{DynamicResource DicodeLoc.LvPort}" />
                         <DataGridTextColumn
                             Width="100"
                             Binding="{Binding Network}"
-                            Header="{x:Static resx:ResUI.LvTransportProtocol}" />
+                            Header="{DynamicResource DicodeLoc.LvTransportProtocol}" />
                         <DataGridTextColumn
                             Width="100"
                             Binding="{Binding StreamSecurity}"
-                            Header="{x:Static resx:ResUI.LvTLS}" />
+                            Header="{DynamicResource DicodeLoc.LvTLS}" />
                     </DataGrid.Columns>
                 </DataGrid>
             </TabItem>

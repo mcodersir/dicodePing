@@ -22,7 +22,7 @@ internal class AndroidManagedModules(private val store: Store) {
     enum class Mode { Vpn, ProxyOnly, Root, Unknown }
     enum class Outcome {
         NextConnection, NextReadyEvent, Unchanged, ReadOnlyConfiguration, UnsupportedMode,
-        UnsupportedPath, BlockRouteUnavailable, DiagnosticPathUnavailable,
+        UnsupportedPath, BlockRouteUnavailable, DiagnosticPathUnavailable, AlreadyEnforced,
     }
 
     /** Evidence must come from the selected runtime, not user preference, a protocol label, or JSON. */
@@ -32,6 +32,7 @@ internal class AndroidManagedModules(private val store: Store) {
         val path: PathKind,
         val blockRouteAvailable: Boolean = false,
         val diagnosticPathAvailable: Boolean = false,
+        val udp443AlreadyEnforced: Boolean = false,
     )
 
     data class Values(
@@ -115,7 +116,7 @@ internal class AndroidManagedModules(private val store: Store) {
         if (draft.scope != actual || draft != prepare(draft.base, actual, draft.decisions.map(Decision::change))) {
             return Result.Conflict
         }
-        val allowed = setOf(Outcome.NextConnection, Outcome.NextReadyEvent, Outcome.Unchanged)
+        val allowed = setOf(Outcome.NextConnection, Outcome.NextReadyEvent, Outcome.Unchanged, Outcome.AlreadyEnforced)
         if (!acceptCompatibleSubset && draft.decisions.any { it.outcome !in allowed }) return Result.ReviewRequired
         if (draft.base.values == draft.desired) {
             return if (store.read() == draft.base) Result.Unchanged else Result.Conflict
@@ -151,8 +152,11 @@ internal class AndroidManagedModules(private val store: Store) {
             }
             return when (scope.path) {
                 PathKind.ImportedJson, PathKind.ProxyChain -> Outcome.ReadOnlyConfiguration
-                PathKind.GeneratedXray, PathKind.ManagedFoxBridge ->
-                    if (scope.blockRouteAvailable) Outcome.NextConnection else Outcome.BlockRouteUnavailable
+                PathKind.GeneratedXray, PathKind.ManagedFoxBridge -> when {
+                    !scope.blockRouteAvailable -> Outcome.BlockRouteUnavailable
+                    module == Module.Udp443 && scope.udp443AlreadyEnforced -> Outcome.AlreadyEnforced
+                    else -> Outcome.NextConnection
+                }
                 else -> Outcome.UnsupportedPath
             }
         }

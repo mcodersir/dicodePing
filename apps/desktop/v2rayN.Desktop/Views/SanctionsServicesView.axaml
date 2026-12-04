@@ -4,7 +4,6 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-    xmlns:resx="clr-namespace:ServiceLib.Resx;assembly=ServiceLib"
     xmlns:vm="clr-namespace:ServiceLib.ViewModels;assembly=ServiceLib"
     x:DataType="vm:SanctionsServicesViewModel"
     d:DesignHeight="560"
@@ -12,27 +11,27 @@
     mc:Ignorable="d">
     <Grid RowDefinitions="Auto,Auto,*,Auto" RowSpacing="14">
         <StackPanel Spacing="6">
-            <TextBlock FontSize="24" FontWeight="SemiBold" Text="{x:Static resx:ResUI.DicodeSanctionsServices}" />
-            <TextBlock Opacity="0.72" Text="{x:Static resx:ResUI.DicodeSanctionsServicesDesc}" TextWrapping="Wrap" />
+            <TextBlock FontSize="24" FontWeight="SemiBold" Text="{DynamicResource DicodeLoc.DicodeSanctionsServices}" />
+            <TextBlock Opacity="0.72" Text="{DynamicResource DicodeLoc.DicodeSanctionsServicesDesc}" TextWrapping="Wrap" />
         </StackPanel>
 
         <Grid Grid.Row="1" ColumnDefinitions="Auto,Auto,*,Auto" ColumnSpacing="8">
-            <Button x:Name="btnAdd" Content="{x:Static resx:ResUI.DicodeSanctionsAddService}" />
+            <Button x:Name="btnAdd" Content="{DynamicResource DicodeLoc.DicodeSanctionsAddService}" />
             <Button
                 Grid.Column="1"
                 x:Name="btnEnableAll"
-                Content="{x:Static resx:ResUI.DicodeSanctionsEnableAll}" />
+                Content="{DynamicResource DicodeLoc.DicodeSanctionsEnableAll}" />
             <TextBox
                 Grid.Column="2"
                 x:Name="txtSearch"
                 MinWidth="220"
                 VerticalContentAlignment="Center"
-                PlaceholderText="{x:Static resx:ResUI.DicodeSanctionsSearch}"
+                PlaceholderText="{DynamicResource DicodeLoc.DicodeSanctionsSearch}"
                 Text="{Binding SearchText, Mode=TwoWay}" />
             <Button
                 Grid.Column="3"
                 x:Name="btnReset"
-                Content="{x:Static resx:ResUI.DicodeSanctionsResetDefaults}" />
+                Content="{DynamicResource DicodeLoc.DicodeSanctionsResetDefaults}" />
         </Grid>
 
         <Border Grid.Row="2" Classes="DicodeCard" Padding="10">
@@ -83,8 +82,8 @@
         </Border>
 
         <StackPanel Grid.Row="3" HorizontalAlignment="Right" Orientation="Horizontal" Spacing="10">
-            <Button x:Name="btnCancel" Content="{x:Static resx:ResUI.DicodeCancel}" />
-            <Button x:Name="btnSave" Content="{x:Static resx:ResUI.DicodeSaveApply}" />
+            <Button x:Name="btnCancel" Content="{DynamicResource DicodeLoc.DicodeCancel}" />
+            <Button x:Name="btnSave" Content="{DynamicResource DicodeLoc.DicodeSaveApply}" />
         </StackPanel>
     </Grid>
 </UserControl>

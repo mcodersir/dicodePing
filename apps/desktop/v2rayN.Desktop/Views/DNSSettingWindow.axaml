@@ -1,4 +1,5 @@
 <Window
+    FlowDirection="{DynamicResource DicodeLoc.FlowDirection}"
     x:Class="v2rayN.Desktop.Views.DNSSettingWindow"
     xmlns="https://github.com/avaloniaui"
     xmlns:common="clr-namespace:v2rayN.Desktop.Common"
@@ -7,9 +8,8 @@
     xmlns:dd="clr-namespace:v2rayN.Desktop.DesignData"
     xmlns:local="using:v2rayN.Desktop.Views"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-    xmlns:resx="clr-namespace:ServiceLib.Resx;assembly=ServiceLib"
     xmlns:vms="clr-namespace:ServiceLib.ViewModels;assembly=ServiceLib"
-    Title="{x:Static resx:ResUI.menuDNSSetting}"
+    Title="{DynamicResource DicodeLoc.menuDNSSetting}"
     Width="900"
     Height="600"
     x:DataType="vms:DNSSettingViewModel"
@@ -26,19 +26,19 @@
             <Button
                 x:Name="btnSave"
                 Width="100"
-                Content="{x:Static resx:ResUI.TbConfirm}"
+                Content="{DynamicResource DicodeLoc.TbConfirm}"
                 IsDefault="True" />
             <Button
                 x:Name="btnCancel"
                 Width="100"
                 Margin="{StaticResource MarginLr8}"
-                Content="{x:Static resx:ResUI.TbCancel}"
+                Content="{DynamicResource DicodeLoc.TbCancel}"
                 IsCancel="True" />
         </StackPanel>
 
         <TabControl HorizontalContentAlignment="Stretch">
             <TabControl.ItemsPanel><ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate></TabControl.ItemsPanel>
-            <TabItem Header="{x:Static resx:ResUI.ThBasicDNSSettings}">
+            <TabItem Header="{DynamicResource DicodeLoc.ThBasicDNSSettings}">
                 <ScrollViewer VerticalScrollBarVisibility="Visible">
                     <Grid
                         x:Name="gridBasicDNSSettings"
@@ -52,14 +52,14 @@
                             Grid.Column="0"
                             Margin="{StaticResource Margin4}"
                             VerticalAlignment="Center"
-                            Text="{x:Static resx:ResUI.TbCustomDNSEnabledPageInvalid}" />
+                            Text="{DynamicResource DicodeLoc.TbCustomDNSEnabledPageInvalid}" />
 
                         <TextBlock
                             Grid.Row="1"
                             Grid.Column="0"
                             Margin="{StaticResource Margin4}"
                             VerticalAlignment="Center"
-                            Text="{x:Static resx:ResUI.TbDomesticDNS}" />
+                            Text="{DynamicResource DicodeLoc.TbDomesticDNS}" />
                         <ComboBox
                             x:Name="cmbDirectDNS"
                             Grid.Row="1"
@@ -73,7 +73,7 @@
                             Grid.Column="2"
                             Margin="{StaticResource Margin4}"
                             VerticalAlignment="Center"
-                            Text="{x:Static resx:ResUI.TbDomesticDNSTips}"
+                            Text="{DynamicResource DicodeLoc.TbDomesticDNSTips}"
                             TextWrapping="Wrap" />
 
                         <TextBlock
@@ -81,7 +81,7 @@
                             Grid.Column="0"
                             Margin="{StaticResource Margin4}"
                             VerticalAlignment="Center"
-                            Text="{x:Static resx:ResUI.TbRemoteDNS}" />
+                            Text="{DynamicResource DicodeLoc.TbRemoteDNS}" />
                         <ComboBox
                             x:Name="cmbRemoteDNS"
                             Grid.Row="2"
@@ -95,7 +95,7 @@
                             Grid.Column="2"
                             Margin="{StaticResource Margin4}"
                             VerticalAlignment="Center"
-                            Text="{x:Static resx:ResUI.TbRemoteDNSTips}"
+                            Text="{DynamicResource DicodeLoc.TbRemoteDNSTips}"
                             TextWrapping="Wrap" />
 
                         <TextBlock
@@ -103,7 +103,7 @@
                             Grid.Column="0"
                             Margin="{StaticResource Margin4}"
                             VerticalAlignment="Center"
-                            Text="{x:Static resx:ResUI.TbBootstrapDNS}" />
+                            Text="{DynamicResource DicodeLoc.TbBootstrapDNS}" />
                         <ComboBox
                             x:Name="cmbBootstrapDNS"
                             Grid.Row="3"
@@ -117,7 +117,7 @@
                             Grid.Column="2"
                             Margin="{StaticResource Margin4}"
                             VerticalAlignment="Center"
-                            Text="{x:Static resx:ResUI.TbBootstrapDNSTips}"
+                            Text="{DynamicResource DicodeLoc.TbBootstrapDNSTips}"
                             TextWrapping="Wrap" />
 
                         <TextBlock
@@ -125,7 +125,7 @@
                             Grid.Column="0"
                             Margin="{StaticResource Margin4}"
                             VerticalAlignment="Center"
-                            Text="{x:Static resx:ResUI.TbDirectResolveStrategy}" />
+                            Text="{DynamicResource DicodeLoc.TbDirectResolveStrategy}" />
                         <ComboBox
                             x:Name="cmbDirectDNSStrategy"
                             Grid.Row="5"
@@ -139,7 +139,7 @@
                             Grid.Column="2"
                             Margin="{StaticResource Margin4}"
                             VerticalAlignment="Center"
-                            Text="{x:Static resx:ResUI.TbDirectResolveStrategyTips}"
+                            Text="{DynamicResource DicodeLoc.TbDirectResolveStrategyTips}"
                             TextWrapping="Wrap" />
 
                         <TextBlock
@@ -147,7 +147,7 @@
                             Grid.Column="0"
                             Margin="{StaticResource Margin4}"
                             VerticalAlignment="Center"
-                            Text="{x:Static resx:ResUI.TbRemoteResolveStrategy}" />
+                            Text="{DynamicResource DicodeLoc.TbRemoteResolveStrategy}" />
                         <ComboBox
                             x:Name="cmbRemoteDNSStrategy"
                             Grid.Row="6"
@@ -161,7 +161,7 @@
                             Grid.Column="2"
                             Margin="{StaticResource Margin4}"
                             VerticalAlignment="Center"
-                            Text="{x:Static resx:ResUI.TbRemoteResolveStrategyTips}"
+                            Text="{DynamicResource DicodeLoc.TbRemoteResolveStrategyTips}"
                             TextWrapping="Wrap" />
 
                         <TextBlock
@@ -169,7 +169,7 @@
                             Grid.Column="0"
                             Margin="{StaticResource Margin4}"
                             VerticalAlignment="Center"
-                            Text="{x:Static resx:ResUI.TbProxyDialResolveStrategy}" />
+                            Text="{DynamicResource DicodeLoc.TbProxyDialResolveStrategy}" />
                         <ComboBox
                             x:Name="cmbProxyDialDNSStrategy"
                             Grid.Row="7"
@@ -183,7 +183,7 @@
                             Grid.Column="2"
                             Margin="{StaticResource Margin4}"
                             VerticalAlignment="Center"
-                            Text="{x:Static resx:ResUI.TbProxyDialResolveStrategyTip}"
+                            Text="{DynamicResource DicodeLoc.TbProxyDialResolveStrategyTip}"
                             TextWrapping="Wrap" />
 
                         <TextBlock
@@ -191,7 +191,7 @@
                             Grid.Column="0"
                             Margin="{StaticResource Margin4}"
                             VerticalAlignment="Center"
-                            Text="{x:Static resx:ResUI.TbParallelQuery}" />
+                            Text="{DynamicResource DicodeLoc.TbParallelQuery}" />
                         <ToggleSwitch
                             x:Name="togParallelQuery"
                             Grid.Row="8"
@@ -205,7 +205,7 @@
                             Grid.Column="0"
                             Margin="{StaticResource Margin4}"
                             VerticalAlignment="Center"
-                            Text="{x:Static resx:ResUI.TbServeStale}" />
+                            Text="{DynamicResource DicodeLoc.TbServeStale}" />
                         <ToggleSwitch
                             x:Name="togServeStale"
                             Grid.Row="9"
@@ -219,7 +219,7 @@
                             Grid.Column="0"
                             Margin="{StaticResource Margin4}"
                             VerticalAlignment="Center"
-                            Text="{x:Static resx:ResUI.TbEnableHappyEyeballs}" />
+                            Text="{DynamicResource DicodeLoc.TbEnableHappyEyeballs}" />
                         <ToggleSwitch
                             x:Name="togEnableHappyEyeballs"
                             Grid.Row="10"
@@ -232,13 +232,13 @@
                             Grid.Column="2"
                             Margin="{StaticResource Margin4}"
                             VerticalAlignment="Center"
-                            Text="{x:Static resx:ResUI.TbEnableHappyEyeballsTip}"
+                            Text="{DynamicResource DicodeLoc.TbEnableHappyEyeballsTip}"
                             TextWrapping="Wrap" />
                     </Grid>
                 </ScrollViewer>
             </TabItem>
 
-            <TabItem Header="{x:Static resx:ResUI.ThAdvancedDNSSettings}">
+            <TabItem Header="{DynamicResource DicodeLoc.ThAdvancedDNSSettings}">
                 <ScrollViewer VerticalScrollBarVisibility="Visible">
                     <Grid
                         x:Name="gridAdvancedDNSSettings"
@@ -252,14 +252,14 @@
                             Grid.Column="0"
                             Margin="{StaticResource Margin4}"
                             VerticalAlignment="Center"
-                            Text="{x:Static resx:ResUI.TbCustomDNSEnabledPageInvalid}" />
+                            Text="{DynamicResource DicodeLoc.TbCustomDNSEnabledPageInvalid}" />
 
                         <TextBlock
                             Grid.Row="1"
                             Grid.Column="0"
                             Margin="{StaticResource Margin4}"
                             VerticalAlignment="Center"
-                            Text="{x:Static resx:ResUI.TbSettingsUseSystemHosts}" />
+                            Text="{DynamicResource DicodeLoc.TbSettingsUseSystemHosts}" />
                         <ToggleSwitch
                             x:Name="togUseSystemHosts"
                             Grid.Row="1"
@@ -273,7 +273,7 @@
                             Grid.Column="0"
                             Margin="{StaticResource Margin4}"
                             VerticalAlignment="Center"
-                            Text="{x:Static resx:ResUI.TbAddCommonDNSHosts}" />
+                            Text="{DynamicResource DicodeLoc.TbAddCommonDNSHosts}" />
                         <ToggleSwitch
                             x:Name="togAddCommonHosts"
                             Grid.Row="2"
@@ -287,7 +287,7 @@
                             Grid.Column="0"
                             Margin="{StaticResource Margin4}"
                             VerticalAlignment="Center"
-                            Text="{x:Static resx:ResUI.TbFakeIP}" />
+                            Text="{DynamicResource DicodeLoc.TbFakeIP}" />
                         <Grid
                             Grid.Row="3"
                             Grid.Column="1"
@@ -311,7 +311,7 @@
                             Grid.Column="2"
                             Margin="{StaticResource Margin4}"
                             VerticalAlignment="Center"
-                            Text="{x:Static resx:ResUI.TbFakeIPTips}"
+                            Text="{DynamicResource DicodeLoc.TbFakeIPTips}"
                             TextWrapping="Wrap" />
 
                         <TextBlock
@@ -319,7 +319,7 @@
                             Grid.Column="0"
                             Margin="{StaticResource Margin4}"
                             VerticalAlignment="Center"
-                            Text="{x:Static resx:ResUI.TbBlockSVCBHTTPSQueries}" />
+                            Text="{DynamicResource DicodeLoc.TbBlockSVCBHTTPSQueries}" />
                         <ToggleSwitch
                             x:Name="togBlockBindingQuery"
                             Grid.Row="4"
@@ -332,7 +332,7 @@
                             Grid.Column="2"
                             Margin="{StaticResource Margin4}"
                             VerticalAlignment="Center"
-                            Text="{x:Static resx:ResUI.TbBlockSVCBHTTPSQueriesTips}"
+                            Text="{DynamicResource DicodeLoc.TbBlockSVCBHTTPSQueriesTips}"
                             TextWrapping="Wrap" />
 
                         <TextBlock
@@ -340,7 +340,7 @@
                             Grid.Column="0"
                             Margin="{StaticResource Margin4}"
                             VerticalAlignment="Center"
-                            Text="{x:Static resx:ResUI.TbValidateDirectExpectedIPs}" />
+                            Text="{DynamicResource DicodeLoc.TbValidateDirectExpectedIPs}" />
                         <ComboBox
                             x:Name="cmbDirectExpectedIPs"
                             Grid.Row="5"
@@ -354,7 +354,7 @@
                             Grid.Column="2"
                             Margin="{StaticResource Margin4}"
                             VerticalAlignment="Center"
-                            Text="{x:Static resx:ResUI.TbValidateDirectExpectedIPsDesc}"
+                            Text="{DynamicResource DicodeLoc.TbValidateDirectExpectedIPsDesc}"
                             TextWrapping="Wrap" />
 
                         <TextBlock
@@ -363,7 +363,7 @@
                             Grid.ColumnSpan="3"
                             Margin="{StaticResource Margin4}"
                             VerticalAlignment="Center"
-                            Text="{x:Static resx:ResUI.TbDNSHostsConfig}" />
+                            Text="{DynamicResource DicodeLoc.TbDNSHostsConfig}" />
 
                         <TextBox
                             x:Name="txtHosts"
@@ -374,13 +374,13 @@
                             VerticalAlignment="Stretch"
                             BorderThickness="1"
                             Classes="TextArea"
-                            PlaceholderText="{x:Static resx:ResUI.TbDNSHostsConfig}"
+                            PlaceholderText="{DynamicResource DicodeLoc.TbDNSHostsConfig}"
                             TextWrapping="Wrap" />
                     </Grid>
                 </ScrollViewer>
             </TabItem>
 
-            <TabItem Header="{x:Static resx:ResUI.TbCustomDnsRay}">
+            <TabItem Header="{DynamicResource DicodeLoc.TbCustomDnsRay}">
                 <DockPanel Margin="{StaticResource Margin8}">
                     <Grid DockPanel.Dock="Top">
                         <Grid.RowDefinitions>
@@ -392,7 +392,7 @@
                             <TextBlock
                                 Margin="{StaticResource Margin4}"
                                 VerticalAlignment="Center"
-                                Text="{x:Static resx:ResUI.TbCustomDNSEnable}" />
+                                Text="{DynamicResource DicodeLoc.TbCustomDNSEnable}" />
                             <ToggleSwitch
                                 x:Name="togRayCustomDNSEnableCompatible"
                                 Margin="{StaticResource Margin4}"
@@ -402,13 +402,13 @@
                         <StackPanel Grid.Row="1" Orientation="Horizontal">
                             <TextBlock Margin="{StaticResource Margin4}" VerticalAlignment="Center">
                                 <HyperlinkButton Classes="WithIcon" Click="linkDnsObjectDoc_Click">
-                                    <TextBlock Text="{x:Static resx:ResUI.TbDnsObjectDoc}" />
+                                    <TextBlock Text="{DynamicResource DicodeLoc.TbDnsObjectDoc}" />
                                 </HyperlinkButton>
                             </TextBlock>
                             <Button
                                 x:Name="btnImportDefConfig4V2rayCompatible"
                                 Margin="{StaticResource Margin4}"
-                                Content="{x:Static resx:ResUI.TbSettingDnsImportDefConfig}" />
+                                Content="{DynamicResource DicodeLoc.TbSettingDnsImportDefConfig}" />
                         </StackPanel>
                     </Grid>
 
@@ -417,7 +417,7 @@
                             <TextBlock
                                 Margin="{StaticResource Margin4}"
                                 VerticalAlignment="Center"
-                                Text="{x:Static resx:ResUI.TbSettingsUseSystemHosts}" />
+                                Text="{DynamicResource DicodeLoc.TbSettingsUseSystemHosts}" />
                             <ToggleSwitch
                                 x:Name="togUseSystemHostsCompatible"
                                 Margin="{StaticResource Margin4}"
@@ -428,7 +428,7 @@
                             <TextBlock
                                 Margin="{StaticResource Margin4}"
                                 VerticalAlignment="Center"
-                                Text="{x:Static resx:ResUI.TbSettingsDomainStrategy4Freedom}" />
+                                Text="{DynamicResource DicodeLoc.TbSettingsDomainStrategy4Freedom}" />
                             <ComboBox
                                 x:Name="cmbdomainStrategy4FreedomCompatible"
                                 Width="150"
@@ -439,7 +439,7 @@
                             <TextBlock
                                 Margin="{StaticResource Margin4}"
                                 VerticalAlignment="Center"
-                                Text="{x:Static resx:ResUI.TbSettingsDomainDNSAddress}" />
+                                Text="{DynamicResource DicodeLoc.TbSettingsDomainDNSAddress}" />
                             <ComboBox
                                 x:Name="cmbdomainDNSAddressCompatible"
                                 Width="150"
@@ -464,14 +464,14 @@
                             Grid.Column="2"
                             BorderBrush="Gray"
                             BorderThickness="1"
-                            Header="{x:Static resx:ResUI.TbSettingsTunMode}">
+                            Header="{DynamicResource DicodeLoc.TbSettingsTunMode}">
                             <local:JsonEditor Name="txttunDNSCompatible" VerticalAlignment="Stretch" />
                         </HeaderedContentControl>
                     </Grid>
                 </DockPanel>
             </TabItem>
 
-            <TabItem Header="{x:Static resx:ResUI.TbCustomDnsSingbox}">
+            <TabItem Header="{DynamicResource DicodeLoc.TbCustomDnsSingbox}">
                 <DockPanel Margin="{StaticResource Margin8}">
                     <Grid DockPanel.Dock="Top">
                         <Grid.RowDefinitions>
@@ -483,7 +483,7 @@
                             <TextBlock
                                 Margin="{StaticResource Margin4}"
                                 VerticalAlignment="Center"
-                                Text="{x:Static resx:ResUI.TbCustomDNSEnable}" />
+                                Text="{DynamicResource DicodeLoc.TbCustomDNSEnable}" />
                             <ToggleSwitch
                                 x:Name="togSBCustomDNSEnableCompatible"
                                 Margin="{StaticResource Margin4}"
@@ -493,13 +493,13 @@
                         <StackPanel Grid.Row="1" Orientation="Horizontal">
                             <TextBlock Margin="{StaticResource Margin4}" VerticalAlignment="Center">
                                 <HyperlinkButton Classes="WithIcon" Click="linkDnsSingboxObjectDoc_Click">
-                                    <TextBlock Text="{x:Static resx:ResUI.TbDnsSingboxObjectDoc}" />
+                                    <TextBlock Text="{DynamicResource DicodeLoc.TbDnsSingboxObjectDoc}" />
                                 </HyperlinkButton>
                             </TextBlock>
                             <Button
                                 x:Name="btnImportDefConfig4SingboxCompatible"
                                 Margin="{StaticResource Margin4}"
-                                Content="{x:Static resx:ResUI.TbSettingDnsImportDefConfig}" />
+                                Content="{DynamicResource DicodeLoc.TbSettingDnsImportDefConfig}" />
                         </StackPanel>
                     </Grid>
 
@@ -508,7 +508,7 @@
                             <TextBlock
                                 Margin="{StaticResource Margin4}"
                                 VerticalAlignment="Center"
-                                Text="{x:Static resx:ResUI.TbSettingsDomainStrategy4Out}" />
+                                Text="{DynamicResource DicodeLoc.TbSettingsDomainStrategy4Out}" />
                             <ComboBox
                                 x:Name="cmbdomainStrategy4OutCompatible"
                                 Width="150"
@@ -519,7 +519,7 @@
                             <TextBlock
                                 Margin="{StaticResource Margin4}"
                                 VerticalAlignment="Center"
-                                Text="{x:Static resx:ResUI.TbSettingsDomainDNSAddress}" />
+                                Text="{DynamicResource DicodeLoc.TbSettingsDomainDNSAddress}" />
                             <ComboBox
                                 x:Name="cmbdomainDNSAddress2Compatible"
                                 Width="150"
@@ -544,7 +544,7 @@
                             Grid.Column="2"
                             BorderBrush="Gray"
                             BorderThickness="1"
-                            Header="{x:Static resx:ResUI.TbSettingsTunMode}">
+                            Header="{DynamicResource DicodeLoc.TbSettingsTunMode}">
                             <local:JsonEditor Name="txttunDNS2Compatible" VerticalAlignment="Stretch" />
                         </HeaderedContentControl>
                     </Grid>

@@ -147,7 +147,7 @@ object CoreConfigManager {
         val result = ConfigResult(true, configContext.guid, raw)
 
         val fox = FoxAccounts.profile(raw)
-        val json = if (fox != null) {
+        var json = if (fox != null) {
             val port = if (forTest) Utils.findRandomFreePort() else FoxAccounts.LOCAL_PORT; result.foxAccountId = fox.accountId; result.foxCountry = fox.country; result.foxPort = port
             SingBoxConfig.xrayBridge(port, SettingsManager.getSocksPort())
         } else if (SingBoxConfig.isConfig(raw)) {
@@ -193,14 +193,18 @@ object CoreConfigManager {
         // Only the bridge generated from our managed account is app-owned. Never rewrite a
         // raw imported Xray/sing-box configuration or alter a latency test's route.
         if (managedFox != null && !forTest) {
-            ConnectionAdBlock.applyToManagedBridge(
-                json,
-                MmkvManager.decodeSettingsBool(ConnectionAdBlock.SETTING, false),
-                ConnectionAdBlock.ProfilePath.ManagedFox,
-                AppConfig.TAG_BLOCKED,
-                trackers = MmkvManager.decodeSettingsBool(ConnectionAdBlock.TRACKERS_SETTING, false),
-                udp443 = MmkvManager.decodeSettingsBool(ConnectionAdBlock.UDP443_SETTING, false),
+            val scope = moduleRuntimeScope(AndroidManagedModules.PathKind.ManagedFoxBridge,
+                json.getAsJsonArray("outbounds")?.any { outbound ->
+                    outbound.isJsonObject && outbound.asJsonObject.let { row ->
+                        row.get("tag")?.asString == AppConfig.TAG_BLOCKED &&
+                            row.get("protocol")?.asString == "blackhole"
+                    }
+                } == true,
+                udp443AlreadyEnforced = true, // The generated bridge unconditionally adds this rule above.
             )
+            AndroidModuleRuntimePolicy.managedFoxCopy(
+                scope, currentModulePreferences(), json, AppConfig.TAG_BLOCKED,
+            )?.let { json = it }
         }
 
         // Last, so that the entries for the Aether core go after everything else the app adds.
@@ -361,14 +365,29 @@ object CoreConfigManager {
         json.add("routing", routing)
     }
 
+    private fun currentModulePreferences() = AndroidModuleRuntimePolicy.snapshot {
+        MmkvManager.decodeSettingsBool(it, false)
+    }
+
+    private fun moduleRuntimeScope(
+        path: AndroidManagedModules.PathKind,
+        hasBlockRoute: Boolean,
+        udp443AlreadyEnforced: Boolean = false,
+    ) =
+        AndroidManagedModules.Scope(
+            generation = 0L, // This read-only runtime adapter does not issue or commit setting transactions.
+            mode = AndroidModuleRuntimePolicy.mode(SettingsManager.isVpnMode(), SettingsManager.isRootMode()),
+            path = path,
+            blockRouteAvailable = hasBlockRoute,
+            udp443AlreadyEnforced = udp443AlreadyEnforced,
+        )
+
     private fun applyConnectionModulesToBuiltInConfig(config: V2rayConfig) {
-        val active = ConnectionAdBlock.plan(
-            MmkvManager.decodeSettingsBool(ConnectionAdBlock.SETTING, false),
-            ConnectionAdBlock.ProfilePath.BuiltInXray,
-            trackers = MmkvManager.decodeSettingsBool(ConnectionAdBlock.TRACKERS_SETTING, false),
-            udp443 = MmkvManager.decodeSettingsBool(ConnectionAdBlock.UDP443_SETTING, false),
-        ) ?: return
-        if (config.outbounds.none { it.tag == AppConfig.TAG_BLOCKED && it.protocol == "blackhole" }) return
+        // Only this app-generated outer Xray config is edited. A locally generated
+        // outbound graph follows the same existing policy; imported raw JSON is excluded.
+        val hasBlockRoute = config.outbounds.any { it.tag == AppConfig.TAG_BLOCKED && it.protocol == "blackhole" }
+        val scope = moduleRuntimeScope(AndroidManagedModules.PathKind.GeneratedXray, hasBlockRoute)
+        val active = AndroidModuleRuntimePolicy.generatedXray(scope, currentModulePreferences()) ?: return
         if (active.domainRules.isNotEmpty()) {
             config.dns?.let { dns -> dns.hosts = dns.hosts.orEmpty() + active.dnsHosts }
             config.routing.rules.add(

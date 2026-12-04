@@ -1,0 +1,65 @@
+package com.v2ray.ang.core
+
+import com.google.gson.JsonObject
+
+/** Read-only cutover: shipped UI still owns the legacy MMKV flags. No migration or writes here. */
+internal object AndroidModuleRuntimePolicy {
+    fun snapshot(read: (String) -> Boolean) = AndroidManagedModules.Snapshot(
+        0,
+        AndroidManagedModules.legacyValues(read),
+    )
+
+    // Kept independent from mandatory startup health. Re-read before launching the optional probe.
+    fun postConnectCheck(read: (String) -> Boolean): Boolean = read(AndroidManagedModules.LEGACY_DIAGNOSTIC_KEY)
+
+    fun mode(vpn: Boolean, root: Boolean) = when {
+        root -> AndroidManagedModules.Mode.Root
+        vpn -> AndroidManagedModules.Mode.Vpn
+        else -> AndroidManagedModules.Mode.ProxyOnly
+    }
+
+    fun generatedXray(scope: AndroidManagedModules.Scope, snapshot: AndroidManagedModules.Snapshot): ConnectionAdBlock.Plan? {
+        if (scope.path != AndroidManagedModules.PathKind.GeneratedXray || !scope.blockRouteAvailable) return null
+        // Root already used these legacy rules. Preserve that behavior without
+        // qualifying root for any new Module Manager setting or write.
+        if (scope.mode == AndroidManagedModules.Mode.Root) {
+            return with(snapshot.values) {
+                ConnectionAdBlock.plan(ads, ConnectionAdBlock.ProfilePath.BuiltInXray, trackers, udp443)
+            }
+        }
+        return AndroidManagedModules.generatedRoutingPlan(scope, snapshot)
+    }
+
+    fun managedFoxCopy(
+        scope: AndroidManagedModules.Scope,
+        snapshot: AndroidManagedModules.Snapshot,
+        generated: JsonObject,
+        blockTag: String,
+    ): JsonObject? {
+        if (scope.path != AndroidManagedModules.PathKind.ManagedFoxBridge || !scope.blockRouteAvailable) return null
+        val values = snapshot.values
+        if (!values.ads && !values.trackers && !values.udp443) return null
+        // Optional policy does not add a second UDP/443 layer when the generated
+        // Fox bridge already has an unconditional block. It also cannot lift it.
+        val alreadyBlocked = generated.getAsJsonObject("routing")?.getAsJsonArray("rules")?.any { rule ->
+            rule.isJsonObject && rule.asJsonObject.let { row ->
+                row.string("network") == "udp" && row.string("port") == "443" &&
+                    row.string("outboundTag") == blockTag &&
+                    row.keySet() == setOf("type", "network", "port", "outboundTag")
+            }
+        } == true
+        val effective = if (alreadyBlocked && values.udp443) snapshot.copy(values = values.copy(udp443 = false)) else snapshot
+        if (scope.mode != AndroidManagedModules.Mode.Root) {
+            return AndroidManagedModules.managedFoxBridgeCopy(scope, effective, generated, blockTag)
+        }
+        if (effective.values == AndroidManagedModules.Values(postConnectCheck = values.postConnectCheck)) return null
+        val copy = generated.deepCopy()
+        with(effective.values) {
+            ConnectionAdBlock.applyToManagedBridge(copy, ads, ConnectionAdBlock.ProfilePath.ManagedFox, blockTag, trackers, udp443)
+        }
+        return copy.takeUnless { it == generated }
+    }
+
+    private fun JsonObject.string(key: String): String? =
+        get(key)?.takeIf { it.isJsonPrimitive && it.asJsonPrimitive.isString }?.asString
+}

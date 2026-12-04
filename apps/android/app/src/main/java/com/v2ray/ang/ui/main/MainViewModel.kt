@@ -6,6 +6,7 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.v2ray.ang.AppConfig
 import com.v2ray.ang.R
+import com.v2ray.ang.core.AndroidModuleRuntimePolicy
 import com.v2ray.ang.core.AutomaticConnectionCheck
 import com.v2ray.ang.handler.MmkvManager
 import com.v2ray.ang.dto.ConnectionTestResult
@@ -228,7 +229,7 @@ class MainViewModel(
                 val version = event.version
                 val shouldCheck = automaticConnectionCheck.claimReady(
                     version,
-                    MmkvManager.decodeSettingsBool(AutoConnectionCheckSettings.KEY, false),
+                    AndroidModuleRuntimePolicy.postConnectCheck { MmkvManager.decodeSettingsBool(it, false) },
                     dataSource.isConnectionRequestCurrent(version),
                 )
                 // An in-flight manual probe owns its result; a ready broadcast must not
@@ -1312,7 +1313,7 @@ class MainViewModel(
             val state = uiState.value
             if (!state.isRunning || state.status is MainStatus.Connecting || testRequests.isTesting ||
                 speedTestJob?.isActive == true || !dataSource.isConnectionRequestCurrent(version) ||
-                !MmkvManager.decodeSettingsBool(AutoConnectionCheckSettings.KEY, false)) return@launch
+                !AndroidModuleRuntimePolicy.postConnectCheck { MmkvManager.decodeSettingsBool(it, false) }) return@launch
             runCurrentServerRealPing(AutomaticConnectionCheck.requestId(version))
         }
     }

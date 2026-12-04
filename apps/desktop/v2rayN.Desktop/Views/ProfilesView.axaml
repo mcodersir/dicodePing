@@ -6,7 +6,6 @@
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:dd="clr-namespace:v2rayN.Desktop.DesignData"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-    xmlns:resx="clr-namespace:ServiceLib.Resx;assembly=ServiceLib"
     xmlns:local="clr-namespace:v2rayN.Desktop.Views"
     xmlns:dto="clr-namespace:ServiceLib.Models.Dto;assembly=ServiceLib"
     xmlns:vms="clr-namespace:ServiceLib.ViewModels;assembly=ServiceLib"
@@ -48,22 +47,22 @@
             <Border Margin="0,0,0,12" Padding="12" Classes="DicodeCard" DockPanel.Dock="Top">
             <ScrollViewer x:Name="profileToolsScroller" MaxHeight="190" HorizontalScrollBarVisibility="Disabled"><WrapPanel Orientation="Horizontal" IsEnabled="{Binding !IsRefreshing}">
 <StackPanel Margin="4" Spacing="4">
-    <TextBlock Text="{x:Static resx:ResUI.DicodeSources}" FontSize="11" Opacity="0.65" />
+    <TextBlock Text="{DynamicResource DicodeLoc.DicodeSources}" FontSize="11" Opacity="0.65" />
     <Button x:Name="btnChooseSubscription" Width="236" HorizontalContentAlignment="Stretch" MinHeight="42"
-            AutomationProperties.Name="{x:Static resx:ResUI.DicodeSources}">
+            AutomationProperties.Name="{DynamicResource DicodeLoc.DicodeSources}">
         <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
-            <TextBlock x:Name="selectedSubscriptionText" Text="{x:Static resx:ResUI.DicodeSources}"
+            <TextBlock x:Name="selectedSubscriptionText" Text="{DynamicResource DicodeLoc.DicodeSources}"
                        TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
             <Path Grid.Column="1" Width="13" Height="8" Stretch="Uniform" Data="M2,2 L7,7 L12,2"
                   Stroke="{DynamicResource DicodeTextSecondary}" StrokeThickness="1.5" StrokeLineCap="Round" />
         </Grid>
         <Button.ContextMenu>
             <ContextMenu>
-                <MenuItem x:Name="menuSubEdit" Header="{x:Static resx:ResUI.menuSubEdit}" />
-                <MenuItem x:Name="menuSubAdd" Header="{x:Static resx:ResUI.menuSubAdd}" />
+                <MenuItem x:Name="menuSubEdit" Header="{DynamicResource DicodeLoc.menuSubEdit}" />
+                <MenuItem x:Name="menuSubAdd" Header="{DynamicResource DicodeLoc.menuSubAdd}" />
                 <MenuItem x:Name="menuToggleSubVisibility" />
                 <MenuItem x:Name="menuShowHiddenSubs" IsVisible="False" />
-                <MenuItem x:Name="menuSubDelete" Header="{x:Static resx:ResUI.menuSubDelete}" />
+                <MenuItem x:Name="menuSubDelete" Header="{DynamicResource DicodeLoc.menuSubDelete}" />
             </ContextMenu>
         </Button.ContextMenu>
     </Button>
@@ -75,7 +74,7 @@
                         x:Name="btnEditSub"
                         Margin="{StaticResource MarginLr4}"
                         Classes="IconButton"
-                        ToolTip.Tip="{x:Static resx:ResUI.menuSubEdit}">
+                        ToolTip.Tip="{DynamicResource DicodeLoc.menuSubEdit}">
                         <Button.Content>
                             <Path Width="16" Height="16" Stretch="Uniform" Data="{StaticResource DicodeEdit}" Stroke="{DynamicResource DicodeTextSecondary}" StrokeThickness="1.6" StrokeLineCap="Round" StrokeJoin="Round" />
                         </Button.Content>
@@ -84,7 +83,7 @@
                         x:Name="btnAddSub"
                         Margin="{StaticResource MarginLr4}"
                         Classes="IconButton"
-                        ToolTip.Tip="{x:Static resx:ResUI.menuSubAdd}">
+                        ToolTip.Tip="{DynamicResource DicodeLoc.menuSubAdd}">
                         <Button.Content>
                             <Path Width="16" Height="16" Stretch="Uniform" Data="{StaticResource DicodePlus}" Stroke="{DynamicResource DicodeTextSecondary}" StrokeThickness="1.6" StrokeLineCap="Round" StrokeJoin="Round" />
                         </Button.Content>
@@ -95,14 +94,14 @@
                         Width="200"
                         Margin="{StaticResource MarginLr4}"
                         VerticalContentAlignment="Center"
-                        PlaceholderText="{x:Static resx:ResUI.MsgServerTitle}" />
+                        PlaceholderText="{DynamicResource DicodeLoc.MsgServerTitle}" />
 
                     <Button
                         x:Name="btnAutofitColumnWidth"
                         Margin="{StaticResource MarginLr4}"
                         Classes="IconButton"
                         IsVisible="False"
-                        ToolTip.Tip="{x:Static resx:ResUI.menuProfileAutofitColumnWidth}">
+                        ToolTip.Tip="{DynamicResource DicodeLoc.menuProfileAutofitColumnWidth}">
                         <Button.Content>
                             <PathIcon Data="{StaticResource SemiIconExpand}" />
                         </Button.Content>
@@ -112,30 +111,30 @@
                         x:Name="btnFastRealPing"
                         Margin="{StaticResource MarginLr4}"
                         Classes="DicodeProbeButton"
-                        ToolTip.Tip="{x:Static resx:ResUI.menuFastRealPing}">
-                        <StackPanel Orientation="Horizontal" Spacing="8"><Path Width="16" Height="16" Stretch="Uniform" Data="{StaticResource DicodeProbeBolt}" Stroke="{DynamicResource DicodeTextSecondary}" StrokeThickness="1.6" StrokeLineCap="Round" StrokeJoin="Round" /><TextBlock Text="{x:Static resx:ResUI.DicodeProbeLatency}" /></StackPanel>
+                        ToolTip.Tip="{DynamicResource DicodeLoc.menuFastRealPing}">
+                        <StackPanel Orientation="Horizontal" Spacing="8"><Path Width="16" Height="16" Stretch="Uniform" Data="{StaticResource DicodeProbeBolt}" Stroke="{DynamicResource DicodeTextSecondary}" StrokeThickness="1.6" StrokeLineCap="Round" StrokeJoin="Round" /><TextBlock Text="{DynamicResource DicodeLoc.DicodeProbeLatency}" /></StackPanel>
                     </Button>
                     <Button
                         x:Name="menuMixedTestServer"
                         Margin="{StaticResource MarginLr4}"
                         Classes="DicodeProbeButton"
-                        ToolTip.Tip="{x:Static resx:ResUI.menuMixedTestServer}">
-                        <StackPanel Orientation="Horizontal" Spacing="8"><Path Width="16" Height="16" Stretch="Uniform" Data="{StaticResource DicodeProbeSpeed}" Stroke="{DynamicResource DicodeTextSecondary}" StrokeThickness="1.6" StrokeLineCap="Round" StrokeJoin="Round" /><TextBlock Text="{x:Static resx:ResUI.DicodeProbeSpeed}" /></StackPanel>
+                        ToolTip.Tip="{DynamicResource DicodeLoc.menuMixedTestServer}">
+                        <StackPanel Orientation="Horizontal" Spacing="8"><Path Width="16" Height="16" Stretch="Uniform" Data="{StaticResource DicodeProbeSpeed}" Stroke="{DynamicResource DicodeTextSecondary}" StrokeThickness="1.6" StrokeLineCap="Round" StrokeJoin="Round" /><TextBlock Text="{DynamicResource DicodeLoc.DicodeProbeSpeed}" /></StackPanel>
                     </Button>
                     <Button
                         x:Name="btnLocationTest"
                         Margin="{StaticResource MarginLr4}"
                         Classes="DicodeProbeButton"
-                        ToolTip.Tip="{x:Static resx:ResUI.DicodeLocationTestAll}">
-                        <StackPanel Orientation="Horizontal" Spacing="8"><Path Width="16" Height="16" Stretch="Uniform" Data="{StaticResource DicodeProbeGlobe}" Stroke="{DynamicResource DicodeTextSecondary}" StrokeThickness="1.6" StrokeLineCap="Round" StrokeJoin="Round" /><TextBlock Text="{x:Static resx:ResUI.DicodeProbeLocation}" /></StackPanel>
+                        ToolTip.Tip="{DynamicResource DicodeLoc.DicodeLocationTestAll}">
+                        <StackPanel Orientation="Horizontal" Spacing="8"><Path Width="16" Height="16" Stretch="Uniform" Data="{StaticResource DicodeProbeGlobe}" Stroke="{DynamicResource DicodeTextSecondary}" StrokeThickness="1.6" StrokeLineCap="Round" StrokeJoin="Round" /><TextBlock Text="{DynamicResource DicodeLoc.DicodeProbeLocation}" /></StackPanel>
                     </Button>
                     <Button x:Name="btnSecurityTest" Margin="4" Classes="DicodeProbeButton"
-                            ToolTip.Tip="{x:Static resx:ResUI.DicodeSecurityTestAll}">
-                        <StackPanel Orientation="Horizontal" Spacing="8"><Path Width="16" Height="16" Stretch="Uniform" Data="{StaticResource DicodeProbeShield}" Stroke="{DynamicResource DicodeTextSecondary}" StrokeThickness="1.6" StrokeLineCap="Round" StrokeJoin="Round" /><TextBlock Text="{x:Static resx:ResUI.DicodeProbeSecurity}" /></StackPanel>
+                            ToolTip.Tip="{DynamicResource DicodeLoc.DicodeSecurityTestAll}">
+                        <StackPanel Orientation="Horizontal" Spacing="8"><Path Width="16" Height="16" Stretch="Uniform" Data="{StaticResource DicodeProbeShield}" Stroke="{DynamicResource DicodeTextSecondary}" StrokeThickness="1.6" StrokeLineCap="Round" StrokeJoin="Round" /><TextBlock Text="{DynamicResource DicodeLoc.DicodeProbeSecurity}" /></StackPanel>
                     </Button>
                     <Button x:Name="btnSanctionsTest" Margin="4" Classes="DicodeProbeButton"
-                            ToolTip.Tip="{x:Static resx:ResUI.DicodeSanctionsTestAll}">
-                        <StackPanel Orientation="Horizontal" Spacing="8"><Path Width="16" Height="16" Stretch="Uniform" Data="{StaticResource DicodeProbeAccess}" Stroke="{DynamicResource DicodeTextSecondary}" StrokeThickness="1.6" StrokeLineCap="Round" StrokeJoin="Round" /><TextBlock Text="{x:Static resx:ResUI.DicodeProbeSanctions}" /></StackPanel>
+                            ToolTip.Tip="{DynamicResource DicodeLoc.DicodeSanctionsTestAll}">
+                        <StackPanel Orientation="Horizontal" Spacing="8"><Path Width="16" Height="16" Stretch="Uniform" Data="{StaticResource DicodeProbeAccess}" Stroke="{DynamicResource DicodeTextSecondary}" StrokeThickness="1.6" StrokeLineCap="Round" StrokeJoin="Round" /><TextBlock Text="{DynamicResource DicodeLoc.DicodeProbeSanctions}" /></StackPanel>
                     </Button>
                 </WrapPanel>
 
@@ -144,22 +143,22 @@
 <Grid RowDefinitions="Auto,Auto,*,Auto" RowSpacing="10">
  <WrapPanel x:Name="profileRanking" IsEnabled="{Binding !IsRefreshing}">
     <Button x:Name="btnLowestLatency" Classes="ProfileRankAction" Margin="4"
-            Click="SortByLatency" AutomationProperties.Name="{x:Static resx:ResUI.DicodeSortLatency}">
+            Click="SortByLatency" AutomationProperties.Name="{DynamicResource DicodeLoc.DicodeSortLatency}">
         <Grid ColumnDefinitions="16,*" ColumnSpacing="8">
             <Path Width="16" Height="16" Stretch="Uniform" Data="{StaticResource DicodeProbeBolt}"
                   Stroke="{DynamicResource DicodeTextSecondary}" StrokeThickness="1.6" StrokeLineCap="Round" StrokeJoin="Round" />
-            <TextBlock Grid.Column="1" TextWrapping="Wrap" FontWeight="SemiBold" Text="{x:Static resx:ResUI.DicodeSortLatency}" />
+            <TextBlock Grid.Column="1" TextWrapping="Wrap" FontWeight="SemiBold" Text="{DynamicResource DicodeLoc.DicodeSortLatency}" />
         </Grid>
     </Button>
     <Button x:Name="btnHighestSpeed" Classes="ProfileRankAction" Margin="4"
-            Click="SortBySpeed" AutomationProperties.Name="{x:Static resx:ResUI.DicodeSortSpeed}">
+            Click="SortBySpeed" AutomationProperties.Name="{DynamicResource DicodeLoc.DicodeSortSpeed}">
         <Grid ColumnDefinitions="16,*" ColumnSpacing="8">
             <Path Width="16" Height="16" Stretch="Uniform" Data="{StaticResource DicodeProbeSpeed}"
                   Stroke="{DynamicResource DicodeTextSecondary}" StrokeThickness="1.6" StrokeLineCap="Round" StrokeJoin="Round" />
-            <TextBlock Grid.Column="1" TextWrapping="Wrap" FontWeight="SemiBold" Text="{x:Static resx:ResUI.DicodeSortSpeed}" />
+            <TextBlock Grid.Column="1" TextWrapping="Wrap" FontWeight="SemiBold" Text="{DynamicResource DicodeLoc.DicodeSortSpeed}" />
         </Grid>
     </Button>
-    <TextBlock x:Name="listHint" Text="{x:Static resx:ResUI.DicodeListHint}" TextWrapping="Wrap"
+    <TextBlock x:Name="listHint" Text="{DynamicResource DicodeLoc.DicodeListHint}" TextWrapping="Wrap"
                VerticalAlignment="Center" Margin="12,4" Foreground="{DynamicResource DicodeTextSecondary}" />
  </WrapPanel>
  <StackPanel Grid.Row="1" Spacing="6">
@@ -167,7 +166,7 @@
             Classes="DicodeCard" Padding="14,12">
         <TextBlock Text="{Binding SubscriptionQuota}" TextWrapping="Wrap" />
     </Border>
-    <TextBlock Text="{x:Static resx:ResUI.DicodeTestScope}" FontSize="11" Foreground="{DynamicResource DicodeTextSecondary}" TextWrapping="Wrap" />
+    <TextBlock Text="{DynamicResource DicodeLoc.DicodeTestScope}" FontSize="11" Foreground="{DynamicResource DicodeTextSecondary}" TextWrapping="Wrap" />
     <ItemsControl x:Name="diagnosticRuns" ItemsSource="{Binding ProbeRuns}">
         <ItemsControl.ItemTemplate>
             <DataTemplate x:DataType="dto:ProbeRunModel">
@@ -192,38 +191,38 @@
                     <ContextMenu>
                         <MenuItem
                             x:Name="menuSetDefaultServer"
-                            Header="{x:Static resx:ResUI.menuSetDefaultServer}"
+                            Header="{DynamicResource DicodeLoc.menuSetDefaultServer}"
                             InputGesture="Enter" />
                         <MenuItem
                             x:Name="menuEditServer"
-                            Header="{x:Static resx:ResUI.menuEditServer}"
+                            Header="{DynamicResource DicodeLoc.menuEditServer}"
                             InputGesture="Ctrl+D" />
-                        <MenuItem x:Name="menuCopyServer" Header="{x:Static resx:ResUI.menuCopyServer}" />
+                        <MenuItem x:Name="menuCopyServer" Header="{DynamicResource DicodeLoc.menuCopyServer}" />
                         <MenuItem
                             x:Name="menuRemoveServer"
-                            Header="{x:Static resx:ResUI.menuRemoveServer}"
+                            Header="{DynamicResource DicodeLoc.menuRemoveServer}"
                             InputGesture="Back" />
-                        <MenuItem x:Name="menuRemoveDuplicateServer" Header="{x:Static resx:ResUI.menuRemoveDuplicateServer}" />
-                        <MenuItem x:Name="menuRemoveInvalidServerResult" Header="{x:Static resx:ResUI.menuRemoveInvalidServerResult}" />
+                        <MenuItem x:Name="menuRemoveDuplicateServer" Header="{DynamicResource DicodeLoc.menuRemoveDuplicateServer}" />
+                        <MenuItem x:Name="menuRemoveInvalidServerResult" Header="{DynamicResource DicodeLoc.menuRemoveInvalidServerResult}" />
                         <Separator />
                         <MenuItem
                             x:Name="menuTcpingServer"
-                            Header="{x:Static resx:ResUI.menuTcpingServer}"
+                            Header="{DynamicResource DicodeLoc.menuTcpingServer}"
                             InputGesture="Ctrl+O" />
                         <MenuItem
                             x:Name="menuRealPingServer"
-                            Header="{x:Static resx:ResUI.menuRealPingServer}"
+                            Header="{DynamicResource DicodeLoc.menuRealPingServer}"
                             InputGesture="Ctrl+R" />
                         <MenuItem
                             x:Name="menuSpeedServer"
-                            Header="{x:Static resx:ResUI.menuSpeedServer}"
+                            Header="{DynamicResource DicodeLoc.menuSpeedServer}"
                             InputGesture="Ctrl+T" />
-                        <MenuItem x:Name="menuUdpTestServer" Header="{x:Static resx:ResUI.menuUdpTestServer}" />
-                        <MenuItem x:Name="menuSortServerResult" Header="{x:Static resx:ResUI.menuSortServerResult}" />
+                        <MenuItem x:Name="menuUdpTestServer" Header="{DynamicResource DicodeLoc.menuUdpTestServer}" />
+                        <MenuItem x:Name="menuSortServerResult" Header="{DynamicResource DicodeLoc.menuSortServerResult}" />
                         <Separator />
                         <MenuItem
                             x:Name="menuMoveToGroup"
-                            Header="{x:Static resx:ResUI.menuMoveToGroup}"
+                            Header="{DynamicResource DicodeLoc.menuMoveToGroup}"
                             ItemsSource="{Binding DataContext.SubItems, ElementName=Root}">
                             <MenuItem.ItemTemplate>
                                 <DataTemplate>
@@ -234,48 +233,48 @@
                                 </DataTemplate>
                             </MenuItem.ItemTemplate>
                         </MenuItem>
-                        <MenuItem Header="{x:Static resx:ResUI.menuMoveTo}">
+                        <MenuItem Header="{DynamicResource DicodeLoc.menuMoveTo}">
                             <MenuItem
                                 x:Name="menuMoveTop"
-                                Header="{x:Static resx:ResUI.menuMoveTop}"
+                                Header="{DynamicResource DicodeLoc.menuMoveTop}"
                                 InputGesture="T" />
                             <MenuItem
                                 x:Name="menuMoveUp"
-                                Header="{x:Static resx:ResUI.menuMoveUp}"
+                                Header="{DynamicResource DicodeLoc.menuMoveUp}"
                                 InputGesture="U" />
                             <MenuItem
                                 x:Name="menuMoveDown"
-                                Header="{x:Static resx:ResUI.menuMoveDown}"
+                                Header="{DynamicResource DicodeLoc.menuMoveDown}"
                                 InputGesture="D" />
                             <MenuItem
                                 x:Name="menuMoveBottom"
-                                Header="{x:Static resx:ResUI.menuMoveBottom}"
+                                Header="{DynamicResource DicodeLoc.menuMoveBottom}"
                                 InputGesture="B" />
                         </MenuItem>
                         <MenuItem
                             x:Name="menuSelectAll"
-                            Header="{x:Static resx:ResUI.menuSelectAll}"
+                            Header="{DynamicResource DicodeLoc.menuSelectAll}"
                             InputGesture="Ctrl+A" />
                         <Separator />
                         <MenuItem
                             x:Name="menuShareServer"
-                            Header="{x:Static resx:ResUI.menuShareServer}"
+                            Header="{DynamicResource DicodeLoc.menuShareServer}"
                             InputGesture="Ctrl+F" />
-                        <MenuItem Header="{x:Static resx:ResUI.menuExportConfig}">
-                            <MenuItem x:Name="menuExport2ClientConfig" Header="{x:Static resx:ResUI.menuExport2ClientConfig}" />
-                            <MenuItem x:Name="menuExport2ClientConfigClipboard" Header="{x:Static resx:ResUI.menuExport2ClientConfigClipboard}" />
+                        <MenuItem Header="{DynamicResource DicodeLoc.menuExportConfig}">
+                            <MenuItem x:Name="menuExport2ClientConfig" Header="{DynamicResource DicodeLoc.menuExport2ClientConfig}" />
+                            <MenuItem x:Name="menuExport2ClientConfigClipboard" Header="{DynamicResource DicodeLoc.menuExport2ClientConfigClipboard}" />
                             <Separator />
                             <MenuItem
                                 x:Name="menuExport2ShareUrl"
-                                Header="{x:Static resx:ResUI.menuExport2ShareUrl}"
+                                Header="{DynamicResource DicodeLoc.menuExport2ShareUrl}"
                                 InputGesture="Ctrl+C" />
-                            <MenuItem x:Name="menuExport2ShareUrlBase64" Header="{x:Static resx:ResUI.menuExport2ShareUrlBase64}" />
-                            <MenuItem x:Name="menuExport2InnerUri" Header="{x:Static resx:ResUI.menuExport2InnerUri}" />
+                            <MenuItem x:Name="menuExport2ShareUrlBase64" Header="{DynamicResource DicodeLoc.menuExport2ShareUrlBase64}" />
+                            <MenuItem x:Name="menuExport2InnerUri" Header="{DynamicResource DicodeLoc.menuExport2InnerUri}" />
                         </MenuItem>
                         <Separator />
-                        <MenuItem Header="{x:Static resx:ResUI.menuGenGroupServer}">
-                            <MenuItem x:Name="menuGenGroupAllServer" Header="{x:Static resx:ResUI.menuAllServers}" />
-                            <MenuItem x:Name="menuGenGroupRegionServer" Header="{x:Static resx:ResUI.menuGenRegionGroup}" />
+                        <MenuItem Header="{DynamicResource DicodeLoc.menuGenGroupServer}">
+                            <MenuItem x:Name="menuGenGroupAllServer" Header="{DynamicResource DicodeLoc.menuAllServers}" />
+                            <MenuItem x:Name="menuGenGroupRegionServer" Header="{DynamicResource DicodeLoc.menuGenRegionGroup}" />
                         </MenuItem>
                     </ContextMenu>
                 </ListBox.ContextMenu>
@@ -300,40 +299,40 @@
  <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8"><TextBlock Text="{Binding Remarks}" FontSize="13" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Remarks}" /><Border Grid.Column="1" Background="{DynamicResource DicodeSelection}" CornerRadius="5" Padding="6,2"><TextBlock Text="{Binding ConfigType}" FontSize="10" Foreground="{DynamicResource DicodeAccent}" /></Border></Grid>
  <TextBlock Classes="DicodeCaption" Text="{Binding Address}" FlowDirection="LeftToRight" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Address}" />
  </StackPanel></Grid>
- <StackPanel Grid.Column="3" Classes="ProfileActions" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center"><Button Click="ConnectProfile" Classes="DicodeQuietButton" ToolTip.Tip="{x:Static resx:ResUI.menuSetDefaultServer}" AutomationProperties.Name="{x:Static resx:ResUI.menuSetDefaultServer}"><Path Width="16" Height="16" Stretch="Uniform" Data="{StaticResource DicodeProbeBolt}" Stroke="{DynamicResource DicodeTextSecondary}" StrokeThickness="1.6" StrokeLineCap="Round" StrokeJoin="Round" /></Button><Button Click="EditProfile" Classes="DicodeQuietButton" ToolTip.Tip="{x:Static resx:ResUI.menuEditServer}" AutomationProperties.Name="{x:Static resx:ResUI.menuEditServer}"><Path Width="16" Height="16" Stretch="Uniform" Data="{StaticResource DicodeEdit}" Stroke="{DynamicResource DicodeTextSecondary}" StrokeThickness="1.6" StrokeLineCap="Round" StrokeJoin="Round" /></Button></StackPanel>
+ <StackPanel Grid.Column="3" Classes="ProfileActions" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center"><Button Click="ConnectProfile" Classes="DicodeQuietButton" ToolTip.Tip="{DynamicResource DicodeLoc.menuSetDefaultServer}" AutomationProperties.Name="{DynamicResource DicodeLoc.menuSetDefaultServer}"><Path Width="16" Height="16" Stretch="Uniform" Data="{StaticResource DicodeProbeBolt}" Stroke="{DynamicResource DicodeTextSecondary}" StrokeThickness="1.6" StrokeLineCap="Round" StrokeJoin="Round" /></Button><Button Click="EditProfile" Classes="DicodeQuietButton" ToolTip.Tip="{DynamicResource DicodeLoc.menuEditServer}" AutomationProperties.Name="{DynamicResource DicodeLoc.menuEditServer}"><Path Width="16" Height="16" Stretch="Uniform" Data="{StaticResource DicodeEdit}" Stroke="{DynamicResource DicodeTextSecondary}" StrokeThickness="1.6" StrokeLineCap="Round" StrokeJoin="Round" /></Button></StackPanel>
  <Border Grid.Row="0" Grid.Column="2" Classes="MetricRow" Background="{DynamicResource DicodeSurfaceElevated}" CornerRadius="10" Padding="4,5">
  <Grid ColumnDefinitions="1*,1*,1.5*,1.2*,1.2*" Classes="ProfileMetrics"><StackPanel Grid.Column="0" Spacing="2" Margin="8,0" MinWidth="0">
-<TextBlock Classes="DicodeCaption" Text="{x:Static resx:ResUI.DicodeMetricLatency}" />
+<TextBlock Classes="DicodeCaption" Text="{DynamicResource DicodeLoc.DicodeMetricLatency}" />
 <Grid Height="22" ClipToBounds="True">
     <TextBlock Classes="DicodeBusyMetric" Text="•••" IsVisible="{Binding IsLatencyTesting}"
-               AutomationProperties.Name="{x:Static resx:ResUI.DicodeProbeRunning}" />
+               AutomationProperties.Name="{DynamicResource DicodeLoc.DicodeProbeRunning}" />
 <TextBlock FlowDirection="LeftToRight" Text="{Binding DelayVal}" IsVisible="{Binding !IsLatencyTesting}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding DelayVal}" /></Grid></StackPanel><StackPanel Grid.Column="1" Spacing="2" Margin="8,0" MinWidth="0">
-<TextBlock Classes="DicodeCaption" Text="{x:Static resx:ResUI.DicodeMetricSpeed}" />
+<TextBlock Classes="DicodeCaption" Text="{DynamicResource DicodeLoc.DicodeMetricSpeed}" />
 <Grid Height="22" ClipToBounds="True">
     <TextBlock Classes="DicodeBusyMetric" Text="•••" IsVisible="{Binding IsSpeedTesting}"
-               AutomationProperties.Name="{x:Static resx:ResUI.DicodeProbeRunning}" />
+               AutomationProperties.Name="{DynamicResource DicodeLoc.DicodeProbeRunning}" />
 <TextBlock FlowDirection="LeftToRight" Text="{Binding SpeedVal}" IsVisible="{Binding !IsSpeedTesting}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding SpeedVal}" /></Grid></StackPanel><StackPanel Grid.Column="2" Spacing="2" Margin="8,0" MinWidth="0">
-<TextBlock Classes="DicodeCaption" Text="{x:Static resx:ResUI.DicodeProbeLocation}" />
+<TextBlock Classes="DicodeCaption" Text="{DynamicResource DicodeLoc.DicodeProbeLocation}" />
 <Grid Height="22" ClipToBounds="True">
     <TextBlock Classes="DicodeBusyMetric" Text="•••" IsVisible="{Binding IsLocationTesting}"
-               AutomationProperties.Name="{x:Static resx:ResUI.DicodeProbeRunning}" />
+               AutomationProperties.Name="{DynamicResource DicodeLoc.DicodeProbeRunning}" />
 <TextBlock FlowDirection="LeftToRight" Text="{Binding IpInfo}" IsVisible="{Binding !IsLocationTesting}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding IpInfo}" /></Grid></StackPanel><StackPanel Grid.Column="3" Spacing="2" Margin="8,0" MinWidth="0">
-<TextBlock Classes="DicodeCaption" Text="{x:Static resx:ResUI.DicodeProbeSecurity}" />
+<TextBlock Classes="DicodeCaption" Text="{DynamicResource DicodeLoc.DicodeProbeSecurity}" />
 <Grid Height="22" ClipToBounds="True">
     <TextBlock Classes="DicodeBusyMetric" Text="•••" IsVisible="{Binding IsSecurityTesting}"
-               AutomationProperties.Name="{x:Static resx:ResUI.DicodeProbeRunning}" />
+               AutomationProperties.Name="{DynamicResource DicodeLoc.DicodeProbeRunning}" />
 <TextBlock Text="{Binding SecurityInfo}" IsVisible="{Binding !IsSecurityTesting}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding SecurityInfo}" /></Grid></StackPanel><StackPanel Grid.Column="4" Spacing="2" Margin="8,0" MinWidth="0">
-<TextBlock Classes="DicodeCaption" Text="{x:Static resx:ResUI.DicodeProbeSanctions}" />
+<TextBlock Classes="DicodeCaption" Text="{DynamicResource DicodeLoc.DicodeProbeSanctions}" />
 <Grid Height="22" ClipToBounds="True">
     <TextBlock Classes="DicodeBusyMetric" Text="•••" IsVisible="{Binding IsSanctionsTesting}"
-               AutomationProperties.Name="{x:Static resx:ResUI.DicodeProbeRunning}" />
+               AutomationProperties.Name="{DynamicResource DicodeLoc.DicodeProbeRunning}" />
 <TextBlock Text="{Binding SanctionsInfo}" IsVisible="{Binding !IsSanctionsTesting}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding SanctionsInfo}" /></Grid></StackPanel></Grid></Border>
  </Grid></Border>
  </DataTemplate>
  </ListBox.ItemTemplate>
  </local:ProfileSelectionList>
- <Border x:Name="emptyProfiles" Grid.Row="2" IsVisible="{Binding !HasProfiles}" Classes="DicodeCard" Padding="32" VerticalAlignment="Center"><StackPanel Spacing="12"><TextBlock Text="{x:Static resx:ResUI.DicodeEmptyProfilesTitle}" FontSize="20" FontWeight="SemiBold" /><TextBlock Text="{x:Static resx:ResUI.DicodeEmptyProfilesHint}" TextWrapping="Wrap" Opacity="0.7" /></StackPanel></Border>
- <Grid Grid.Row="3" ColumnDefinitions="*,Auto"><StackPanel Orientation="Horizontal" Spacing="8"><TextBlock Text="{Binding ProfileItems.Count}" /><TextBlock Text="{x:Static resx:ResUI.DicodeProfilesCount}" Opacity="0.65" /></StackPanel><Button Grid.Column="1" Click="StopDiagnostics" Content="{x:Static resx:ResUI.DicodeStopDiagnostics}" Classes="DicodeQuietButton" /></Grid>
+ <Border x:Name="emptyProfiles" Grid.Row="2" IsVisible="{Binding !HasProfiles}" Classes="DicodeCard" Padding="32" VerticalAlignment="Center"><StackPanel Spacing="12"><TextBlock Text="{DynamicResource DicodeLoc.DicodeEmptyProfilesTitle}" FontSize="20" FontWeight="SemiBold" /><TextBlock Text="{DynamicResource DicodeLoc.DicodeEmptyProfilesHint}" TextWrapping="Wrap" Opacity="0.7" /></StackPanel></Border>
+ <Grid Grid.Row="3" ColumnDefinitions="*,Auto"><StackPanel Orientation="Horizontal" Spacing="8"><TextBlock Text="{Binding ProfileItems.Count}" /><TextBlock Text="{DynamicResource DicodeLoc.DicodeProfilesCount}" Opacity="0.65" /></StackPanel><Button Grid.Column="1" Click="StopDiagnostics" Content="{DynamicResource DicodeLoc.DicodeStopDiagnostics}" Classes="DicodeQuietButton" /></Grid>
  </Grid>
         </DockPanel>
     </Grid>

@@ -5,7 +5,6 @@
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:dd="clr-namespace:v2rayN.Desktop.DesignData"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-    xmlns:resx="clr-namespace:ServiceLib.Resx;assembly=ServiceLib"
     xmlns:vm="clr-namespace:ServiceLib.ViewModels;assembly=ServiceLib"
     x:DataType="vm:MsgViewModel"
     d:DesignHeight="450"
@@ -24,22 +23,22 @@
                     Width="220"
                     Margin="{StaticResource MarginLr8}"
                     VerticalContentAlignment="Center"
-                    PlaceholderText="{x:Static resx:ResUI.MsgFilterTitle}" />
+                    PlaceholderText="{DynamicResource DicodeLoc.MsgFilterTitle}" />
                 <Button
                     x:Name="btnCopy"
                     Margin="{StaticResource MarginLr8}"
                     Click="menuMsgViewCopyAll_Click"
-                    Content="{x:Static resx:ResUI.menuMsgViewCopyAll}" />
-                <Button Margin="{StaticResource MarginLr8}" Click="ExportDiagnostics_Click" Content="{x:Static resx:ResUI.DicodeExportDiagnostics}" />
+                    Content="{DynamicResource DicodeLoc.menuMsgViewCopyAll}" />
+                <Button Margin="{StaticResource MarginLr8}" Click="ExportDiagnostics_Click" Content="{DynamicResource DicodeLoc.DicodeExportDiagnostics}" />
                 <Button
                     x:Name="btnClear"
                     Margin="{StaticResource MarginLr8}"
                     Click="menuMsgViewClear_Click"
-                    Content="{x:Static resx:ResUI.menuMsgViewClear}" />
+                    Content="{DynamicResource DicodeLoc.menuMsgViewClear}" />
                 <TextBlock
                     Margin="{StaticResource MarginLr8}"
                     VerticalAlignment="Center"
-                    Text="{x:Static resx:ResUI.TbAutoRefresh}" />
+                    Text="{DynamicResource DicodeLoc.TbAutoRefresh}" />
                 <ToggleSwitch
                     x:Name="togAutoRefresh"
                     Margin="{StaticResource MarginLr8}"
@@ -49,7 +48,7 @@
                 <TextBlock
                     Margin="{StaticResource MarginLr8}"
                     VerticalAlignment="Center"
-                    Text="{x:Static resx:ResUI.TbAutoScrollToEnd}" />
+                    Text="{DynamicResource DicodeLoc.TbAutoScrollToEnd}" />
                 <ToggleSwitch
                     x:Name="togScrollToEnd"
                     Margin="{StaticResource MarginLr8}"
@@ -71,7 +70,7 @@
                     Padding="10,6"
                     Background="{DynamicResource DicodeSurfaceElevated}"
                     CornerRadius="8">
-                    <TextBlock FontWeight="SemiBold" Text="{x:Static resx:ResUI.DicodeEventLog}" />
+                    <TextBlock FontWeight="SemiBold" Text="{DynamicResource DicodeLoc.DicodeEventLog}" />
                 </Border>
                 <ListBox
                     x:Name="lstLog"
