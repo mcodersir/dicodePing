@@ -1,6 +1,6 @@
 # DicodePing 5.1.3 development checklist
 
-Development only, based on public v5.1.2. The maintainer's latest direction is a prerelease only after the full checklist and required tests are verified. No partial previews or downloads are to be delivered. Do not publish a stable release or deploy the download site under this instruction.
+Development only, based on public v5.1.2. The maintainer's latest direction is a prerelease once the implementation checklist is complete and automated build/tests pass. Real-world ISP and device validation may happen after that on the prerelease; do not present those results as verified. No partial previews or downloads are to be delivered. Do not publish a stable release or deploy the download site under this instruction.
 
 - [x] Add support and Telegram header links; explain full vs optimized Android packages and back up before uninstalling. Verified in both languages, narrow and wide Chromium viewports.
 - [x] CLI displays its actual development version in both help languages and documents traffic output. Built and checked the help/version entry points; packaged network fixture still needs to run.
@@ -26,7 +26,7 @@ Development only, based on public v5.1.2. The maintainer's latest direction is a
 ## Fox on Telecom networks and prerelease gates
 
 - [ ] **Optional WARP entry from the Fox screen:** keep the existing Fox connection as the default. Do not silently substitute a WARP exit for Mozilla. Check the [Arman v1.0.22 reference](https://github.com/armanlife/arman-vpn-client/releases/tag/v1.0.22) and the [regression gates in Persian](FOX-WARP-5.1.3.md). No claim of working on a real Telecom connection.
-- [ ] **One complete prerelease only:** no separate Windows or Android previews. Record exact source SHA, asset checksums, package identity and signer compatibility; keep the stable release and download website unchanged. Publish the prerelease only after every required gate passes.
+- [ ] **One complete prerelease only:** no separate Windows or Android previews. Record exact source SHA, asset checksums, package identity and signer compatibility; keep the stable release and download website unchanged. Publish only after required implementation, build, and packaging checks pass. Clearly list empirical device/ISP checks for testers.
 
 ## Latest test evidence (development builds only)
 
@@ -44,8 +44,14 @@ Development only, based on public v5.1.2. The maintainer's latest direction is a
 
 ## Still open before prerelease
 
-- Run authorized live Community Configs connectivity checks, without publishing subscription credentials. Controlled native Xray WS/XHTTP routing on Linux does not substitute for the live Windows case.
-- Qualify the packaged Windows installer, native startup and tunnel; CI desktop/UI coverage does not substitute for the production package or driver check.
-- Qualify signed Android install/upgrade and the optional-core full APK installation/cancel path on supported Android; no claim of Android 9 support.
-- Verify the original CodeQL alerts through an authenticated current scan before closing anything.
-- Complete real WARP integration and approved Telecom testing on both clients without changing the existing Fox connection or exit. Standalone TLS and local transport tests are not product integration.
+- Implement WARP as an explicit opt-in Fox entry on both clients, preserving the existing Fox default and exit. Exercise the integrated route with controlled fixtures. Standalone TLS and local transport tests do not mean the feature is present.
+- Produce and validate the requested legacy optimized Android build; the current app still requires API 29. Native API 28 link checks are not a build of the app.
+- Produce and verify candidate Windows and Android packages from the exact source SHA. Check Windows installer contents, app startup and version, APK signatures and upgrade compatibility, and the optional-core full APK flow in a controlled environment. Debug APK signing does not prove compatibility with the production signer.
+- Run a fresh authorized CodeQL scan; do not manually dismiss the old alerts without evidence.
+
+## For testers after prerelease
+
+- Real Telecom tests for WARP on Android and Windows: sign-in, country selection, traffic, reconnect, and confirm the Fox outlet is unchanged.
+- Windows Community Configs with an actual subscription. Report protocol/core and error without publishing credentials.
+- Official APK clean install and in-place upgrade on Galaxy A25 5G and other reporter devices; legacy signed package on an Android 9 device.
+- Physical Windows tunnel/driver and router device testing on the supported configurations.
