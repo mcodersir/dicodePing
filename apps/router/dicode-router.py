@@ -41,7 +41,7 @@ def call_fox(operation, **fields):
     )
     reply = json.loads(result.stdout.splitlines()[-1]) if result.stdout.strip() else {}
     if not reply.get("ok"):
-        raise RuntimeError(f"Fox request failed ({reply.get('error', 'no_response')})")
+        raise RuntimeError("Fox sign-in or verification failed. Check your account and connection, then try again.")
     return reply
 
 
@@ -58,10 +58,7 @@ def login():
     proxy_user = input("LAN proxy username: ").strip()
     if not re.fullmatch(r"[A-Za-z0-9_.-]{1,64}", proxy_user):
         raise ValueError("Use 1–64 letters, digits, dots, underscores or hyphens.")
-    password = getpass.getpass("LAN proxy password (Enter to generate): ")
-    generated = not password
-    if generated:
-        password = secrets.token_urlsafe(24)
+    password = getpass.getpass("LAN proxy password (required, 16–128 bytes): ")
     if len(password.encode()) < 16 or len(password.encode()) > 128:
         raise ValueError("Use a LAN proxy password between 16 and 128 bytes.")
     with (DATA / "state.lock").open("a") as lock:
@@ -69,8 +66,6 @@ def login():
         write_private(STATE, response["state"])
         write_private(SETTINGS, {"user": proxy_user, "password": password, "country": country,
                                  "generation": secrets.token_hex(16)})
-    if generated:
-        print(f"Generated LAN proxy password, store privately: {password}")
     print("LAN proxy credentials saved.")
 
 

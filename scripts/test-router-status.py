@@ -62,6 +62,25 @@ class RouterStatusTest(unittest.TestCase):
         self.assertNotIn("sentinel", self.output.getvalue())
         self.assertEqual(original, (router.STATE.read_bytes(), router.SETTINGS.read_bytes()))
 
+    def test_login_saves_password_without_echoing_it(self):
+        password = "local-proxy-fixture-only"
+        with (
+            patch("builtins.input", side_effect=["test@example.invalid", "", "test"]),
+            patch.object(router.getpass, "getpass", side_effect=["account-fixture", password]),
+            patch.object(router, "call_fox", return_value={"state": {"access_token": "fixture-only"}}),
+        ):
+            router.login()
+        self.assertEqual(json.loads(router.SETTINGS.read_text())["password"], password)
+        self.assertNotIn(password, self.output.getvalue())
+        self.assertNotIn("fixture-only", self.output.getvalue())
+
+    def test_provider_error_does_not_repeat_provider_text(self):
+        result = router.subprocess.CompletedProcess([], 1, '{"ok":false,"error":"provider-private-fixture"}', "")
+        with patch.object(router.subprocess, "run", return_value=result):
+            with self.assertRaisesRegex(RuntimeError, "^Fox sign-in or verification failed") as raised:
+                router.call_fox("login")
+        self.assertNotIn("provider-private-fixture", str(raised.exception))
+
     def test_missing_runtime_exits_with_distinct_status(self):
         with patch.object(router.shutil, "which", return_value=None):
             self.assertEqual(router.status(), 2)
