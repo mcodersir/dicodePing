@@ -1,0 +1,51 @@
+name: Fox owned provider Windows qualification
+on:
+  push:
+    branches: [codex/dev-5.1.3]
+    paths:
+      - '.github/workflows/fox-warp-windows-qa-513.yml'
+      - 'tools/qa/fox-warp/aether-fail-closed.patch'
+      - 'tools/qa/fox-warp/aether-owned-entry.patch'
+      - 'tools/qa/fox-warp/aether-windows-owned-entry.patch'
+
+permissions:
+  contents: read
+
+jobs:
+  verify-windows-transport:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: ilammy/setup-nasm@v1
+      - name: Apply exact patches to pinned Aether
+        shell: bash
+        run: |
+          set -euo pipefail
+          pinned=f129cc45ae1a190ea3546d4a571a3db4a52babfe
+          scratch="$RUNNER_TEMP/fox-owned-win"
+          git init -q "$scratch"
+          git -C "$scratch" remote add origin https://github.com/arman-org/Aether.git
+          git -C "$scratch" fetch --no-tags --depth 1 origin refs/tags/arman-v2.4.0-1
+          git -C "$scratch" checkout --quiet --detach FETCH_HEAD
+          test "$(git -C "$scratch" rev-parse HEAD)" = "$pinned"
+          printf '%s\n' \
+            '2290c676bc04ab424e68896bad76d4424c8caf9a3ea0d432be6645f548d41123  aether-fail-closed.patch' \
+            '27577d51684c83d6e846d3823825f762c71ec1702dc93197d094f06b0f8818ac  aether-owned-entry.patch' \
+            'fcc8657d7c4534427014ac7e0bf946f2f166011ec3e1707c933e42ad655dcd39  aether-windows-owned-entry.patch' \
+            | (cd "$GITHUB_WORKSPACE/tools/qa/fox-warp" && sha256sum --check)
+          for name in aether-fail-closed aether-owned-entry aether-windows-owned-entry; do
+            patch="$GITHUB_WORKSPACE/tools/qa/fox-warp/$name.patch"
+            git -C "$scratch" apply --check "$patch"
+            git -C "$scratch" apply "$patch"
+          done
+      - name: Compile strict H2 and test exact Windows gateway policy
+        shell: bash
+        run: |
+          set -euo pipefail
+          rustup toolchain install 1.95.0 --profile minimal --target x86_64-pc-windows-msvc
+          cd "$RUNNER_TEMP/fox-owned-win/aether"
+          cargo +1.95.0 test --locked --target x86_64-pc-windows-msvc --lib --features fox-owned-entry fox_owned_entry_windows -- --nocapture             | tee "$RUNNER_TEMP/fox-owned-win-test.log"
+          grep -Eq '^test result: ok\. 1 passed; 0 failed;' "$RUNNER_TEMP/fox-owned-win-test.log"
