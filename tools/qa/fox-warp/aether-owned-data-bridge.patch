@@ -327,10 +327,10 @@ index 8ba3f01..79a231d 100644
  pub mod https;
  pub mod lastconn;
 diff --git a/aether/src/netstack.rs b/aether/src/netstack.rs
-index f6ea77a..94ae77d 100644
+index f6ea77a..6a90e5e 100644
 --- a/aether/src/netstack.rs
 +++ b/aether/src/netstack.rs
-@@ -1139,6 +1139,72 @@ mod tests {
+@@ -1139,6 +1139,76 @@ mod tests {
          ip
      }
  
@@ -348,7 +348,10 @@ index f6ea77a..94ae77d 100644
 +        let mut open = Vec::new();
 +        wire::write_frame(&mut open, Frame::Open(b"fox.fixture.test:443".to_vec())).unwrap();
 +        let destination = route.authorize(wire::read_frame(&mut open.as_slice()).unwrap()).unwrap();
-+        let pending = tokio::spawn(async move { stack.open_tcp(destination).await });
++        // A live command handle owns the stack task. The dial task must not
++        // close the last command channel before the data-plane assertions.
++        let dial_stack = stack.clone();
++        let pending = tokio::spawn(async move { dial_stack.open_tcp(destination).await });
 +        let deadline = tokio::time::Instant::now() + StdDuration::from_secs(5);
 +        let (client_port, seq) = loop {
 +            let packet = tokio::time::timeout_at(deadline, outbound_rx.recv()).await.unwrap().unwrap();
@@ -397,6 +400,7 @@ index f6ea77a..94ae77d 100644
 +        wire::write_frame(&mut provider, Frame::Data(reply)).unwrap();
 +        assert_eq!(wire::read_frame(&mut provider.as_slice()).unwrap(), Frame::Data(b"pong".to_vec()));
 +        sender.close().await;
++        drop(stack);
 +    }
 +
 +

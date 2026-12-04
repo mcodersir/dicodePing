@@ -37,7 +37,8 @@ final class FoxOwnedProviderProcess {
         if (!executable.canExecute() || !MessageDigest.isEqual(expected, sha256(executable))) {
             throw new IOException("Protected Fox provider integrity check failed");
         }
-        File state = canonicalDirectChild(service.getFilesDir().getCanonicalFile(), "fox-warp-entry");
+        // WARP identity credentials must never enter Android cloud or device backups.
+        File state = canonicalDirectChild(service.getNoBackupFilesDir().getCanonicalFile(), "fox-warp-entry");
         File identity = canonicalDirectChild(state, "masque.toml");
         if (!state.isDirectory() || !identity.isFile() || !identity.canRead()) {
             throw new IOException("Protected Fox provider has no enrolled identity");

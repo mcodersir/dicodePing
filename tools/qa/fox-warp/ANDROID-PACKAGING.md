@@ -25,3 +25,5 @@ PYTHONPATH=scripts python tools/qa/fox-warp/stage_android_owned_provider.py veri
 ```
 
 At runtime a future caller must derive the actual process ABI, load the one strict matching record only from the APK's read-only assets, and pass the decoded 32 bytes into the already guarded process launcher. Do not copy the allowlist to mutable storage or let preferences override it. The launcher must still check its canonical installed executable against the expected digest before starting it. Missing, mismatched, duplicate or unqualified entries leave WARP unavailable without changing stock Fox. Signing and a passing ZIP check do not prove Android process launch, socket ownership/protection, enrollment, or real VPN routing.
+
+The dedicated enrolled identity belongs in the Android no-backup directory under `fox-warp-entry/masque.toml`, not in shared Aether profiles or ordinary backed-up application files. The dormant launcher requires a pre-enrolled identity; provisioning must validate HTTPS independently of MASQUE gateway TLS.

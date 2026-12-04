@@ -61,7 +61,7 @@ jobs:
           git -C "$scratch" apply "$patch"
           cd "$scratch/aether"
           bridge="$GITHUB_WORKSPACE/tools/qa/fox-warp/aether-owned-data-bridge.patch"
-          echo "6e2f874b852b5e9601a460856d0b32c6f96f83e60d5fe36747d1952c24e401e6  $bridge" | sha256sum --check
+          echo "ed2547da2b071ef5271385c347d5abb67c9f27f2781c9929ee785a26c1694430  $bridge" | sha256sum --check
           git -C "$scratch" apply --check "$bridge"
           git -C "$scratch" apply "$bridge"
           cargo +1.95.0 test --locked --lib --features fox-owned-entry fox_bridge_ -- --nocapture | tee "$RUNNER_TEMP/fox-bridge.log"

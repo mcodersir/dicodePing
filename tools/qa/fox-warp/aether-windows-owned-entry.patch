@@ -100,19 +100,19 @@ index 0000000..4e64abb
 +    }
 +}
 diff --git a/aether/src/lib.rs b/aether/src/lib.rs
-index 8ba3f01..a300b7d 100644
+index 8ba3f01..edcb347 100644
 --- a/aether/src/lib.rs
 +++ b/aether/src/lib.rs
-@@ -13,6 +13,9 @@ pub mod exitloc;
- pub mod ffi;
- #[cfg(all(feature = "fox-owned-entry", any(target_os = "android", target_os = "linux")))]
- pub mod fox_owned_entry;
+@@ -23,6 +23,9 @@ pub mod netstack;
+ pub mod noize;
+ pub mod prober;
+ mod prompt;
 +#[cfg(all(feature = "fox-owned-entry", target_os = "windows"))]
 +#[path = "fox_owned_entry_windows.rs"]
 +pub mod fox_owned_entry;
- pub mod fragment;
- pub mod https;
- pub mod lastconn;
+ mod provision;
+ pub mod psiphon;
+ pub mod quic;
 diff --git a/aether/src/masque_h2.rs b/aether/src/masque_h2.rs
 index 4e646fe..8dd3f38 100644
 --- a/aether/src/masque_h2.rs

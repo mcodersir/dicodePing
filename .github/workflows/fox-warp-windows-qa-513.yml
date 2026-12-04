@@ -7,6 +7,9 @@ on:
       - 'tools/qa/fox-warp/aether-fail-closed.patch'
       - 'tools/qa/fox-warp/aether-owned-entry.patch'
       - 'tools/qa/fox-warp/aether-windows-owned-entry.patch'
+      - 'tools/qa/fox-warp/aether-owned-launch.patch'
+      - 'tools/qa/fox-warp/aether-owned-data-bridge.patch'
+      - 'tools/qa/fox-warp/aether-windows-owned-launch.patch'
 
 permissions:
   contents: read
@@ -34,9 +37,12 @@ jobs:
           printf '%s\n' \
             '2290c676bc04ab424e68896bad76d4424c8caf9a3ea0d432be6645f548d41123  aether-fail-closed.patch' \
             '27577d51684c83d6e846d3823825f762c71ec1702dc93197d094f06b0f8818ac  aether-owned-entry.patch' \
-            'fcc8657d7c4534427014ac7e0bf946f2f166011ec3e1707c933e42ad655dcd39  aether-windows-owned-entry.patch' \
+            '8ce6bf5d3261415c7fe7b491bbf9e48d70f8c1c52ff612651ed8d9b1069f2f9f  aether-owned-launch.patch' \
+            'ed2547da2b071ef5271385c347d5abb67c9f27f2781c9929ee785a26c1694430  aether-owned-data-bridge.patch' \
+            'ab6075acd0f259979f97c8bc27e4170ad001078693d53ec48e6888b51f698285  aether-windows-owned-entry.patch' \
+            '6dabcb796523cd997c1868a99b8412b301f0daade203a84d726e1cb2dd4cd9ba  aether-windows-owned-launch.patch' \
             | (cd "$GITHUB_WORKSPACE/tools/qa/fox-warp" && sha256sum --check)
-          for name in aether-fail-closed aether-owned-entry aether-windows-owned-entry; do
+          for name in aether-fail-closed aether-owned-entry aether-owned-launch aether-owned-data-bridge aether-windows-owned-entry aether-windows-owned-launch; do
             patch="$GITHUB_WORKSPACE/tools/qa/fox-warp/$name.patch"
             git -C "$scratch" apply --check "$patch"
             git -C "$scratch" apply "$patch"
@@ -47,5 +53,14 @@ jobs:
           set -euo pipefail
           rustup toolchain install 1.95.0 --profile minimal --target x86_64-pc-windows-msvc
           cd "$RUNNER_TEMP/fox-owned-win/aether"
-          cargo +1.95.0 test --locked --target x86_64-pc-windows-msvc --lib --features fox-owned-entry fox_owned_entry_windows -- --nocapture             | tee "$RUNNER_TEMP/fox-owned-win-test.log"
+          cargo +1.95.0 test --locked --target x86_64-pc-windows-msvc --lib --features fox-owned-entry fox_owned_entry_windows -- --nocapture \
+            | tee "$RUNNER_TEMP/fox-owned-win-test.log"
           grep -Eq '^test result: ok\. 1 passed; 0 failed;' "$RUNNER_TEMP/fox-owned-win-test.log"
+
+      - name: Build the dedicated child with private pipe checks
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/fox-owned-win/aether"
+          cargo +1.95.0 build --locked --target x86_64-pc-windows-msvc --features fox-owned-entry --bin dicode-fox-owned-provider
+          test -f target/x86_64-pc-windows-msvc/debug/dicode-fox-owned-provider.exe
