@@ -140,6 +140,9 @@ jobs:
           echo 'The following verifier output refers ONLY to the disposable test certificate.'
           python scripts/verify-release-apks.py --version 5.1.4 --code 55100400 --tv-splits --optimized-primary
           (cd dist-android && sha256sum --strict -c SHA256SUMS-android.txt)
+          python -B "$GITHUB_WORKSPACE/tools/qa/android/test_verify_installer_probe_absent.py"
+          python -B "$GITHUB_WORKSPACE/tools/qa/android/verify_installer_probe_absent.py" \
+            --tools "$ANDROID_HOME/build-tools/37.0.0" --directory dist-android
         )
         git diff --exit-code -- scripts/canonicalize-apks.py scripts/verify-release-apks.py
         # Stage only the exact already-verified APKs for the next step on this runner.

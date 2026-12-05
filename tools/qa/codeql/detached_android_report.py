@@ -2,11 +2,13 @@
 """Verify detached Android CodeQL evidence without emitting locations or SARIF."""
 import argparse
 from collections import Counter
+import hashlib
 import json
 from pathlib import Path
 import re
 import sys
 from urllib.parse import unquote, urlsplit
+import xml.etree.ElementTree as ET
 import zipfile
 
 from detached_python_report import (
@@ -101,7 +103,84 @@ def kotlin_coverage(run):
     return len(extracted)
 
 
-def check_sarif(report, cli_version):
+FIXTURE_RULE = "java/android/debuggable-attribute-enabled"
+FIXTURE_PATH = "tools/apk-install-probe/AndroidManifest.xml"
+FIXTURE_SHA256 = "cee9f8be172fe79ef62ed62d892d9fa56020a5dbaa9bd264eb5ec82dff1b6030"
+
+
+def reviewed_installer_fixture(source_root, archive_path):
+    root = source_root.resolve(strict=True)
+    path = root / FIXTURE_PATH
+    try:
+        if path.resolve(strict=True) != path:
+            return False
+        with path.open("rb") as source:
+            data = source.read(4096)
+        if hashlib.sha256(data).hexdigest() != FIXTURE_SHA256:
+            return False
+        with zipfile.ZipFile(archive_path) as archive:
+            exact_paths = {FIXTURE_PATH, path.as_posix().lstrip("/"), path.as_posix()}
+            # Require the manifest the scanner archived to match the checkout.
+            # Ambiguous aliases/duplicates are not qualified.
+            matches = [item for item in archive.infolist() if not item.is_dir()
+                       and (item.filename.lstrip("/") == FIXTURE_PATH
+                            or item.filename.endswith("/" + FIXTURE_PATH))]
+            if (len(matches) != 1 or matches[0].filename not in exact_paths
+                    or matches[0].file_size != len(data) or archive.read(matches[0]) != data):
+                return False
+        manifest = ET.fromstring(data)
+    except (OSError, RuntimeError, ET.ParseError, zipfile.BadZipFile):
+        return False
+    apps = manifest.findall("application")
+    return (manifest.tag == "manifest" and manifest.get("package") == "ir.dicode.installprobe"
+            and len(apps) == 1
+            and apps[0].get("{http://schemas.android.com/apk/res/android}debuggable") == "true")
+
+
+def exact_fixture_location(result, run, rule_index):
+    # Attribute only the one observed source-root finding, not generated
+    # manifests, alternative URIs, related paths, or any ambiguity in SARIF.
+    if any(field in result for field in ("suppressions", "codeFlows", "stacks",
+                                        "graphs", "graphTraversals", "relatedLocations", "fixes")):
+        return False
+    if run.get("originalUriBaseIds", {}) != {}:
+        return False
+    if "ruleIndex" in result and (type(result["ruleIndex"]) is not int
+                                  or result["ruleIndex"] != rule_index):
+        return False
+    if "rule" in result and result["rule"] != {"id": FIXTURE_RULE, "index": rule_index}:
+        return False
+    locations = result.get("locations")
+    if not isinstance(locations, list) or len(locations) != 1:
+        return False
+    location = locations[0]
+    if not isinstance(location, dict) or set(location) != {"physicalLocation"}:
+        return False
+    physical = location["physicalLocation"]
+    if not isinstance(physical, dict) or set(physical) != {"artifactLocation", "region"}:
+        return False
+    region = physical["region"]
+    if not isinstance(region, dict) or type(region.get("startLine")) is not int or region["startLine"] != 4:
+        return False
+    if "endLine" in region and (type(region["endLine"]) is not int or region["endLine"] != 4):
+        return False
+    direct = {"uri": FIXTURE_PATH, "uriBaseId": "%SRCROOT%"}
+    artifact = physical["artifactLocation"]
+    if artifact == direct:
+        return True
+    if not isinstance(artifact, dict) or set(artifact) != set(direct) | {"index"}:
+        return False
+    index = artifact["index"]
+    artifacts = run.get("artifacts", [])
+    if type(index) is not int or not 0 <= index < len(artifacts) or artifact != dict(direct, index=index):
+        return False
+    entry = artifacts[index]
+    if not isinstance(entry, dict) or "parentIndex" in entry:
+        return False
+    return entry.get("location") in (direct, artifact)
+
+
+def check_sarif(report, cli_version, source_root=None, archive_path=None):
     require(isinstance(report, dict) and report.get("version") == "2.1.0", "sarif-version")
     runs = report.get("runs")
     require(isinstance(runs, list) and len(runs) == 1, "sarif-runs")
@@ -120,7 +199,7 @@ def check_sarif(report, cli_version):
     results = run.get("results")
     require(isinstance(results, list), "sarif-results")
     severity = Counter()
-    count = flagged = suppressed = 0
+    count = flagged = suppressed = fixture_candidates = 0
     for result in results:
         rule_id = result["ruleId"]
         require(isinstance(rule_id, str) and RULE_ID.fullmatch(rule_id)
@@ -140,7 +219,13 @@ def check_sarif(report, cli_version):
         count += rule_id == RULE
         suppressed += bool(result.get("suppressions"))
         flagged += rule_id == RULE or bucket in ("critical", "high")
-    return kotlin, count, flagged, suppressed, severity
+        if (rule_id == FIXTURE_RULE and bucket == "high" and numeric == 7.2 and level == "warning"
+                and rule.get("defaultConfiguration", {}).get("enabled") is True
+                and exact_fixture_location(result, run, list(rules).index(FIXTURE_RULE))):
+            fixture_candidates += 1
+    fixture_count = int(fixture_candidates == 1 and source_root is not None
+                        and archive_path is not None and reviewed_installer_fixture(source_root, archive_path))
+    return kotlin, count, flagged - fixture_count, suppressed, severity, fixture_count
 
 
 def main():
@@ -156,7 +241,8 @@ def main():
         phase = "extraction"
         source_archive(args.source_archive, args.source_root)
         phase = "sarif"
-        kotlin, count, flagged, suppressed, severity = check_sarif(read_json(args.sarif), version)
+        kotlin, count, flagged, suppressed, severity, fixtures = check_sarif(
+            read_json(args.sarif), version, args.source_root, args.source_archive)
     except (OSError, ValueError, KeyError, TypeError, AttributeError, zipfile.BadZipFile) as error:
         return evidence_failure(phase, error)
     print(f"CodeQL {version}; bundled queries={queries}; extracted Android Kotlin files={kotlin}")
@@ -164,6 +250,7 @@ def main():
     for label, amount in sorted(severity.items()):
         print(f"Severity {label}: {amount}")
     print(f"Rule {RULE}: {count}")
+    print(f"Known non-shipping installer test fixture findings={fixtures}")
     return int(bool(flagged))
 
 
