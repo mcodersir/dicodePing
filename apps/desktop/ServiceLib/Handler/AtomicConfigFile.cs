@@ -14,7 +14,7 @@ internal sealed class AtomicConfigFile
 
     internal async Task<bool> WriteAsync(
         string path, Func<string?> serialize, CancellationToken cancellationToken = default,
-        Func<bool>? stillValid = null, Action? publishCommitted = null)
+        Func<bool>? stillValid = null, Action? publishCommitted = null, Func<Task<bool>>? confirmBeforeCommit = null)
     {
         await _gate.WaitAsync(cancellationToken).ConfigureAwait(false);
         string? ownedStage = null;
@@ -42,6 +42,9 @@ internal sealed class AtomicConfigFile
                 await Task.Run(() => stream.Flush(flushToDisk: true), cancellationToken).ConfigureAwait(false);
             }
 
+            // Await the route preflight before checking the revision and selection once more.
+            if (confirmBeforeCommit is not null && !await confirmBeforeCommit().ConfigureAwait(false))
+                return false;
             if (stillValid is not null && !stillValid())
                 return false;
 

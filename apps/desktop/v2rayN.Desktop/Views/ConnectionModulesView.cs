@@ -19,6 +19,10 @@ internal sealed class ConnectionModulesView : UserControl
     private (string? Selected, bool Tun) _qualifiedRoute;
     private long _capabilityRequest;
 
+    private sealed record DisplayedProposal(
+        (string? Selected, bool Tun) Route, DesktopModuleCapability Capability,
+        DesktopModulePreferenceVersion Baseline, DesktopSmartEngineProposal Preview);
+
     private (string? Selected, bool Tun) SelectedRoute =>
         (_config.IndexId, _config.TunModeItem?.EnableTun == true);
 
@@ -73,12 +77,26 @@ internal sealed class ConnectionModulesView : UserControl
         };
         var smartSummary = new TextBlock { Name = "modulesSmartSummary", TextWrapping = TextWrapping.Wrap, FontSize = 13 };
         var smartRows = new StackPanel { Name = "modulesSmartRows", Spacing = 6 };
+        var smartApply = new Button
+        {
+            Name = "modulesSmartApply",
+            Content = FoxUi.T("ذخیرهٔ پیشنهادهای نمایش‌داده‌شده", "Save displayed suggestions"),
+            HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Stretch,
+        };
+        Avalonia.Automation.AutomationProperties.SetName(smartApply, smartApply.Content?.ToString());
+        var smartResult = Text("", "");
+        smartResult.Name = "modulesSmartResult";
+        smartResult.IsVisible = false;
+        DisplayedProposal? displayed = null;
+        CancellationTokenSource? activeApply = null;
         var smartCard = Card("◎", "پیشنهاد هوشمند ماژول‌ها", "Smart Engine preview",
-            "انتخاب حالت فقط پیشنهادها را نشان می‌دهد. برای تغییر هر گزینه از سوییچ همان ماژول استفاده کنید. انتخاب حالت تنظیمی را ذخیره نمی‌کند یا اتصال را تغییر نمی‌دهد.",
-            "Choosing a profile only previews suggestions. Use each module’s own switch to make a change. Selecting a profile never saves preferences or changes the connection.",
+            "انتخاب حالت چیزی ذخیره نمی‌کند. برای پذیرش پیشنهادهای همین مسیر، دکمهٔ ذخیره را بزنید. اتصال فعلی دوباره برقرار نمی‌شود.",
+            "Choosing a profile saves nothing. Use Save to accept the shown suggestions for this route. The current connection will not restart.",
             smartMode);
         ((StackPanel)smartCard.Child!).Children.Add(smartSummary);
         ((StackPanel)smartCard.Child!).Children.Add(smartRows);
+        ((StackPanel)smartCard.Child!).Children.Add(smartApply);
+        ((StackPanel)smartCard.Child!).Children.Add(smartResult);
         var privacyHeading = Text("حریم خصوصی", "Privacy", 17);
         var routeHeading = Text("اتصال", "Connection", 17);
         var labHeading = Text("ابزار آزمایشی", "Experimental tool", 17);
@@ -154,7 +172,11 @@ internal sealed class ConnectionModulesView : UserControl
 
             var index = smartMode.SelectedIndex;
             var mode = index >= 0 && index < smartProfiles.Length ? smartProfiles[index].Mode : DesktopSmartEngineProfile.Custom;
-            var preview = DesktopSmartEnginePlanner.Preview(mode, _config.GuiItem.ReadModulePreferences().Values, CurrentCapability);
+            var baseline = _config.GuiItem.ReadModulePreferences();
+            var capability = CurrentCapability;
+            var preview = DesktopSmartEnginePlanner.Preview(mode, baseline.Values, capability);
+            displayed = new(SelectedRoute, capability, baseline, preview);
+            smartApply.IsEnabled = !_syncing && preview.Rows.Any(row => row.EligibleChange.HasValue);
 
             smartSummary.Text = preview.Rows.Any(row => row.EligibleChange.HasValue)
                 ? FoxUi.T("پیشنهادهای قابل تغییر برای مسیر بررسی‌شده. وضعیت فعلی اتصال اندازه‌گیری نشده است.",
@@ -185,7 +207,75 @@ internal sealed class ConnectionModulesView : UserControl
 
         search.TextChanged += (_, _) => Filter();
         filters.SelectionChanged += (_, _) => Filter();
-        smartMode.SelectionChanged += async (_, _) => await RefreshAndUpdate();
+        smartMode.SelectionChanged += async (_, _) =>
+        {
+            smartResult.IsVisible = false;
+            await RefreshAndUpdate();
+        };
+        smartApply.Click += async (_, _) =>
+        {
+            // Capture the exact rendered plan before any UI refresh or asynchronous lookup.
+            if (_syncing || !smartApply.IsEnabled || displayed is not { } accepted ||
+                !accepted.Preview.Rows.Any(row => row.EligibleChange.HasValue))
+                return;
+
+            _syncing = true;
+            using var cancel = new CancellationTokenSource();
+            activeApply = cancel;
+            UpdateAndFilter();
+            var saved = false;
+            var changed = false;
+            try
+            {
+                bool SameSelection() => !cancel.IsCancellationRequested && SelectedRoute == accepted.Route;
+                async Task<bool> IsStillQualified()
+                {
+                    if (!SameSelection()) return false;
+                    DesktopModuleCapability fresh;
+                    try
+                    {
+                        fresh = await ReadCapability(accepted.Route)
+                            .WaitAsync(TimeSpan.FromSeconds(3), cancel.Token).ConfigureAwait(false);
+                    }
+                    catch (TimeoutException) { return false; }
+                    catch (OperationCanceledException) { return false; }
+                    return SameSelection() && fresh == accepted.Capability &&
+                        DesktopSmartEnginePlanner.Preview(accepted.Preview.Profile, accepted.Baseline.Values, fresh)
+                            .Rows.SequenceEqual(accepted.Preview.Rows);
+                }
+
+                bool SameBaseline() => ReferenceEquals(accepted.Baseline, _config.GuiItem.ReadModulePreferences());
+                if (SameBaseline() && await IsStillQualified())
+                {
+                    var choices = accepted.Baseline.Values;
+                    foreach (var row in accepted.Preview.Rows)
+                        if (row.EligibleChange is { } value && row.Compatibility == DesktopModuleCompatibility.Supported)
+                            choices = WithChoice(choices, row.Module, value);
+
+                    saved = await ConfigHandler.SaveDesktopModulePreferences(
+                        _config, accepted.Baseline, choices, SameSelection, cancel.Token, IsStillQualified);
+                }
+                changed = !saved && (!SameBaseline() || !await IsStillQualified());
+            }
+            finally
+            {
+                activeApply = null;
+                if (!cancel.IsCancellationRequested)
+                {
+                    await RefreshCapability();
+                    SyncControls();
+                    smartResult.Text = saved
+                        ? FoxUi.T("پیشنهادها ذخیره شدند؛ اتصال فعلی تغییری نکرد.", "Suggestions saved; the current connection was not changed.")
+                        : changed
+                            ? FoxUi.T("مسیر یا تنظیمات تغییر کرده است. پیش‌نمایش تازه را بررسی کنید.", "The route or preferences changed. Review the refreshed preview.")
+                            : FoxUi.T("تنظیمات ذخیره نشد. دوباره امتحان کنید.", "Settings could not be saved. Try again.");
+                    smartResult.IsVisible = true;
+                }
+                _syncing = false;
+                UpdateAndFilter();
+            }
+        };
+        DetachedFromVisualTree += (_, _) => activeApply?.Cancel();
         refresh.Click += async (_, _) => await RefreshAndUpdate();
         AttachedToVisualTree += async (_, _) => await RefreshAndUpdate();
         foreach (var (module, control) in _switches)
@@ -200,27 +290,38 @@ internal sealed class ConnectionModulesView : UserControl
     private async Task RefreshCapability()
     {
         var route = SelectedRoute;
-        var (selected, tun) = route;
+        var tun = route.Tun;
         var request = ++_capabilityRequest;
         _qualifiedRoute = route;
         _capability = new(null, null, tun, false, Unknown: true);
+        var capability = await ReadCapability(route);
+        if (request == _capabilityRequest && SelectedRoute == route)
+            _capability = capability;
+    }
+
+    private static async Task<DesktopModuleCapability> ReadCapability((string? Selected, bool Tun) route)
+    {
+        var (selected, tun) = route;
         try
         {
+            if (string.IsNullOrEmpty(selected))
+                return new(null, null, tun, false);
             var app = AppManager.Instance;
-            var item = await app.GetProfileItem(selected);
-            var core = item is null ? default(ECoreType?) : app.GetCoreType(item, item.ConfigType);
-            var template = core is ECoreType.Xray or ECoreType.sing_box ? await app.GetFullConfigTemplateItem(core.Value) : null;
-            if (request == _capabilityRequest && SelectedRoute == route &&
-                (item is null || app.GetCoreType(item, item.ConfigType) == core))
-                _capability = new(item?.ConfigType, core, tun,
+            var item = await app.GetProfileItem(selected).ConfigureAwait(false);
+            if (item is null)
+                return new(null, null, tun, false, Unknown: true);
+            var core = app.GetCoreType(item, item.ConfigType);
+            var template = core is ECoreType.Xray or ECoreType.sing_box
+                ? await app.GetFullConfigTemplateItem(core).ConfigureAwait(false) : null;
+            if (app.GetCoreType(item, item.ConfigType) == core)
+                return new(item.ConfigType, core, tun,
                     template is { Enabled: true } && !string.IsNullOrWhiteSpace(tun ? template.TunConfig : template.Config));
         }
         catch (Exception)
         {
             // A missing/inaccessible profile store is not a supported path.
-            if (request == _capabilityRequest)
-                _capability = new(null, null, tun, false, Unknown: true);
         }
+        return new(null, null, tun, false, Unknown: true);
     }
 
     private bool Read(DesktopConnectionModule module) => _config.GuiItem.ReadModulePreferences().Values.Get(module);

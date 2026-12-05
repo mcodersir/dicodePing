@@ -8,7 +8,8 @@ internal sealed class DesktopModulePreferencesTransaction(AtomicConfigFile file)
 {
     internal Task<bool> WriteAsync(
         string path, Config config, DesktopModulePreferenceVersion expected, DesktopSmartEnginePreferences proposed,
-        Func<Config, string> serialize, Func<bool>? sameSelection = null, CancellationToken cancellationToken = default)
+        Func<Config, string> serialize, Func<bool>? sameSelection = null, CancellationToken cancellationToken = default,
+        Func<Task<bool>>? confirmBeforeCommit = null)
     {
         var gui = config.GuiItem;
         var next = proposed == expected.Values ? expected : new DesktopModulePreferenceVersion(proposed);
@@ -16,6 +17,6 @@ internal sealed class DesktopModulePreferencesTransaction(AtomicConfigFile file)
             ReferenceEquals(expected, gui.ReadModulePreferences()) && (sameSelection?.Invoke() ?? true);
         return file.WriteAsync(path,
             () => IsCurrent() ? serialize(config.DraftWithModulePreferences(next)) : null,
-            cancellationToken, IsCurrent, () => gui.PublishModulePreferences(next));
+            cancellationToken, IsCurrent, () => gui.PublishModulePreferences(next), confirmBeforeCommit);
     }
 }

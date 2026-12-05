@@ -104,6 +104,70 @@ internal static class DesktopSmartEnginePreviewSmoke
             config.IndexId = managed;
         }
         Console.WriteLine("PASS Smart Engine preview: both languages at 320px, four presets, Custom, raw refusal, unchanged settings and core");
+        VerifyExplicitApply(managed, raw, path);
+    }
+
+    private static void VerifyExplicitApply(string managed, string raw, string path)
+    {
+        var config = AppManager.Instance.Config;
+        config.IndexId = managed;
+        var previousCulture = ResUI.Culture;
+        ResUI.Culture = new CultureInfo("en-US");
+        var modules = typeof(MainWindow).Assembly.GetType("v2rayN.Desktop.Views.ConnectionModulesView")!;
+        var view = (UserControl)Activator.CreateInstance(modules, config, new CheckBox())!;
+        var size = new Size(320, 500);
+        var window = new Window { Width = size.Width, Height = size.Height, Content = view };
+        T Find<T>(string name) where T : Control =>
+            view.GetVisualDescendants().OfType<T>().Single(x => x.Name == name);
+        try
+        {
+            window.Show(); window.Measure(size); window.Arrange(new Rect(size));
+            var selector = Find<ComboBox>("modulesSmartProfile");
+            var apply = Find<Button>("modulesSmartApply");
+            var result = Find<TextBlock>("modulesSmartResult");
+            var expected = config.GuiItem.ReadModulePreferences();
+            var before = File.ReadAllBytes(path);
+            if (apply.IsEnabled || string.IsNullOrEmpty(AutomationProperties.GetName(apply)))
+                throw new Exception("Custom must not offer an unlabelled or enabled Smart Engine apply");
+
+            selector.SelectedIndex = 2;  // Security, which proposes enabling ads.
+            Wait(() => apply.IsEnabled);
+            if (!ReferenceEquals(expected, config.GuiItem.ReadModulePreferences()) ||
+                !before.SequenceEqual(File.ReadAllBytes(path)))
+                throw new Exception("Choosing a preset wrote preferences without an explicit action");
+
+            config.IndexId = raw;       // Change the underlying route after rendering the plan.
+            apply.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            Wait(() => result.IsVisible && (result.Text ?? "").Contains("route or preferences changed"));
+            if (apply.IsEnabled || !before.SequenceEqual(File.ReadAllBytes(path)) ||
+                !ReferenceEquals(expected, config.GuiItem.ReadModulePreferences()))
+                throw new Exception("A stale plan was saved to an incompatible route");
+
+            config.IndexId = managed;
+            Find<Button>("modulesRefresh").RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            Wait(() => apply.IsEnabled);
+            config.GuiItem.BlockManagedUdp443 = true; // Another surface updates an unrelated setting.
+            apply.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            Wait(() => result.IsVisible && (result.Text ?? "").Contains("route or preferences changed"));
+            if (config.GuiItem.BlockManagedAdvertisingDomains || !before.SequenceEqual(File.ReadAllBytes(path)))
+                throw new Exception("A superseded preference revision was accepted");
+
+            Wait(() => apply.IsEnabled);
+            apply.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            apply.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            Wait(() => result.IsVisible && (result.Text ?? "").Contains("Suggestions saved"));
+            var reloaded = System.Text.Json.JsonSerializer.Deserialize<ServiceLib.Models.Configs.Config>(File.ReadAllText(path))!;
+            if (!reloaded.GuiItem.BlockManagedAdvertisingDomains || !reloaded.GuiItem.BlockManagedTrackingDomains ||
+                !reloaded.GuiItem.AutoCheckConnectedRoute || !reloaded.GuiItem.BlockManagedUdp443 ||
+                !config.GuiItem.ReadModulePreferences().Values.Advertising || apply.IsEnabled || CoreManager.Instance.IsRunning)
+                throw new Exception("Confirmed suggestions did not persist safely or affected the running core");
+        }
+        finally
+        {
+            ResUI.Culture = previousCulture;
+            window.Close();
+        }
+        Console.WriteLine("PASS Smart Engine explicit apply: Custom no-op, raw/stale refusal, re-confirmation and persisted module preferences");
     }
 
     private static string AddFixture(EConfigType type)

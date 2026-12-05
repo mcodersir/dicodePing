@@ -271,12 +271,14 @@ public static class ConfigHandler
     /// <summary>Persist only the app-owned module choices; publish them in memory only after replacement.</summary>
     public static async Task<bool> SaveDesktopModulePreferences(
         Config config, DesktopModulePreferenceVersion expected, DesktopSmartEnginePreferences proposed,
-        Func<bool>? sameSelection = null, CancellationToken cancellationToken = default)
+        Func<bool>? sameSelection = null, CancellationToken cancellationToken = default,
+        Func<Task<bool>>? confirmBeforeCommit = null)
     {
         try
         {
             return await _modulePreferences.WriteAsync(Utils.GetConfigPath(_configRes), config, expected, proposed,
-                draft => JsonSerializer.Serialize((object)draft, _configSaveJson), sameSelection, cancellationToken).ConfigureAwait(false);
+                draft => JsonSerializer.Serialize((object)draft, _configSaveJson), sameSelection, cancellationToken,
+                confirmBeforeCommit).ConfigureAwait(false);
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {

@@ -121,5 +121,30 @@ public sealed class DesktopModulePreferencesTransactionTests : IDisposable
         Assert.False(config.GuiItem.BlockManagedTrackingDomains);
     }
 
+    [Fact]
+    public async Task ChangedRouteAfterStagingDoesNotReplaceOrPublish()
+    {
+        var cancel = TestContext.Current.CancellationToken;
+        var config = LegacyConfig();
+        var original = Encode(config);
+        await File.WriteAllTextAsync(SettingsPath, original, cancel);
+        var baseline = config.GuiItem.ReadModulePreferences();
+        var service = new DesktopModulePreferencesTransaction(new AtomicConfigFile());
+        var enteredFinalCheck = false;
+        Assert.False(await service.WriteAsync(SettingsPath, config, baseline,
+            baseline.Values with { Advertising = true, Tracking = true }, Encode, cancellationToken: cancel,
+            confirmBeforeCommit: async () =>
+            {
+                enteredFinalCheck = true;
+                Assert.Single(Directory.GetFiles(_root.FullName, ".dicode-config-*"));
+                Assert.Equal(original, await File.ReadAllTextAsync(SettingsPath, cancel));
+                return false;
+            }));
+        Assert.True(enteredFinalCheck);
+        Assert.Same(baseline, config.GuiItem.ReadModulePreferences());
+        Assert.Equal(original, await File.ReadAllTextAsync(SettingsPath, cancel));
+        Assert.Empty(Directory.GetFiles(_root.FullName, ".dicode-config-*"));
+    }
+
     public void Dispose() => _root.Delete(recursive: true);
 }
