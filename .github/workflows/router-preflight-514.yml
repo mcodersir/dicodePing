@@ -1,6 +1,7 @@
 name: DicodePing 5.1.4 RouterOS image preflight (no publication)
 
 # Test the standard Docker archive on native Linux; not on RouterOS or IOS XE.
+# Retention is independently opt-in; its only uploaded file is recipient-encrypted CMS.
 on:
   push:
     branches: [codex/dev-5.1.4]
@@ -28,23 +29,32 @@ jobs:
       ROUTER_ARCH: ${{ matrix.arch }}
       HOST_ARCH: ${{ matrix.uname }}
       ASSET_ARCH: ${{ matrix.asset }}
+      RETAIN_ENCRYPTED: ${{ contains(github.event.head_commit.message, '[retain-router-514]') }}
+      # The candidate is pinned independently of this workflow's tooling commit.
+      ROUTER_SOURCE_SHA: ${{ contains(github.event.head_commit.message, '[retain-router-514]') && '660afcfd9ce0890128884099aabaf68aef8ea228' || github.sha }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
-          ref: ${{ github.sha }}
+          ref: ${{ env.ROUTER_SOURCE_SHA }}
           persist-credentials: false
       - name: Require the exact source and native hosted runner
         shell: bash
         run: |
           set -euo pipefail
           test "$RUNNER_ENVIRONMENT" = github-hosted
-          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          [[ "$ROUTER_SOURCE_SHA" =~ ^[0-9a-f]{40}$ && "$GITHUB_WORKFLOW_SHA" =~ ^[0-9a-f]{40}$ ]]
+          test "$(git rev-parse HEAD)" = "$ROUTER_SOURCE_SHA"
           test "$(uname -m)" = "$HOST_ARCH"
       - name: Build, round-trip, and start the target router image offline
+        id: verified-router
+        env:
+          TRANSPORT_CERT_B64: ${{ vars.ANDROID_514_TRANSPORT_CERT_B64 }}
+          TRANSPORT_CERT_SHA256: ${{ vars.ANDROID_514_TRANSPORT_CERT_SHA256 }}
         shell: bash
         run: |
           set -euo pipefail
-          image="dicodeping-router:5.1.4-proof-$ROUTER_ARCH"
+          umask 077
+          image="dicodeping-router:5.1.4"
           platform="linux/$ROUTER_ARCH"
           scratch=$(mktemp -d "${RUNNER_TEMP:?}/dicode-router-514.XXXXXXXX")
           container="${scratch##*/}"
@@ -55,6 +65,14 @@ jobs:
             rm -rf -- "$scratch"
           }
           trap cleanup EXIT
+
+          if [[ "$RETAIN_ENCRYPTED" == true ]]; then
+            [[ "$TRANSPORT_CERT_SHA256" =~ ^[0-9a-f]{64}$ ]]
+            [[ -n "$TRANSPORT_CERT_B64" && "${#TRANSPORT_CERT_B64}" -le 16384 ]]
+            printf '%s' "$TRANSPORT_CERT_B64" | base64 --decode > "$scratch/recipient.pem"
+            test "$(openssl x509 -in "$scratch/recipient.pem" -outform DER | sha256sum | cut -d' ' -f1)" = "$TRANSPORT_CERT_SHA256"
+          fi
+          unset TRANSPORT_CERT_B64
 
           docker buildx build --load --platform "$platform" --build-arg DICODE_ROUTER_VERSION=5.1.4 \
             --file apps/router/Dockerfile --tag "$image" .
@@ -112,4 +130,69 @@ jobs:
           timeout 20s docker stop -t 10 "$container" >/dev/null
           test "$(docker inspect -f '{{.State.Status}}:{{.State.ExitCode}}' "$container")" = exited:0
           echo "PASS: $platform archive, checksum, licenses, and unconfigured offline startup and shutdown."
-          echo "No physical RouterOS/Cisco test, account sign-in, service connectivity, or artifact publication."
+          echo "No physical RouterOS/Cisco test, account sign-in, or service connectivity."
+          if [[ "$RETAIN_ENCRYPTED" == true ]]; then
+            # Recheck the archive bytes after the offline Docker tests.
+            sha256sum --strict -c SHA256SUMS
+            python3 - "$archive" "$before" "$platform" "$image" <<'PY'
+          import hashlib, json, os, re, sys
+          from pathlib import Path
+          name, image_id, platform, image = sys.argv[1:]
+          source = os.environ["ROUTER_SOURCE_SHA"]
+          tooling = os.environ["GITHUB_WORKFLOW_SHA"]
+          run, attempt = os.environ["GITHUB_RUN_ID"], os.environ["GITHUB_RUN_ATTEMPT"]
+          edition = {"linux/amd64": "x86_64", "linux/arm64": "arm64"}.get(platform)
+          expected = f"DicodePing-5.1.4-routeros-{edition}.tar"
+          if not (
+              edition and name == expected and image == "dicodeping-router:5.1.4"
+              and all(re.fullmatch(r"[a-f0-9]{40}", v) for v in (source, tooling))
+              and re.fullmatch(r"sha256:[a-f0-9]{64}", image_id)
+              and all(re.fullmatch(r"[1-9][0-9]{0,17}", v) for v in (run, attempt))
+          ):
+              raise SystemExit("invalid RouterOS receipt provenance")
+          archive = Path(name)
+          size = archive.stat().st_size
+          if archive.is_symlink() or not archive.is_file() or not 0 < size <= 1024**3:
+              raise SystemExit("invalid RouterOS archive size or type")
+          with archive.open("rb") as stream:
+              digest = hashlib.file_digest(stream, "sha256").hexdigest()
+          if Path("SHA256SUMS").read_text(encoding="ascii") != f"{digest}  {name}\n":
+              raise SystemExit("RouterOS archive digest changed")
+          receipt = {
+              "scope": "routeros-5.1.4-verified-offline",
+              "version": "5.1.4",
+              "source_sha": source,
+              "tooling_sha": tooling,
+              "run_id": int(run),
+              "run_attempt": int(attempt),
+              "platform": platform,
+              "image_ref": image,
+              "image_id": image_id,
+              "archive": {"name": name, "size": size, "sha256": digest},
+          }
+          Path("receipt.json").write_text(json.dumps(receipt, sort_keys=True) + "\n", encoding="ascii")
+          PY
+            tar --format=ustar -cf clear-handoff.tar -- receipt.json SHA256SUMS "$archive"
+            openssl cms -encrypt -aes-256-gcm -binary -stream -outform DER \
+              -in clear-handoff.tar -out sealed-handoff.cms -recip recipient.pem \
+              -keyopt rsa_padding_mode:oaep -keyopt rsa_oaep_md:sha256 -keyopt rsa_mgf1_md:sha256
+            test -s sealed-handoff.cms
+            sealed_dir="$RUNNER_TEMP/dicode-router-514-sealed-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT-$ASSET_ARCH"
+            mkdir -m 700 -- "$sealed_dir"
+            install -m 600 -- sealed-handoff.cms "$sealed_dir/routeros-5.1.4-$ASSET_ARCH.cms"
+            printf 'path=%s\n' "$sealed_dir/routeros-5.1.4-$ASSET_ARCH.cms" >> "$GITHUB_OUTPUT"
+            echo "REVIEW_SEPARATELY RouterOS receipt SHA-256: $(sha256sum receipt.json | cut -d' ' -f1)"
+          fi
+      - name: Retain only the encrypted RouterOS capsule
+        if: env.RETAIN_ENCRYPTED == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: routeros-514-${{ matrix.asset }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ steps.verified-router.outputs.path }}
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 1
+      - name: Remove retained capsule from the runner
+        if: always() && env.RETAIN_ENCRYPTED == 'true'
+        shell: bash
+        run: rm -rf -- "${RUNNER_TEMP:?}/dicode-router-514-sealed-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT-$ASSET_ARCH"
