@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Check the signed 5.1.3 Android 9 optimized ARM64 APK; never upload it."""
+"""Check a pinned signed Android 9 optimized ARM64 APK; never upload it."""
 import argparse
 import hashlib
 import json
@@ -14,6 +14,8 @@ from verify_elf_alignment import verify_elf
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 CERT = "0a483317ee0bd0e2aea48d2be72c30f206d3cceb3f178ea18ca22a17d6cdfcc0"
+RELEASE_CODES = {"5.1.3": "55100300", "5.1.4": "55100400"}
+DEFAULT_VERSION = "5.1.3"  # Preserve the historical preflight invocation.
 ABI = "arm64-v8a"
 BASE = f"lib/{ABI}/"
 CORE = {"libgojni.so", "libdicodefox.so", "libhev-socks5-tunnel.so", "libhevsockstun.so"}
@@ -26,32 +28,59 @@ def require(condition, message):
         raise SystemExit(message)
 
 
-def verify(apk):
-    require(apk.name == "DicodePing-5.1.3-android9-optimized-arm64-v8a.apk",
+def release_code(version):
+    require(version in RELEASE_CODES, "Unqualified Android 9 release")
+    return RELEASE_CODES[version]
+
+
+def verify_filename(apk, version):
+    release_code(version)
+    require(apk.name == f"DicodePing-{version}-android9-optimized-{ABI}.apk",
             "Incorrect Android 9 edition filename")
+
+
+def verify_signer(signer):
+    count_lines = [line for line in signer.splitlines() if line.startswith("Number of signers:")]
+    certs = set(re.findall(r"certificate sha-256 digest: ([0-9a-f]{64})(?=\s|$)", signer.lower()))
+    require(count_lines == ["Number of signers: 1"] and certs == {CERT},
+            "Android 9 APK does not have exactly one official Android signing identity")
+
+
+def verify_badging(badging, version):
+    code = release_code(version)
+    lines = [line.strip() for line in badging.splitlines()]
+
+    def rows(*keys):
+        return [line for line in lines if line.partition(":")[0] in keys]
+
+    package = rows("package")
+    require(len(package) == 1, "Expected exactly one legacy package identity")
+    fields = re.fullmatch(r"package:\s+(.+)", package[0])
+    pairs = re.findall(r"([A-Za-z]+)='([^']*)'\s*", fields[1] if fields else "")
+    identity = dict(pairs)
+    require(fields and re.sub(r"[A-Za-z]+='[^']*'\s*", "", fields[1]) == ""
+            and len(identity) == len(pairs) and "split" not in identity
+            and {"name": identity.get("name"), "versionCode": identity.get("versionCode"),
+                 "versionName": identity.get("versionName")} ==
+            {"name": "ir.dicode.ping.fdroid", "versionCode": code, "versionName": version},
+            "Legacy APK is not a standalone upgrade of DicodePing")
+    require(rows("sdkVersion", "minSdkVersion") in (["sdkVersion:'28'"], ["minSdkVersion:'28'"]),
+            "Incorrect legacy package minimum SDK")
+    require(rows("targetSdkVersion") == ["targetSdkVersion:'36'"],
+            "Incorrect legacy package target SDK")
+    require(rows("native-code") == [f"native-code: '{ABI}'"], "Incorrect legacy APK ABI")
+    require("application-debuggable" not in badging, "Legacy release APK is debuggable")
+
+
+def verify(apk, version=DEFAULT_VERSION):
+    verify_filename(apk, version)
     sdk_tools = pathlib.Path(os.environ["ANDROID_HOME"]) / "build-tools/37.0.0"
     readelf = pathlib.Path(os.environ["NDK_HOME"]) / "toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-readelf"
-    signer = subprocess.check_output(
-        [sdk_tools / "apksigner", "verify", "--min-sdk-version", "28", "--print-certs", apk],
+    verify_signer(subprocess.check_output(
+        [sdk_tools / "apksigner", "verify", "--min-sdk-version", "28", "--verbose", "--print-certs", apk],
         text=True,
-    )
-    certs = set(re.findall(r"certificate sha-256 digest: ([0-9a-f]{64})", signer.lower()))
-    require(certs == {CERT}, "Android 9 APK does not have the official Android signing identity")
-    badging = subprocess.check_output([sdk_tools / "aapt", "dump", "badging", apk], text=True)
-    package = next((line for line in badging.splitlines() if line.startswith("package:")), "")
-    require(all(token in package for token in (
-        "name='ir.dicode.ping.fdroid'", "versionCode='55100300'", "versionName='5.1.3'",
-    )) and "split=" not in package, "Legacy APK is not a standalone upgrade of DicodePing")
-    lines = [line.strip() for line in badging.splitlines()]
-    def field(name):
-        return next((line for line in lines if line.startswith(name + ":")), "<missing>")
-    for label, expected in {
-        "sdkVersion": "sdkVersion:'28'",
-        "targetSdkVersion": "targetSdkVersion:'36'",
-        "native-code": f"native-code: '{ABI}'",
-    }.items():
-        require(field(label) == expected, f"Incorrect legacy package {label}: {field(label)}")
-    require("application-debuggable" not in badging, "Legacy release APK is debuggable")
+    ))
+    verify_badging(subprocess.check_output([sdk_tools / "aapt", "dump", "badging", apk], text=True), version)
     subprocess.run([sdk_tools / "zipalign", "-c", "-P", "16", "4", apk], check=True)
 
     with zipfile.ZipFile(apk) as archive, tempfile.TemporaryDirectory() as work:
@@ -84,4 +113,6 @@ def verify(apk):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("apk", type=pathlib.Path)
-    verify(parser.parse_args().apk)
+    parser.add_argument("--version", choices=RELEASE_CODES, default=DEFAULT_VERSION)
+    args = parser.parse_args()
+    verify(args.apk, args.version)

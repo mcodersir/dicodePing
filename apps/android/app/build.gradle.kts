@@ -40,8 +40,8 @@ if (android9Proof || android9Release) {
     }
 }
 if (android9Release) {
-    require(providers.gradleProperty("dicodeVersion").orNull == "5.1.3") {
-        "Android 9 release mode is scoped to the 5.1.3 preflight."
+    require(providers.gradleProperty("dicodeVersion").orNull in setOf("5.1.3", "5.1.4")) {
+        "Android 9 release mode requires an explicitly qualified release version: 5.1.3 or 5.1.4."
     }
     require(listOf("DICODE_KEYSTORE_PATH", "DICODE_KEYSTORE_PASSWORD", "DICODE_KEY_ALIAS",
         "DICODE_KEY_PASSWORD").all { !System.getenv(it).isNullOrBlank() }) {
