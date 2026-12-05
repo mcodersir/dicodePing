@@ -5,7 +5,7 @@ name: DicodePing 5.1.4 desktop and CLI packaging (unsigned preflight)
 on:
   push:
     branches: [codex/dev-5.1.4]
-    paths: ['.github/workflows/package-preflight-desktop-514.yml', 'apps/desktop/**', 'scripts/**', '.github/installer/**', 'tools/qa/verify-windows-optimized-upgrade.ps1']
+    # The explicit job marker also allows an exact-tree recheck without a source edit.
 
 permissions:
   contents: read
