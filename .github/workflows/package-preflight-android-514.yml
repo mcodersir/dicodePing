@@ -213,18 +213,15 @@ jobs:
         script: bash "$DICODE_TEST_INSTALL_DIR/launch.sh"
     - name: Test the TV smoke guard without ADB
       run: python -B tools/qa/android/test_verify_tv_offline_launch.py
-    - name: Install and launch the verified Universal APK on Android TV
-      uses: reactivecircus/android-emulator-runner@v2
-      with:
-        api-level: 36
-        arch: x86_64
-        target: android-tv
-        profile: tv_1080p
-        avd-name: dicode-tv-514
-        emulator-port: 5556
-        ram-size: 4096M
-        disable-animations: true
-        script: bash tools/qa/android/verify_tv_offline_launch.sh "$DICODE_TEST_INSTALL_DIR"
+    - name: Provision the exact Android TV SDK and disposable 1080p AVD
+      shell: bash
+      run: |
+        sdkmanager "emulator" "platform-tools" "system-images;android-36;android-tv;x86_64"
+        printf 'no\n' | avdmanager create avd --name dicode-tv-514 --device tv_1080p \
+          --package "system-images;android-36;android-tv;x86_64"
+    - name: Install and launch the verified Universal APK on Android TV with no egress
+      shell: bash
+      run: bash tools/qa/android/run_tv_isolated_emulator.sh "$DICODE_TEST_INSTALL_DIR"
     - name: Remove the private emulator input directory
       if: always()
       shell: bash

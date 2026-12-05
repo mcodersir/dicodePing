@@ -3,15 +3,23 @@
 set -euo pipefail
 
 fail() { echo "Android TV QA: $*" >&2; exit 1; }
-adb_tv() { adb "$@" | tr -d '\r'; }
+adb_tv() { adb -P 5039 "$@" | tr -d '\r'; }
 assert_offline() {
-  local state
-  state=$(adb_tv shell dumpsys connectivity)
-  grep -Eq '^[[:space:]]*Active default network: none[[:space:]]*$' <<< "$state"
+  local current links v4 v6
+  current=$(readlink /proc/self/ns/net) || return 1
+  [[ "${DICODE_HOST_NETNS:-}" =~ ^net:\[[0-9]+\]$ && "$current" =~ ^net:\[[0-9]+\]$ &&
+     "$current" != "$DICODE_HOST_NETNS" ]] || return 1
+  links=$(ip -o link show) || return 1
+  [[ "$links" != *$'\n'* && "$links" =~ ^[0-9]+:[[:space:]]+lo: ]] || return 1
+  v4=$(ip -4 route show table all) || return 1
+  v6=$(ip -6 route show table all) || return 1
+  awk 'NF && ($1 == "default" || $0 !~ /(^|[[:blank:]])dev lo([[:blank:]]|$)/) { bad=1 }
+       END { exit bad }' <<< "$v4"$'\n'"$v6"
 }
 
-[[ "$#" == 1 && "${ANDROID_SERIAL:-}" =~ ^emulator-[0-9]+$ ]] ||
+[[ "$#" == 1 && "${ANDROID_SERIAL:-}" == emulator-5556 ]] ||
   fail 'requires the selected disposable emulator'
+assert_offline || fail 'TV smoke requires a distinct loopback-only host network namespace'
 cd -- "$1"
 app=ir.dicode.ping.tv
 activity="$app/com.v2ray.ang.ui.main.MainActivity"
@@ -57,11 +65,12 @@ adb_tv shell cmd connectivity airplane-mode enable
 if grep -Fqx 'feature:android.hardware.wifi' <<< "$features"; then adb_tv shell svc wifi disable; fi
 if grep -Fqx 'feature:android.hardware.telephony' <<< "$features"; then adb_tv shell svc data disable; fi
 test "$(adb_tv shell settings get global airplane_mode_on)" = 1 || fail 'airplane mode did not enable'
-for attempt in {1..15}; do
-  if assert_offline; then break; fi
-  if [[ "$attempt" == 15 ]]; then fail 'TV still has an active default network'; fi
-  sleep 1
-done
+# The emulator can still expose a synthetic default Ethernet route through
+# QEMU's userspace NIC; QEMU and private ADB have only namespaced loopback.
+# Observe the guest route for diagnostics, never infer egress from that alone.
+guest_network=$(adb_tv shell dumpsys connectivity)
+grep -E '^[[:space:]]*Active default network:' <<< "$guest_network" || fail 'cannot read guest network state'
+assert_offline || fail 'host network isolation was lost before install'
 
 before=$(adb_tv shell pm list packages --user 0 "$app")
 if grep -Fqx "package:$app" <<< "$before"; then fail 'unexpected preinstalled test package'; fi
@@ -104,6 +113,6 @@ for key in KEYCODE_DPAD_DOWN KEYCODE_DPAD_UP KEYCODE_DPAD_LEFT KEYCODE_DPAD_RIGH
   adb_tv shell input keyevent "$key"
 done
 assert_foreground
-assert_offline || fail 'network changed during local launch smoke'
+assert_offline || fail 'host network isolation was lost during launch smoke'
 adb_tv uninstall "$app" | grep -Fx Success
 echo 'PASS Android 16 TV emulator: exact canonical Universal TV APK installed and launched through Leanback; remained foreground after four D-pad inputs (disposable signer).'

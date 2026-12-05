@@ -6,6 +6,7 @@ import subprocess
 import unittest
 
 GUARD = pathlib.Path(__file__).with_name("verify_tv_offline_launch.sh").read_text()
+WRAPPER = pathlib.Path(__file__).with_name("run_tv_isolated_emulator.sh").read_text()
 FAKE = r'''
 test_case=$1
 shift
@@ -17,6 +18,27 @@ path=/data/app/~~stuff/ir.dicode.ping.tv-hash==/base.apk
 ANDROID_SERIAL=emulator-5556
 ANDROID_AVD_HOME=/fixture/avd
 ANDROID_HOME=/fixture/sdk
+DICODE_HOST_NETNS='net:[101]'
+if [[ "$test_case" == "missing-namespace" ]]; then unset DICODE_HOST_NETNS; fi
+if [[ "$test_case" == "forged-token" ]]; then DICODE_HOST_NETNS='passed'; fi
+readlink() {
+  [[ "$1" == /proc/self/ns/net ]] || return 2
+  if [[ "$test_case" == "same-namespace" ]]; then echo 'net:[101]'; else echo 'net:[102]'; fi
+}
+ip() {
+  case "$*" in
+    "-o link show")
+      echo '1: lo: <LOOPBACK,UP,LOWER_UP> mtu 65536 state UNKNOWN'
+      if [[ "$test_case" == "extra-link" ]]; then echo '2: eth0: <BROADCAST,UP> mtu 1500'; fi ;;
+    "-4 route show table all")
+      echo 'local 127.0.0.0/8 dev lo table local proto kernel scope host'
+      if [[ "$test_case" == "bad-route" ]]; then echo '169.254.0.0/16 dev eth0 scope link'; fi ;;
+    "-6 route show table all")
+      echo 'local ::1 dev lo table local proto kernel metric 0'
+      if [[ "$test_case" == "ipv6-route" ]]; then echo 'default via fe80::1 dev eth0 metric 1'; fi ;;
+    *) return 2 ;;
+  esac
+}
 [[ "$test_case" != "physical" ]] || ANDROID_SERIAL=1234-device
 sleep() { :; }
 cat() {
@@ -42,6 +64,8 @@ sha256sum() {
   echo "$file: OK"
 }
 adb() {
+  [[ "$1 $2" == '-P 5039' ]] || return 2
+  shift 2
   echo "FAKE ADB: $*" >&2
   case "$*" in
     "shell getprop ro.boot.qemu") echo 1 ;;
@@ -66,7 +90,7 @@ adb() {
     "shell cmd connectivity airplane-mode enable") : ;;
     "shell settings get global airplane_mode_on") echo 1 ;;
     "shell dumpsys connectivity")
-      if [[ "$test_case" == "network" ]]; then echo 'Active default network: 100'; else echo 'Active default network: none'; fi ;;
+      if [[ "$test_case" == "synthetic-ethernet" ]]; then echo 'Active default network: 100'; else echo 'Active default network: none'; fi ;;
     "shell pm list packages --user 0 $package")
       if [[ "$test_case" == "baseline" ]]; then echo "package:$package"; fi ;;
     "install --no-streaming $file") echo Success ;;
@@ -100,7 +124,7 @@ def run(case):
 
 class TvLaunchFixture(unittest.TestCase):
     def test_exact_package_leanback_start_and_four_dpad_inputs(self):
-        for case in ("ok", "absolute-image", "old-tv-property", "empty-property"):
+        for case in ("ok", "absolute-image", "old-tv-property", "empty-property", "synthetic-ethernet"):
             with self.subTest(case=case):
                 r = run(case)
                 self.assertEqual(r.returncode, 0, r.stderr)
@@ -110,7 +134,7 @@ class TvLaunchFixture(unittest.TestCase):
 
     def test_non_tv_or_networked_target_fails_before_install(self):
         for case in (
-            "physical", "phone", "no-feature", "network", "baseline", "stale-console",
+            "physical", "phone", "no-feature", "baseline", "stale-console",
             "host-missing", "host-tag", "host-image", "host-profile", "bad-mode", "ambiguous-config",
         ):
             with self.subTest(case=case):
@@ -119,6 +143,14 @@ class TvLaunchFixture(unittest.TestCase):
                 self.assertNotIn("install --no-streaming", r.stderr)
                 if case == "physical":
                     self.assertNotIn("FAKE ADB", r.stderr)
+
+    def test_namespace_guard_fails_before_using_adb(self):
+        for case in ("missing-namespace", "forged-token", "same-namespace", "extra-link", "bad-route", "ipv6-route"):
+            with self.subTest(case=case):
+                r = run(case)
+                self.assertNotEqual(r.returncode, 0)
+                self.assertIn("loopback-only host network namespace", r.stderr)
+                self.assertNotIn("FAKE ADB", r.stderr)
 
     def test_wrong_bytes_split_or_intent_fails_before_launch(self):
         for case in ("wrong-bytes", "split", "wrong-activity"):
@@ -133,6 +165,77 @@ class TvLaunchFixture(unittest.TestCase):
         self.assertNotIn("input keyevent", r.stderr)
         self.assertNotIn("PASS Android 16 TV emulator", r.stdout)
 
+
+
+WORKER_FAKE = r'''
+test_case=$1
+shift
+exec 3>&2
+DICODE_HOST_NETNS='net:[101]'
+readlink() { echo 'net:[102]'; }
+id() { echo 1234; }
+adb() {
+  echo "WORKER ADB: $*" >&3
+  case "$*" in
+    "-P 5039 start-server")
+      [[ "$test_case" != "server-fails" ]] ;;
+    "-P 5039 shell getprop sys.boot_completed")
+      if [[ "$test_case" == "quick-boot" ]]; then echo 1; elif [[ "$test_case" == "timeout" ]]; then echo 0; fi ;;
+    "-P 5039 emu kill"|"-P 5039 kill-server"|"-P 5039 shell input keyevent 82") : ;;
+    *) return 2 ;;
+  esac
+}
+timeout() {
+  shift
+  if [[ "$test_case" == "timeout" && "$*" == *sys.boot_completed ]]; then
+    # Called via capture: not sufficient to update parent's $SECONDS.
+    echo "WORKER boot not complete" >&2
+  fi
+  "$@"
+}
+sleep() {
+  if [[ "$1" == 2 ]]; then SECONDS=$((SECONDS + 301)); fi
+}
+emulator() {
+  if [[ "$test_case" == "boot-fails" ]]; then return 14; fi
+  # The worker must terminate a guest that does not honor 'adb emu kill'.
+  exec /bin/sleep 100
+}
+bash() {
+  echo "WORKER QA: $*" >&2
+  test "$test_case" = "quick-boot"
+}
+'''
+
+
+class TvNamespaceWorkerFixture(unittest.TestCase):
+    def worker(self, case):
+        worker = WRAPPER.split("<<'GUEST'\n", 1)[1].split("\nGUEST\n", 1)[0]
+        # Replace only the emulator log location, avoiding filesystem writes.
+        worker = worker.replace('>"$input/tv-emulator.log"', '>/dev/null')
+        worker = worker.replace('tail -n 40 "$input/tv-emulator.log" >&2', 'true')
+        return subprocess.run(
+            ["bash", "-s", "--", case, ".", "."], input=WORKER_FAKE + worker,
+            capture_output=True, text=True, timeout=10,
+        )
+
+    def test_worker_bootstrap_and_cleanup(self):
+        r = self.worker("quick-boot")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertIn("WORKER QA:", r.stderr)
+        self.assertIn("5039 emu kill", r.stderr)
+        self.assertIn("5039 kill-server", r.stderr)
+
+    def test_worker_cleans_up_without_qa_on_fail_or_timeout(self):
+        for case in ("server-fails", "boot-fails", "timeout"):
+            with self.subTest(case=case):
+                r = self.worker(case)
+                self.assertNotEqual(r.returncode, 0, r.stderr)
+                self.assertNotIn("WORKER QA:", r.stderr)
+                self.assertIn("5039 kill-server", r.stderr)
+                if case != "server-fails":
+                    self.assertIn("isolated emulator did not boot", r.stderr)
+                    self.assertIn("5039 emu kill", r.stderr)
 
 if __name__ == "__main__":
     unittest.main()
