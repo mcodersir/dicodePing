@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Exercise the signed public release via Android PackageInstaller (no test/downgrade flags)."""
 import argparse,pathlib,subprocess,json,time,re
+from android_install_identity import verify_identity
 parser=argparse.ArgumentParser()
 parser.add_argument('--candidate',type=pathlib.Path)
 parser.add_argument('--alternate',type=pathlib.Path)
@@ -11,7 +12,11 @@ parser.add_argument('--package', default='ir.dicode.ping.fdroid')
 parser.add_argument('--remote', action='store_true')
 parser.add_argument('--no-data-fixture', action='store_true')
 parser.add_argument('--upgrade-data-fixture', type=pathlib.Path)
+parser.add_argument('--verify-exact-replacement', action='store_true',
+                    help='verify installed standalone APK hash, exact version and retained UID (disposable emulator only)')
 args=parser.parse_args()
+if args.verify_exact_replacement and (not args.candidate or args.package != 'ir.dicode.ping.fdroid'):
+    parser.error('exact replacement proof requires a standalone sideload candidate')
 root=pathlib.Path('install-check'); root.mkdir(exist_ok=True); package=args.package; results=[]
 if args.upgrade_data_fixture and (not args.candidate or package != 'ir.dicode.ping.fdroid' or args.no_data_fixture):
     parser.error('real data fixture needs the signed sideload candidate and a disposable retained-data test')
@@ -25,8 +30,21 @@ def real_data(phase, receipt):
     results.append({'scenario': f'{phase} synthetic encrypted Fox vault/MMKV/subscription/profile: {receipt.stem}', 'success': True})
 
 last_verified_receipt = None
+candidate_uid = None
+
+def exact_identity(apk, *, expected_version=None, prior_uid=None):
+    uid = verify_identity(adb, package, apk, expected_version=expected_version, prior_uid=prior_uid)
+    results.append({'scenario': 'exact installed APK bytes and package identity: ' + apk.name, 'success': True})
+    return uid
+
+if args.verify_exact_replacement:
+    qemu = adb('shell', 'getprop', 'ro.kernel.qemu')
+    if qemu.returncode or qemu.stdout.strip() != '1':
+        parser.error('exact replacement proof requires a disposable emulator')
+
 try:
-    adb('shell','getprop')
+    if not args.verify_exact_replacement:
+        adb('shell','getprop')
     page_size = adb('shell','getconf','PAGE_SIZE').stdout.strip()
     if 'ps16k' in __import__('os').environ.get('DICODE_INSTALL_TARGET',''):
         assert page_size == '16384', 'Installation gate did not boot a 16 KB kernel'
@@ -43,9 +61,14 @@ try:
             receipt = root / ('upgrade-data-' + previous + '.txt')
             assert args.upgrade_data_fixture.is_file() and not receipt.exists()
 
+        prior_uid = None
         if previous:
-            r=adb('install','--no-streaming',str(root/(previous+'.apk')))
+            baseline = root/(previous+'.apk')
+            r=adb('install','--no-streaming',str(baseline))
             results.append({'scenario':'baseline '+previous,'success':r.returncode==0,'output':r.stdout})
+            if args.verify_exact_replacement:
+                assert r.returncode == 0, 'Cannot prove an upgrade without the baseline installation'
+                prior_uid = exact_identity(baseline)
             if args.candidate and needs_data_fixture and r.returncode==0:
                 adb('shell','am','start','-W','-n',package+'/com.v2ray.ang.ui.main.MainActivity')
                 adb('shell','am','force-stop',package)
@@ -58,10 +81,15 @@ try:
 
         r=adb('install','--no-streaming','-r',str(args.candidate or root/'4.9.2.apk'))
         results.append({'scenario':args.version+' '+('fresh' if previous is None else 'upgrade from '+previous),'success':r.returncode==0,'output':r.stdout})
+        if args.verify_exact_replacement and r.returncode:
+            raise RuntimeError('Android rejected the exact candidate APK')
         if r.returncode==0:
-            info=adb('shell','dumpsys','package',package)
-            if args.candidate:
+            if args.verify_exact_replacement:
+                candidate_uid = exact_identity(args.candidate, expected_version=(args.code, args.version), prior_uid=prior_uid)
+            elif args.candidate:
+                info=adb('shell','dumpsys','package',package)
                 assert f'versionCode={args.code} ' in info.stdout and f'versionName={args.version}' in info.stdout
+            if args.candidate:
                 if previous and needs_data_fixture:
                     assert 'keep-my-data' in adb('shell','cat',marker).stdout,'Upgrade lost existing app data'
                 if receipt:
@@ -108,6 +136,9 @@ try:
         r=adb('install','--no-streaming','-r',str(args.alternate))
         results.append({'scenario':'switch APK architecture without downgrade','success':r.returncode==0,'output':r.stdout})
         assert r.returncode==0 and 'keep-my-data' in adb('shell','cat',marker).stdout
+        if args.verify_exact_replacement:
+            assert candidate_uid is not None, 'No verified install to replace'
+            exact_identity(args.alternate, expected_version=(args.code, args.version), prior_uid=candidate_uid)
         # This is the same installation as the last successful baseline, not a reset.
         if args.upgrade_data_fixture and last_verified_receipt and receipt == last_verified_receipt:
             real_data('verify', last_verified_receipt)
