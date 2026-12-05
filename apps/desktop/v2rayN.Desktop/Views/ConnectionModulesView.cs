@@ -14,6 +14,10 @@ internal sealed class ConnectionModulesView : UserControl
     private readonly Dictionary<DesktopConnectionModule, TextBlock> _badges = [];
     private readonly Dictionary<DesktopConnectionModule, ToggleSwitch> _switches;
     private readonly TextBlock _active = new() { TextWrapping = TextWrapping.Wrap };
+    private readonly TextBlock _automaticCheck = new()
+    {
+        Name = "modulesAutomaticCheckStatus", TextWrapping = TextWrapping.Wrap, FontSize = 12,
+    };
     private DesktopModuleCapability _capability = new(null, null, false, false, Unknown: true);
     private bool _syncing;
     private (string? Selected, bool Tun) _qualifiedRoute;
@@ -56,7 +60,7 @@ internal sealed class ConnectionModulesView : UserControl
         var filters = new ComboBox { Name = "modulesFilter", MinHeight = 40 };
         filters.ItemsSource = new[] { FoxUi.T("همه", "All"), FoxUi.T("سازگار با مسیر انتخابی", "Compatible with selected route"), FoxUi.T("انتخاب‌شده", "Selected preferences") };
         filters.SelectedIndex = 0;
-        var refresh = new Button { Name = "modulesRefresh", Content = FoxUi.T("بررسی سازگاری مسیر انتخابی", "Refresh selected-route compatibility") };
+        var refresh = new Button { Name = "modulesRefresh", Content = FoxUi.T("به‌روزرسانی وضعیت و سازگاری", "Refresh status and compatibility") };
         Avalonia.Automation.AutomationProperties.SetName(search, search.PlaceholderText);
         Avalonia.Automation.AutomationProperties.SetName(filters, FoxUi.T("فیلتر ماژول‌ها", "Filter modules"));
         var smartProfiles = new (DesktopSmartEngineProfile Mode, string Name)[]
@@ -160,7 +164,9 @@ internal sealed class ConnectionModulesView : UserControl
             var badge = new TextBlock { Name = $"modulesStatus{id}", TextWrapping = TextWrapping.Wrap, FontSize = 12 };
             _badges[id] = badge;
             var card = Card(icon, fa, en, faInfo, enInfo, _switches[id]);
-            ((StackPanel)card.Child!).Children.Add(badge);
+            var content = (StackPanel)card.Child!;
+            content.Children.Add(badge);
+            if (id == DesktopConnectionModule.RouteCheck) content.Children.Add(_automaticCheck);
             return (id, card, SearchKey($"{fa} {en} {faInfo} {enInfo}"));
         }
 
@@ -343,6 +349,16 @@ internal sealed class ConnectionModulesView : UserControl
                 "At last check the current connection was running. Effective module rules have not been verified; saving does not restart it.")
             : FoxUi.T("اتصال فعال نیست. تنظیم‌ها مربوط به اتصال سازگار بعدی‌اند.",
                 "No active connection. Preferences apply to the next compatible connection.");
+        _automaticCheck.Text = FoxUi.T("آخرین بررسی خودکار هنگام به‌روزرسانی وضعیت: ", "Last automatic check at refresh: ")
+            + (ConnectionHandler.ReadAutomaticRouteCheckStatus() switch
+            {
+                AutomaticRouteCheckStatus.NoActiveConnection => FoxUi.T("اتصال فعالی وجود نداشت.", "No active connection."),
+                AutomaticRouteCheckStatus.Replied => FoxUi.T("مسیر به بررسی پاسخ داد.", "The route responded to the check."),
+                AutomaticRouteCheckStatus.NoResult => FoxUi.T("بررسی نتیجه‌ای نداشت.", "The check returned no result."),
+                AutomaticRouteCheckStatus.Cancelled => FoxUi.T("بررسی لغو شد.", "The check was cancelled."),
+                AutomaticRouteCheckStatus.Error => FoxUi.T("بررسی کامل نشد.", "The check did not complete."),
+                _ => FoxUi.T("برای این اتصال هنوز نتیجه‌ای ثبت نشده است.", "No completed check for this connection."),
+            });
         foreach (var (module, badge) in _badges)
         {
             var compatibility = CurrentCapability.Evaluate(module);

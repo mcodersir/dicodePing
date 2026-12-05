@@ -3,6 +3,27 @@ namespace ServiceLib.Handler;
 public static class ConnectionHandler
 {
     private static readonly string _tag = "ConnectionHandler";
+    private static readonly AutomaticRouteCheckHistory AutomaticChecks = new();
+
+    // Read only: refreshing the Modules view never sends a probe.
+    public static AutomaticRouteCheckStatus ReadAutomaticRouteCheckStatus()
+    {
+        var core = CoreManager.Instance;
+        var session = core.SessionId;
+        if (!IsRunningForAutomaticHistory(core)) return AutomaticRouteCheckStatus.NoActiveConnection;
+        var result = AutomaticChecks.Read(true, session);
+        if (!IsRunningForAutomaticHistory(core)) return AutomaticRouteCheckStatus.NoActiveConnection;
+        return core.SessionId == session ? result : AutomaticRouteCheckStatus.NoCompletedCheck;
+    }
+
+    private static bool IsRunningForAutomaticHistory(CoreManager core)
+    {
+        // The process may exit or be disposed concurrently. The optional snapshot
+        // must never change the result or error of the original connection check.
+        try { return core.IsRunning; }
+        catch (InvalidOperationException) { return false; }
+        catch (System.ComponentModel.Win32Exception) { return false; }
+    }
 
     public record SanctionProbeResult(bool Accessible, int Passed, int Total, List<(string Name, bool Ok)> Details);
 
@@ -94,6 +115,7 @@ public static class ConnectionHandler
         }
 
         var session = core.SessionId;
+        var attempt = AutomaticChecks.Begin(trigger, true, session);
         var route = ConnectionHealthDiagnostics.ClassifyRoute(core.ActiveFoxAccountId is not null, core.ActiveFoxEntryRoute);
         var started = Stopwatch.GetTimestamp();
         var outcome = ConnectionHealthOutcome.Error;
@@ -121,6 +143,8 @@ public static class ConnectionHandler
         }
         finally
         {
+            if (attempt.HasValue)
+                AutomaticChecks.Complete(attempt, IsRunningForAutomaticHistory(core), core.SessionId, outcome);
             ConnectionHealthDiagnostics.Record(trigger, ConnectionHealthStage.Availability, route, outcome,
                 (long)Stopwatch.GetElapsedTime(started).TotalMilliseconds);
         }

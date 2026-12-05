@@ -37,6 +37,11 @@ internal static class DesktopModuleCapabilitySmoke
         var refresh = Find<Button>("modulesRefresh");
 
         Wait(() => ad.IsEnabled);
+        var automaticStatus = Find<TextBlock>("modulesAutomaticCheckStatus");
+        if (automaticStatus.Text?.Contains("اتصال فعالی وجود نداشت.") != true ||
+            refresh.Content?.ToString() != "به‌روزرسانی وضعیت و سازگاری" ||
+            ReferenceEquals(automaticStatus, Find<TextBlock>("modulesStatusRouteCheck")))
+            throw new Exception("The last automatic check did not remain separate from the saved preference");
         search.Text = "ردياب";
         Wait(() => tracker.IsEffectivelyVisible && !ad.IsEffectivelyVisible);
         search.Text = "";
