@@ -99,10 +99,10 @@ jobs:
           # stays pristine, so AGP never reuses a warmed project output.
           if ! (
             cd "$scratch/warm/apps/android"
-            "${clean_env[@]}" ./gradlew "$TRACE_TASK" --no-daemon \
+            "${clean_env[@]}" ./gradlew "$task" --no-daemon \
               --no-build-cache --no-configuration-cache --console=plain \
               -Pkotlin.incremental=false -Pkotlin.compiler.execution.strategy=in-process \
-              -PdicodeVersion="$TRACE_VERSION"
+              -PdicodeVersion="$version"
           ) >"$scratch/warm.log" 2>&1; then
             echo 'Detached Android CodeQL dependency warm-up failed; raw logs are not published.' >&2
             exit 2
