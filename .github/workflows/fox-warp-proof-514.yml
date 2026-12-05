@@ -1,0 +1,229 @@
+name: DicodePing 5.1.4 Fox WARP loopback regression (no publication)
+
+# These are the RC's existing defensive/synthetic test cases. A green run
+# does not qualify a bundled provider, a live service, or a release artifact.
+on:
+  push:
+    branches: [codex/dev-5.1.4]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: dicode-fox-warp-proof-514-${{ github.sha }}
+  cancel-in-progress: false
+
+jobs:
+  verify-prototype:
+    if: github.repository == 'mcodersir/dicodePing' && github.ref == 'refs/heads/codex/dev-5.1.4' && contains(github.event.head_commit.message, '[fox-warp-proof-514]')
+    name: Verify the isolated WARP TLS policy (not the bundled Fox runtime)
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Require exact source and an isolated runner
+        shell: bash
+        run: |
+          test "$RUNNER_ENVIRONMENT" = github-hosted
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+      - name: Fetch and verify the referenced Aether commit
+        shell: bash
+        run: |
+          pinned=f129cc45ae1a190ea3546d4a571a3db4a52babfe
+          scratch="$RUNNER_TEMP/fox-warp-qa"
+          git init -q "$scratch"
+          git -C "$scratch" remote add origin https://github.com/arman-org/Aether.git
+          git -C "$scratch" fetch --no-tags --depth 1 origin refs/tags/arman-v2.4.0-1
+          git -C "$scratch" checkout --quiet --detach FETCH_HEAD
+          test "$(git -C "$scratch" rev-parse HEAD)" = "$pinned"
+          patch="$GITHUB_WORKSPACE/tools/qa/fox-warp/aether-fail-closed.patch"
+          echo "2290c676bc04ab424e68896bad76d4424c8caf9a3ea0d432be6645f548d41123  $patch" | sha256sum --check
+          changed=$(grep -c '^diff --git ' "$patch")
+          test "$changed" -eq 2
+          git -C "$scratch" apply --check "$patch"
+          git -C "$scratch" apply "$patch"
+          test -f "$scratch/aether/Cargo.lock"
+      - name: Run real BoringSSL certificate and fail-closed regression tests
+        shell: bash
+        run: |
+          rustup toolchain install 1.95.0 --profile minimal
+          cd "$RUNNER_TEMP/fox-warp-qa/aether"
+          for case in strict_verification_refuses_missing_or_inapplicable_pins strict_hostname_policy_matches_dns_san_not_subject_cn; do
+            cargo +1.95.0 test --locked --lib "$case" -- --nocapture | tee "$RUNNER_TEMP/$case.log"
+            grep -q '^test result: ok\. 1 passed; 0 failed;' "$RUNNER_TEMP/$case.log"
+          done
+      - name: Compile and test protected H2 entry against pinned Aether
+        shell: bash
+        run: |
+          scratch="$RUNNER_TEMP/fox-warp-qa"
+          patch="$GITHUB_WORKSPACE/tools/qa/fox-warp/aether-owned-entry.patch"
+          echo "27577d51684c83d6e846d3823825f762c71ec1702dc93197d094f06b0f8818ac  $patch" | sha256sum --check
+          git -C "$scratch" apply --check "$patch"
+          git -C "$scratch" apply "$patch"
+          cd "$scratch/aether"
+          cargo +1.95.0 test --locked --lib --features fox-owned-entry fox_owned_entry -- --nocapture | tee "$RUNNER_TEMP/fox-owned-entry-test.log"
+          grep -Eq '^test result: ok\. [1-9][0-9]* passed; 0 failed;' "$RUNNER_TEMP/fox-owned-entry-test.log"
+      - name: Build the dedicated dormant provider
+        shell: bash
+        run: |
+          scratch="$RUNNER_TEMP/fox-warp-qa"
+          patch="$GITHUB_WORKSPACE/tools/qa/fox-warp/aether-owned-launch.patch"
+          echo "8ce6bf5d3261415c7fe7b491bbf9e48d70f8c1c52ff612651ed8d9b1069f2f9f  $patch" | sha256sum --check
+          git -C "$scratch" apply --check "$patch"
+          git -C "$scratch" apply "$patch"
+          cd "$scratch/aether"
+          bridge="$GITHUB_WORKSPACE/tools/qa/fox-warp/aether-owned-data-bridge.patch"
+          echo "ed2547da2b071ef5271385c347d5abb67c9f27f2781c9929ee785a26c1694430  $bridge" | sha256sum --check
+          git -C "$scratch" apply --check "$bridge"
+          git -C "$scratch" apply "$bridge"
+          cargo +1.95.0 test --locked --lib --features fox-owned-entry fox_bridge_ -- --nocapture | tee "$RUNNER_TEMP/fox-bridge.log"
+          grep -q 'fox_bridge_pinned_frames_traverse_the_real_netstack .* ok' "$RUNNER_TEMP/fox-bridge.log"
+          cargo +1.95.0 build --locked --features fox-owned-entry --bin dicode-fox-owned-provider
+          test -x target/debug/dicode-fox-owned-provider
+      - name: Verify the Android provider lifecycle with an actual local child
+        shell: bash
+        run: |
+          classes="$RUNNER_TEMP/fox-provider-lifecycle"
+          mkdir -p "$classes"
+          javac -d "$classes" \
+            apps/android/app/src/main/java/com/v2ray/ang/core/FoxProviderLifecycle.java \
+            tools/qa/fox-warp/android-protect/FoxProviderLifecycleTest.java
+          for i in 1 2 3 4 5; do
+            java -cp "$classes" com.v2ray.ang.core.FoxProviderLifecycleTest
+          done
+      - name: Verify the isolated owner enrollment transport with local TLS
+        shell: bash
+        run: |
+          scratch="$RUNNER_TEMP/fox-warp-qa"
+          enrollment="$GITHUB_WORKSPACE/tools/qa/fox-warp/aether-owned-enrollment.patch"
+          echo "09acddfa66b79cc24b3e5bc85d579583a2edf504df889dc54909e283ed574767  $enrollment" | sha256sum --check
+          git -C "$scratch" apply --check "$enrollment"
+          git -C "$scratch" apply "$enrollment"
+          cd "$scratch/aether"
+          cargo +1.95.0 test --locked --lib --features fox-owned-entry fox_owned_enrollment -- --nocapture | tee "$RUNNER_TEMP/fox-enrollment.log"
+          grep -Eq '^test result: ok\. 4 passed; 0 failed;' "$RUNNER_TEMP/fox-enrollment.log"
+          identity="$GITHUB_WORKSPACE/tools/qa/fox-warp/aether-owned-identity.patch"
+          echo "9c4548cc31cc956ef4b645df7d6baa562a4a9fc8c65912fd86e6cf525cd73191  $identity" | sha256sum --check
+          git -C "$scratch" apply --check "$identity"
+          git -C "$scratch" apply "$identity"
+          cargo +1.95.0 test --locked --lib --features fox-owned-entry fox_owned_identity -- --nocapture | tee "$RUNNER_TEMP/fox-enrollment-identity.log"
+          grep -Eq '^test result: ok\. 3 passed; 0 failed;' "$RUNNER_TEMP/fox-enrollment-identity.log"
+      - name: Check framed enrollment mode without contacting WARP
+        shell: bash
+        run: |
+          scratch="$RUNNER_TEMP/fox-warp-qa"
+          cd "$GITHUB_WORKSPACE/tools/qa/fox-warp"
+          printf '%s\n' \
+            'ab6075acd0f259979f97c8bc27e4170ad001078693d53ec48e6888b51f698285  aether-windows-owned-entry.patch' \
+            '6dabcb796523cd997c1868a99b8412b301f0daade203a84d726e1cb2dd4cd9ba  aether-windows-owned-launch.patch' \
+            '6af90aaf91424c18b88eff859f6204a96ec468f449993fff9ba8798caaac07f0  aether-owned-enrollment-pipe.patch' | sha256sum --check
+          for name in aether-windows-owned-entry aether-windows-owned-launch aether-owned-enrollment-pipe; do
+            patch="$GITHUB_WORKSPACE/tools/qa/fox-warp/$name.patch"
+            git -C "$scratch" apply --check "$patch"
+            git -C "$scratch" apply "$patch"
+          done
+          cd "$scratch/aether"
+          cargo +1.95.0 test --locked --features fox-owned-entry --bin dicode-fox-owned-provider enroll_pipe -- --nocapture | tee "$RUNNER_TEMP/fox-enrollment-pipe.log"
+          grep -Eq '^test result: ok\. 4 passed; 0 failed;' "$RUNNER_TEMP/fox-enrollment-pipe.log"
+      - name: Scope of the test
+        run: echo "This verifies a standalone defensive prototype only. No package is built for users, no app code is replaced, and no live WARP, Telecom or Fox connection is attempted."
+
+
+  verify-local-adapter:
+    if: github.repository == 'mcodersir/dicodePing' && github.ref == 'refs/heads/codex/dev-5.1.4' && contains(github.event.head_commit.message, '[fox-warp-proof-514]')
+    name: Verify the local-only TCP entry adapter on ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Require exact source and an isolated runner
+        shell: bash
+        run: |
+          test "$RUNNER_ENVIRONMENT" = github-hosted
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+      - uses: actions/setup-go@v6
+        with:
+          go-version: 1.27.3
+          cache: false
+      - name: Test fake-provider lifecycle and TLS with network dependency fetch disabled
+        shell: bash
+        working-directory: docs/experiments/fox-entry-loopback
+        env:
+          GOPROXY: "off"
+          GOSUMDB: "off"
+        run: |
+          if [ "$RUNNER_OS" = Linux ]; then
+            go test -race -v -count=3 ./...
+          else
+            go test -v -count=3 ./...
+          fi
+
+  verify-windows-transport:
+    if: github.repository == 'mcodersir/dicodePing' && github.ref == 'refs/heads/codex/dev-5.1.4' && contains(github.event.head_commit.message, '[fox-warp-proof-514]')
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Require exact source and an isolated runner
+        shell: bash
+        run: |
+          test "$RUNNER_ENVIRONMENT" = github-hosted
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+      - uses: ilammy/setup-nasm@v1
+      - name: Apply exact patches to pinned Aether
+        shell: bash
+        run: |
+          set -euo pipefail
+          pinned=f129cc45ae1a190ea3546d4a571a3db4a52babfe
+          scratch="$RUNNER_TEMP/fox-owned-win"
+          git init -q "$scratch"
+          git -C "$scratch" remote add origin https://github.com/arman-org/Aether.git
+          git -C "$scratch" fetch --no-tags --depth 1 origin refs/tags/arman-v2.4.0-1
+          git -C "$scratch" checkout --quiet --detach FETCH_HEAD
+          test "$(git -C "$scratch" rev-parse HEAD)" = "$pinned"
+          printf '%s\n' \
+            '2290c676bc04ab424e68896bad76d4424c8caf9a3ea0d432be6645f548d41123  aether-fail-closed.patch' \
+            '27577d51684c83d6e846d3823825f762c71ec1702dc93197d094f06b0f8818ac  aether-owned-entry.patch' \
+            '8ce6bf5d3261415c7fe7b491bbf9e48d70f8c1c52ff612651ed8d9b1069f2f9f  aether-owned-launch.patch' \
+            'ed2547da2b071ef5271385c347d5abb67c9f27f2781c9929ee785a26c1694430  aether-owned-data-bridge.patch' \
+            'ab6075acd0f259979f97c8bc27e4170ad001078693d53ec48e6888b51f698285  aether-windows-owned-entry.patch' \
+            '6dabcb796523cd997c1868a99b8412b301f0daade203a84d726e1cb2dd4cd9ba  aether-windows-owned-launch.patch' \
+            '09acddfa66b79cc24b3e5bc85d579583a2edf504df889dc54909e283ed574767  aether-owned-enrollment.patch' \
+            '9c4548cc31cc956ef4b645df7d6baa562a4a9fc8c65912fd86e6cf525cd73191  aether-owned-identity.patch' \
+            '6af90aaf91424c18b88eff859f6204a96ec468f449993fff9ba8798caaac07f0  aether-owned-enrollment-pipe.patch' \
+            | (cd "$GITHUB_WORKSPACE/tools/qa/fox-warp" && sha256sum --check)
+          for name in aether-fail-closed aether-owned-entry aether-owned-launch aether-owned-data-bridge aether-windows-owned-entry aether-windows-owned-launch aether-owned-enrollment aether-owned-identity aether-owned-enrollment-pipe; do
+            patch="$GITHUB_WORKSPACE/tools/qa/fox-warp/$name.patch"
+            git -C "$scratch" apply --check "$patch"
+            git -C "$scratch" apply "$patch"
+          done
+      - name: Compile strict H2 and test exact Windows gateway policy
+        shell: bash
+        run: |
+          set -euo pipefail
+          rustup toolchain install 1.95.0 --profile minimal --target x86_64-pc-windows-msvc
+          cd "$RUNNER_TEMP/fox-owned-win/aether"
+          cargo +1.95.0 test --locked --target x86_64-pc-windows-msvc --lib --features fox-owned-entry fox_owned_entry_windows -- --nocapture \
+            | tee "$RUNNER_TEMP/fox-owned-win-test.log"
+          grep -Eq '^test result: ok\. 1 passed; 0 failed;' "$RUNNER_TEMP/fox-owned-win-test.log"
+
+      - name: Build the dedicated child with private pipe checks
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/fox-owned-win/aether"
+          cargo +1.95.0 build --locked --target x86_64-pc-windows-msvc --features fox-owned-entry --bin dicode-fox-owned-provider
+          test -f target/x86_64-pc-windows-msvc/debug/dicode-fox-owned-provider.exe
