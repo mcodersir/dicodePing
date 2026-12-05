@@ -30,8 +30,8 @@ jobs:
       run: |
         test "$RUNNER_ENVIRONMENT" = github-hosted
         test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
-        echo 'Main optimized Android (API 29+) and phone/TV package structure only.'
-        echo 'No Android 9, owned Fox WARP, downloadable split catalog, official signer, or upgrade claim.'
+        echo 'Main optimized Android (API 29+) and phone/TV package structure, plus Android 16 first launch for two phone APKs.'
+        echo 'No Android 9, owned Fox WARP, downloadable split catalog, official signer, or upgrade claim. Emulator smoke is not a TV, network, ARM, or minimum-SDK runtime test.'
     - uses: actions/setup-python@v6
       with:
         python-version: "3.15"
@@ -142,3 +142,73 @@ jobs:
           (cd dist-android && sha256sum --strict -c SHA256SUMS-android.txt)
         )
         git diff --exit-code -- scripts/canonicalize-apks.py scripts/verify-release-apks.py
+        # Stage only the exact already-verified APKs for the next step on this runner.
+        # The key, intermediate APKs, and full sandbox still disappear on shell exit.
+        smoke_dir=$(mktemp -d "$RUNNER_TEMP/dicode-android-launch-514.XXXXXXXX")
+        printf 'DICODE_TEST_INSTALL_DIR=%s\n' "$smoke_dir" >> "$GITHUB_ENV"
+        cp -- "$sandbox/dist-android/DicodePing-5.1.4-universal.apk" \
+          "$sandbox/dist-android/DicodePing-5.1.4-x86_64.apk" "$smoke_dir/"
+        grep -E '^[0-9a-f]{64}  DicodePing-5\.1\.4-(universal|x86_64)\.apk$' \
+          "$sandbox/dist-android/SHA256SUMS-android.txt" > "$smoke_dir/expected.sha256"
+        test "$(wc -l < "$smoke_dir/expected.sha256")" -eq 2
+        (cd "$smoke_dir" && sha256sum --strict -c expected.sha256)
+        cat > "$smoke_dir/launch.sh" <<'BASH'
+        set -euo pipefail
+        app=ir.dicode.ping.fdroid
+        cd "$DICODE_TEST_INSTALL_DIR"
+        qemu=$(adb shell getprop ro.boot.qemu | tr -d '\r')
+        if [[ -z "$qemu" ]]; then qemu=$(adb shell getprop ro.kernel.qemu | tr -d '\r'); fi
+        [[ "$qemu" == 1 || "$qemu" == true ]]
+        test "$(adb shell getprop ro.build.version.sdk | tr -d '\r')" = 36
+        test "$(adb shell getprop ro.product.cpu.abi | tr -d '\r')" = x86_64
+        adb shell cmd connectivity airplane-mode enable
+        adb shell svc wifi disable
+        adb shell svc data disable
+        test "$(adb shell settings get global airplane_mode_on | tr -d '\r')" = 1
+        sha256sum --strict -c expected.sha256
+        for flavor in x86_64 universal; do
+          apk="DicodePing-5.1.4-$flavor.apk"
+          # No installed baseline: this is a fresh launch, not an update proof.
+          existing=$(adb shell pm list packages "$app" | tr -d '\r')
+          if grep -Fqx "package:$app" <<< "$existing"; then
+            echo 'Unexpected existing test package' >&2
+            exit 1
+          fi
+          adb install "$apk" | grep -Fx Success
+          pm_path=$(adb shell pm path "$app" | tr -d '\r' | sed -n 's/^package://p')
+          [[ "$pm_path" =~ ^/data/app/[^[:space:]]+/base\.apk$ ]]
+          expected=$(sha256sum "$apk" | cut -d' ' -f1)
+          installed=$(adb shell sha256sum "$pm_path" | cut -d' ' -f1)
+          test "$installed" = "$expected"
+          package_info=$(adb shell dumpsys package "$app")
+          grep -Eq '^[[:space:]]*versionName=5\.1\.4[[:space:]]*$' <<< "$package_info"
+          grep -Eq '^[[:space:]]*versionCode=55100400([[:space:]]|$)' <<< "$package_info"
+          launch=$(adb shell am start -W -n "$app/com.v2ray.ang.ui.main.MainActivity")
+          grep -Eq '^Status: ok[[:space:]]*$' <<< "$launch"
+          sleep 4
+          adb shell pidof "$app" | grep -Eq '^[0-9]+([[:space:]]+[0-9]+)*[[:space:]]*$'
+          activities=$(adb shell dumpsys activity activities)
+          grep -E '(topResumedActivity|mResumedActivity)' <<< "$activities" | grep -F " $app/" > /dev/null
+          adb uninstall "$app" | grep -Fx Success
+          echo "PASS Android 16 fresh install and offline foreground launch of exact canonical $flavor APK (disposable signer)"
+        done
+        BASH
+    - name: Enable hardware acceleration for the disposable emulator
+      run: sudo chmod a+rw /dev/kvm
+    - name: Install and launch the verified phone APKs offline on Android 16
+      uses: reactivecircus/android-emulator-runner@v2
+      with:
+        api-level: 36
+        arch: x86_64
+        target: google_apis
+        ram-size: 4096M
+        disable-animations: true
+        script: bash "$DICODE_TEST_INSTALL_DIR/launch.sh"
+    - name: Remove the private emulator input directory
+      if: always()
+      shell: bash
+      run: |
+        if [[ -n "$DICODE_TEST_INSTALL_DIR" ]]; then
+          [[ "$DICODE_TEST_INSTALL_DIR" == "$RUNNER_TEMP"/dicode-android-launch-514.* ]]
+          rm -rf -- "$DICODE_TEST_INSTALL_DIR"
+        fi
