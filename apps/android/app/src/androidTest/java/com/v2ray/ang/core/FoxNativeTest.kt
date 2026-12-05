@@ -216,11 +216,17 @@ class FoxNativeTest {
                     LauncherManager.startService(context, guid)
                     val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(20)
                     var response = ""
+                    var lastStage = "idle"
                     while (System.nanoTime() < deadline && response != "vless-ok") {
                         response = runCatching {
                             val proxy = java.net.Proxy(java.net.Proxy.Type.SOCKS, java.net.InetSocketAddress("127.0.0.1", com.v2ray.ang.handler.SettingsManager.getSocksPort()))
                             val connection = java.net.URL("http://192.0.2.10:${endpoint.localPort}/integration").openConnection(proxy)
                             connection.connectTimeout = 500; connection.readTimeout = 1000
+                            if (android.os.Build.VERSION.SDK_INT == 28) {
+                                lastStage = "connect"
+                                connection.connect()
+                                lastStage = "response"
+                            }
                             connection.getInputStream().use { it.bufferedReader().readText() }
                         }.onFailure { failure ->
                             lastFailure.set(failure.javaClass.simpleName)
@@ -231,7 +237,18 @@ class FoxNativeTest {
                     val transportUp = connectivity.allNetworks.any { network ->
                         connectivity.getNetworkCapabilities(network)?.hasTransport(android.net.NetworkCapabilities.TRANSPORT_VPN) == true
                     }
-                    val state = "HEV=$useHev TLS=$useTls hits=${hits.get()} server=${server.isRunning} vpn=$transportUp http=${response == "vless-ok"} kind=${lastFailure.get().ifBlank { "none" }}"
+                    // Diagnostic only, after the failed owned fixture. Check the same local listener,
+                    // not the external network. This does not retry or relax the traffic assertion.
+                    val localSocks = response == "vless-ok" || runCatching {
+                        java.net.Socket().use { socket ->
+                            socket.connect(java.net.InetSocketAddress("127.0.0.1", com.v2ray.ang.handler.SettingsManager.getSocksPort()), 300)
+                            socket.soTimeout = 300
+                            socket.getOutputStream().write(byteArrayOf(5, 1, 0))
+                            val input = socket.getInputStream()
+                            input.read() == 5 && input.read() == 0
+                        }
+                    }.getOrDefault(false)
+                    val state = "HEV=$useHev TLS=$useTls hits=${hits.get()} server=${server.isRunning} vpn=$transportUp http=${response == "vless-ok"} kind=${lastFailure.get().ifBlank { "none" }} stage=$lastStage localSocks=$localSocks"
                     android.util.Log.i("DicodeVlessProof514", state)
                     assertEquals("Controlled VPN fixture mismatch: $state", "vless-ok", response)
                     Thread.sleep(1200) // A delayed onDestroy from the old session must not stop this one.
