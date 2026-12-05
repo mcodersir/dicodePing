@@ -1,6 +1,7 @@
 name: DicodePing 5.1.4 desktop and CLI packaging (unsigned preflight)
 # Check the exact development push. Builds and hashes remain on each disposable runner.
 # This lane deliberately excludes unqualified owned WARP, Authenticode and notarization.
+# Repeat these isolated checks after desktop UI changes; a passing run is not an official package.
 on:
   push:
     branches: [codex/dev-5.1.4]
