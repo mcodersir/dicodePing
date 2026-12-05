@@ -5,6 +5,16 @@ name: DicodePing 5.1.4 detached Android owned WARP release-shape proof
 on:
   push:
     branches: [codex/dev-5.1.4]
+  workflow_dispatch:
+    inputs:
+      source_sha:
+        description: Exact reviewed development source SHA
+        type: string
+        required: true
+      recipient_sha256:
+        description: Reviewed public transport certificate SHA-256
+        type: string
+        required: true
 
 permissions:
   contents: read
@@ -15,7 +25,7 @@ concurrency:
 
 jobs:
   main-android:
-    if: github.repository == 'mcodersir/dicodePing' && github.ref == 'refs/heads/codex/dev-5.1.4' && contains(github.event.head_commit.message, '[fox-warp-android-release-shape-514]')
+    if: github.repository == 'mcodersir/dicodePing' && github.ref == 'refs/heads/codex/dev-5.1.4' && ((github.event_name == 'push' && contains(github.event.head_commit.message, '[fox-warp-android-release-shape-514]')) || github.event_name == 'workflow_dispatch')
     runs-on: ubuntu-latest
     timeout-minutes: 120
     env:
@@ -25,6 +35,17 @@ jobs:
       with:
         ref: ${{ github.sha }}
         persist-credentials: false
+    - name: Assert manual pins before any build
+      if: github.event_name == 'workflow_dispatch'
+      env:
+        REVIEWED_SOURCE: ${{ inputs.source_sha }}
+        REVIEWED_CERT: ${{ inputs.recipient_sha256 }}
+        CONFIGURED_CERT: ${{ vars.ANDROID_514_TRANSPORT_CERT_SHA256 }}
+      shell: bash
+      run: |
+        set -euo pipefail
+        [[ "$REVIEWED_SOURCE" =~ ^[0-9a-f]{40}$ && "$REVIEWED_SOURCE" == "$GITHUB_SHA" ]]
+        [[ "$REVIEWED_CERT" =~ ^[0-9a-f]{64}$ && "$REVIEWED_CERT" == "$CONFIGURED_CERT" ]]
     - name: Assert exact source and explain proof limits
       shell: bash
       run: |
@@ -230,13 +251,23 @@ jobs:
           cp -- "$final" "$WARP_JOB_DIR/DicodePing-5.1.4-android9-optimized-arm64-v8a.apk"
           printf '%s\n' "$cert" > "$WARP_JOB_DIR/legacy.cert"
         )
-    - name: Verify the pinned provider stage and package parity without publishing
+    - name: Verify pinned provider and package parity without publishing
+      env:
+        ANDROID514_REVIEWED_SOURCE: ${{ inputs.source_sha }}
+        ANDROID514_REVIEWED_RECIPIENT: ${{ inputs.recipient_sha256 }}
+        ANDROID514_RECIPIENT_CERT_B64: ${{ vars.ANDROID_514_TRANSPORT_CERT_B64 }}
       shell: bash
       run: |
         set -euo pipefail
         umask 077
         : "${WARP_JOB_DIR:?}"
         case "$WARP_JOB_DIR" in "$RUNNER_TEMP"/warp-shape-job.*) ;; *) exit 1;; esac
+        if [[ "$GITHUB_EVENT_NAME" == workflow_dispatch ]]; then
+          : "${ANDROID514_RECIPIENT_CERT_B64:?}"
+          printf '%s' "$ANDROID514_RECIPIENT_CERT_B64" | base64 --decode > "$WARP_JOB_DIR/recipient.pem"
+          export ANDROID514_REVIEWED_EXPORT="$WARP_JOB_DIR"
+        fi
+        unset ANDROID514_RECIPIENT_CERT_B64
         export PYTHONPATH="$GITHUB_WORKSPACE/scripts"
         bash tools/qa/fox-warp/stage-android-provider.sh "$WARP_JOB_DIR/provider"
         legacy="$WARP_JOB_DIR/DicodePing-5.1.4-android9-optimized-arm64-v8a.apk"
@@ -270,6 +301,15 @@ jobs:
           --ordinary "$WARP_JOB_DIR/ordinary" --legacy "$legacy" --stage "$WARP_JOB_DIR/provider" \
           --source-sha "$GITHUB_SHA" --provider-pin "$provider_pin" \
           --input-receipt "$WARP_JOB_DIR/input.json" --input-receipt-pin "$(sha "$WARP_JOB_DIR/input.json")"
+    - name: Retain only the encrypted manual signing handoff
+      if: github.event_name == 'workflow_dispatch'
+      uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+      with:
+        name: android-514-sealed-${{ github.run_id }}-${{ github.run_attempt }}
+        path: ${{ env.WARP_JOB_DIR }}/android-5.1.4-unsigned.cms
+        compression-level: 0
+        if-no-files-found: error
+        retention-days: 1
     - name: Remove private package proof inputs
       if: always()
       shell: bash

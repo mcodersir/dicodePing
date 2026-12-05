@@ -35,7 +35,6 @@ def scope(source_sha):
         "RUNNER_ENVIRONMENT": "github-hosted",
         "GITHUB_REPOSITORY": "mcodersir/dicodePing",
         "GITHUB_REF": "refs/heads/codex/dev-5.1.4",
-        "GITHUB_EVENT_NAME": "push",
         "GITHUB_WORKFLOW": WORKFLOW,
         "GITHUB_SHA": source_sha,
     }
@@ -48,7 +47,21 @@ def scope(source_sha):
     runner_temp = Path(os.environ["RUNNER_TEMP"])
     if runner_temp.resolve(strict=True) != runner_temp or not runner_temp.is_dir():
         raise ValueError("expected canonical private runner temp")
-    return runner_temp
+    event = os.environ.get("GITHUB_EVENT_NAME")
+    exported = os.environ.get("ANDROID514_REVIEWED_EXPORT")
+    if event == "push" and exported is None:
+        return runner_temp, None
+    if (event != "workflow_dispatch" or not exported
+            or os.environ.get("ANDROID514_REVIEWED_SOURCE") != source_sha
+            or not shape.SHA256.fullmatch(os.environ.get("ANDROID514_REVIEWED_RECIPIENT", ""))):
+        raise ValueError("reviewed manual export pins or ordinary push proof required")
+    export = Path(exported)
+    if (export.resolve(strict=True) != export or export.parent != runner_temp
+            or not export.name.startswith("warp-shape-job.") or not export.is_dir()
+            or export.stat().st_mode & 0o077
+            or (export / "android-5.1.4-unsigned.cms").exists()):
+        raise ValueError("sealed handoff needs a new file under the private build directory")
+    return runner_temp, export
 
 
 def run(*command, **kwargs):
@@ -197,7 +210,7 @@ def clean_build_tree(work, source_sha, prepared):
             raise ValueError(f"wrong warmed Android input type: {rel}")
 
 
-def test_signer_handoff(root, shaped, legacy, inputs, source_sha, tools, stage):
+def test_signer_handoff(root, shaped, legacy, inputs, source_sha, tools, stage, export=None):
     """Prove format compatibility inside this disposable run; do not export."""
     spec = importlib.util.spec_from_file_location("stable_signer", REPO / "scripts/sign-android-stable-514.py")
     signer = importlib.util.module_from_spec(spec)
@@ -248,10 +261,18 @@ def test_signer_handoff(root, shaped, legacy, inputs, source_sha, tools, stage):
         "--output", root / "never-created", "--check-only")
     if (root / "never-created").exists():
         raise ValueError("check-only signer unexpectedly created signed output")
-    print("PASS private disposable Android handoff: nine unsigned APKs, no official signing or upload.")
+    print("PASS private disposable Android handoff: nine unsigned APKs, no official signing.")
+    if export is not None:
+        pin = shape.file_hash(receipt)
+        run(sys.executable, "-B", seal_tool, "seal", "--recipient", export / "recipient.pem",
+            "--recipient-sha256", os.environ["ANDROID514_REVIEWED_RECIPIENT"],
+            "--inputs", opened / "apks", "--receipt", opened / "receipt.json",
+            "--receipt-sha256", pin, "--source-sha", source_sha,
+            "--output", export / "android-5.1.4-unsigned.cms")
+        print(f"REVIEW_SEPARATELY Android 5.1.4 unsigned receipt SHA-256: {pin}")
 
 
-def qualify(args, root):
+def qualify(args, root, export=None):
     tools = Path(os.environ["ANDROID_HOME"]).resolve() / "build-tools/37.0.0"
     signer = tools / "apksigner"
     if not shape.SHA1.fullmatch(args.source_sha) or not shape.SHA256.fullmatch(args.provider_pin):
@@ -356,7 +377,7 @@ def qualify(args, root):
         "--ordinary", ordinary, "--shaped", shaped, "--legacy", args.legacy,
         "--reviewed-stage", stage, "--source-sha", args.source_sha, "--provider-pin", args.provider_pin,
         "--receipt", proof, "--receipt-pin", shape.file_hash(proof))
-    test_signer_handoff(root, shaped, args.legacy, inputs, args.source_sha, tools, stage)
+    test_signer_handoff(root, shaped, args.legacy, inputs, args.source_sha, tools, stage, export)
 
 
 def main():
@@ -367,10 +388,10 @@ def main():
         parser.add_argument("--" + name, required=True)
     args = parser.parse_args()
     try:
-        runner_temp = scope(args.source_sha)
+        runner_temp, export = scope(args.source_sha)
         # Keep raw APKs, ephemeral keys and normalized matrices fully private.
         with tempfile.TemporaryDirectory(prefix="warp514-private-", dir=runner_temp) as work:
-            qualify(args, Path(work))
+            qualify(args, Path(work), export)
     except (OSError, ValueError, subprocess.SubprocessError, zipfile.BadZipFile) as error:
         parser.exit(1, f"detached WARP proof failed: {error}\n")
 

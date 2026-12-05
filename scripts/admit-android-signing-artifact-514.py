@@ -12,7 +12,7 @@ import tempfile
 import zipfile
 
 REPO = "mcodersir/dicodePing"
-PRODUCER = ".github/workflows/android-sealed-input-514.yml"
+PRODUCER = ".github/workflows/fox-warp-android-release-shape-514.yml"
 SEALED = "android-5.1.4-unsigned.cms"
 MAX_BYTES = 5 * 1024**3
 
