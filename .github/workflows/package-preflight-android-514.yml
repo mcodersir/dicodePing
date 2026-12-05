@@ -103,7 +103,17 @@ jobs:
         [[ "$cert" =~ ^[0-9a-f]{64}$ ]]
         official_pin=0a483317ee0bd0e2aea48d2be72c30f206d3cceb3f178ea18ca22a17d6cdfcc0
         test "$cert" != "$official_pin"
-        (cd apps/android && bash ./gradlew assembleFdroidRelease assembleTvRelease --no-daemon -PdicodeVersion=5.1.4)
+        test -x "$ANDROID_HOME/ndk/29.0.14206865/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-strip"
+        for attempt in 1 2 3; do
+          if (cd apps/android && bash ./gradlew assembleFdroidRelease assembleTvRelease --no-daemon -PdicodeVersion=5.1.4) 2>&1 | tee "$sandbox/gradle.log"; then
+            break
+          fi
+          # Retry resolution failures only; compiler, signing and test failures are final.
+          if [ "$attempt" -eq 3 ] || ! grep -Eq 'could not resolve plugin artifact|Could not (GET|HEAD)|Read timed out|Connection reset' "$sandbox/gradle.log"; then
+            exit 1
+          fi
+          sleep $((attempt * 15))
+        done
         mkdir "$sandbox/scripts" "$sandbox/dist-android"
         for variant in universal arm64-v8a armeabi-v7a x86_64 x86; do
           package="DicodePing-5.1.4-${variant}.apk"
