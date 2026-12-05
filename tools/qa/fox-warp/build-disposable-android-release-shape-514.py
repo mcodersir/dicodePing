@@ -223,8 +223,27 @@ def test_signer_handoff(root, shaped, legacy, inputs, source_sha, tools, stage):
         "apks": {name: shape.file_hash(unsigned / name) for name in sorted(sources)},
         "warp": warp,
     }, sort_keys=True), encoding="utf-8")
+    # Disposable recipient only. The production signer will receive the sealed
+    # bytes and a separately reviewed receipt pin, never a public plaintext APK.
+    recipient = root / "transport-test-cert.pem"
+    identity = root / "transport-test-key.pem"
+    sealed = root / "unsigned-handoff.cms"
+    opened = root / "unsealed-handoff"
+    run("openssl", "req", "-x509", "-nodes", "-newkey", "rsa:3072", "-days", "1",
+        "-subj", "/CN=DicodePing disposable Android handoff proof", "-out", recipient, "-keyout", identity,
+        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    der = subprocess.run(["openssl", "x509", "-in", recipient, "-outform", "DER"],
+                         check=True, capture_output=True).stdout
+    seal_tool = REPO / "scripts/seal-android-signing-handoff-514.py"
+    transport = ("--recipient", recipient, "--recipient-sha256", hashlib.sha256(der).hexdigest(),
+                 "--receipt-sha256", shape.file_hash(receipt), "--source-sha", source_sha)
+    run(sys.executable, "-B", seal_tool, "seal", *transport, "--inputs", unsigned,
+        "--receipt", receipt, "--output", sealed)
+    run(sys.executable, "-B", seal_tool, "unseal", *transport, "--sealed", sealed,
+        "--identity-file", identity, "--output", opened)
+    identity.unlink()
     run(sys.executable, "-B", REPO / "scripts/sign-android-stable-514.py",
-        "--inputs", unsigned, "--receipt", receipt, "--sdk", tools,
+        "--inputs", opened / "apks", "--receipt", opened / "receipt.json", "--sdk", tools,
         "--source-sha", source_sha, "--receipt-sha256", shape.file_hash(receipt),
         "--output", root / "never-created", "--check-only")
     if (root / "never-created").exists():
