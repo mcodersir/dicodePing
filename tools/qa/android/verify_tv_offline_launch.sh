@@ -90,30 +90,68 @@ installed_path="${BASH_REMATCH[1]}"
   fail 'unexpected installed APK path'
 digest_line=$(adb_tv shell sha256sum "$installed_path")
 test "$digest_line" = "$expected  $installed_path" || fail 'installed APK differs from the verified artifact'
-package_info=$(adb_tv shell dumpsys package "$app")
-grep -Eq '^[[:space:]]*versionName=5\.1\.4[[:space:]]*$' <<< "$package_info"
-grep -Eq '^[[:space:]]*versionCode=55100400([[:space:]]|$)' <<< "$package_info"
+package_info=$(adb_tv shell dumpsys package "$app") || fail 'could not read installed TV package version'
+grep -Eq '^[[:space:]]*versionName=5\.1\.4[[:space:]]*$' <<< "$package_info" ||
+  fail 'installed TV version name does not match'
+grep -Eq '^[[:space:]]*versionCode=55100400([[:space:]]|$)' <<< "$package_info" ||
+  fail 'installed TV version code does not match'
+echo 'Verified installed TV APK digest and exact version name/code'
 
 resolved=$(adb_tv shell cmd package resolve-activity --brief --user 0 \
-  -a android.intent.action.MAIN -c "$category" -p "$app")
+  -a android.intent.action.MAIN -c "$category" -p "$app") ||
+  fail 'Leanback intent resolution command failed'
 test "$(tail -n1 <<< "$resolved")" = "$activity" || fail 'exact Leanback entry point did not resolve'
+printf 'Verified Leanback intent resolves to %s\n' "$activity"
 launch=$(adb_tv shell am start -W --user 0 \
-  -a android.intent.action.MAIN -c "$category" -p "$app")
-grep -Eq '^Status: ok[[:space:]]*$' <<< "$launch"
-sleep 4
+  -a android.intent.action.MAIN -c "$category" -p "$app") ||
+  fail 'implicit Leanback launch command failed'
+grep -Eq '^Status: ok[[:space:]]*$' <<< "$launch" || fail 'implicit Leanback launch did not return Status: ok'
+echo 'Implicit Leanback launch returned Status: ok; checking actual top-resumed activity'
 
-assert_foreground() {
-  local running activities
-  running=$(adb_tv shell pidof "$app")
-  grep -Eq '^[0-9]+([[:space:]]+[0-9]+)*[[:space:]]*$' <<< "$running"
-  activities=$(adb_tv shell dumpsys activity activities)
-  grep -E '(topResumedActivity|mResumedActivity)' <<< "$activities" | grep -F " $app/" > /dev/null
+bounded_state() { timeout 4 adb -P 5039 "$@" </dev/null | tr -d '\r'; }
+wait_for_foreground() {
+  local stage=$1 attempts=$2 running snapshot pkg component state reported_pid consecutive=0 last= sample summary
+  for ((sample=1; sample<=attempts; sample++)); do
+    reported_pid=absent
+    running=$(bounded_state shell pidof "$app" 2>/dev/null) || running=
+    if [[ "$running" =~ ^[0-9]+([[:space:]]+[0-9]+)*[[:space:]]*$ ]]; then reported_pid=present; fi
+    # Android 16 ActivityTaskManagerService selects only
+    # RootWindowContainer.getTopResumedActivity() for this command.
+    # ActivityRecord.dump reports exact packageName, mActivityComponent and state.
+    # Keep raw output private: it may include unrelated intent/history fields.
+    snapshot=$(bounded_state shell dumpsys activity top-resumed 2>/dev/null) || snapshot=
+    pkg= component= state=
+    if grep -Fqx 'ACTIVITY MANAGER TOP-RESUMED (dumpsys activity top-resumed)' <<< "$snapshot"; then
+      pkg=$(sed -nE 's/^[[:space:]]*packageName=([[:alnum:]_.]+) processName=.*$/\1/p' <<< "$snapshot")
+      component=$(sed -nE 's/^[[:space:]]*mActivityComponent=([[:alnum:]_.$]+\/[[:alnum:]_.$]+)[[:space:]]*$/\1/p' <<< "$snapshot")
+      state=$(sed -nE 's/^[[:space:]]*state=([A-Z_]+)([[:space:]].*)?$/\1/p' <<< "$snapshot")
+    fi
+    [[ "$pkg" =~ ^[[:alnum:]_.]+$ ]] || pkg=unavailable
+    [[ "$component" =~ ^[[:alnum:]_.$]+/[[:alnum:]_.$]+$ ]] || component=unavailable
+    [[ "$state" =~ ^[A-Z_]+$ ]] || state=unavailable
+    summary="app-pid=$reported_pid top-package=$pkg top-component=$component state=$state"
+    if [[ "$summary" != "$last" ]]; then
+      printf 'Android TV QA [%s] %s\n' "$stage" "$summary"
+      last=$summary
+    fi
+    if [[ "$reported_pid" == present && "$pkg" == "$app" && "$component" == "$activity" && "$state" == RESUMED ]]; then
+      consecutive=$((consecutive + 1))
+      if [[ "$consecutive" == 2 ]]; then
+        printf 'Verified TV activity stayed top-resumed during %s\n' "$stage"
+        return 0
+      fi
+    else
+      consecutive=0
+    fi
+    if (( sample < attempts )); then sleep 1; fi
+  done
+  fail "TV did not stay top-resumed during $stage"
 }
-assert_foreground
+wait_for_foreground initial-launch 7
 for key in KEYCODE_DPAD_DOWN KEYCODE_DPAD_UP KEYCODE_DPAD_LEFT KEYCODE_DPAD_RIGHT; do
-  adb_tv shell input keyevent "$key"
+  adb_tv shell input keyevent "$key" || fail "remote input failed: $key"
 done
-assert_foreground
+wait_for_foreground after-dpad 5
 assert_offline || fail 'host network isolation was lost during launch smoke'
 adb_tv uninstall "$app" | grep -Fx Success
 echo 'PASS Android 16 TV emulator: exact canonical Universal TV APK installed and launched through Leanback; remained foreground after four D-pad inputs (disposable signer).'

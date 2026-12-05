@@ -14,7 +14,7 @@ test_case=$1
 shift
 digest=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
 package=ir.dicode.ping.tv
-component=$package/com.v2ray.ang.ui.main.MainActivity
+expected_component=$package/com.v2ray.ang.ui.main.MainActivity
 file=DicodePing-5.1.4-tv-universal.apk
 path=/data/app/~~stuff/ir.dicode.ping.tv-hash==/base.apk
 ANDROID_SERIAL=emulator-5556
@@ -43,7 +43,9 @@ ip() {
   esac
 }
 [[ "$test_case" != "physical" ]] || ANDROID_SERIAL=1234-device
-sleep() { :; }
+FAKE_ELAPSED=0
+sleep() { FAKE_ELAPSED=$((FAKE_ELAPSED + 1)); }
+timeout() { shift; "$@"; }
 cat() {
   if [[ "$*" == "-- /fixture/avd/dicode-tv-514.avd/config.ini" ]]; then
     [[ "$test_case" != "host-missing" ]] || return 2
@@ -104,11 +106,27 @@ adb() {
       if [[ "$test_case" == "wrong-bytes" ]]; then echo "bad  $path"; else echo "$digest  $path"; fi ;;
     "shell dumpsys package $package") printf '  versionCode=55100400 minSdk=29 targetSdk=36\n  versionName=5.1.4\n' ;;
     "shell cmd package resolve-activity --brief --user 0 -a android.intent.action.MAIN -c android.intent.category.LEANBACK_LAUNCHER -p $package")
-      if [[ "$test_case" == "wrong-activity" ]]; then echo 'No activity found'; else printf 'priority=0\n%s\n' "$component"; fi ;;
-    "shell am start -W --user 0 -a android.intent.action.MAIN -c android.intent.category.LEANBACK_LAUNCHER -p $package") echo 'Status: ok' ;;
-    "shell pidof $package") echo 14205 ;;
-    "shell dumpsys activity activities")
-      if [[ "$test_case" != "background" ]]; then echo "topResumedActivity= ActivityRecord{... $component t10}"; fi ;;
+      if [[ "$test_case" == "wrong-activity" ]]; then echo 'No activity found'; else printf 'priority=0\n%s\n' "$expected_component"; fi ;;
+    "shell am start -W --user 0 -a android.intent.action.MAIN -c android.intent.category.LEANBACK_LAUNCHER -p $package")
+      if [[ "$test_case" == "launch-timeout" ]]; then echo 'Status: timeout'; else echo 'Status: ok'; fi ;;
+    "shell pidof $package") if [[ "$test_case" != "missing-process" ]]; then echo 14205; fi ;;
+    "shell dumpsys activity top-resumed")
+      echo 'ACTIVITY MANAGER TOP-RESUMED (dumpsys activity top-resumed)'
+      current_pkg=$package
+      current_component=$expected_component
+      current_state=RESUMED
+      if [[ "$test_case" == "background" || ("$test_case" == "delay" && "$FAKE_ELAPSED" -lt 2) ||
+            ("$test_case" == "background-after-key" && "$stage" == after-dpad) ]]; then
+        current_pkg=com.android.tv.launcher
+        current_component=com.android.tv.launcher/.HomeActivity
+      fi
+      if [[ "$test_case" == "wrong-component" ]]; then current_component="$package/com.v2ray.ang.ui.OtherActivity"; fi
+      if [[ "$test_case" == "paused" ]]; then current_state=PAUSED; fi
+      printf 'packageName=%s processName=%s\n' "$current_pkg" "$current_pkg"
+      printf 'mActivityComponent=%s\n' "$current_component"
+      printf 'state=%s delayedResume=false finishing=false\n' "$current_state"
+      echo 'intent=PRIVATE_FIELD_MUST_NOT_LEAK'
+      if [[ "$test_case" == "ambiguous-resumed" ]]; then echo "state=RESUMED delayedResume=false finishing=false"; fi ;;
     "shell input keyevent KEYCODE_DPAD_"*) : ;;
     "uninstall $package") echo Success ;;
     *) echo "Unexpected command: $*" >&2; return 2 ;;
@@ -127,7 +145,7 @@ def run(case):
 
 class TvLaunchFixture(unittest.TestCase):
     def test_exact_package_leanback_start_and_four_dpad_inputs(self):
-        for case in ("ok", "absolute-image", "old-tv-property", "empty-property", "synthetic-ethernet"):
+        for case in ("ok", "absolute-image", "old-tv-property", "empty-property", "synthetic-ethernet", "delay"):
             with self.subTest(case=case):
                 r = run(case)
                 self.assertEqual(r.returncode, 0, r.stderr)
@@ -162,11 +180,26 @@ class TvLaunchFixture(unittest.TestCase):
                 self.assertNotEqual(r.returncode, 0)
                 self.assertNotIn("am start -W", r.stderr)
 
-    def test_background_activity_is_not_success(self):
-        r = run("background")
+    def test_wrong_or_ambiguous_resumed_state_fails_closed(self):
+        for case in ("background", "missing-process", "wrong-component", "paused", "ambiguous-resumed"):
+            with self.subTest(case=case):
+                r = run(case)
+                self.assertNotEqual(r.returncode, 0)
+                self.assertNotIn("input keyevent", r.stderr)
+                self.assertIn("TV did not stay top-resumed during initial-launch", r.stderr)
+                self.assertNotIn("DICODE_TV_QA_RECEIPT_V1", r.stdout)
+                self.assertNotIn("PRIVATE_FIELD_MUST_NOT_LEAK", r.stdout + r.stderr)
+
+    def test_dpad_background_and_launcher_timeout_do_not_pass(self):
+        r = run("background-after-key")
         self.assertNotEqual(r.returncode, 0)
-        self.assertNotIn("input keyevent", r.stderr)
-        self.assertNotIn("PASS Android 16 TV emulator", r.stdout)
+        self.assertEqual(r.stderr.count("input keyevent KEYCODE_DPAD"), 4)
+        self.assertIn("TV did not stay top-resumed during after-dpad", r.stderr)
+        self.assertNotIn("DICODE_TV_QA_RECEIPT_V1", r.stdout)
+        r = run("launch-timeout")
+        self.assertNotEqual(r.returncode, 0)
+        self.assertIn("implicit Leanback launch did not return Status: ok", r.stderr)
+        self.assertNotIn("dumpsys activity top-resumed", r.stderr)
 
 
 
