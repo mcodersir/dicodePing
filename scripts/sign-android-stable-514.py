@@ -7,6 +7,8 @@ Run only in the protected signing environment, with official credentials scoped
 to this step. Runtime upgrade checks must run separately after signing.
 """
 import argparse
+import base64
+import binascii
 import hashlib
 import json
 import os
@@ -64,8 +66,39 @@ def read_json(data):
     return json.loads(data, object_pairs_hook=unique)
 
 
-def out(tool, *args):
-    return subprocess.run([tool, *args], check=True, capture_output=True).stdout
+PASSWORD = "DICODE_KEYSTORE_PASSWORD"
+KEY_PASSWORD = "DICODE_KEY_PASSWORD"
+KEYSTORE_B64 = "DICODE_KEYSTORE_BASE64"
+MAX_KEYSTORE = 4 * 1024 * 1024
+TOOL_ENV = {"PATH", "JAVA_HOME", "TMPDIR", "LANG", "LC_ALL"}
+
+
+def out(tool, *args, pass_keys=()):
+    # APK inspection, alignment and verification never need signing credentials.
+    # Do not forward the Actions environment, key material, or Java option overrides.
+    env = {name: os.environ[name] for name in TOOL_ENV if name in os.environ}
+    env.update({name: os.environ[name] for name in pass_keys})
+    return subprocess.run([tool, *args], check=True, capture_output=True, env=env).stdout
+
+
+def stage_keystore(work):
+    raw = os.environ.get(KEYSTORE_B64, "")
+    supplied = os.environ.get("DICODE_KEYSTORE_PATH", "")
+    require(bool(raw) != bool(supplied), "supply exactly one official Android keystore source")
+    if supplied:
+        path = Path(supplied)
+    else:
+        require(len(raw) <= 6 * 1024 * 1024, "encoded keystore exceeds the size limit")
+        try:
+            decoded = base64.b64decode("".join(raw.split()), validate=True)
+        except (ValueError, binascii.Error):
+            raise ValueError("invalid encoded Android keystore") from None
+        require(0 < len(decoded) <= MAX_KEYSTORE, "invalid decoded Android keystore size")
+        path = work / "official-keystore"
+        with path.open("xb") as stream:
+            stream.write(decoded)
+    file_info(path, MAX_KEYSTORE)
+    return path
 
 
 def load_receipt(path, pin, source):
@@ -176,11 +209,11 @@ def run(args):
         if args.check_only:
             print("PASS exact reviewed unsigned Android matrix (no signing or install test).")
             return
-        names = ("DICODE_KEYSTORE_PATH", "DICODE_KEY_ALIAS", "DICODE_KEYSTORE_PASSWORD", "DICODE_KEY_PASSWORD")
-        require(all(os.environ.get(key) for key in names), "official Android credentials unavailable to signer")
-        storepath, alias = Path(os.environ[names[0]]), os.environ[names[1]]
-        file_info(storepath, 4 * 1024 * 1024)
-        cert = out("keytool", "-exportcert", "-keystore", storepath, "-alias", alias, "-storepass:env", names[2])
+        require(all(os.environ.get(key) for key in ("DICODE_KEY_ALIAS", PASSWORD, KEY_PASSWORD)),
+                "official Android credentials unavailable to signer")
+        storepath, alias = stage_keystore(work), os.environ["DICODE_KEY_ALIAS"]
+        cert = out("keytool", "-exportcert", "-keystore", storepath, "-alias", alias,
+                   "-storepass:env", PASSWORD, pass_keys=(PASSWORD,))
         require(hashlib.sha256(cert).hexdigest() == CERT, "key does not match the established Android certificate")
         signed = work / "signed"
         signed.mkdir()
@@ -190,9 +223,10 @@ def run(args):
             minsdk = "28" if edition == LEGACY else "29"
             final = signed / name
             out(tools / "apksigner", "sign", "--ks", storepath, "--ks-key-alias", alias,
-                "--ks-pass", "env:" + names[2], "--key-pass", "env:" + names[3],
+                "--ks-pass", "env:" + PASSWORD, "--key-pass", "env:" + KEY_PASSWORD,
                 "--min-sdk-version", minsdk, "--v1-signing-enabled", "true", "--v2-signing-enabled", "true",
-                "--v3-signing-enabled", "true", "--v4-signing-enabled", "false", "--out", final, aligned)
+                "--v3-signing-enabled", "true", "--v4-signing-enabled", "false", "--out", final, aligned,
+                pass_keys=(PASSWORD, KEY_PASSWORD))
             aligned.unlink()
             verify_signatures(out(tools / "apksigner", "verify", "--verbose", "--print-certs-pem",
                                   "--min-sdk-version", "21", final).decode())
