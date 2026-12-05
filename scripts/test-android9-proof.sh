@@ -23,15 +23,16 @@ if [[ "$version" == 5.1.4-api28-proof ]]; then
   adb uninstall "$app" | grep -Fx Success
   rm -rf app/build/outputs/androidTest-results/connected
 fi
+gradle_status=0
 ./gradlew :app:connectedFdroidDebugAndroidTest --no-daemon -PdicodeAndroid9Proof=true \
   "-PdicodeVersion=$version" -PABI_FILTERS=x86_64 \
-  -Pandroid.testInstrumentationRunnerArguments.class='com.v2ray.ang.core.FoxNativeTest#nativeXrayBridgeMovesAnHttpRequestThroughTheSocksEndpoint,com.v2ray.ang.core.FoxNativeTest#normalVlessVpnStartsPassesTrafficAndSurvivesASecondSession'
-
+  -Pandroid.testInstrumentationRunnerArguments.class='com.v2ray.ang.core.FoxNativeTest#nativeXrayBridgeMovesAnHttpRequestThroughTheSocksEndpoint,com.v2ray.ang.core.FoxNativeTest#normalVlessVpnStartsPassesTrafficAndSurvivesASecondSession' || gradle_status=$?
 if [[ "$version" == 5.1.4-api28-proof ]]; then
-  # Gradle can exit zero after a runner/install failure. Require fresh results
-  # for both named tests instead of inferring execution from its exit code.
+  # An instrumentation install/launch failure can return a misleading
+  # Gradle zero; require a fresh XML result for both exact cases.
   python - <<'PY'
 from pathlib import Path
+import re
 import xml.etree.ElementTree as ET
 
 root = Path("app/build/outputs/androidTest-results/connected")
@@ -40,18 +41,34 @@ expected = {
     "normalVlessVpnStartsPassesTrafficAndSurvivesASecondSession",
 }
 seen = set()
-for file in sorted(root.rglob("TEST-*.xml")):
+files = sorted(root.rglob("TEST-*.xml"))
+print(f"API 28 Android test result files: {len(files)}")
+failed = False
+for file in files:
     suite = ET.parse(file).getroot()
     for case in suite.iter("testcase"):
         name = case.get("name")
         if case.get("classname") != "com.v2ray.ang.core.FoxNativeTest" or name not in expected:
             continue
-        if name in seen or any(case.find(tag) is not None for tag in ("error", "failure", "skipped")):
-            raise SystemExit(f"Duplicate or unsuccessful Android 9 test: {name}")
+        issue = next((node for tag in ("error", "failure", "skipped") if (node := case.find(tag)) is not None), None)
+        if name in seen or issue is not None:
+            failed = True
+            print(f"FAIL Android 9: {name}")
+            if issue is not None:
+                issue_type = issue.get("type", "")
+                if re.fullmatch(r"[a-zA-Z0-9._$-]{1,120}", issue_type):
+                    print(f"  exception: {issue_type}")
+                # Log source locations only, never raw payloads or account/fixture values.
+                frames = re.findall(r"\b(?:FoxNativeTest|CoreVpnService|CoreServiceManager|CoreNativeManager)\.kt:[0-9]{1,5}\b", issue.text or "")
+                for frame in dict.fromkeys(frames[:12]):
+                    print(f"  at {frame}")
         seen.add(name)
 if seen != expected:
     raise SystemExit(f"Android 9 instrumentation missing fresh results: {sorted(expected - seen)}")
+if failed:
+    raise SystemExit("Android 9 instrumentation reported a failure")
 for name in sorted(seen):
     print(f"PASS Android 9: {name}")
 PY
 fi
+exit "$gradle_status"
