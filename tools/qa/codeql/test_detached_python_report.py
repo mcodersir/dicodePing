@@ -1,8 +1,10 @@
 #!/usr/bin/env python3
 """Offline synthetic fixtures for the count-only evidence gate."""
+from contextlib import redirect_stderr
+from io import StringIO
 import unittest
 
-from detached_python_report import HISTORICAL, VERSION, check_sarif
+from detached_python_report import HISTORICAL, VERSION, check_sarif, evidence_failure
 
 
 def report(results=()):
@@ -59,6 +61,19 @@ class DetachedReportTests(unittest.TestCase):
         actual = report([{"ruleId": "py/valid-looking\n::error::not-a-rule"}])
         with self.assertRaises(ValueError):
             check_sarif(actual)
+
+    def test_diagnostics_report_only_fixed_phase_and_gate(self):
+        actual = report()
+        actual["runs"][0]["tool"]["driver"]["rules"][0]["defaultConfiguration"]["enabled"] = None
+        with self.assertRaises(ValueError) as rejected:
+            check_sarif(actual)
+        output = StringIO()
+        with redirect_stderr(output):
+            self.assertEqual(evidence_failure("sarif", rejected.exception), 2)
+            self.assertEqual(evidence_failure("extraction", OSError("never-publish/private.py")), 2)
+        self.assertIn("[sarif/sarif-historical-disabled]", output.getvalue())
+        self.assertIn("[extraction/unreadable-or-malformed]", output.getvalue())
+        self.assertNotIn("never-publish", output.getvalue())
 
     def test_rejects_wrong_pinned_tool_version(self):
         actual = report()

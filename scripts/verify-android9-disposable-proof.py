@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """Verify only a disposable 5.1.4 ARM64 API28 QA artifact; never publish it."""
 import argparse
+import base64
+import binascii
 import hashlib
 import json
 import os
@@ -53,9 +55,29 @@ def verify_badging(badging):
 def verify_certs(output, expected):
     require(re.fullmatch(r"[a-f0-9]{64}", expected) and expected != OFFICIAL_CERT,
             "Expected a new disposable certificate; the official signer is forbidden")
-    certs = re.findall(r"^Signer #[0-9]+ certificate SHA-256 digest: ([a-f0-9]{64})\s*$",
-                       output, re.MULTILINE | re.IGNORECASE)
-    require([cert.lower() for cert in certs] == [expected], "Expected exactly one disposable signer")
+    # AOSP apksigner renders human-readable fingerprint labels separately from
+    # PEM. Bind the actual verified X.509 bytes to the keytool-exported DER
+    # fingerprint, instead of assuming a particular numbered signer label.
+    lines = output.splitlines()
+    counts = [line for line in lines if line.startswith("Number of signers:")]
+    require(counts == ["Number of signers: 1"], "APK signer count is missing, ambiguous, or not one")
+    begin, end = "-----BEGIN CERTIFICATE-----", "-----END CERTIFICATE-----"
+    starts = [i for i, line in enumerate(lines) if begin in line]
+    ends = [i for i, line in enumerate(lines) if end in line]
+    require(len(starts) == len(ends) == 1, "Expected exactly one verified signer PEM certificate")
+    first, last = starts[0], ends[0]
+    require(lines[first] == begin and lines[last] == end and first + 1 < last,
+            "Malformed verified signer PEM boundaries")
+    encoded = "".join(lines[first + 1:last])
+    require(len(encoded) <= 64 * 1024, "Verified signer PEM is too large")
+    try:
+        certificate = base64.b64decode(encoded, validate=True)
+    except (ValueError, binascii.Error):
+        raise ValueError("Malformed verified signer PEM encoding") from None
+    require(certificate and base64.b64encode(certificate).decode("ascii") == encoded,
+            "Non-canonical verified signer PEM encoding")
+    require(hashlib.sha256(certificate).hexdigest() == expected,
+            "Verified signer certificate differs from exported disposable certificate")
 
 
 def validate_native_names(names):
@@ -76,7 +98,7 @@ def verify(apk, expected):
     sdk_tools = pathlib.Path(os.environ["ANDROID_HOME"]) / "build-tools/37.0.0"
     readelf = pathlib.Path(os.environ["NDK_HOME"]) / "toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-readelf"
     verify_certs(subprocess.check_output(
-        [sdk_tools / "apksigner", "verify", "--min-sdk-version", "28", "--print-certs", apk], text=True,
+        [sdk_tools / "apksigner", "verify", "--min-sdk-version", "28", "--verbose", "--print-certs-pem", apk], text=True,
     ), expected)
     verify_badging(subprocess.check_output([sdk_tools / "aapt", "dump", "badging", apk], text=True))
     subprocess.run([sdk_tools / "zipalign", "-c", "-P", "16", "4", apk], check=True)

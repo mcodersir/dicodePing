@@ -1,5 +1,7 @@
 #!/usr/bin/env python3
 """Offline acceptance and rejection tests for the disposable verifier."""
+import base64
+import hashlib
 import importlib.util
 import pathlib
 import unittest
@@ -14,8 +16,13 @@ sdkVersion:'28'
 targetSdkVersion:'36'
 native-code: 'arm64-v8a'
 """
-CERT = "a" * 64
-SIGNER = "Signer #1 certificate SHA-256 digest: " + CERT
+# Synthetic certificate bytes exercise the output parser; apksigner verifies the
+# X.509 structure and package signatures before the production call to the parser.
+DER = b"fixture-certificate-der"
+CERT = hashlib.sha256(DER).hexdigest()
+PEM = ("-----BEGIN CERTIFICATE-----\n" + base64.b64encode(DER).decode("ascii")
+       + "\n-----END CERTIFICATE-----\n")
+SIGNER = "Number of signers: 1\n" + "Signer #1 certificate SHA-256 digest: " + CERT + "\n" + PEM
 NATIVE = [f"lib/arm64-v8a/{name}" for name in sorted(proof.REQUIRED)]
 
 
@@ -35,10 +42,17 @@ class DisposableProofTests(unittest.TestCase):
                 proof.verify_badging(bad)
 
     def test_one_expected_nonofficial_signer_only(self):
-        proof.verify_certs(SIGNER, CERT)
+        for report in (SIGNER, SIGNER.replace("Signer #1", "Signer (minSdkVersion=28, maxSdkVersion=36)"),
+                       "Number of signers: 1\n" + PEM):
+            proof.verify_certs(report, CERT)
         for signature, expected in ((SIGNER, "b" * 64), (SIGNER, "bogus"),
-                                    (SIGNER.replace(CERT, proof.OFFICIAL_CERT), proof.OFFICIAL_CERT),
-                                    (SIGNER + "\n" + SIGNER.replace("#1", "#2"), CERT)):
+                                    (SIGNER, proof.OFFICIAL_CERT),
+                                    (SIGNER + PEM, CERT),
+                                    (SIGNER.replace("signers: 1", "signers: 2"), CERT),
+                                    (SIGNER + "Number of signers: 1\n", CERT),
+                                    (PEM, CERT), (SIGNER.replace(PEM, ""), CERT),
+                                    (SIGNER.replace("BEGIN CERTIFICATE", "BEGIN PUBLIC KEY"), CERT),
+                                    (SIGNER.replace(PEM, PEM.replace("Zml4", "*ml4")), CERT)):
             with self.subTest(signature=signature, expected=expected), self.assertRaises(ValueError):
                 proof.verify_certs(signature, expected)
 
