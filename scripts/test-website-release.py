@@ -14,15 +14,29 @@ SPEC.loader.exec_module(CHECK)
 class WebsiteReleaseTest(unittest.TestCase):
     def setUp(self):
         self.html = (ROOT / "web/index.html").read_text()
-        self.tag = "v5.1.2"
+        self.tag = "v5.1.4"
         self.release = dict(tag_name=self.tag, draft=False, prerelease=False, assets=[
-            dict(name=f"DicodePing-5.1.2-{suffix}", size=100,
-                 browser_download_url=f"https://github.com/mcodersir/dicodePing/releases/download/v5.1.2/DicodePing-5.1.2-{suffix}")
+            dict(name=f"DicodePing-5.1.4-{suffix}", size=100,
+                 browser_download_url=f"https://github.com/mcodersir/dicodePing/releases/download/v5.1.4/DicodePing-5.1.4-{suffix}")
             for suffix in re.findall(r'data-asset="([^"]+)"', self.html)
         ])
 
     def test_complete_release(self):
         CHECK.verify(self.release, self.tag, self.html)
+
+    def test_page_uses_only_packages_in_the_planned_inventory(self):
+        spec = importlib.util.spec_from_file_location("candidate", ROOT / "scripts/stage-release-candidate-514.py")
+        candidate = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(candidate)
+        expected = {name for lane in candidate.inventory().values() for name in lane["packages"]}
+        expected.add("DicodePing-5.1.4-android9-optimized-arm64-v8a.apk")
+        listed = {asset["name"] for asset in self.release["assets"]}
+        self.assertTrue(listed <= expected, sorted(listed - expected))
+        self.assertIn("DicodePing-5.1.4-universal.apk", listed)
+        self.assertIn("DicodePing-5.1.4-android9-optimized-arm64-v8a.apk", listed)
+        self.assertNotIn("DicodePing-5.1.4-android-optimized-universal.apk", listed)
+        self.assertIn('class="button primary asset" data-asset="universal.apk"', self.html)
+        self.assertNotIn("5.1.2", self.html)
 
     def test_incomplete_or_unpublished_release(self):
         for name, mutate in [
@@ -41,7 +55,7 @@ class WebsiteReleaseTest(unittest.TestCase):
 
     def test_stale_page(self):
         with self.assertRaises(ValueError):
-            CHECK.verify(self.release, self.tag, self.html.replace("/v5.1.2/", "/v5.0.0/"))
+            CHECK.verify(self.release, self.tag, self.html.replace("/v5.1.4/", "/v5.0.0/"))
 
 
 if __name__ == "__main__":
