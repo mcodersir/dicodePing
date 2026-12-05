@@ -161,6 +161,7 @@ jobs:
           test -f apps/android/app/src/main/java/com/v2ray/ang/ui/main/MainScreen.kt
           python scripts/test_elf_alignment.py
           python scripts/test-android-vpn-log-privacy.py
+          python scripts/test-android-upgrade-baselines.py
 
   web-ui:
     # Playwright 1.56's browser dependencies support Ubuntu 24.04; the
