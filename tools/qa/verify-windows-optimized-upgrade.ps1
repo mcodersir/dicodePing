@@ -1,7 +1,7 @@
 #Requires -Version 7.4
 <#
 .SYNOPSIS
-  Qualify one official stable Windows x64 installer -> 5.1.3 optimized installer upgrade.
+  Qualify one pinned Windows x64 installer -> optimized candidate in-place upgrade.
 .DESCRIPTION
   Run one baseline per fresh disposable GitHub-hosted Windows job. Baseline release bytes
   use reviewed GitHub release asset SHA-256 pins; both candidate files use the exact
@@ -10,7 +10,8 @@
 #>
 [CmdletBinding()]
 param(
-    [Parameter(Mandatory)][ValidateSet('5.0.2', '5.1.0', '5.1.1', '5.1.2')][string] $BaselineVersion,
+    [Parameter(Mandatory)][ValidateSet('5.0.2', '5.1.0', '5.1.1', '5.1.2', '5.1.3')][string] $BaselineVersion,
+    [ValidateSet('5.1.3', '5.1.4')][string] $CandidateVersion = '5.1.3',
     [Parameter(Mandatory)][string] $CandidateInstaller,
     [Parameter(Mandatory)][ValidatePattern('^[0-9a-fA-F]{64}$')][string] $CandidateInstallerSha256,
     [Parameter(Mandatory)][string] $CandidatePortable,
@@ -31,12 +32,15 @@ try {
     }
 } finally { $identity.Dispose() }
 
-$version = '5.1.3'
+$version = $CandidateVersion
+if ([version]$BaselineVersion -ge [version]$version) { throw 'Baseline must be older than the candidate.' }
+$baselineTag = if ($BaselineVersion -ceq '5.1.3') { 'v5.1.3-rc.1' } else { "v$BaselineVersion" }
 $baselinePins = @{
     '5.0.2' = '403e1cd83aac5baa5472470481eb296ea2f7b777c94587157a15c3daf9d6ffd3'
     '5.1.0' = '6a9bbd89fb3c3686f42a53ac29381c286cf1a253d60a96bf7701930fa973335a'
     '5.1.1' = '0d29b23607ee3c066bec9afc2c0d374c319b182d77b693e80f27a55f803c3b8e'
     '5.1.2' = 'baf08b2d0aec78b48a9b6124a9cae6808d30db3b47c379db57b1db6e08e7f495'
+    '5.1.3' = 'b5076af8f257a6977ecdeaee64a4d17d4d07f02b432ab142be1fe24d9e1ab744'
 }
 $fixture = [Guid]::NewGuid().ToString('N')
 $runner = Get-Item -LiteralPath $env:RUNNER_TEMP
@@ -96,7 +100,7 @@ $candidate = Assert-Asset $CandidateInstaller $installerName $CandidateInstaller
 $candidateHere = Join-Path $work $installerName
 Copy-Item -LiteralPath $candidate -Destination $candidateHere
 $previous = Join-Path $work $previousName
-$officialUrl = "https://github.com/mcodersir/dicodePing/releases/download/v$BaselineVersion/$previousName"
+$officialUrl = "https://github.com/mcodersir/dicodePing/releases/download/$baselineTag/$previousName"
 Invoke-WebRequest -Uri $officialUrl -OutFile $previous -MaximumRedirection 5 -TimeoutSec 300
 
 $required = @('DicodePing.exe', 'AmazTool.exe', 'wintun.dll', 'bin/xray/wintun.dll', 'bin/xray/LICENSE-Wintun',

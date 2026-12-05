@@ -39,7 +39,7 @@ try:
         adb('uninstall',package)
         marker='/data/user/0/'+package+'/files/upgrade-fixture'
         receipt = None
-        if args.upgrade_data_fixture and previous and re.fullmatch(r'5\.1\.[012](?:-[A-Za-z0-9-]+)?', previous):
+        if args.upgrade_data_fixture and previous and re.fullmatch(r'5\.1\.[0123](?:-[A-Za-z0-9-]+)?', previous):
             receipt = root / ('upgrade-data-' + previous + '.txt')
             assert args.upgrade_data_fixture.is_file() and not receipt.exists()
 
