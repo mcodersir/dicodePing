@@ -58,7 +58,17 @@ for file in files:
                 issue_type = issue.get("type", "")
                 if re.fullmatch(r"[a-zA-Z0-9._$-]{1,120}", issue_type):
                     print(f"  exception: {issue_type}")
-                # Log source locations only, never raw payloads or account/fixture values.
+                assertion = issue.get("message", "")
+                fixture = re.search(
+                    r"VPN service failed with HEV=(true|false) TLS=(true|false), hits=([0-9]{1,6}), serverRunning=(true|false)",
+                    assertion,
+                )
+                if fixture:
+                    hev, tls, hits, server_running = fixture.groups()
+                    print(f"  synthetic checkpoint: HEV={hev} TLS={tls} HTTP hits={hits} test server alive={server_running}")
+                if "Synthetic fixture VPN consent is not available" in assertion:
+                    print("  synthetic checkpoint: VPN consent unavailable")
+                # Log source locations and fixed fixture states only, never raw payloads or account values.
                 frames = re.findall(r"\b(?:FoxNativeTest|CoreVpnService|CoreServiceManager|CoreNativeManager)\.kt:[0-9]{1,5}\b", issue.text or "")
                 for frame in dict.fromkeys(frames[:12]):
                     print(f"  at {frame}")

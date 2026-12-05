@@ -184,6 +184,7 @@ class FoxNativeTest {
             instrumentation.uiAutomation.executeShellCommand("appops set ${context.packageName} ACTIVATE_VPN allow").use {
                 android.os.ParcelFileDescriptor.AutoCloseInputStream(it).bufferedReader().readText()
             }
+            assertTrue("Synthetic fixture VPN consent is not available", android.net.VpnService.prepare(context) == null)
             // Only this controlled test server may redirect traffic to its loopback HTTP fixture.
             server.startLoop("""{"log":{"loglevel":"debug","access":""},"inbounds":[{"listen":"127.0.0.1","port":$port,"protocol":"vless","settings":{"clients":[{"id":"$user"}],"decryption":"none"}},{"listen":"127.0.0.1","port":$tlsPort,"protocol":"vless","settings":{"clients":[{"id":"$user"}],"decryption":"none"},"streamSettings":{"network":"ws","security":"tls","wsSettings":{"path":"/native-fixture"},"tlsSettings":{"alpn":["http/1.1"],"certificates":[{"certificateFile":"${cert.absolutePath}","keyFile":"${key.absolutePath}"}]}}}],"outbounds":[{"protocol":"freedom","tag":"direct","settings":{"redirect":"127.0.0.1:${endpoint.localPort}","finalRules":[{"action":"allow","ip":["127.0.0.1/32"]}]}}]}""", 0)
             androidx.test.core.app.ActivityScenario.launch<com.v2ray.ang.ui.main.MainActivity>(

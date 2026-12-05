@@ -73,7 +73,17 @@ jobs:
           bash scripts/build-android-core.sh
       - name: Compile the debug-only API 28 candidate
         working-directory: apps/android
-        run: ./gradlew :app:assembleFdroidDebug --no-daemon -PdicodeAndroid9Proof=true -PdicodeVersion=5.1.4-api28-proof "-PABI_FILTERS=$ABI"
+        shell: bash
+        run: |
+          for attempt in 1 2 3; do
+            if ./gradlew :app:assembleFdroidDebug --no-daemon -PdicodeAndroid9Proof=true -PdicodeVersion=5.1.4-api28-proof "-PABI_FILTERS=$ABI" 2>&1 | tee "$RUNNER_TEMP/gradle-api28.log"; then
+              break
+            fi
+            if [ "$attempt" -eq 3 ] || ! grep -Eq 'could not resolve plugin artifact|Could not resolve all artifacts for configuration|Could not (GET|HEAD)|Read timed out|Connection reset' "$RUNNER_TEMP/gradle-api28.log"; then
+              exit 1
+            fi
+            sleep $((attempt * 15))
+          done
       - name: Verify install identity, ABI, native payload and disposable signature
         run: |
           apk="apps/android/app/build/outputs/apk/fdroid/debug/DicodePing-5.1.4-api28-proof-$ABI.apk"
