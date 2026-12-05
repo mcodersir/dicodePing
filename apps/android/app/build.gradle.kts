@@ -41,6 +41,8 @@ if (android9Release) {
 android {
     namespace = "com.v2ray.ang"
     compileSdk = 37
+    // Match the native core CI toolchain so AGP finds the same llvm-strip.
+    ndkVersion = "29.0.14206865"
 
     defaultConfig {
         applicationId = "ir.dicode.ping"
