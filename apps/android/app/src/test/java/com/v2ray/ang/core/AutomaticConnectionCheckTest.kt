@@ -11,18 +11,21 @@ class AutomaticConnectionCheckTest {
     @Test
     fun onlyClaimsFirstReadyEventForCurrentConnection() {
         val check = AutomaticConnectionCheck()
-        assertFalse(check.claimReady("old", enabled = true, current = false))
-        assertTrue(check.claimReady("first", enabled = true, current = true))
-        assertFalse(check.claimReady("first", enabled = true, current = true))
-        assertTrue(check.claimReady("second", enabled = true, current = true))
+        assertFalse(check.claimReady("old", current = false))
+        assertTrue(check.claimReady("first", current = true))
+        assertFalse(check.claimReady("first", current = true))
+        assertTrue(check.claimReady("second", current = true))
+        assertFalse(check.claimReady("first", current = false))
+        assertFalse(check.claimReady("second", current = true))
     }
 
     @Test
-    fun disabledStartDoesNotRunWhenTheSameConnectionReloads() {
+    fun claimIsConsumedBeforeTheCallerReadsConsent() {
         val check = AutomaticConnectionCheck()
-        assertFalse(check.claimReady("first", enabled = false, current = true))
-        assertFalse(check.claimReady("first", enabled = true, current = true))
-        assertFalse(check.claimReady("", enabled = true, current = true))
+        assertTrue(check.claimReady("first", current = true))
+        assertFalse(check.claimReady("first", current = true))
+        assertFalse(check.claimReady("", current = true))
+        assertTrue(check.claimReady("second", current = true))
     }
 
     @Test

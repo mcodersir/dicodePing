@@ -229,14 +229,8 @@ class MainViewModel(
                 // An in-flight manual probe owns its result; a ready broadcast must not
                 // invalidate it just to make room for an automatic one.
                 updateRunningState(true, clearTestingText = !testRequests.isTesting)
-                viewModelScope.launch {
-                    val enabled = withContext(ioDispatcher) {
-                        MmkvManager.readModulePreferences(300)?.values?.postConnectCheck == true
-                    }
-                    val shouldCheck = automaticConnectionCheck.claimReady(
-                        version, enabled, dataSource.isConnectionRequestCurrent(version),
-                    )
-                    if (shouldCheck) scheduleAutomaticConnectionCheck(version)
+                if (automaticConnectionCheck.claimReady(version, dataSource.isConnectionRequestCurrent(version))) {
+                    scheduleAutomaticConnectionCheck(version)
                 }
             }
 
@@ -1310,17 +1304,21 @@ class MainViewModel(
     private fun scheduleAutomaticConnectionCheck(version: String) {
         automaticConnectionCheckJob?.cancel()
         automaticConnectionCheckJob = viewModelScope.launch {
+            // Keep both preference reads in the job cancelled by stop, connecting, and explicit tests.
+            if (!automaticConnectionCheckEnabled()) return@launch
             // Let explicit tests triggered from the same Connect action take precedence.
             delay(300)
-            val stillEnabled = withContext(ioDispatcher) {
-                MmkvManager.readModulePreferences(300)?.values?.postConnectCheck == true
-            }
+            val stillEnabled = automaticConnectionCheckEnabled()
             val state = uiState.value
             if (!state.isRunning || state.status is MainStatus.Connecting || testRequests.isTesting ||
                 speedTestJob?.isActive == true || !dataSource.isConnectionRequestCurrent(version) ||
                 !stillEnabled) return@launch
             runCurrentServerRealPing(AutomaticConnectionCheck.requestId(version))
         }
+    }
+
+    private suspend fun automaticConnectionCheckEnabled(): Boolean = withContext(ioDispatcher) {
+        MmkvManager.readModulePreferences(300)?.values?.postConnectCheck == true
     }
 
     fun testCurrentServerRealPing() {
