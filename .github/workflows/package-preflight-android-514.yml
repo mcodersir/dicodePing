@@ -221,7 +221,10 @@ jobs:
           --package "system-images;android-36;android-tv;x86_64"
     - name: Install and launch the verified Universal APK on Android TV with no egress
       shell: bash
-      run: bash tools/qa/android/run_tv_isolated_emulator.sh "$DICODE_TEST_INSTALL_DIR"
+      run: |
+        evidence="$DICODE_TEST_INSTALL_DIR/tv-outer-evidence.log"
+        bash tools/qa/android/run_tv_isolated_emulator.sh "$DICODE_TEST_INSTALL_DIR" </dev/null | tee "$evidence"
+        test "$(grep -Fxc 'PASS isolated Android TV install-and-launch receipt verified' "$evidence")" -eq 1
     - name: Remove the private emulator input directory
       if: always()
       shell: bash

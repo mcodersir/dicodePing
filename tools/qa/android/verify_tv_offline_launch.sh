@@ -3,7 +3,7 @@
 set -euo pipefail
 
 fail() { echo "Android TV QA: $*" >&2; exit 1; }
-adb_tv() { adb -P 5039 "$@" | tr -d '\r'; }
+adb_tv() { adb -P 5039 "$@" </dev/null | tr -d '\r'; }
 assert_offline() {
   local current links v4 v6
   current=$(readlink /proc/self/ns/net) || return 1
@@ -20,6 +20,7 @@ assert_offline() {
 [[ "$#" == 1 && "${ANDROID_SERIAL:-}" == emulator-5556 ]] ||
   fail 'requires the selected disposable emulator'
 assert_offline || fail 'TV smoke requires a distinct loopback-only host network namespace'
+[[ "${DICODE_TV_PROOF_NONCE:-}" =~ ^[0-9a-f]{32}$ ]] || fail 'missing fresh TV proof challenge'
 cd -- "$1"
 app=ir.dicode.ping.tv
 activity="$app/com.v2ray.ang.ui.main.MainActivity"
@@ -116,3 +117,4 @@ assert_foreground
 assert_offline || fail 'host network isolation was lost during launch smoke'
 adb_tv uninstall "$app" | grep -Fx Success
 echo 'PASS Android 16 TV emulator: exact canonical Universal TV APK installed and launched through Leanback; remained foreground after four D-pad inputs (disposable signer).'
+printf 'DICODE_TV_QA_RECEIPT_V1 %s %s\n' "$DICODE_TV_PROOF_NONCE" "$expected"

@@ -1,12 +1,14 @@
 #!/usr/bin/env python3
 """Offline shell fixture; never connects to real ADB, a device or a network."""
 
+import os
 import pathlib
 import subprocess
 import unittest
 
 GUARD = pathlib.Path(__file__).with_name("verify_tv_offline_launch.sh").read_text()
 WRAPPER = pathlib.Path(__file__).with_name("run_tv_isolated_emulator.sh").read_text()
+WORKER = pathlib.Path(__file__).with_name("run_tv_isolated_worker.sh").read_text()
 FAKE = r'''
 test_case=$1
 shift
@@ -19,6 +21,7 @@ ANDROID_SERIAL=emulator-5556
 ANDROID_AVD_HOME=/fixture/avd
 ANDROID_HOME=/fixture/sdk
 DICODE_HOST_NETNS='net:[101]'
+DICODE_TV_PROOF_NONCE=0123456789abcdef0123456789abcdef
 if [[ "$test_case" == "missing-namespace" ]]; then unset DICODE_HOST_NETNS; fi
 if [[ "$test_case" == "forged-token" ]]; then DICODE_HOST_NETNS='passed'; fi
 readlink() {
@@ -181,7 +184,10 @@ adb() {
       [[ "$test_case" != "server-fails" ]] ;;
     "-P 5039 shell getprop sys.boot_completed")
       if [[ "$test_case" == "quick-boot" ]]; then echo 1; elif [[ "$test_case" == "timeout" ]]; then echo 0; fi ;;
-    "-P 5039 emu kill"|"-P 5039 kill-server"|"-P 5039 shell input keyevent 82") : ;;
+    "-P 5039 emu kill"|"-P 5039 kill-server") : ;;
+    "-P 5039 shell input keyevent 82")
+      command cat >/dev/null
+      echo "WORKER input keyevent consumed stdin" >&3 ;;
     *) return 2 ;;
   esac
 }
@@ -210,12 +216,13 @@ bash() {
 
 class TvNamespaceWorkerFixture(unittest.TestCase):
     def worker(self, case):
-        worker = WRAPPER.split("<<'GUEST'\n", 1)[1].split("\nGUEST\n", 1)[0]
+        worker = WORKER.split("\nboot)\n", 1)[1].split("\n  ;;\n", 1)[0]
         # Replace only the emulator log location, avoiding filesystem writes.
         worker = worker.replace('>"$input/tv-emulator.log"', '>/dev/null')
         worker = worker.replace('tail -n 40 "$input/tv-emulator.log" >&2', 'true')
         return subprocess.run(
-            ["bash", "-s", "--", case, ".", "."], input=WORKER_FAKE + worker,
+            ["bash", "-c", WORKER_FAKE + worker, "worker-test", case, ".", "."],
+            input="stdin that the fake ADB command can consume\n",
             capture_output=True, text=True, timeout=10,
         )
 
@@ -223,6 +230,7 @@ class TvNamespaceWorkerFixture(unittest.TestCase):
         r = self.worker("quick-boot")
         self.assertEqual(r.returncode, 0, r.stderr)
         self.assertIn("WORKER QA:", r.stderr)
+        self.assertIn("input keyevent consumed stdin", r.stderr)
         self.assertIn("5039 emu kill", r.stderr)
         self.assertIn("5039 kill-server", r.stderr)
 
@@ -236,6 +244,36 @@ class TvNamespaceWorkerFixture(unittest.TestCase):
                 if case != "server-fails":
                     self.assertIn("isolated emulator did not boot", r.stderr)
                     self.assertIn("5039 emu kill", r.stderr)
+
+class TvReceiptFixture(unittest.TestCase):
+    def test_outer_requires_one_exact_current_receipt(self):
+        challenge = "DICODE_TV_QA_RECEIPT_V1 " + "1" * 32 + " " + "2" * 64
+        forged = "DICODE_TV_QA_RECEIPT_V1 " + "f" * 32 + " " + "2" * 64
+        wrong_digest = "DICODE_TV_QA_RECEIPT_V1 " + "1" * 32 + " " + "e" * 64
+        body = WRAPPER.split("# Successful emulator boot", 1)[1].split("\n", 1)[1]
+        cases = {
+            "missing": ("booted\n", False), "forged": (forged + "\n", False),
+            "wrong-digest": (wrong_digest + "\n", False),
+            "duplicate": ((challenge + "\n") * 2, False),
+            "mixed": (challenge + "\n" + forged + "\n", False),
+            "exact": ("booted\n" + challenge + "\n", True),
+        }
+        for label, (content, passed) in cases.items():
+            with self.subTest(case=label):
+                fd = os.memfd_create("virtual-tv-proof")
+                try:
+                    os.write(fd, content.encode())
+                    os.lseek(fd, 0, os.SEEK_SET)
+                    r = subprocess.run(
+                        ["bash", "-c", 'receipt="$1"; evidence="$2"; set -euo pipefail\n' + body,
+                         "receipt-test", challenge, f"/proc/self/fd/{fd}"],
+                        capture_output=True, text=True, timeout=10, pass_fds=(fd,),
+                    )
+                    self.assertEqual(r.returncode == 0, passed, r.stderr)
+                    self.assertEqual("receipt verified" in r.stdout, passed)
+                finally:
+                    os.close(fd)
+
 
 if __name__ == "__main__":
     unittest.main()
