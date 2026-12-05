@@ -98,16 +98,36 @@ def apk_signature(path, signer, *, expected):
     except (ValueError, subprocess.SubprocessError):
         raise ValueError(f"{path.name}: expected one disposable V1/V2/V3 signature") from None
 
+def validate_raw_badging(report, *, arm64_only):
+    lines = [line.strip() for line in report.splitlines()]
+    def rows(*fields):
+        return [line.partition(":")[2].strip() for line in lines if line.partition(":")[0] in fields]
+    package = rows("package")
+    fields = re.findall(r"([A-Za-z][A-Za-z0-9_]*)='([^']*)'", package[0]) if len(package) == 1 else []
+    identity = dict(fields)
+    if (len(fields) != len(identity) or "split" in identity
+        or {key: identity.get(key) for key in ("name", "versionCode", "versionName")} != {
+            "name": "ir.dicode.ping.fdroid", "versionCode": "55100400", "versionName": "5.1.4",
+        }
+        or any(re.search(r"^(?:application-debuggable(?:[: ]|$)|<?uses-split(?:[: >]|$))", line) for line in lines)):
+        raise ValueError("unexpected identity, split or debuggable APK")
+    # Build Tools 37 reports minSdkVersion instead of sdkVersion. Require a
+    # single declaration and keep the exact min and target API requirements.
+    if rows("sdkVersion", "minSdkVersion") != ["'29'"] or rows("targetSdkVersion") != ["'36'"]:
+        raise ValueError("unexpected minimum or target SDK")
+    native = rows("native-code")
+    abis = re.findall(r"'([^']+)'", native[0]) if len(native) == 1 else []
+    expected = {"arm64-v8a"} if arm64_only else {"arm64-v8a", "armeabi-v7a", "x86_64", "x86"}
+    if set(abis) != expected or len(abis) != len(expected):
+        raise ValueError("unexpected, missing or duplicate ABI")
+
+
 def raw_badging(tools, path, *, arm64_only):
     report = output(tools / "aapt2", "dump", "badging", path)
-    identity = re.search(r"^package: name='ir\.dicode\.ping\.fdroid' versionCode='55100400' versionName='5\.1\.4'(?: |$)", report, re.M)
-    native = re.search(r"^native-code: (.+)$", report, re.M)
-    expected = {"arm64-v8a"} if arm64_only else {"arm64-v8a", "armeabi-v7a", "x86_64", "x86"}
-    if (not identity or not re.search(r"^sdkVersion:'29'$", report, re.M)
-        or not re.search(r"^targetSdkVersion:'36'$", report, re.M)
-        or not native or set(re.findall(r"'([^']+)'", native[1])) != expected
-        or re.search(r"application-debuggable|\bsplit='|uses-split", report)):
-        raise ValueError(f"{path.name}: wrong raw package/flavor/version/SDK/ABI")
+    try:
+        validate_raw_badging(report, arm64_only=arm64_only)
+    except ValueError as exc:
+        raise ValueError(f"{path.name}: {exc}") from exc
 
 
 def has_signing_block(archive):
