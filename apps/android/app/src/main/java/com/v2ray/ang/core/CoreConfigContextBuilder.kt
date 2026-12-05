@@ -33,7 +33,12 @@ object CoreConfigContextBuilder {
      */
     fun build(context: Context, guid: String, routingTargets: Boolean = true): CoreConfigContext? {
         val config = MmkvManager.decodeServerConfig(guid) ?: return null
+        return buildForProfile(context, guid, config, routingTargets)
+    }
 
+    internal fun buildForProfile(
+        context: Context, guid: String, config: ProfileItem, routingTargets: Boolean = true,
+    ): CoreConfigContext? {
         // CUSTOM: return immediately — CoreConfigManager handles this path on its own.
         if (config.configType == EConfigType.CUSTOM) {
             return CoreConfigContext(context = context, guid = guid, isCustom = true)

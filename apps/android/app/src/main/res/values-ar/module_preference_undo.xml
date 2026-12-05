@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="module_manager_undo_preference">التراجع عن آخر إعداد للوحدة</string>
+    <string name="connection_modules_unavailable">إعدادات الوحدات غير متاحة. راجعها في قسم الوحدات، ثم أعد المحاولة.</string>
+    <string name="connection_modules_reload_deferred">تأجلت إعادة التحميل: إعدادات الوحدات غير متاحة أو تغيّرت. لم يُعد تشغيل الاتصال الحالي.</string>
+    <string name="connection_modules_retry">إعادة المحاولة</string>
+</resources>

@@ -22,11 +22,8 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import com.v2ray.ang.R
-import com.v2ray.ang.core.AndroidManagedModules
 import com.v2ray.ang.core.AndroidManagedModules.Module
-import com.v2ray.ang.core.AndroidModuleRuntimePolicy
-import com.v2ray.ang.core.ConnectionAdBlock
-import com.v2ray.ang.core.FoxAccounts
+import com.v2ray.ang.core.ModulePreferenceRecord
 import com.v2ray.ang.enums.EConfigType
 import com.v2ray.ang.handler.MmkvManager
 import com.v2ray.ang.handler.SettingsManager
@@ -36,24 +33,21 @@ import com.v2ray.ang.ui.compose.AppTopBar
 import com.v2ray.ang.ui.compose.LocalGlassAppearance
 import com.v2ray.ang.ui.compose.appSwitchColors
 import com.v2ray.ang.ui.compose.glassPanel
-import com.v2ray.ang.ui.main.AutoConnectionCheckSettings
 import com.v2ray.ang.ui.settings.MockLocationPreference
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.launch
 
-private data class ModuleRow(val module: Module, val key: String, val title: Int, val summary: Int, val icon: Int)
+private data class ModuleRow(val module: Module, val title: Int, val summary: Int, val icon: Int)
 private val trafficModules = listOf(
-    ModuleRow(Module.Ads, ConnectionAdBlock.SETTING, R.string.connection_modules_ad_block_title, R.string.connection_modules_ad_block_summary, R.drawable.ic_outline_filter_alt_24),
-    ModuleRow(Module.Trackers, ConnectionAdBlock.TRACKERS_SETTING, R.string.connection_modules_trackers_title, R.string.connection_modules_trackers_summary, R.drawable.ic_privacy_24dp),
-    ModuleRow(Module.Udp443, ConnectionAdBlock.UDP443_SETTING, R.string.connection_modules_udp443_title, R.string.connection_modules_udp443_summary, R.drawable.ic_sanctions_blocked_24dp),
+    ModuleRow(Module.Ads, R.string.connection_modules_ad_block_title, R.string.connection_modules_ad_block_summary, R.drawable.ic_outline_filter_alt_24),
+    ModuleRow(Module.Trackers, R.string.connection_modules_trackers_title, R.string.connection_modules_trackers_summary, R.drawable.ic_privacy_24dp),
+    ModuleRow(Module.Udp443, R.string.connection_modules_udp443_title, R.string.connection_modules_udp443_summary, R.drawable.ic_sanctions_blocked_24dp),
 )
-private val checkModule = ModuleRow(Module.PostConnectCheck, AutoConnectionCheckSettings.KEY, R.string.dicode_auto_connection_check, R.string.dicode_auto_connection_check_summary, R.drawable.ic_fab_check)
+private val checkModule = ModuleRow(Module.PostConnectCheck, R.string.dicode_auto_connection_check, R.string.dicode_auto_connection_check_summary, R.drawable.ic_fab_check)
 
 class ModulesActivity : BaseComponentActivity() {
-    private fun savedModules(): AndroidManagedModules.Values =
-        AndroidModuleRuntimePolicy.snapshot { MmkvManager.decodeSettingsBool(it, false) }.values
-
     private fun selectedRouteNote(): ModuleRouteNote {
         // This preference can refer to a future route, not necessarily the current VPN.
         val guid = MmkvManager.getSelectServer()
@@ -63,11 +57,7 @@ class ModulesActivity : BaseComponentActivity() {
             profile == null -> ModuleProfileContext.Unknown
             profile.configType == EConfigType.CUSTOM -> {
                 val raw = MmkvManager.decodeServerRaw(guid)
-                if (raw.isNullOrBlank()) ModuleProfileContext.Unknown
-                else runCatching {
-                    if (FoxAccounts.profile(raw) != null) ModuleProfileContext.AppManaged
-                    else ModuleProfileContext.Imported
-                }.getOrDefault(ModuleProfileContext.Unknown)
+                if (raw.isNullOrBlank()) ModuleProfileContext.Unknown else ModuleProfileContext.Imported
             }
             profile.configType == EConfigType.PROXYCHAIN -> ModuleProfileContext.Chain
             else -> ModuleProfileContext.AppManaged
@@ -77,7 +67,11 @@ class ModulesActivity : BaseComponentActivity() {
 
     @Composable
     override fun ScreenContent() {
-        var saved by remember { mutableStateOf(savedModules()) }
+        var snapshot by remember { mutableStateOf<ModulePreferenceRecord?>(null) }
+        val saved = snapshot?.values
+        val uiScope = rememberCoroutineScope()
+        var saving by remember { mutableStateOf(false) }
+        var undo by remember { mutableStateOf<Pair<ModulePreferenceRecord, ModulePreferenceRecord>?>(null) }
         var compatibility by remember { mutableStateOf(ModuleRouteNote.Unverified) }
         var query by rememberSaveable { mutableStateOf("") }
         var saveFailed by remember { mutableStateOf(false) }
@@ -85,15 +79,43 @@ class ModulesActivity : BaseComponentActivity() {
             lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
                 val note = withContext(Dispatchers.IO) { runCatching(::selectedRouteNote).getOrDefault(ModuleRouteNote.Unverified) }
                 compatibility = note
-                saved = savedModules()
+                snapshot = withContext(Dispatchers.IO) { MmkvManager.readModulePreferences(300) }
                 awaitCancellation()
             }
         }
 
         fun saveForNextEvent(row: ModuleRow, enabled: Boolean) {
-            // A legacy MMKV preference is the sole authority. Never request an implicit reconnect.
-            saveFailed = !MmkvManager.encodeSettings(row.key, enabled)
-            if (!saveFailed) saved = saved.with(row.module, enabled)
+            val expected = snapshot ?: return
+            if (saving) return
+            saving = true
+            uiScope.launch {
+                try {
+                    val updated = withContext(Dispatchers.IO) {
+                        MmkvManager.updateModulePreferences(mapOf(row.module to enabled), expected)
+                    }
+                    saveFailed = updated == null
+                    undo = updated?.takeIf { it != expected }?.let { expected to it }
+                    snapshot = updated ?: withContext(Dispatchers.IO) { MmkvManager.readModulePreferences(300) }
+                } finally {
+                    saving = false
+                }
+            }
+        }
+
+        fun undoLastChange() {
+            val (previous, committed) = undo ?: return
+            if (saving) return
+            undo = null
+            saving = true
+            uiScope.launch {
+                try {
+                    val restored = withContext(Dispatchers.IO) { MmkvManager.undoModulePreferences(previous, committed) }
+                    saveFailed = restored == null
+                    snapshot = restored ?: withContext(Dispatchers.IO) { MmkvManager.readModulePreferences(300) }
+                } finally {
+                    saving = false
+                }
+            }
         }
 
         AppScaffold(topBar = {
@@ -126,16 +148,34 @@ class ModulesActivity : BaseComponentActivity() {
                             color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
-                if (saveFailed) {
+                if (snapshot == null) {
+                    Text(stringResource(R.string.connection_modules_unavailable), color = MaterialTheme.colorScheme.error,
+                        modifier = Modifier.testTag("modules-store-unavailable"))
+                    TextButton(onClick = {
+                        if (!saving) {
+                            saving = true
+                            uiScope.launch {
+                                try {
+                                    snapshot = withContext(Dispatchers.IO) { MmkvManager.readModulePreferences(300) }
+                                } finally { saving = false }
+                            }
+                        }
+                    }, enabled = !saving) { Text(stringResource(R.string.connection_modules_retry)) }
+                } else if (saveFailed) {
                     Text(stringResource(R.string.connection_modules_save_failed), color = MaterialTheme.colorScheme.error)
                 }
-                if (routing.isNotEmpty()) {
-                    ModuleHeading(stringResource(R.string.module_manager_filtering))
-                    routing.forEach { row -> ModuleSwitchCard(row, saved.get(row.module), R.string.module_manager_next_connection) { saveForNextEvent(row, it) } }
+                if (undo?.second == snapshot && snapshot != null) {
+                    TextButton(onClick = ::undoLastChange, enabled = !saving, modifier = Modifier.testTag("modules-undo")) {
+                        Text(stringResource(R.string.module_manager_undo_preference))
+                    }
                 }
-                if (showCheck) {
+                if (routing.isNotEmpty() && saved != null) {
+                    ModuleHeading(stringResource(R.string.module_manager_filtering))
+                    routing.forEach { row -> ModuleSwitchCard(row, saved.get(row.module), R.string.module_manager_next_connection, !saving) { saveForNextEvent(row, it) } }
+                }
+                if (showCheck && saved != null) {
                     ModuleHeading(stringResource(R.string.module_manager_diagnostics))
-                    ModuleSwitchCard(checkModule, saved.get(checkModule.module), R.string.module_manager_next_ready) { saveForNextEvent(checkModule, it) }
+                    ModuleSwitchCard(checkModule, saved.get(checkModule.module), R.string.module_manager_next_ready, !saving) { saveForNextEvent(checkModule, it) }
                 }
                 if (showGps) {
                     ModuleHeading(stringResource(R.string.module_manager_tools))
@@ -167,13 +207,13 @@ private fun ModuleHeading(text: String) {
 }
 
 @Composable
-private fun ModuleSwitchCard(row: ModuleRow, checked: Boolean, timing: Int, onChange: (Boolean) -> Unit) {
+private fun ModuleSwitchCard(row: ModuleRow, checked: Boolean, timing: Int, enabled: Boolean, onChange: (Boolean) -> Unit) {
     val glass = LocalGlassAppearance.current
     val savedLabel = stringResource(if (checked) R.string.module_manager_saved_on else R.string.module_manager_saved_off)
     ModuleCard {
         Row(
             Modifier.fillMaxWidth().testTag("modules-switch-${row.module.name}")
-                .toggleable(checked, role = Role.Switch, onValueChange = onChange)
+                .toggleable(checked, enabled = enabled, role = Role.Switch, onValueChange = onChange)
                 .semantics { stateDescription = savedLabel }
                 .padding(horizontal = 12.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -186,7 +226,7 @@ private fun ModuleSwitchCard(row: ModuleRow, checked: Boolean, timing: Int, onCh
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Text(savedLabel + " · " + stringResource(timing), style = MaterialTheme.typography.labelMedium)
             }
-            Switch(checked = checked, onCheckedChange = null, colors = appSwitchColors(SwitchDefaults.colors()))
+            Switch(checked = checked, onCheckedChange = null, enabled = enabled, colors = appSwitchColors(SwitchDefaults.colors()))
         }
     }
 }

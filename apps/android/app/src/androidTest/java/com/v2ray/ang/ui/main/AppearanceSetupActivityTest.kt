@@ -12,6 +12,7 @@ import androidx.test.core.app.ActivityScenario
 import androidx.test.platform.app.InstrumentationRegistry
 import com.v2ray.ang.AppConfig
 import com.v2ray.ang.core.ConnectionAdBlock
+import com.v2ray.ang.core.ModulePreferenceRecord
 import com.v2ray.ang.handler.MmkvManager
 import com.tencent.mmkv.MMKV
 import org.junit.Assert.*
@@ -30,6 +31,7 @@ class AppearanceSetupActivityTest {
         val prompts = AppConfig.PREF_TELEGRAM_PROMPT_COUNT
         val priorPrompts = if (settings.containsKey(prompts)) settings.decodeInt(prompts) else null
         val theme = MmkvManager.decodeSettingsString(AppConfig.PREF_UI_MODE_NIGHT)
+        val previousRecord = settings.decodeString(ModulePreferenceRecord.KEY)
         try {
             MmkvManager.encodeSettings(APPEARANCE_SETUP_503, true)
             MmkvManager.encodeSettings(ONBOARDING_514, false)
@@ -61,6 +63,8 @@ class AppearanceSetupActivityTest {
                 compose.onNodeWithTag("onboarding-next").assertDoesNotExist()
             }
         } finally {
+            if (previousRecord == null) settings.removeValueForKey(ModulePreferenceRecord.KEY)
+            else settings.encode(ModulePreferenceRecord.KEY, previousRecord)
             priorBooleans.forEach { (key, value) ->
                 if (value == null) settings.removeValueForKey(key) else settings.encode(key, value)
             }

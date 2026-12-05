@@ -30,6 +30,7 @@ import androidx.compose.ui.unit.dp
 import com.v2ray.ang.AppConfig
 import com.v2ray.ang.R
 import com.v2ray.ang.core.ConnectionAdBlock
+import com.v2ray.ang.core.ModulePreferenceRecord
 import com.v2ray.ang.enums.Language
 import com.v2ray.ang.handler.MmkvManager
 import com.v2ray.ang.ui.compose.AppLanguageRow
@@ -58,20 +59,21 @@ internal data class OnboardingChoices(
     val theme: String?,
     val scene: GlassScene?,
     val modules: Map<String, Boolean>,
+    val moduleBaseline: ModulePreferenceRecord?,
 )
 
 @Composable
-internal fun AppearanceSetup(onComplete: (OnboardingChoices?) -> Unit) {
+internal fun AppearanceSetup(snapshot: ModulePreferenceRecord?, saving: Boolean, onComplete: (OnboardingChoices?) -> Unit) {
     val oldLanguage = remember { Language.fromCode(MmkvManager.decodeSettingsString(AppConfig.PREF_LANGUAGE) ?: "auto") }
     val oldTheme = remember { MmkvManager.decodeSettingsString(AppConfig.PREF_UI_MODE_NIGHT) ?: "0" }
     val oldScene = remember { ThemeManager.appearanceStyle.value }
-    val oldModules = remember { OnboardingModule.entries.map { MmkvManager.decodeSettingsBool(it.key, false) } }
+    val oldModules = remember(snapshot) { OnboardingModule.entries.map { option ->
+        ModulePreferenceRecord.moduleForKey(option.key)?.let { snapshot?.values?.get(it) } ?: false
+    } }
     var languageCode by rememberSaveable { mutableStateOf(oldLanguage.code) }
     var theme by rememberSaveable { mutableStateOf(oldTheme) }
     var sceneKey by rememberSaveable { mutableStateOf(oldScene.key) }
-    var moduleSelection by rememberSaveable {
-        mutableStateOf(ArrayList(oldModules))
-    }
+    var moduleSelection by remember(snapshot) { mutableStateOf(ArrayList(oldModules)) }
     var step by rememberSaveable { mutableIntStateOf(1) }
     val language = Language.fromCode(languageCode)
     val selectedScene = GlassScene.fromStored(sceneKey)
@@ -130,7 +132,10 @@ internal fun AppearanceSetup(onComplete: (OnboardingChoices?) -> Unit) {
                                 SceneGrid(selectedScene, dark) { sceneKey = it.key }
                             } else {
                                 Text(stringResource(R.string.onboarding_modules_intro), color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                OnboardingModule.entries.forEachIndexed { index, module ->
+                                if (snapshot == null) {
+                                    Text(stringResource(R.string.connection_modules_unavailable))
+                                }
+                                if (snapshot != null) OnboardingModule.entries.forEachIndexed { index, module ->
                                     Surface(
                                         color = MaterialTheme.colorScheme.surfaceContainerLow,
                                         shape = MaterialTheme.shapes.large,
@@ -140,6 +145,7 @@ internal fun AppearanceSetup(onComplete: (OnboardingChoices?) -> Unit) {
                                             title = stringResource(module.title),
                                             summary = stringResource(module.description),
                                             checked = moduleSelection[index],
+                                            enabled = snapshot != null && !saving,
                                             modifier = Modifier.testTag("onboarding-module-${module.name}"),
                                             onCheckedChange = { value ->
                                                 moduleSelection = ArrayList(moduleSelection).apply { set(index, value) }
@@ -163,13 +169,15 @@ internal fun AppearanceSetup(onComplete: (OnboardingChoices?) -> Unit) {
                                 theme = theme.takeIf { it != oldTheme },
                                 scene = selectedScene.takeIf { it != oldScene },
                                 modules = onboardingModuleChanges(oldModules, moduleSelection),
+                                moduleBaseline = snapshot,
                             ))
                         },
+                        enabled = !saving,
                         modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("onboarding-next"),
                     ) { Text(stringResource(if (step == 1) R.string.onboarding_continue else R.string.onboarding_done)) }
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                         if (step == 2) TextButton(onClick = { step = 1 }) { Text(stringResource(R.string.onboarding_back)) }
-                        TextButton(onClick = { onComplete(null) }, modifier = Modifier.testTag("onboarding-keep")) { Text(stringResource(R.string.onboarding_keep_settings)) }
+                        TextButton(onClick = { onComplete(null) }, enabled = !saving, modifier = Modifier.testTag("onboarding-keep")) { Text(stringResource(R.string.onboarding_keep_settings)) }
                     }
                 }
             }

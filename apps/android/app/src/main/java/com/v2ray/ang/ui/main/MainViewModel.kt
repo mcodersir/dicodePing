@@ -6,7 +6,6 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.v2ray.ang.AppConfig
 import com.v2ray.ang.R
-import com.v2ray.ang.core.AndroidModuleRuntimePolicy
 import com.v2ray.ang.core.AutomaticConnectionCheck
 import com.v2ray.ang.handler.MmkvManager
 import com.v2ray.ang.dto.ConnectionTestResult
@@ -227,15 +226,18 @@ class MainViewModel(
                 if (event.version.isNotEmpty() && !dataSource.isConnectionRequestCurrent(event.version)) return
                 toastSuccess(R.string.toast_services_success)
                 val version = event.version
-                val shouldCheck = automaticConnectionCheck.claimReady(
-                    version,
-                    AndroidModuleRuntimePolicy.postConnectCheck { MmkvManager.decodeSettingsBool(it, false) },
-                    dataSource.isConnectionRequestCurrent(version),
-                )
                 // An in-flight manual probe owns its result; a ready broadcast must not
                 // invalidate it just to make room for an automatic one.
                 updateRunningState(true, clearTestingText = !testRequests.isTesting)
-                if (shouldCheck) scheduleAutomaticConnectionCheck(version)
+                viewModelScope.launch {
+                    val enabled = withContext(ioDispatcher) {
+                        MmkvManager.readModulePreferences(300)?.values?.postConnectCheck == true
+                    }
+                    val shouldCheck = automaticConnectionCheck.claimReady(
+                        version, enabled, dataSource.isConnectionRequestCurrent(version),
+                    )
+                    if (shouldCheck) scheduleAutomaticConnectionCheck(version)
+                }
             }
 
             is MainServiceEvent.StateStartFailure -> {
@@ -1310,10 +1312,13 @@ class MainViewModel(
         automaticConnectionCheckJob = viewModelScope.launch {
             // Let explicit tests triggered from the same Connect action take precedence.
             delay(300)
+            val stillEnabled = withContext(ioDispatcher) {
+                MmkvManager.readModulePreferences(300)?.values?.postConnectCheck == true
+            }
             val state = uiState.value
             if (!state.isRunning || state.status is MainStatus.Connecting || testRequests.isTesting ||
                 speedTestJob?.isActive == true || !dataSource.isConnectionRequestCurrent(version) ||
-                !AndroidModuleRuntimePolicy.postConnectCheck { MmkvManager.decodeSettingsBool(it, false) }) return@launch
+                !stillEnabled) return@launch
             runCurrentServerRealPing(AutomaticConnectionCheck.requestId(version))
         }
     }

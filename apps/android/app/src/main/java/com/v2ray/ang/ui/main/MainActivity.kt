@@ -22,6 +22,7 @@ import com.v2ray.ang.AngApplication
 import com.v2ray.ang.AppConfig
 import com.v2ray.ang.R
 import com.v2ray.ang.core.LauncherManager
+import com.v2ray.ang.core.ModulePreferenceRecord
 import com.v2ray.ang.dto.entities.ProfileItem
 import com.v2ray.ang.enums.EConfigType
 import com.v2ray.ang.enums.PermissionType
@@ -139,15 +140,35 @@ class MainActivity : HelperBaseComponentActivity() {
     override fun ScreenContent() {
         val setupComplete = remember { mutableStateOf(MmkvManager.decodeSettingsBool(ONBOARDING_514, false)) }
         if (!setupComplete.value) {
-            AppearanceSetup { choices ->
-                choices?.theme?.let(com.v2ray.ang.ui.compose.ThemeManager::setThemeMode)
-                choices?.scene?.let(com.v2ray.ang.ui.compose.ThemeManager::setGlassScene)
-                choices?.modules?.forEach { (key, enabled) -> MmkvManager.encodeSettings(key, enabled) }
-                MmkvManager.encodeSettings(APPEARANCE_SETUP_503, true)
-                MmkvManager.encodeSettings(ONBOARDING_514, true)
-                setupComplete.value = true
-                choices?.language?.let(com.v2ray.ang.handler.AppLocaleManager::setApplicationLanguage)
-                startAfterAppearanceSetup()
+            val moduleSnapshot = remember { mutableStateOf<ModulePreferenceRecord?>(null) }
+            val setupSaving = remember { mutableStateOf(false) }
+            LaunchedEffect(Unit) {
+                moduleSnapshot.value = withContext(Dispatchers.IO) { MmkvManager.readModulePreferences(300) }
+            }
+            AppearanceSetup(moduleSnapshot.value, setupSaving.value) { choices ->
+                if (!setupSaving.value) {
+                    setupSaving.value = true
+                    lifecycleScope.launch {
+                        try {
+                            if (choices != null && !withContext(Dispatchers.IO) {
+                                    MmkvManager.saveOnboardingModules(choices.modules, choices.moduleBaseline)
+                                }) {
+                                moduleSnapshot.value = withContext(Dispatchers.IO) { MmkvManager.readModulePreferences(300) }
+                                toastError(R.string.connection_modules_save_failed)
+                                return@launch
+                            }
+                            choices?.theme?.let(com.v2ray.ang.ui.compose.ThemeManager::setThemeMode)
+                            choices?.scene?.let(com.v2ray.ang.ui.compose.ThemeManager::setGlassScene)
+                            MmkvManager.encodeSettings(APPEARANCE_SETUP_503, true)
+                            MmkvManager.encodeSettings(ONBOARDING_514, true)
+                            setupComplete.value = true
+                            choices?.language?.let(com.v2ray.ang.handler.AppLocaleManager::setApplicationLanguage)
+                            startAfterAppearanceSetup()
+                        } finally {
+                            setupSaving.value = false
+                        }
+                    }
+                }
             }
             return
         }

@@ -174,7 +174,7 @@ class BackupViewModel(application: Application) : BaseViewModel(application) {
         val outputZip = File(cacheDir, "$folderName.zip")
         var saved = false
         try {
-            saved = MMKV.backupAllToDirectory(backupDir.absolutePath) > 0 &&
+            saved = (MmkvManager.withModulePreferencesArchiveLock { MMKV.backupAllToDirectory(backupDir.absolutePath) } ?: 0L) > 0 &&
                 ZipUtil.zipFromFolder(backupDir.absolutePath, outputZip.absolutePath)
             return if (saved) Pair(true, outputZip.absolutePath) else Pair(false, "")
         } finally {
@@ -189,7 +189,9 @@ class BackupViewModel(application: Application) : BaseViewModel(application) {
             restoreLocalBackup(
                 cacheDir = cacheDir,
                 zipFile = zipFile,
-                restoreStores = { directory -> MMKV.restoreAllFromDirectory(directory) },
+                restoreStores = { directory ->
+                    MmkvManager.withModulePreferencesRestoreLock { MMKV.restoreAllFromDirectory(directory) } ?: 0L
+                },
             ) {
                 SettingsChangeManager.makeSetupGroupTab()
                 SettingsChangeManager.makeRestartService()

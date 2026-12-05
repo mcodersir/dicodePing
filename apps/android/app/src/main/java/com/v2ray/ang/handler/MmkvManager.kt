@@ -19,6 +19,9 @@ import com.v2ray.ang.AppConfig.PREF_IS_BOOTED
 import com.v2ray.ang.AppConfig.PREF_ROUTING_RULESET
 import com.v2ray.ang.AppConfig.TAG
 import com.v2ray.ang.BuildConfig
+import com.v2ray.ang.core.AndroidManagedModules
+import com.v2ray.ang.core.ModulePreferenceRecord
+import com.v2ray.ang.core.ModulePreferenceGate
 import com.v2ray.ang.dto.entities.AssetUrlCache
 import com.v2ray.ang.dto.entities.AssetUrlItem
 import com.v2ray.ang.dto.entities.ProfileItem
@@ -80,6 +83,61 @@ object MmkvManager {
     private val subStorage by lazy { MMKV.mmkvWithID(ID_SUB, MMKV.MULTI_PROCESS_MODE) }
     private val assetStorage by lazy { MMKV.mmkvWithID(ID_ASSET, MMKV.MULTI_PROCESS_MODE) }
     private val settingsStorage by lazy { MMKV.mmkvWithID(ID_SETTING, MMKV.MULTI_PROCESS_MODE) }
+
+    @Volatile private var moduleGate: ModulePreferenceGate? = null
+
+    private fun <T> withModuleGate(waitMillis: Long, block: () -> T): T? = moduleGate?.run(waitMillis, block)
+
+    private fun readModulePreferencesLocked(): ModulePreferenceRecord? {
+        val epoch = moduleGate?.currentArchiveEpoch() ?: return null
+        val key = ModulePreferenceRecord.KEY
+        val saved = if (!settingsStorage.containsKey(key)) {
+            ModulePreferenceRecord.legacy(AndroidManagedModules.legacyValues { settingsStorage.decodeBool(it, false) })
+        } else {
+            settingsStorage.decodeString(key)?.let(ModulePreferenceRecord::decode)
+        }
+        return saved?.copy(archiveEpoch = epoch)
+    }
+
+    /** Null means busy or invalid storage, never substitute potentially stale legacy values. */
+    internal fun readModulePreferences(waitMillis: Long = 0): ModulePreferenceRecord? =
+        withModuleGate(waitMillis, ::readModulePreferencesLocked)
+
+    internal fun updateModulePreferences(
+        changes: Map<AndroidManagedModules.Module, Boolean>,
+        expected: ModulePreferenceRecord? = null,
+    ): ModulePreferenceRecord? = withModuleGate(300) {
+        val before = readModulePreferencesLocked() ?: return@withModuleGate null
+        if (expected != null && before != expected) return@withModuleGate null
+        val after = before.next(changes) ?: return@withModuleGate null
+        if (after == before || settingsStorage.encode(ModulePreferenceRecord.KEY, after.encode())) after else null
+    }
+
+    /** Restore one acknowledged change only if its exact committed snapshot remains current. */
+    internal fun undoModulePreferences(
+        previous: ModulePreferenceRecord,
+        committed: ModulePreferenceRecord,
+    ): ModulePreferenceRecord? {
+        if (previous.archiveEpoch != committed.archiveEpoch || previous.revision >= committed.revision) return null
+        return updateModulePreferences(AndroidManagedModules.Module.entries.associateWith(previous.values::get), committed)
+    }
+
+    internal fun saveOnboardingModules(changes: Map<String, Boolean>, expected: ModulePreferenceRecord?): Boolean {
+        if (changes.isEmpty()) return true
+        val choices = changes.map { (key, value) ->
+            (ModulePreferenceRecord.moduleForKey(key) ?: return false) to value
+        }.toMap()
+        return expected != null && updateModulePreferences(choices, expected) != null
+    }
+
+    /** Keep archive copies/restores coherent with the typed aggregate and legacy migration. */
+    internal fun <T> withModulePreferencesArchiveLock(block: () -> T): T? = withModuleGate(300, block)
+
+    internal fun <T> withModulePreferencesRestoreLock(block: () -> T): T? = withModuleGate(300) {
+        val gate = moduleGate ?: return@withModuleGate null
+        gate.invalidateArchiveEpoch()
+        block()
+    }
 
     private inline fun <T> withProfileIndexLock(block: () -> T): T {
         return synchronized(mainStorage) {
@@ -168,6 +226,7 @@ object MmkvManager {
             logLevel,
             recoveryHandler
         )
+        moduleGate = ModulePreferenceGate(context.noBackupFilesDir.resolve("connection-module-preferences.lock"))
     }
 
     private fun recoverFromStorageError(mmapID: String, error: String): MMKVRecoverStrategic {
@@ -1171,7 +1230,9 @@ object MmkvManager {
      * @return Whether the encoding was successful.
      */
     fun encodeSettings(key: String, value: Boolean): Boolean {
-        return settingsStorage.encode(key, value)
+        val module = ModulePreferenceRecord.moduleForKey(key)
+        return if (module == null) settingsStorage.encode(key, value)
+            else updateModulePreferences(mapOf(module to value)) != null
     }
 
     /**
@@ -1245,9 +1306,7 @@ object MmkvManager {
      * @param key The settings key.
      * @return The settings value.
      */
-    fun decodeSettingsBool(key: String): Boolean {
-        return settingsStorage.decodeBool(key, false)
-    }
+    fun decodeSettingsBool(key: String): Boolean = decodeSettingsBool(key, false)
 
     /**
      * Decodes the settings boolean.
@@ -1257,7 +1316,9 @@ object MmkvManager {
      * @return The settings value.
      */
     fun decodeSettingsBool(key: String, defaultValue: Boolean): Boolean {
-        return settingsStorage.decodeBool(key, defaultValue)
+        val module = ModulePreferenceRecord.moduleForKey(key)
+        return if (module == null) settingsStorage.decodeBool(key, defaultValue)
+            else readModulePreferences()?.values?.get(module) ?: false
     }
 
     /**

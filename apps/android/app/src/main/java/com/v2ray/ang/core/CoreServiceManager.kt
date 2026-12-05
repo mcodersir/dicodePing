@@ -210,16 +210,17 @@ object CoreServiceManager {
         vpnInterface: ParcelFileDescriptor?,
         isReload: Boolean = false,
         startVersion: String = LauncherManager.connectionRequestVersion(),
+        prepared: CoreConfigManager.RuntimeLaunchPreferences? = null,
     ) {
         val coreLaunchStartedAt = android.os.SystemClock.elapsedRealtime()
         // Geo loaders stat/mmap files directly. Do not wait for the main screen's
         // asynchronous preload: a tile, widget or first Connect can start before it.
         SettingsManager.initAssets(service, service.assets)
-        val guid = MmkvManager.getSelectServer() ?: error("No server selected")
-        val config = MmkvManager.decodeServerConfig(guid) ?: error("Failed to decode server config")
+        val guid = prepared?.guid ?: MmkvManager.getSelectServer() ?: error("No server selected")
+        val config = prepared?.profile ?: MmkvManager.decodeServerConfig(guid) ?: error("Failed to decode server config")
 
         LogUtil.i(AppConfig.TAG, "StartCore-Manager: Starting core loop")
-        val result = CoreConfigManager.getV2rayConfig(service, guid)
+        val result = CoreConfigManager.getV2rayConfig(service, guid, prepared, config)
         if (!result.status) {
             if (result.localizedError) throw StartFailure(result.errorMessage)
             error(result.errorMessage.ifBlank { "Failed to get V2Ray config" })
@@ -548,16 +549,46 @@ object CoreServiceManager {
         // already, and a stop that arrives during the reload is told by it afterwards.
         val monitor = networkMonitor ?: return false
 
-        try {
-            val tunFd = currentVpnInterface
+        val tunFd = currentVpnInterface
+        val startVersion = LauncherManager.connectionRequestVersion()
+        val guid = MmkvManager.getSelectServer() ?: return isRunning()
+        val profile = MmkvManager.decodeServerConfig(guid) ?: return isRunning()
+        fun ownsReload(): Boolean = !isReloading && isRunning() && networkMonitor === monitor &&
+            getService() === service && sessionOwner.owns(service) && currentVpnInterface === tunFd &&
+            LauncherManager.isConnectionRequestCurrent(startVersion) && MmkvManager.getSelectServer() == guid
 
+        fun deferForModules(): Boolean {
+            // Keep the existing core and its existing filters. Report a deferred reload
+            // without publishing START_FAILURE (which would incorrectly mark it disconnected).
+            if (ownsReload()) {
+                LogUtil.w(AppConfig.TAG, "Core reload deferred: module preferences unavailable or changed")
+                NotificationManager.setStatusLine(service.getString(R.string.connection_modules_reload_deferred))
+            }
+            return isRunning()
+        }
+
+        val prepared = try {
+            CoreConfigManager.prepareRuntimeLaunch(service, guid, profile)
+        } catch (_: CoreConfigManager.ModulePreferencesUnavailable) {
+            return deferForModules()
+        } catch (_: Exception) {
+            if (ownsReload()) LogUtil.w(AppConfig.TAG, "Core reload deferred: profile preparation failed")
+            return isRunning()
+        }
+        // A stop, a replacement start, or a same-ID edit may have arrived during preparation.
+        // Never rebuild the selection or module snapshot after stopping the old core.
+        if (MmkvManager.decodeServerConfig(guid) != profile || !ownsReload()) return isRunning()
+        if (!prepared.modulePreferencesStillCurrent()) return deferForModules()
+        if (!ownsReload()) return isRunning()
+
+        try {
             isReloading = true
             connectionTestScope.coroutineContext.cancelChildren()
             recordConnectionDiagnostic(ConnectionDiagnosticEvent.RELOAD_STARTED)
             LogUtil.i(AppConfig.TAG, "StartCore-Manager: Core reload start...")
 
             coreController.stopLoop()
-            launchCore(service, tunFd, isReload = true)
+            launchCore(service, tunFd, isReload = true, startVersion = startVersion, prepared = prepared)
 
             LogUtil.i(AppConfig.TAG, "StartCore-Manager: Core reload finished")
         } catch (e: Exception) {

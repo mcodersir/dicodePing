@@ -32,16 +32,54 @@ object CoreConfigManager {
     /**
      * Build the runtime configuration for normal startup.
      */
-    fun getV2rayConfig(context: Context, guid: String): ConfigResult {
+    internal class ModulePreferencesUnavailable : IllegalStateException()
+
+    internal class RuntimeLaunchPreferences(
+        val guid: String,
+        val profile: ProfileItem,
+        val managedFox: FoxProfile?,
+        private val moduleAdmission: ModuleLaunchAdmission.Ready?,
+    ) {
+        val modules = moduleAdmission?.snapshot
+
+        // Detect a settings edit or a restore (even if it restored byte-identical settings).
+        fun modulePreferencesStillCurrent(): Boolean =
+            moduleAdmission == null || MmkvManager.readModulePreferences() == moduleAdmission.record
+    }
+
+    // Read-only preparation: no core/config build, DNS lookup, or runtime side effects.
+    internal fun prepareRuntimeLaunch(context: Context, guid: String, profile: ProfileItem): RuntimeLaunchPreferences {
+        val managedFox = FoxAccounts.resolveProfile(context, profile)
+        val admission = ModuleLaunchAdmission.prepare(profile.configType != EConfigType.CUSTOM || managedFox != null) {
+            MmkvManager.readModulePreferences(300)
+        }
+        val ready = when (admission) {
+            ModuleLaunchAdmission.Excluded -> null
+            ModuleLaunchAdmission.Unavailable -> throw ModulePreferencesUnavailable()
+            is ModuleLaunchAdmission.Ready -> admission
+        }
+        return RuntimeLaunchPreferences(guid, profile, managedFox, ready)
+    }
+
+    fun getV2rayConfig(context: Context, guid: String): ConfigResult = getV2rayConfig(context, guid, null)
+
+    internal fun getV2rayConfig(
+        context: Context, guid: String, prepared: RuntimeLaunchPreferences?, selectedProfile: ProfileItem? = null,
+    ): ConfigResult {
         try {
-            val configContext = CoreConfigContextBuilder.build(context, guid)
+            require(prepared == null || prepared.guid == guid)
+            val launch = prepared ?: (selectedProfile ?: MmkvManager.decodeServerConfig(guid))
+                ?.let { prepareRuntimeLaunch(context, guid, it) }
+                ?: return ConfigResult(status = false, guid = guid, errorMessage = "Failed to load selected profile")
+            val configContext = CoreConfigContextBuilder.buildForProfile(context, guid, launch.profile)
                 ?: return ConfigResult(
                     status = false,
                     guid = guid,
                     errorMessage = "Failed to build config context"
                 )
-            if (configContext.isCustom || FoxAccounts.resolveProfile(context, MmkvManager.decodeServerConfig(configContext.guid)) != null) {
-                return buildV2rayCustomConfig(configContext, routeAether = true)
+            if (configContext.isCustom || launch.managedFox != null) {
+                return buildV2rayCustomConfig(configContext, routeAether = true,
+                    managedFox = launch.managedFox, modules = launch.modules)
             }
             val unresolved = configContext.resolvedOutbounds.firstNotNullOfOrNull { it.unresolvedHop } ?: configContext.unresolvedTarget
             unresolvedNameFailure(context, guid, unresolved)?.let { return it }
@@ -50,7 +88,7 @@ object CoreConfigManager {
             if (takesExitNodeName(dependency, configContext.resolvedOutbounds)) return exitNodeNameFailure(context, guid)
             val v2rayConfig = buildUnifiedConfig(configContext)
             if (lacksMainOutbound(v2rayConfig)) return mainOutboundFailure(context, guid)
-            applyConnectionModulesToBuiltInConfig(v2rayConfig)
+            applyConnectionModulesToBuiltInConfig(v2rayConfig, checkNotNull(launch.modules))
             unbuiltRoutingTarget(v2rayConfig)?.let { return routingTargetFailure(context, guid, it) }
             unbuiltGroupFallback(v2rayConfig)?.let { return groupFallbackFailure(context, guid, it) }
             // PattNG: what the Aether core sends out leaves through Xray.
@@ -67,6 +105,11 @@ object CoreConfigManager {
                 withNodeContent(routed, node)
             }
             return toConfigResult(context, configContext, v2rayConfig, core)
+        } catch (_: ModulePreferencesUnavailable) {
+            return ConfigResult(
+                status = false, guid = guid, localizedError = true,
+                errorMessage = context.getString(R.string.connection_modules_unavailable),
+            )
         } catch (e: Exception) {
             LogUtil.e(AppConfig.TAG, "Failed to build DicodePing runtime config", e)
             return ConfigResult(
@@ -135,9 +178,12 @@ object CoreConfigManager {
         configContext: CoreConfigContext,
         routeAether: Boolean = false,
         forTest: Boolean = false,
+        managedFox: FoxProfile? = FoxAccounts.resolveProfile(
+            configContext.context, MmkvManager.decodeServerConfig(configContext.guid),
+        ),
+        modules: AndroidManagedModules.Snapshot? = null,
     ): ConfigResult {
         val context = configContext.context
-        val managedFox = FoxAccounts.resolveProfile(context, MmkvManager.decodeServerConfig(configContext.guid))
         val raw = managedFox?.let { FoxAccounts.template(it.accountId, it.country) } ?: MmkvManager.decodeServerRaw(configContext.guid)
             ?: return ConfigResult(
                 status = false,
@@ -203,7 +249,7 @@ object CoreConfigManager {
                 udp443AlreadyEnforced = true, // The generated bridge unconditionally adds this rule above.
             )
             AndroidModuleRuntimePolicy.managedFoxCopy(
-                scope, currentModulePreferences(), json, AppConfig.TAG_BLOCKED,
+                scope, checkNotNull(modules), json, AppConfig.TAG_BLOCKED,
             )?.let { json = it }
         }
 
@@ -365,10 +411,6 @@ object CoreConfigManager {
         json.add("routing", routing)
     }
 
-    private fun currentModulePreferences() = AndroidModuleRuntimePolicy.snapshot {
-        MmkvManager.decodeSettingsBool(it, false)
-    }
-
     private fun moduleRuntimeScope(
         path: AndroidManagedModules.PathKind,
         hasBlockRoute: Boolean,
@@ -382,12 +424,12 @@ object CoreConfigManager {
             udp443AlreadyEnforced = udp443AlreadyEnforced,
         )
 
-    private fun applyConnectionModulesToBuiltInConfig(config: V2rayConfig) {
+    private fun applyConnectionModulesToBuiltInConfig(config: V2rayConfig, modules: AndroidManagedModules.Snapshot) {
         // Only this app-generated outer Xray config is edited. A locally generated
         // outbound graph follows the same existing policy; imported raw JSON is excluded.
         val hasBlockRoute = config.outbounds.any { it.tag == AppConfig.TAG_BLOCKED && it.protocol == "blackhole" }
         val scope = moduleRuntimeScope(AndroidManagedModules.PathKind.GeneratedXray, hasBlockRoute)
-        val active = AndroidModuleRuntimePolicy.generatedXray(scope, currentModulePreferences()) ?: return
+        val active = AndroidModuleRuntimePolicy.generatedXray(scope, modules) ?: return
         if (active.domainRules.isNotEmpty()) {
             config.dns?.let { dns -> dns.hosts = dns.hosts.orEmpty() + active.dnsHosts }
             config.routing.rules.add(

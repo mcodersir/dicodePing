@@ -19,6 +19,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import com.v2ray.ang.ui.compose.AppScaffold as Scaffold
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -26,6 +28,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
@@ -56,11 +59,14 @@ import com.v2ray.ang.ui.compose.SettingsMenuItem
 import com.v2ray.ang.ui.compose.SettingsSwitchItem
 import com.v2ray.ang.ui.compose.GlassScene
 import com.v2ray.ang.ui.compose.ThemeManager
-import com.v2ray.ang.ui.main.AutoConnectionCheckSettings
+import com.v2ray.ang.core.AndroidManagedModules.Module
+import com.v2ray.ang.core.ModulePreferenceRecord
 import com.v2ray.ang.ui.compose.verticalScrollbar
 import com.v2ray.ang.util.LogUtil
 import com.v2ray.ang.util.Utils
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 class SettingsActivity : BaseComponentActivity() {
 
@@ -176,7 +182,13 @@ fun SettingsScreen(
     var aetherAuto by rememberMmkvBool(AppConfig.PREF_DICODE_AETHER_AUTO, false)
     var aetherBest by rememberMmkvBool(AppConfig.PREF_DICODE_AETHER_BEST, false)
     var defaultAutoTest by rememberMmkvBool(AppConfig.PREF_DICODE_AUTO_TEST, true)
-    var autoCheckConnection by rememberMmkvBool(AutoConnectionCheckSettings.KEY, false)
+    val moduleScope = rememberCoroutineScope()
+    var moduleSnapshot by remember { mutableStateOf<ModulePreferenceRecord?>(null) }
+    var moduleSaving by remember { mutableStateOf(false) }
+    val moduleFeedbackContext = LocalContext.current
+    LaunchedEffect(Unit) {
+        moduleSnapshot = withContext(Dispatchers.IO) { MmkvManager.readModulePreferences(300) }
+    }
     var sniBypass by rememberMmkvBool(AppConfig.PREF_DICODE_SNI_BYPASS, false)
     var confirmRemove by rememberMmkvBool(AppConfig.PREF_CONFIRM_REMOVE, false)
     var doubleColumnDisplay by rememberMmkvBool(AppConfig.PREF_DOUBLE_COLUMN_DISPLAY, false)
@@ -275,11 +287,43 @@ fun SettingsScreen(
                 }
                 SettingsCategory.Basic -> {
                     MockLocationPreference()
-                    SettingsSwitchItem(
+                    if (moduleSnapshot == null) {
+                        SettingsMenuItem(
+                            title = stringResource(R.string.dicode_auto_connection_check),
+                            subtitle = stringResource(R.string.connection_modules_unavailable),
+                            onClick = {
+                                if (!moduleSaving) {
+                                    moduleSaving = true
+                                    moduleScope.launch {
+                                        try {
+                                            moduleSnapshot = withContext(Dispatchers.IO) { MmkvManager.readModulePreferences(300) }
+                                        } finally { moduleSaving = false }
+                                    }
+                                }
+                            },
+                        )
+                    } else SettingsSwitchItem(
                         title = stringResource(R.string.dicode_auto_connection_check),
                         summary = stringResource(R.string.dicode_auto_connection_check_summary),
-                        checked = autoCheckConnection,
-                        onCheckedChange = { autoCheckConnection = it },
+                        checked = moduleSnapshot?.values?.postConnectCheck == true,
+                        enabled = moduleSnapshot != null && !moduleSaving,
+                        onCheckedChange = { enabled ->
+                            val expected = moduleSnapshot
+                            if (expected != null && !moduleSaving) {
+                                moduleSaving = true
+                                moduleScope.launch {
+                                    try {
+                                        val result = withContext(Dispatchers.IO) {
+                                            MmkvManager.updateModulePreferences(mapOf(Module.PostConnectCheck to enabled), expected)
+                                        }
+                                        moduleSnapshot = result ?: withContext(Dispatchers.IO) { MmkvManager.readModulePreferences(300) }
+                                        if (result == null) moduleFeedbackContext.toastError(R.string.connection_modules_save_failed)
+                                    } finally {
+                                        moduleSaving = false
+                                    }
+                                }
+                            }
+                        },
                     )
                     CollapsiblePreferenceGroupHeader(
                         title = stringResource(R.string.title_ui_settings),
