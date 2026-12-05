@@ -20,6 +20,11 @@ REPO = HERE.parents[2]
 SPEC = importlib.util.spec_from_file_location("warp_shape", HERE / "verify-android-release-shape-514.py")
 shape = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(shape)
+CERT_SPEC = importlib.util.spec_from_file_location(
+    "dicode_disposable_apk_cert", REPO / "scripts/verify-android9-disposable-proof.py",
+)
+cert_check = importlib.util.module_from_spec(CERT_SPEC)
+CERT_SPEC.loader.exec_module(cert_check)
 OFFICIAL = "0a483317ee0bd0e2aea48d2be72c30f206d3cceb3f178ea18ca22a17d6cdfcc0"
 INPUT_SCOPE = "disposable-no-publication-input"
 WORKFLOW = "DicodePing 5.1.4 detached Android owned WARP release-shape proof"
@@ -82,13 +87,16 @@ def load_inputs(args):
 
 
 def apk_signature(path, signer, *, expected):
-    report = output(signer, "verify", "--min-sdk-version", "21", "--verbose", "--print-certs", path)
-    certs = re.findall(r"^Signer #[0-9]+ certificate SHA-256 digest: ([0-9a-f]{64})$", report, re.M | re.I)
-    if [v.lower() for v in certs] != [expected] or not all(
-        re.search(rf"^Verified using v{version} scheme .*: true$", report, re.M) for version in (1, 2, 3)
-    ):
-        raise ValueError(f"{path.name}: expected one disposable V1/V2/V3 signature")
-
+    try:
+        report = output(signer, "verify", "--min-sdk-version", "21", "--verbose", "--print-certs-pem", path)
+        cert_check.verify_certs(report, expected)
+        for version in (1, 2, 3):
+            prefix = f"Verified using v{version} scheme"
+            rows = [line for line in report.splitlines() if line.startswith(prefix)]
+            if len(rows) != 1 or not re.fullmatch(rf"{prefix} \([^()\r\n]+\): true", rows[0]):
+                raise ValueError("Missing or ambiguous verified signature scheme")
+    except (ValueError, subprocess.SubprocessError):
+        raise ValueError(f"{path.name}: expected one disposable V1/V2/V3 signature") from None
 
 def raw_badging(tools, path, *, arm64_only):
     report = output(tools / "aapt2", "dump", "badging", path)
