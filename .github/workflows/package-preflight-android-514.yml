@@ -30,8 +30,8 @@ jobs:
       run: |
         test "$RUNNER_ENVIRONMENT" = github-hosted
         test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
-        echo 'Main optimized Android (API 29+) and phone/TV package structure, plus Android 16 first launch for two phone APKs.'
-        echo 'No Android 9, owned Fox WARP, downloadable split catalog, official signer, or upgrade claim. Emulator smoke is not a TV, network, ARM, or minimum-SDK runtime test.'
+        echo 'Main optimized Android (API 29+) and phone/TV package structure, plus Android 16 first launch for two phone APKs and one Universal TV APK.'
+        echo 'No Android 9, owned Fox WARP, downloadable split catalog, official signer, or upgrade claim. Emulator smoke is not a physical TV, VPN/network, ARM, or minimum-SDK runtime test.'
     - uses: actions/setup-python@v6
       with:
         python-version: "3.15"
@@ -154,7 +154,11 @@ jobs:
         grep -E '^[0-9a-f]{64}  DicodePing-5\.1\.4-(universal|x86_64)\.apk$' \
           "$sandbox/dist-android/SHA256SUMS-android.txt" > "$smoke_dir/expected.sha256"
         test "$(wc -l < "$smoke_dir/expected.sha256")" -eq 2
-        (cd "$smoke_dir" && sha256sum --strict -c expected.sha256)
+        cp -- "$sandbox/dist-android/DicodePing-5.1.4-tv-universal.apk" "$smoke_dir/"
+        grep -E '^[0-9a-f]{64}  DicodePing-5\.1\.4-tv-universal\.apk$' \
+          "$sandbox/dist-android/SHA256SUMS-android.txt" > "$smoke_dir/tv-expected.sha256"
+        test "$(wc -l < "$smoke_dir/tv-expected.sha256")" -eq 1
+        (cd "$smoke_dir" && sha256sum --strict -c expected.sha256 tv-expected.sha256)
         cat > "$smoke_dir/launch.sh" <<'BASH'
         set -euo pipefail
         app=ir.dicode.ping.fdroid
@@ -207,6 +211,19 @@ jobs:
         ram-size: 4096M
         disable-animations: true
         script: bash "$DICODE_TEST_INSTALL_DIR/launch.sh"
+    - name: Test the TV smoke guard without ADB
+      run: python -B tools/qa/android/test_verify_tv_offline_launch.py
+    - name: Install and launch the verified Universal APK on Android TV
+      uses: reactivecircus/android-emulator-runner@v2
+      with:
+        api-level: 36
+        arch: x86_64
+        target: android-tv
+        profile: tv_1080p
+        avd-name: dicode-tv-514
+        ram-size: 4096M
+        disable-animations: true
+        script: bash tools/qa/android/verify_tv_offline_launch.sh "$DICODE_TEST_INSTALL_DIR"
     - name: Remove the private emulator input directory
       if: always()
       shell: bash
