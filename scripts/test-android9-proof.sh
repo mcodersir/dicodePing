@@ -23,13 +23,17 @@ if [[ "$version" == 5.1.4-api28-proof ]]; then
   adb uninstall "$app" | grep -Fx Success
   rm -rf app/build/outputs/androidTest-results/connected
 fi
+cases='com.v2ray.ang.core.FoxNativeTest#nativeXrayBridgeMovesAnHttpRequestThroughTheSocksEndpoint,com.v2ray.ang.core.FoxNativeTest#normalVlessVpnStartsPassesTrafficAndSurvivesASecondSession'
+if [[ "$version" == 5.1.4-api28-proof ]]; then
+  cases="$cases,com.v2ray.ang.core.FoxNativeTest#api28ConnectionOwnerLookupReturnsUnknownWithoutPlatformCall"
+fi
 gradle_status=0
 ./gradlew :app:connectedFdroidDebugAndroidTest --no-daemon -PdicodeAndroid9Proof=true \
   "-PdicodeVersion=$version" -PABI_FILTERS=x86_64 \
-  -Pandroid.testInstrumentationRunnerArguments.class='com.v2ray.ang.core.FoxNativeTest#nativeXrayBridgeMovesAnHttpRequestThroughTheSocksEndpoint,com.v2ray.ang.core.FoxNativeTest#normalVlessVpnStartsPassesTrafficAndSurvivesASecondSession' || gradle_status=$?
+  "-Pandroid.testInstrumentationRunnerArguments.class=$cases" || gradle_status=$?
 if [[ "$version" == 5.1.4-api28-proof ]]; then
   # An instrumentation install/launch failure can return a misleading
-  # Gradle zero; require a fresh XML result for both exact cases.
+  # Gradle zero; require a fresh XML result for all exact cases.
   python - <<'PY'
 from pathlib import Path
 import re
@@ -37,6 +41,7 @@ import xml.etree.ElementTree as ET
 
 root = Path("app/build/outputs/androidTest-results/connected")
 expected = {
+    "api28ConnectionOwnerLookupReturnsUnknownWithoutPlatformCall",
     "nativeXrayBridgeMovesAnHttpRequestThroughTheSocksEndpoint",
     "normalVlessVpnStartsPassesTrafficAndSurvivesASecondSession",
 }

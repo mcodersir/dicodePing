@@ -102,6 +102,13 @@ class FoxNativeTest {
         assertTrue("Expected a private input error, received: $error", error is FoxError)
         assertEquals("input", (error as FoxError).code)
     }
+    @Test fun api28ConnectionOwnerLookupReturnsUnknownWithoutPlatformCall() {
+        org.junit.Assume.assumeTrue(android.os.Build.VERSION.SDK_INT == 28)
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val owner = CoreServiceManager.XrayProcessFinder(context)
+        assertEquals(-1L, owner.findProcessByConnection("tcp", "127.0.0.1", 1, "127.0.0.1", 2))
+    }
+
     @Test fun nativeXrayBridgeMovesAnHttpRequestThroughTheSocksEndpoint() {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         CoreNativeManager.initCoreEnv(context)
