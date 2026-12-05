@@ -2,7 +2,10 @@
 """Check upgrade identity, signing certificate and native Xray/Fox packaging."""
 import argparse, os, pathlib, re, subprocess, zipfile, json, hashlib
 from verify_elf_alignment import verify_elf
-from android_core_editions import PRIMARY_REQUIRED, is_optional_entry
+from android_core_editions import (
+    PRIMARY_REQUIRED, STABLE_514, is_optional_entry, stable_514_main_assets,
+    validate_primary_target, validate_stable_514_payload,
+)
 parser = argparse.ArgumentParser()
 parser.add_argument("--version", default="5.0.5")
 parser.add_argument("--code", type=int, default=55000500)
@@ -11,9 +14,13 @@ editions = parser.add_mutually_exclusive_group()
 editions.add_argument("--optimized", action="store_true")
 editions.add_argument("--optimized-primary", action="store_true")
 args = parser.parse_args()
-if args.optimized_primary and args.version != "5.1.3":
-    parser.error("The primary optimized inventory is scoped to the 5.1.3 release candidate")
+try:
+    validate_primary_target(args.version, args.code, args.optimized_primary, complete_matrix=args.tv_splits)
+except ValueError as error:
+    parser.error(str(error))
 root = pathlib.Path("dist-android")
+if args.version == STABLE_514 and {file.name for file in root.glob("*.apk")} != stable_514_main_assets(args.version):
+    parser.error("5.1.4 main APK directory must contain exactly the eight phone/TV APKs")
 tools = pathlib.Path(os.environ["ANDROID_HOME"]) / "build-tools" / "37.0.0"
 expected_cert = "0a483317ee0bd0e2aea48d2be72c30f206d3cceb3f178ea18ca22a17d6cdfcc0"
 abis = {"universal": 0, "arm64-v8a": 1, "armeabi-v7a": 2, "x86_64": 3, "x86": 4}
@@ -30,6 +37,8 @@ for abi in [*abis, *tv_abis, *(["android-optimized-universal"] if args.optimized
     assert "targetSdkVersion:'36'" in manifest, "APK targets a preview SDK"
     subprocess.run([str(tools / "zipalign"), "-c", "-P", "16", "-v", "4", str(apk)], check=True, stdout=subprocess.DEVNULL)
     with zipfile.ZipFile(apk) as archive:
+        if args.version == STABLE_514:
+            validate_stable_514_payload(apk.name, manifest, archive.namelist())
         if args.optimized_primary:
             assert not any(is_optional_entry(n, primary=True) for n in archive.namelist()), f"{apk.name}: optional engine unexpectedly bundled"
         for name in archive.namelist():

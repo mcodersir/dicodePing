@@ -33,9 +33,11 @@ dist = pathlib.Path("dist")
 prefix = f"DicodePing-{args.version}-{args.platform}"
 is_mac = args.platform.startswith("macos")
 is_windows = args.platform.startswith("windows")
-primary = args.version == "5.1.3"
-if primary != (args.stage_primary is not None) or (args.owned_warp_sha256 and not primary):
-    parser.error("5.1.3 requires --stage-primary; owned WARP approval applies only to the 5.1.3 primary stage")
+primary = args.version in ("5.1.3", "5.1.4")
+if primary != (args.stage_primary is not None):
+    parser.error("Only 5.1.3 and 5.1.4 use and require --stage-primary")
+if args.owned_warp_sha256 and args.version != "5.1.3":
+    parser.error("Owned WARP approval applies only to the 5.1.3 primary stage")
 full = args.root if primary or not is_mac else dist / "app-bundle"
 bin_path = pathlib.Path("DicodePing.app/Contents/MacOS/bin") if is_mac and not primary else pathlib.Path("bin")
 dist.mkdir(parents=True, exist_ok=True)

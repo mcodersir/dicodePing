@@ -162,6 +162,7 @@ jobs:
           python scripts/test_elf_alignment.py
           python scripts/test-android-vpn-log-privacy.py
           python scripts/test-android-upgrade-baselines.py
+          python scripts/test-package-514-preflight.py -v
 
   web-ui:
     # Playwright 1.56's browser dependencies support Ubuntu 24.04; the
