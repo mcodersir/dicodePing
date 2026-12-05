@@ -22,36 +22,58 @@ public class Release503Tests
 
     private static Socket CreateUdpOnlyOwner()
     {
-        // Find a number the kernel permits for both protocols. A UDP :0
-        // result alone may be in an independently reserved Windows TCP range.
-        var attemptedTcp = new List<Socket>();
+        // UDP and TCP can have different dynamic and excluded ranges on Windows.
+        // UDP-first minimizes collisions with an excluded UDP range. If the
+        // dynamic ranges do not overlap, probe spaced, non-privileged numbers
+        // instead of repeatedly asking the kernel for the next dynamic port.
+        const int dynamicAttempts = 16;
+        const int fixedAttempts = 96;
+        var rejectedDynamicUdp = new List<Socket>(dynamicAttempts);
         SocketException? last = null;
         try
         {
-            for (int attempt = 0; attempt < 32; attempt++)
+            for (int attempt = 0; attempt < dynamicAttempts + fixedAttempts; attempt++)
             {
-                var provisional = CreateExclusiveSocket(SocketType.Stream, ProtocolType.Tcp);
-                attemptedTcp.Add(provisional);
-                provisional.Bind(new IPEndPoint(IPAddress.Any, 0));
-                var port = ((IPEndPoint)provisional.LocalEndPoint!).Port;
-
+                var requested = attempt < dynamicAttempts
+                    ? 0
+                    : 8192 + ((attempt - dynamicAttempts) * 977 % 40960);
                 var udp = CreateExclusiveSocket(SocketType.Dgram, ProtocolType.Udp);
-                bool ownershipTransferred = false;
+                bool udpBound = false;
+                bool keepUdp = false;
                 try
                 {
-                    udp.Bind(new IPEndPoint(IPAddress.Any, port));
-                    ownershipTransferred = true;
+                    udp.Bind(new IPEndPoint(IPAddress.Any, requested));
+                    udpBound = true;
+                    var port = ((IPEndPoint)udp.LocalEndPoint!).Port;
+                    using var tcp = CreateExclusiveSocket(SocketType.Stream, ProtocolType.Tcp);
+                    tcp.Bind(new IPEndPoint(IPAddress.Any, port));
+                    tcp.Listen(1);
+                    // The provisional TCP listener closes before ownership
+                    // transfers; the caller holds only the occupied UDP socket.
+                    keepUdp = true;
                     return udp;
                 }
-                catch (SocketException error) { last = error; }
-                finally { if (!ownershipTransferred) udp.Dispose(); }
+                catch (SocketException error) when (error.SocketErrorCode is
+                    SocketError.AddressAlreadyInUse or SocketError.AccessDenied)
+                {
+                    last = error;
+                    if (requested == 0 && udpBound)
+                    {
+                        // Do not let the kernel recycle a failed dynamic choice.
+                        rejectedDynamicUdp.Add(udp);
+                        keepUdp = true;
+                    }
+                }
+                finally
+                {
+                    if (!keepUdp) udp.Dispose();
+                }
             }
             throw new IOException("Unable to create the UDP-only regression fixture.", last);
         }
         finally
         {
-            // Release every TCP reservation before entering production code.
-            foreach (var socket in attemptedTcp) socket.Dispose();
+            foreach (var socket in rejectedDynamicUdp) socket.Dispose();
         }
     }
 
