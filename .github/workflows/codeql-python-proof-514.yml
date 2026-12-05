@@ -1,0 +1,80 @@
+name: DicodePing 5.1.4 detached Python CodeQL proof (no upload)
+
+on:
+  push:
+    branches: [codex/dev-5.1.4]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: dicode-codeql-python-proof-514-${{ github.sha }}
+  cancel-in-progress: false
+
+jobs:
+  python:
+    if: github.repository == 'mcodersir/dicodePing' && github.ref == 'refs/heads/codex/dev-5.1.4' && contains(github.event.head_commit.message, '[codeql-python-proof-514]')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Validate the count-only evidence reader
+        run: python3 -B tools/qa/codeql/test_detached_python_report.py
+      - name: Run pinned Python CodeQL without network or credentials
+        shell: bash
+        run: |
+          set -eu -o pipefail
+          test "$RUNNER_ENVIRONMENT" = github-hosted
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(uname -m)" = x86_64
+          umask 077
+          scratch=$(mktemp -d "${RUNNER_TEMP:?}/dicode-codeql-514.XXXXXXXX")
+          trap 'rm -rf -- "$scratch"' EXIT
+          mkdir -p "$scratch"/{bundle,source,home,tmp}
+
+          # Official release asset, digest independently published in GitHub release metadata.
+          # https://github.com/github/codeql-action/releases/tag/codeql-bundle-v2.27.6
+          url='https://github.com/github/codeql-action/releases/download/codeql-bundle-v2.27.6/codeql-bundle-python-linux64.tar.zst'
+          sha='1e7d6480d37634a2d3e205c59ae3ecf665e849ac1234f100f42376bc91b17d36'
+          curl --disable --proto '=https' --proto-redir '=https' --fail --silent --show-error \
+            --location --retry 2 --max-time 240 --output "$scratch/bundle.tar.zst" "$url"
+          printf '%s  %s\n' "$sha" "$scratch/bundle.tar.zst" | sha256sum --strict -c >/dev/null
+          tar --zstd --extract --file "$scratch/bundle.tar.zst" --directory "$scratch/bundle"
+          rm -- "$scratch/bundle.tar.zst"
+          codeql="$scratch/bundle/codeql/codeql"
+          test -x "$codeql"
+          git archive --format=tar "$GITHUB_SHA" | tar -xf - -C "$scratch/source"
+
+          # Only root creates the isolated net namespace. The CLI runs as the
+          # same unprivileged user, with a fresh HOME and an empty inherited environment.
+          offline() {
+            sudo -n /usr/bin/unshare --net -- /usr/bin/setpriv \
+              --reuid="$(id -u)" --regid="$(id -g)" --clear-groups --no-new-privs \
+              /usr/bin/env -i HOME="$scratch/home" TMPDIR="$scratch/tmp" \
+              PATH=/usr/bin:/bin LANG=C.UTF-8 "$@"
+          }
+          quiet_stage() {
+            local stage=$1
+            shift
+            if ! offline "$@" > "$scratch/$stage.stdout" 2> "$scratch/$stage.stderr"; then
+              printf 'Detached CodeQL stage failed: %s. Raw output is not published.\n' "$stage" >&2
+              exit 2
+            fi
+          }
+          suite='codeql/python-queries:codeql-suites/python-code-scanning.qls'
+          cd "$scratch"
+          quiet_stage resolve "$codeql" resolve queries --format=json -- "$suite"
+          quiet_stage extract "$codeql" database create --language=python --build-mode=none \
+            --source-root="$scratch/source" -- "$scratch/db"
+          quiet_stage analyze "$codeql" database analyze --no-download --no-database-extension-packs \
+            --no-sarif-group-rules-by-pack --no-sarif-add-snippets --no-sarif-add-file-contents \
+            --sarif-include-query-help=never --sarif-add-baseline-file-info --threads=2 --ram=5000 \
+            --format=sarifv2.1.0 --output="$scratch/local.sarif" -- "$scratch/db" "$suite"
+          echo "Detached Python analysis of $GITHUB_SHA; no SARIF upload or alert changes."
+          python3 -B "$GITHUB_WORKSPACE/tools/qa/codeql/detached_python_report.py" \
+            --bundle "$scratch/bundle" --source-root "$scratch/source" \
+            --source-archive "$scratch/db/src.zip" --queries "$scratch/resolve.stdout" \
+            --sarif "$scratch/local.sarif"
