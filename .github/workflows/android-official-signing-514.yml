@@ -1,0 +1,170 @@
+name: DicodePing 5.1.4 official Android signing proof
+
+on:
+  workflow_dispatch:
+    inputs:
+      source_sha:
+        description: Reviewed application source SHA
+        type: string
+        required: true
+      run_id:
+        description: Reviewed encrypted package build run ID
+        type: string
+        required: true
+      attempt:
+        description: Reviewed build run attempt
+        type: string
+        required: true
+      artifact_id:
+        description: Reviewed encrypted artifact ID
+        type: string
+        required: true
+      archive_sha256:
+        description: Reviewed GitHub artifact ZIP SHA-256
+        type: string
+        required: true
+      receipt_sha256:
+        description: Independently reviewed package receipt SHA-256
+        type: string
+        required: true
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: android-official-signing-514
+  cancel-in-progress: false
+
+jobs:
+  qualify:
+    if: github.repository == 'mcodersir/dicodePing' && github.ref == 'refs/heads/main'
+    environment: android-signing-5-1-4
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      SIGNING_TOOL_SOURCE: '5f6ac046210d57ad23857576d577c9d3323402a6'
+      SOURCE_SHA: ${{ inputs.source_sha }}
+      INPUT_RUN: ${{ inputs.run_id }}
+      INPUT_ATTEMPT: ${{ inputs.attempt }}
+      ARTIFACT_ID: ${{ inputs.artifact_id }}
+      ARCHIVE_SHA: ${{ inputs.archive_sha256 }}
+      RECEIPT_SHA: ${{ inputs.receipt_sha256 }}
+      RECIPIENT_SHA: ${{ vars.ANDROID_514_TRANSPORT_CERT_SHA256 }}
+    steps:
+      - name: Require protected signing configuration and exact review pins
+        env:
+          SIGNER_LANE: ${{ vars.ANDROID_514_SIGNER_LANE }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$RUNNER_ENVIRONMENT" = github-hosted
+          test "$SIGNER_LANE" = v5.1.4-protected
+          [[ "$SOURCE_SHA" =~ ^[0-9a-f]{40}$ ]]
+          for digest in "$ARCHIVE_SHA" "$RECEIPT_SHA" "$RECIPIENT_SHA"; do
+            [[ "$digest" =~ ^[0-9a-f]{64}$ ]]
+          done
+          for id in "$INPUT_RUN" "$INPUT_ATTEMPT" "$ARTIFACT_ID"; do
+            [[ "$id" =~ ^[1-9][0-9]{0,17}$ ]]
+          done
+          umask 077
+          private="$(mktemp -d "$RUNNER_TEMP/official-android514.XXXXXXXX")"
+          printf 'ANDROID514_PRIVATE=%s\n' "$private" >> "$GITHUB_ENV"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ env.SIGNING_TOOL_SOURCE }}
+          persist-credentials: false
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961
+        with:
+          distribution: temurin
+          java-version: '27'
+      - uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd
+      - name: Install SDK and fetch pinned official upgrade baselines without keys
+        shell: bash
+        run: |
+          set -euo pipefail
+          sdkmanager 'build-tools;37.0.0'
+          test "$(git rev-parse HEAD)" = "$SIGNING_TOOL_SOURCE"
+          python3 scripts/stage-android-upgrade-baselines.py --candidate-version 5.1.4 \
+            5.1.2-optimized 5.1.2-full-universal
+      - name: Admit only reviewed encrypted build artifacts
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          work="$ANDROID514_PRIVATE"
+          api="repos/mcodersir/dicodePing/actions"
+          gh api "$api/runs/$INPUT_RUN" > "$work/run.json"
+          gh api "$api/artifacts/$ARTIFACT_ID" > "$work/artifact.json"
+          gh api "$api/artifacts/$ARTIFACT_ID/zip" > "$work/download.zip"
+          python3 scripts/admit-android-signing-artifact-514.py \
+            --run-info "$work/run.json" --artifact-info "$work/artifact.json" \
+            --run-id "$INPUT_RUN" --attempt "$INPUT_ATTEMPT" --artifact-id "$ARTIFACT_ID" \
+            --source-sha "$SOURCE_SHA" --archive-sha256 "$ARCHIVE_SHA" \
+            --archive "$work/download.zip" --output "$work/sealed.cms"
+      - name: Open capsule using a separate transport identity
+        env:
+          TRANSPORT_CERT_B64: ${{ vars.ANDROID_514_TRANSPORT_CERT_B64 }}
+          TRANSPORT_KEY_B64: ${{ secrets.ANDROID_514_TRANSPORT_KEY_B64 }}
+        shell: bash
+        run: |
+          set +x
+          set -euo pipefail
+          : "${TRANSPORT_CERT_B64:?}" "${TRANSPORT_KEY_B64:?}"
+          umask 077
+          work="$ANDROID514_PRIVATE"
+          trap 'rm -f -- "$work/transport-key.pem"' EXIT
+          printf '%s' "$TRANSPORT_CERT_B64" | base64 --decode > "$work/transport-cert.pem"
+          printf '%s' "$TRANSPORT_KEY_B64" | base64 --decode > "$work/transport-key.pem"
+          unset TRANSPORT_KEY_B64 TRANSPORT_CERT_B64
+          python3 scripts/seal-android-signing-handoff-514.py unseal \
+            --recipient "$work/transport-cert.pem" --recipient-sha256 "$RECIPIENT_SHA" \
+            --source-sha "$SOURCE_SHA" --receipt-sha256 "$RECEIPT_SHA" \
+            --sealed "$work/sealed.cms" --identity-file "$work/transport-key.pem" --output "$work/verified"
+      - name: Verify the exact unsigned matrix before requesting the signing step
+        shell: bash
+        run: |
+          set -euo pipefail
+          work="$ANDROID514_PRIVATE"
+          python3 scripts/sign-android-stable-514.py --check-only \
+            --inputs "$work/verified/apks" --receipt "$work/verified/receipt.json" \
+            --source-sha "$SOURCE_SHA" --receipt-sha256 "$RECEIPT_SHA" \
+            --sdk "$ANDROID_HOME/build-tools/37.0.0" --output "$work/signed"
+      - name: Sign nine APKs with the established Android certificate
+        env:
+          DICODE_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          DICODE_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          DICODE_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          DICODE_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        shell: bash
+        run: |
+          set +x
+          set -euo pipefail
+          work="$ANDROID514_PRIVATE"
+          python3 scripts/sign-android-stable-514.py \
+            --inputs "$work/verified/apks" --receipt "$work/verified/receipt.json" \
+            --source-sha "$SOURCE_SHA" --receipt-sha256 "$RECEIPT_SHA" \
+            --sdk "$ANDROID_HOME/build-tools/37.0.0" --output "$work/signed"
+      - name: Enable ephemeral Android emulator acceleration
+        run: sudo chmod a+rw /dev/kvm
+      - name: Check official Universal APK exact replacement on Android 16
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
+        with:
+          api-level: 36
+          arch: x86_64
+          target: google_apis
+          ram-size: 4096M
+          disable-animations: true
+          script: >-
+            python3 scripts/verify-android-installation.py --verify-exact-replacement
+            --version 5.1.4 --code 55100400 --baselines 5.1.2-optimized 5.1.2-full-universal
+            --candidate "$ANDROID514_PRIVATE/signed/DicodePing-5.1.4-universal.apk"
+      - name: Remove all private inputs and signed proof packages without publishing
+        if: always()
+        shell: bash
+        run: |
+          case "${ANDROID514_PRIVATE:-}" in
+            "$RUNNER_TEMP"/official-android514.*) rm -rf -- "$ANDROID514_PRIVATE" ;;
+          esac

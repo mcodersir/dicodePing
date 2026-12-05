@@ -1,0 +1,319 @@
+name: DicodePing 5.1.4 detached Android owned WARP release-shape proof
+
+# Opt in only on the development branch by including [fox-warp-android-release-shape-514]
+# in the tip commit message. No workflow can invoke this job to publish anything.
+on:
+  push:
+    branches: [codex/dev-5.1.4]
+  workflow_dispatch:
+    inputs:
+      source_sha:
+        description: Exact reviewed development source SHA
+        type: string
+        required: true
+      recipient_sha256:
+        description: Reviewed public transport certificate SHA-256
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: dicode-fox-warp-android-release-shape-514
+  cancel-in-progress: false
+
+jobs:
+  main-android:
+    if: github.repository == 'mcodersir/dicodePing' && github.ref == 'refs/heads/codex/dev-5.1.4' && ((github.event_name == 'push' && contains(github.event.head_commit.message, '[fox-warp-android-release-shape-514]')) || github.event_name == 'workflow_dispatch')
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      DICODE_GEODATA_PINS: scripts/geodata-pins-5.0.9.json
+    steps:
+    - uses: actions/checkout@v7
+      with:
+        ref: ${{ github.sha }}
+        persist-credentials: false
+    - name: Assert manual pins before any build
+      if: github.event_name == 'workflow_dispatch'
+      env:
+        REVIEWED_SOURCE: ${{ inputs.source_sha }}
+        REVIEWED_CERT: ${{ inputs.recipient_sha256 }}
+        CONFIGURED_CERT: ${{ vars.ANDROID_514_TRANSPORT_CERT_SHA256 }}
+      shell: bash
+      run: |
+        set -euo pipefail
+        [[ "$REVIEWED_SOURCE" =~ ^[0-9a-f]{40}$ && "$REVIEWED_SOURCE" == "$GITHUB_SHA" ]]
+        [[ "$REVIEWED_CERT" =~ ^[0-9a-f]{64}$ && "$REVIEWED_CERT" == "$CONFIGURED_CERT" ]]
+    - name: Assert exact source and explain proof limits
+      shell: bash
+      run: |
+        test "$RUNNER_ENVIRONMENT" = github-hosted
+        test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+        if printenv | cut -d= -f1 | grep -q '^DICODE_KEY'; then
+          echo 'Official signer inputs are forbidden' >&2
+          exit 1
+        fi
+        echo 'Detached package parity only. No official signer, rollout, enrollment, or runtime.'
+    - uses: actions/setup-python@v6
+      with:
+        python-version: "3.15"
+    - uses: actions/setup-go@v6
+      with:
+        go-version: 1.27.3
+        cache: false
+    - uses: actions/setup-java@v5
+      with:
+        distribution: temurin
+        java-version: 27
+    - uses: android-actions/setup-android@v4
+    - name: Install SDK and NDK
+      shell: bash
+      run: sdkmanager "platforms;android-37.0" "build-tools;37.0.0" "ndk;29.0.14206865"
+    - name: Separate build inputs from the reviewed checkout
+      shell: bash
+      run: |
+        set -euo pipefail
+        umask 077
+        private=$(mktemp -d "$RUNNER_TEMP/warp-shape-job.XXXXXXXX")
+        printf 'WARP_JOB_DIR=%s\n' "$private" >> "$GITHUB_ENV"
+        mkdir "$private/ordinary-source"
+        git archive "$GITHUB_SHA" | tar -xf - -C "$private/ordinary-source"
+    - name: Build pinned hev TUN
+      shell: bash
+      run: |
+        cd "${WARP_JOB_DIR:?}/ordinary-source"
+        export NDK_HOME="$ANDROID_HOME/ndk/29.0.14206865"
+        git config --global http.version HTTP/1.1
+        for attempt in 1 2 3 4; do
+          if git clone --branch 2.4.4-P78 --depth 1 https://github.com/patterniha/PattNG.git native-upstream; then
+            break
+          fi
+          rm -rf native-upstream
+          test "$attempt" -lt 4
+          sleep $((attempt * 5))
+        done
+        test "$(git -C native-upstream rev-parse HEAD)" = "79e2b783a692e8926a2060bfa4e1dafcf11cbfba"
+        for attempt in 1 2 3 4; do
+          if git -C native-upstream submodule update --init --recursive --depth 1; then
+            break
+          fi
+          test "$attempt" -lt 4
+          sleep $((attempt * 5))
+        done
+        git -C native-upstream/hev-socks5-tunnel fetch --depth 1 origin refs/tags/2.20.0
+        git -C native-upstream/hev-socks5-tunnel checkout --detach FETCH_HEAD
+        test "$(git -C native-upstream/hev-socks5-tunnel rev-parse HEAD)" = "75dbc1e9ace6c70d3d1b94df7c283efe1de7effc"
+        git -C native-upstream/hev-socks5-tunnel submodule update --init --recursive --depth 1
+        bash native-upstream/compile-hevtun.sh
+        cp -r native-upstream/libs apps/android/app/
+    - name: Build pinned Fox, sing-box and Xray for all Android ABIs
+      shell: bash
+      env:
+        DICODE_ANDROID_XRAY_WRAPPER: 31b8ca3bdab48f1726cbe6951ed83b7edd0a1431
+        DICODE_ANDROID_XRAY_CORE: 15494e07126ff81ca9fbd898aabfeabb9690aa4e
+      run: |
+        cd "${WARP_JOB_DIR:?}/ordinary-source"
+        export ANDROID_NDK_HOME="$ANDROID_HOME/ndk/29.0.14206865"
+        python scripts/stage-fox.py --version 5.1.2 --android --output apps/android/app/libs
+        python scripts/stage-singbox.py --release-build --android --output apps/android/app/libs
+        bash scripts/build-android-core.sh
+    - name: Generate the release-shaped main packages under a disposable test identity
+      shell: bash
+      env:
+        DICODE_KEYSTORE_PASSWORD: test-only-not-a-real-credential
+        DICODE_KEY_PASSWORD: test-only-not-a-real-credential
+        DICODE_KEY_ALIAS: preflight
+      run: |
+        cd "${WARP_JOB_DIR:?}/ordinary-source"
+        umask 077
+        sandbox=$(mktemp -d "$RUNNER_TEMP/dicode-android-514.XXXXXXXX")
+        trap 'rm -rf -- "$sandbox"' EXIT
+        export DICODE_KEYSTORE_PATH="$sandbox/preflight.p12"
+        keytool -genkeypair -storetype PKCS12 -keyalg RSA -keysize 2048 -validity 2 \
+          -dname 'CN=DicodePing disposable package preflight' -alias "$DICODE_KEY_ALIAS" \
+          -keystore "$DICODE_KEYSTORE_PATH" -storepass:env DICODE_KEYSTORE_PASSWORD -keypass:env DICODE_KEY_PASSWORD
+        cert=$(keytool -exportcert -alias "$DICODE_KEY_ALIAS" -keystore "$DICODE_KEYSTORE_PATH" \
+          -storepass:env DICODE_KEYSTORE_PASSWORD | sha256sum | cut -d' ' -f1)
+        [[ "$cert" =~ ^[0-9a-f]{64}$ ]]
+        official_pin=0a483317ee0bd0e2aea48d2be72c30f206d3cceb3f178ea18ca22a17d6cdfcc0
+        test "$cert" != "$official_pin"
+        test -x "$ANDROID_HOME/ndk/29.0.14206865/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-strip"
+        for attempt in 1 2 3; do
+          if (cd apps/android && bash ./gradlew assembleFdroidRelease assembleTvRelease --no-daemon -PdicodeVersion=5.1.4) 2>&1 | tee "$sandbox/gradle.log"; then
+            break
+          fi
+          # Retry resolution failures only; compiler, signing and test failures are final.
+          if [ "$attempt" -eq 3 ] || ! grep -Eq 'could not resolve plugin artifact|Could not (GET|HEAD)|Read timed out|Connection reset' "$sandbox/gradle.log"; then
+            exit 1
+          fi
+          sleep $((attempt * 15))
+        done
+        mkdir "$sandbox/scripts" "$sandbox/dist-android"
+        for variant in universal arm64-v8a armeabi-v7a x86_64 x86; do
+          package="DicodePing-5.1.4-${variant}.apk"
+          find apps/android/app/build/outputs/apk/fdroid/release -type f -name "$package" > "$sandbox/matches"
+          test "$(wc -l < "$sandbox/matches")" -eq 1
+          cp -- "$(cat "$sandbox/matches")" "$sandbox/dist-android/$package"
+        done
+        for variant in universal arm64-v8a armeabi-v7a; do
+          package="DicodePing-5.1.4-tv-${variant}.apk"
+          find apps/android/app/build/outputs/apk/tv/release -type f -name "$package" > "$sandbox/matches"
+          test "$(wc -l < "$sandbox/matches")" -eq 1
+          cp -- "$(cat "$sandbox/matches")" "$sandbox/dist-android/$package"
+        done
+        cp -- scripts/{verify_elf_alignment.py,android_core_editions.py,geodata-pins-5.0.9.json} "$sandbox/scripts/"
+        # Only private scratch copies may trust the one-run test identity. The
+        # real release scripts and pin remain intact and cannot accept these APKs.
+        for script in canonicalize-apks.py verify-release-apks.py; do
+          test "$(grep -o "$official_pin" "scripts/$script" | wc -l)" -eq 1
+          sed "s/$official_pin/$cert/" "scripts/$script" > "$sandbox/scripts/$script"
+        done
+        (
+          cd "$sandbox"
+          python scripts/canonicalize-apks.py --version 5.1.4 --code 55100400 --count 8 --optimized-primary
+          echo 'The following verifier output refers ONLY to the disposable test certificate.'
+          python scripts/verify-release-apks.py --version 5.1.4 --code 55100400 --tv-splits --optimized-primary
+          (cd dist-android && sha256sum --strict -c SHA256SUMS-android.txt)
+          python -B "$GITHUB_WORKSPACE/tools/qa/android/test_verify_installer_probe_absent.py"
+          python -B "$GITHUB_WORKSPACE/tools/qa/android/verify_installer_probe_absent.py" \
+            --tools "$ANDROID_HOME/build-tools/37.0.0" --directory dist-android
+        )
+        git -C "$GITHUB_WORKSPACE" diff --exit-code HEAD --
+        for script in canonicalize-apks.py verify-release-apks.py; do
+          cmp -- "$GITHUB_WORKSPACE/scripts/$script" "scripts/$script"
+        done
+        private="$WARP_JOB_DIR"
+        mkdir "$private/ordinary"
+        cp -- "$sandbox/dist-android/"*.apk "$private/ordinary/"
+        test "$(find "$private/ordinary" -maxdepth 1 -type f -name '*.apk' | wc -l)" -eq 8
+        printf '%s\n' "$cert" > "$private/ordinary.cert"
+    - name: Build exact API28 ordinary input in a separate disposable source tree
+      shell: bash
+      run: |
+        set -euo pipefail
+        : "${WARP_JOB_DIR:?}"
+        case "$WARP_JOB_DIR" in "$RUNNER_TEMP"/warp-shape-job.*) ;; *) exit 1;; esac
+        legacy_tree="$WARP_JOB_DIR/api28-source"
+        mkdir "$legacy_tree"
+        git archive "$GITHUB_SHA" | tar -xf - -C "$legacy_tree"
+        (
+          cd "$legacy_tree"
+          export NDK_HOME="$ANDROID_HOME/ndk/29.0.14206865" ANDROID_NDK_HOME="$ANDROID_HOME/ndk/29.0.14206865"
+          export DICODE_XRAY_ANDROID_API=28 DICODE_XRAY_ANDROID_TARGET=android/arm64 ABI=arm64-v8a
+          export DICODE_ANDROID_XRAY_WRAPPER=31b8ca3bdab48f1726cbe6951ed83b7edd0a1431
+          export DICODE_ANDROID_XRAY_CORE=15494e07126ff81ca9fbd898aabfeabb9690aa4e
+          git clone --branch 2.4.4-P78 --depth 1 https://github.com/patterniha/PattNG.git native-upstream
+          test "$(git -C native-upstream rev-parse HEAD)" = 79e2b783a692e8926a2060bfa4e1dafcf11cbfba
+          git -C native-upstream submodule update --init --recursive --depth 1 AndroidLibXrayLite hev-socks5-tunnel
+          git -C native-upstream/hev-socks5-tunnel fetch --depth 1 origin refs/tags/2.20.0
+          git -C native-upstream/hev-socks5-tunnel checkout --detach FETCH_HEAD
+          test "$(git -C native-upstream/hev-socks5-tunnel rev-parse HEAD)" = 75dbc1e9ace6c70d3d1b94df7c283efe1de7effc
+          git -C native-upstream/hev-socks5-tunnel submodule update --init --recursive --depth 1
+          bash scripts/stage-android9-hev.sh "$ABI" native-upstream apps/android/app/libs
+          python scripts/stage-fox.py --version 5.1.2 --android --android9-proof-abi "$ABI" --output apps/android/app/libs
+          bash scripts/build-android-core.sh
+          python -B scripts/test-android9-disposable-proof.py
+          set -euo pipefail
+          umask 077
+          work="$(mktemp -d "$RUNNER_TEMP/qa-api28.XXXXXXXX")"
+          trap 'rm -rf -- "$work" apps/android/app/build/outputs/apk/fdroid/release' EXIT
+          tools="$ANDROID_HOME/build-tools/37.0.0"
+          output=apps/android/app/build/outputs/apk/fdroid/release
+          name=qa-disposable-unsigned-5.1.4-api28-arm64-v8a.apk
+          test ! -e "$output"
+          (
+            cd apps/android
+            ./gradlew :app:assembleFdroidRelease --no-daemon -PdicodeAndroid9DisposableProof=true \
+              -PdicodeVersion=5.1.4 -PABI_FILTERS=arm64-v8a
+          )
+          mapfile -d '' -t apks < <(find "$output" -type f -name '*.apk' -print0)
+          test "${#apks[@]}" -eq 1
+          test "${apks[0]}" = "$output/$name"
+          if "$tools/apksigner" verify --min-sdk-version 28 "$output/$name" >"$work/unsigned-verify.log" 2>&1; then
+            echo 'Gradle unexpectedly produced a signed APK.' >&2
+            exit 1
+          fi
+          password="$(openssl rand -hex 24)"
+          keytool -genkeypair -keystore "$work/qa.p12" -storetype PKCS12 \
+            -storepass "$password" -keypass "$password" -alias qa -keyalg RSA \
+            -keysize 2048 -validity 2 -dname 'CN=DicodePing disposable Android 9 proof'
+          keytool -exportcert -keystore "$work/qa.p12" -storepass "$password" -alias qa \
+            -file "$work/qa.der"
+          cert="$(sha256sum "$work/qa.der" | cut -d' ' -f1)"
+          "$tools/zipalign" -P 16 -f 4 "$output/$name" "$work/aligned.apk"
+          final="$work/qa-disposable-signed-5.1.4-api28-arm64-v8a.apk"
+          "$tools/apksigner" sign --ks "$work/qa.p12" --ks-key-alias qa \
+            --ks-pass "pass:$password" --key-pass "pass:$password" --min-sdk-version 28 --v1-signing-enabled true --v2-signing-enabled true --v3-signing-enabled true \
+            --out "$final" "$work/aligned.apk"
+          python -B scripts/verify-android9-disposable-proof.py "$final" --expected-disposable-cert "$cert"
+          cp -- "$final" "$WARP_JOB_DIR/DicodePing-5.1.4-android9-optimized-arm64-v8a.apk"
+          printf '%s\n' "$cert" > "$WARP_JOB_DIR/legacy.cert"
+        )
+    - name: Verify pinned provider and package parity without publishing
+      env:
+        ANDROID514_REVIEWED_SOURCE: ${{ inputs.source_sha }}
+        ANDROID514_REVIEWED_RECIPIENT: ${{ inputs.recipient_sha256 }}
+        ANDROID514_RECIPIENT_CERT_B64: ${{ vars.ANDROID_514_TRANSPORT_CERT_B64 }}
+      shell: bash
+      run: |
+        set -euo pipefail
+        umask 077
+        : "${WARP_JOB_DIR:?}"
+        case "$WARP_JOB_DIR" in "$RUNNER_TEMP"/warp-shape-job.*) ;; *) exit 1;; esac
+        if [[ "$GITHUB_EVENT_NAME" == workflow_dispatch ]]; then
+          : "${ANDROID514_RECIPIENT_CERT_B64:?}"
+          printf '%s' "$ANDROID514_RECIPIENT_CERT_B64" | base64 --decode > "$WARP_JOB_DIR/recipient.pem"
+          export ANDROID514_REVIEWED_EXPORT="$WARP_JOB_DIR"
+        fi
+        unset ANDROID514_RECIPIENT_CERT_B64
+        export PYTHONPATH="$GITHUB_WORKSPACE/scripts"
+        bash tools/qa/fox-warp/stage-android-provider.sh "$WARP_JOB_DIR/provider"
+        legacy="$WARP_JOB_DIR/DicodePing-5.1.4-android9-optimized-arm64-v8a.apk"
+        sha() { sha256sum "$1" | cut -d' ' -f1; }
+        provider_pin=$(cat "$WARP_JOB_DIR/provider/owned-warp.sha256")
+        test "$(sha "$WARP_JOB_DIR/provider/jniLibs/arm64-v8a/libdicode_fox_owned_entry.so")" = "$provider_pin"
+        python -B - "$WARP_JOB_DIR" "$GITHUB_SHA" <<'PY'
+        import hashlib, json, pathlib, sys
+        folder = pathlib.Path(sys.argv[1])
+        def digest(file):
+            with file.open("rb") as stream:
+                return hashlib.file_digest(stream, "sha256").hexdigest()
+        expected = {
+            f"DicodePing-5.1.4-{x}.apk" for x in
+            ("universal", "arm64-v8a", "armeabi-v7a", "x86", "x86_64", "tv-universal", "tv-arm64-v8a", "tv-armeabi-v7a")
+        }
+        if {item.name for item in (folder / "ordinary").iterdir()} != expected:
+            raise SystemExit("ordinary matrix differs from the verified artifact set")
+        receipt = {
+            "scope": "disposable-no-publication-input",
+            "source_sha": sys.argv[2],
+            "ordinary": {name: digest(folder / "ordinary" / name) for name in sorted(expected)},
+            "legacy": digest(folder / "DicodePing-5.1.4-android9-optimized-arm64-v8a.apk"),
+            "ordinary_cert": (folder / "ordinary.cert").read_text().strip(),
+            "legacy_cert": (folder / "legacy.cert").read_text().strip(),
+            "license_sha256": digest(folder / "provider/assets/dicode/fox-owned-entry/LICENSE-Aether-AGPL.txt"),
+        }
+        (folder / "input.json").write_text(json.dumps(receipt, sort_keys=True))
+        PY
+        python -B tools/qa/fox-warp/build-disposable-android-release-shape-514.py \
+          --ordinary "$WARP_JOB_DIR/ordinary" --legacy "$legacy" --stage "$WARP_JOB_DIR/provider" \
+          --source-sha "$GITHUB_SHA" --provider-pin "$provider_pin" \
+          --input-receipt "$WARP_JOB_DIR/input.json" --input-receipt-pin "$(sha "$WARP_JOB_DIR/input.json")"
+    - name: Retain only the encrypted manual signing handoff
+      if: github.event_name == 'workflow_dispatch'
+      uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+      with:
+        name: android-514-sealed-${{ github.run_id }}-${{ github.run_attempt }}
+        path: ${{ env.WARP_JOB_DIR }}/android-5.1.4-unsigned.cms
+        compression-level: 0
+        if-no-files-found: error
+        retention-days: 1
+    - name: Remove private package proof inputs
+      if: always()
+      shell: bash
+      run: |
+        case "${WARP_JOB_DIR:-}" in
+          "$RUNNER_TEMP"/warp-shape-job.*) rm -rf -- "$WARP_JOB_DIR" ;;
+        esac
