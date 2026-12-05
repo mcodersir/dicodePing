@@ -1,0 +1,134 @@
+name: DicodePing 5.1.4 Android package preflight (no publication)
+
+# Opt in only on the development branch by including [android-package-preflight-514]
+# in the tip commit message. No workflow can invoke this job to publish anything.
+on:
+  push:
+    branches: [codex/dev-5.1.4]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: dicode-android-package-preflight-514
+  cancel-in-progress: false
+
+jobs:
+  main-android:
+    if: github.repository == 'mcodersir/dicodePing' && github.ref == 'refs/heads/codex/dev-5.1.4' && contains(github.event.head_commit.message, '[android-package-preflight-514]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      DICODE_GEODATA_PINS: scripts/geodata-pins-5.0.9.json
+    steps:
+    - uses: actions/checkout@v7
+      with:
+        ref: ${{ github.sha }}
+        persist-credentials: false
+    - name: Assert exact source and explain proof limits
+      shell: bash
+      run: |
+        test "$RUNNER_ENVIRONMENT" = github-hosted
+        test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+        echo 'Main optimized Android (API 29+) and phone/TV package structure only.'
+        echo 'No Android 9, owned Fox WARP, downloadable split catalog, official signer, or upgrade claim.'
+    - uses: actions/setup-python@v6
+      with:
+        python-version: "3.15"
+    - uses: actions/setup-go@v6
+      with:
+        go-version: 1.27.3
+        cache: false
+    - uses: actions/setup-java@v5
+      with:
+        distribution: temurin
+        java-version: 27
+    - uses: android-actions/setup-android@v4
+    - name: Install SDK and NDK
+      shell: bash
+      run: sdkmanager "platforms;android-37.0" "build-tools;37.0.0" "ndk;29.0.14206865"
+    - name: Build pinned hev TUN
+      shell: bash
+      run: |
+        export NDK_HOME="$ANDROID_HOME/ndk/29.0.14206865"
+        git config --global http.version HTTP/1.1
+        for attempt in 1 2 3 4; do
+          if git clone --branch 2.4.4-P78 --depth 1 https://github.com/patterniha/PattNG.git native-upstream; then
+            break
+          fi
+          rm -rf native-upstream
+          test "$attempt" -lt 4
+          sleep $((attempt * 5))
+        done
+        test "$(git -C native-upstream rev-parse HEAD)" = "79e2b783a692e8926a2060bfa4e1dafcf11cbfba"
+        for attempt in 1 2 3 4; do
+          if git -C native-upstream submodule update --init --recursive --depth 1; then
+            break
+          fi
+          test "$attempt" -lt 4
+          sleep $((attempt * 5))
+        done
+        git -C native-upstream/hev-socks5-tunnel fetch --depth 1 origin refs/tags/2.20.0
+        git -C native-upstream/hev-socks5-tunnel checkout --detach FETCH_HEAD
+        test "$(git -C native-upstream/hev-socks5-tunnel rev-parse HEAD)" = "75dbc1e9ace6c70d3d1b94df7c283efe1de7effc"
+        git -C native-upstream/hev-socks5-tunnel submodule update --init --recursive --depth 1
+        bash native-upstream/compile-hevtun.sh
+        cp -r native-upstream/libs apps/android/app/
+    - name: Build pinned Fox, sing-box and Xray for all Android ABIs
+      shell: bash
+      env:
+        DICODE_ANDROID_XRAY_WRAPPER: 31b8ca3bdab48f1726cbe6951ed83b7edd0a1431
+        DICODE_ANDROID_XRAY_CORE: 15494e07126ff81ca9fbd898aabfeabb9690aa4e
+      run: |
+        export ANDROID_NDK_HOME="$ANDROID_HOME/ndk/29.0.14206865"
+        python scripts/stage-fox.py --version 5.1.2 --android --output apps/android/app/libs
+        python scripts/stage-singbox.py --release-build --android --output apps/android/app/libs
+        bash scripts/build-android-core.sh
+    - name: Generate the release-shaped main packages under a disposable test identity
+      shell: bash
+      env:
+        DICODE_KEYSTORE_PASSWORD: test-only-not-a-real-credential
+        DICODE_KEY_PASSWORD: test-only-not-a-real-credential
+        DICODE_KEY_ALIAS: preflight
+      run: |
+        umask 077
+        sandbox=$(mktemp -d "$RUNNER_TEMP/dicode-android-514.XXXXXXXX")
+        trap 'rm -rf -- "$sandbox"' EXIT
+        export DICODE_KEYSTORE_PATH="$sandbox/preflight.p12"
+        keytool -genkeypair -storetype PKCS12 -keyalg RSA -keysize 2048 -validity 2 \
+          -dname 'CN=DicodePing disposable package preflight' -alias "$DICODE_KEY_ALIAS" \
+          -keystore "$DICODE_KEYSTORE_PATH" -storepass:env DICODE_KEYSTORE_PASSWORD -keypass:env DICODE_KEY_PASSWORD
+        cert=$(keytool -exportcert -alias "$DICODE_KEY_ALIAS" -keystore "$DICODE_KEYSTORE_PATH" \
+          -storepass:env DICODE_KEYSTORE_PASSWORD | sha256sum | cut -d' ' -f1)
+        [[ "$cert" =~ ^[0-9a-f]{64}$ ]]
+        official_pin=0a483317ee0bd0e2aea48d2be72c30f206d3cceb3f178ea18ca22a17d6cdfcc0
+        test "$cert" != "$official_pin"
+        (cd apps/android && bash ./gradlew assembleFdroidRelease assembleTvRelease --no-daemon -PdicodeVersion=5.1.4)
+        mkdir "$sandbox/scripts" "$sandbox/dist-android"
+        for variant in universal arm64-v8a armeabi-v7a x86_64 x86; do
+          package="DicodePing-5.1.4-${variant}.apk"
+          find apps/android/app/build/outputs/apk/fdroid/release -type f -name "$package" > "$sandbox/matches"
+          test "$(wc -l < "$sandbox/matches")" -eq 1
+          cp -- "$(cat "$sandbox/matches")" "$sandbox/dist-android/$package"
+        done
+        for variant in universal arm64-v8a armeabi-v7a; do
+          package="DicodePing-5.1.4-tv-${variant}.apk"
+          find apps/android/app/build/outputs/apk/tv/release -type f -name "$package" > "$sandbox/matches"
+          test "$(wc -l < "$sandbox/matches")" -eq 1
+          cp -- "$(cat "$sandbox/matches")" "$sandbox/dist-android/$package"
+        done
+        cp -- scripts/{verify_elf_alignment.py,android_core_editions.py,geodata-pins-5.0.9.json} "$sandbox/scripts/"
+        # Only private scratch copies may trust the one-run test identity. The
+        # real release scripts and pin remain intact and cannot accept these APKs.
+        for script in canonicalize-apks.py verify-release-apks.py; do
+          test "$(grep -o "$official_pin" "scripts/$script" | wc -l)" -eq 1
+          sed "s/$official_pin/$cert/" "scripts/$script" > "$sandbox/scripts/$script"
+        done
+        (
+          cd "$sandbox"
+          python scripts/canonicalize-apks.py --version 5.1.4 --code 55100400 --count 8 --optimized-primary
+          echo 'The following verifier output refers ONLY to the disposable test certificate.'
+          python scripts/verify-release-apks.py --version 5.1.4 --code 55100400 --tv-splits --optimized-primary
+          (cd dist-android && sha256sum --strict -c SHA256SUMS-android.txt)
+        )
+        git diff --exit-code -- scripts/canonicalize-apks.py scripts/verify-release-apks.py
