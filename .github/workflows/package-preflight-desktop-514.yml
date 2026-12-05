@@ -74,6 +74,7 @@ jobs:
         set -euo pipefail
         test "$RUNNER_ENVIRONMENT" = github-hosted
         test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+        printf 'Verified source: %s (%s)\n' "$GITHUB_SHA" "$(git rev-parse HEAD^{tree})"
     - uses: actions/setup-python@v6
       with:
         python-version: "3.15"
