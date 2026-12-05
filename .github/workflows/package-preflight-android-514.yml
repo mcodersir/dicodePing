@@ -221,6 +221,7 @@ jobs:
         target: android-tv
         profile: tv_1080p
         avd-name: dicode-tv-514
+        emulator-port: 5556
         ram-size: 4096M
         disable-animations: true
         script: bash tools/qa/android/verify_tv_offline_launch.sh "$DICODE_TEST_INSTALL_DIR"

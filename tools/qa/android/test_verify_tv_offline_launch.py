@@ -14,10 +14,26 @@ package=ir.dicode.ping.tv
 component=$package/com.v2ray.ang.ui.main.MainActivity
 file=DicodePing-5.1.4-tv-universal.apk
 path=/data/app/~~stuff/ir.dicode.ping.tv-hash==/base.apk
-ANDROID_SERIAL=emulator-5554
+ANDROID_SERIAL=emulator-5556
+ANDROID_AVD_HOME=/fixture/avd
+ANDROID_HOME=/fixture/sdk
 [[ "$test_case" != "physical" ]] || ANDROID_SERIAL=1234-device
 sleep() { :; }
 cat() {
+  if [[ "$*" == "-- /fixture/avd/dicode-tv-514.avd/config.ini" ]]; then
+    [[ "$test_case" != "host-missing" ]] || return 2
+    if [[ "$test_case" == "host-tag" ]]; then echo tag.id=google_apis; else echo 'tag.id = android-tv'; fi
+    if [[ "$test_case" == "host-profile" ]]; then echo hw.device.name=pixel; else echo hw.device.name=tv_1080p; fi
+    if [[ "$test_case" == "host-image" ]]; then
+      echo image.sysdir.1=system-images/android-36/google_apis/x86_64/
+    elif [[ "$test_case" == "absolute-image" ]]; then
+      echo image.sysdir.1=/fixture/sdk/system-images/android-36/android-tv/x86_64/
+    else
+      echo image.sysdir.1=system-images/android-36/android-tv/x86_64/
+    fi
+    if [[ "$test_case" == "ambiguous-config" ]]; then echo tag.id=android-tv; fi
+    return 0
+  fi
   test "$1" = tv-expected.sha256 || return 2
   echo "$digest  $file"
 }
@@ -31,8 +47,20 @@ adb() {
     "shell getprop ro.boot.qemu") echo 1 ;;
     "shell getprop ro.build.version.sdk") echo 36 ;;
     "shell getprop ro.product.cpu.abi") echo x86_64 ;;
+    "emu avd name")
+      if [[ "$test_case" == "stale-console" ]]; then printf 'phone\nOK\n'; else printf 'dicode-tv-514\nOK\n'; fi ;;
     "shell getprop ro.build.characteristics")
-      if [[ "$test_case" == "phone" ]]; then echo default; else echo tv; fi ;;
+      case "$test_case" in
+        empty-property) : ;;
+        old-tv-property) echo 'tv,emulator' ;;
+        *) echo television ;;
+      esac ;;
+    "shell dumpsys uimode")
+      case "$test_case" in
+        phone) echo ' mCurUiMode=0x11 mUiModeLocked=false' ;;
+        bad-mode) echo ' mCurUiMode=0x14 mUiModeLocked=false'; echo ' mCurUiMode=0x24' ;;
+        *) echo ' mCurUiMode=0x24 mUiModeLocked=false' ;;
+      esac ;;
     "shell pm list features")
       if [[ "$test_case" != "no-feature" ]]; then echo feature:android.software.leanback; fi ;;
     "shell cmd connectivity airplane-mode enable") : ;;
@@ -72,14 +100,19 @@ def run(case):
 
 class TvLaunchFixture(unittest.TestCase):
     def test_exact_package_leanback_start_and_four_dpad_inputs(self):
-        r = run("ok")
-        self.assertEqual(r.returncode, 0, r.stderr)
-        self.assertIn("PASS Android 16 TV emulator", r.stdout)
-        self.assertEqual(r.stderr.count("input keyevent KEYCODE_DPAD"), 4)
-        self.assertIn("LEANBACK_LAUNCHER", r.stderr)
+        for case in ("ok", "absolute-image", "old-tv-property", "empty-property"):
+            with self.subTest(case=case):
+                r = run(case)
+                self.assertEqual(r.returncode, 0, r.stderr)
+                self.assertIn("PASS Android 16 TV emulator", r.stdout)
+                self.assertEqual(r.stderr.count("input keyevent KEYCODE_DPAD"), 4)
+                self.assertIn("LEANBACK_LAUNCHER", r.stderr)
 
     def test_non_tv_or_networked_target_fails_before_install(self):
-        for case in ("physical", "phone", "no-feature", "network", "baseline"):
+        for case in (
+            "physical", "phone", "no-feature", "network", "baseline", "stale-console",
+            "host-missing", "host-tag", "host-image", "host-profile", "bad-mode", "ambiguous-config",
+        ):
             with self.subTest(case=case):
                 r = run(case)
                 self.assertNotEqual(r.returncode, 0)

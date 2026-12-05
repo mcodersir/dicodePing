@@ -64,7 +64,8 @@ jobs:
           test "$(git -C native-upstream rev-parse HEAD)" = "79e2b783a692e8926a2060bfa4e1dafcf11cbfba"
           git -C native-upstream submodule update --init --depth 1 AndroidLibXrayLite
           export ANDROID_NDK_HOME="$ANDROID_HOME/ndk/29.0.14206865"
-          export DICODE_XRAY_ANDROID_TARGET=android/arm64
+          # Use the builder's accepted API 29 default ABI set; Gradle selects only ARM64 for QA.
+          unset DICODE_XRAY_ANDROID_API DICODE_XRAY_ANDROID_TARGET
           bash scripts/build-android-core.sh
       - name: Prove official lanes stay closed and QA package bytes are exact
         shell: bash

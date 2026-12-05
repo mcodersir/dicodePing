@@ -23,10 +23,35 @@ qemu=$(adb_tv shell getprop ro.boot.qemu)
 [[ "$qemu" == 1 || "$qemu" == true ]] || fail 'not an emulator'
 test "$(adb_tv shell getprop ro.build.version.sdk)" = 36 || fail 'wrong system image API'
 test "$(adb_tv shell getprop ro.product.cpu.abi)" = x86_64 || fail 'wrong system image ABI'
-characteristics=$(adb_tv shell getprop ro.build.characteristics)
-[[ ",$characteristics," == *,tv,* ]] || fail 'not a TV system image'
+# The console/host config and the guest prove TV independently. Product
+# build-characteristics tokens alone do not identify an Android TV runtime.
+avd=dicode-tv-514
+console=$(adb_tv emu avd name)
+test "$console" = "$(printf '%s\nOK' "$avd")" || fail 'unexpected emulator console AVD'
+avd_home="${ANDROID_AVD_HOME:-${ANDROID_USER_HOME:-$HOME/.android}/avd}"
+config=$(cat -- "$avd_home/$avd.avd/config.ini") || fail 'missing host AVD config'
+config_value() {
+  awk -F= -v key="$1" '{
+    k=$1; gsub(/^[ \t]+|[ \t]+$/, "", k)
+    if (k == key) { x=substr($0, index($0, "=")+1); gsub(/^[ \t]+|[ \t\r]+$/, "", x); value=x; count++ }
+  } END { if (count != 1 || value == "") exit 2; print value }' <<< "$config"
+}
+test "$(config_value tag.id)" = android-tv || fail 'host AVD is not tagged Android TV'
+test "$(config_value hw.device.name)" = tv_1080p || fail 'host AVD is not the 1080p television profile'
+image=$(config_value image.sysdir.1) || fail 'missing or ambiguous host system image'
+expected_image=system-images/android-36/android-tv/x86_64
+case "${image%/}" in
+  "$expected_image"|"${ANDROID_HOME:?}/$expected_image") ;;
+  *) fail 'host AVD uses an unexpected system image' ;;
+esac
 features=$(adb_tv shell pm list features)
 grep -Fqx 'feature:android.software.leanback' <<< "$features" || fail 'missing Leanback platform feature'
+mode_dump=$(adb_tv shell dumpsys uimode)
+mode=$(sed -nE 's/.*(^|[[:blank:]])mCurUiMode=0x([[:xdigit:]]{1,4})([[:blank:]].*)?$/\2/p' <<< "$mode_dump")
+[[ "$mode" =~ ^[[:xdigit:]]{1,4}$ ]] && (( (16#$mode & 15) == 4 )) ||
+  fail 'guest is not in television UI mode'
+characteristics=$(adb_tv shell getprop ro.build.characteristics)
+printf 'Verified TV AVD tag/profile and guest Leanback/TV UI mode; build characteristics: %s\n' "$characteristics"
 
 adb_tv shell cmd connectivity airplane-mode enable
 if grep -Fqx 'feature:android.hardware.wifi' <<< "$features"; then adb_tv shell svc wifi disable; fi
