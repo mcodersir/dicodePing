@@ -75,6 +75,15 @@ class DetachedReportTests(unittest.TestCase):
         self.assertIn("[extraction/unreadable-or-malformed]", output.getvalue())
         self.assertNotIn("never-publish", output.getvalue())
 
+    def test_consistent_short_driver_name(self):
+        actual = report()
+        driver = actual["runs"][0]["tool"]["driver"]
+        driver["name"] = "CodeQL"
+        self.assertEqual(check_sarif(actual), ({}, {}, 0, 0))
+        driver["name"] = "Not CodeQL"
+        with self.assertRaises(ValueError):
+            check_sarif(actual)
+
     def test_rejects_wrong_pinned_tool_version(self):
         actual = report()
         actual["runs"][0]["tool"]["driver"]["version"] = "0.0.0"

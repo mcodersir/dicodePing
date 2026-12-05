@@ -72,7 +72,7 @@ def check_sarif(doc):
     require(isinstance(runs, list) and len(runs) == 1, "sarif-runs")
     run = runs[0]
     driver = run["tool"]["driver"]
-    require(driver.get("name") == "CodeQL command-line toolchain", "sarif-tool-name")
+    require(driver.get("name") in ("CodeQL command-line toolchain", "CodeQL"), "sarif-tool-name")
     require(driver.get("organization") == "GitHub", "sarif-tool-org")
     require(driver.get("version") == VERSION, "sarif-tool-version")
     raw_rules = driver["rules"]
