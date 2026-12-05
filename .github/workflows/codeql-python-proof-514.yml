@@ -66,6 +66,7 @@ jobs:
           }
           suite='codeql/python-queries:codeql-suites/python-code-scanning.qls'
           cd "$scratch"
+          quiet_stage cli-version "$codeql" version --format=json
           quiet_stage resolve "$codeql" resolve queries --format=json -- "$suite"
           quiet_stage extract "$codeql" database create --language=python --build-mode=none \
             --source-root="$scratch/source" -- "$scratch/db"
@@ -77,4 +78,4 @@ jobs:
           python3 -B "$GITHUB_WORKSPACE/tools/qa/codeql/detached_python_report.py" \
             --bundle "$scratch/bundle" --source-root "$scratch/source" \
             --source-archive "$scratch/db/src.zip" --queries "$scratch/resolve.stdout" \
-            --sarif "$scratch/local.sarif"
+            --cli-version "$scratch/cli-version.stdout" --sarif "$scratch/local.sarif"
