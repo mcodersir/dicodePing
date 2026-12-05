@@ -26,6 +26,14 @@ class WebsiteReleaseGuardTest(unittest.TestCase):
     def test_exact_page_and_assets_pass(self):
         GUARD.verify(self.release, self.tag, self.html)
 
+    def test_appimage_package_names_remain_case_sensitive(self):
+        for suffix in ("linux-x64.AppImage", "linux-x64.AppImage.zsync"):
+            self.assertIn(suffix, self.links)
+        broken = self.html.replace('data-asset="linux-x64.AppImage"', 'data-asset="linux-x64.appimage"', 1)
+        self.assertNotEqual(broken, self.html)
+        with self.assertRaisesRegex(ValueError, "Missing published package"):
+            GUARD.verify(self.release, self.tag, broken)
+
     def test_actual_href_cannot_be_substituted_by_same_url_in_comment(self):
         url = next(iter(self.links.values()))
         swapped = self.html.replace(f'href="{url}"', 'href="https://example.invalid/wrong-package"', 1)

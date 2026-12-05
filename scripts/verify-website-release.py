@@ -18,7 +18,7 @@ class AssetLinkParser(HTMLParser):
             return
         urls = [value for key, value in attrs if key == "href"]
         if (tag != "a" or len(ids) != 1 or len(urls) != 1 or not ids[0] or not urls[0]
-            or not re.fullmatch(r"[a-z0-9][a-z0-9._-]{0,80}", ids[0]) or ids[0] in self.links):
+            or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]{0,80}", ids[0]) or ids[0] in self.links):
             raise ValueError("Malformed or duplicate package link")
         self.links[ids[0]] = urls[0]
 
