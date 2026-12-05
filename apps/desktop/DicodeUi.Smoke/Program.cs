@@ -560,6 +560,32 @@ static void VerifyOptionSettings()
         if (width < 620 && (Grid.GetColumn(port) != 0 || port.Bounds.Width > width)) throw new Exception("Settings input did not adapt to narrow viewport");
         using var bitmap = new RenderTargetBitmap(new PixelSize(width, 640)); bitmap.Render(view);
         bitmap.Save($"desktop-qa/settings-{width}.png", PngBitmapEncoderOptions.Default);
+        if (width == 320)
+        {
+            tab.SelectedItem = view.FindControl<TabItem>("tabSystemproxy")!;
+            Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+            var warning = view.FindControl<TextBlock>("windowsProxyRestoreWarning")!;
+            if (warning.IsVisible != OperatingSystem.IsWindows())
+                throw new Exception("Windows proxy warning visibility does not match the host platform");
+            // Linux headless: emulate only the notice's visibility; never touch proxy settings.
+            warning.SetCurrentValue(Visual.IsVisibleProperty, true);
+            Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+            var persian = ServiceLib.Resx.ResUI.ResourceManager.GetString("TbSettingsWindowsProxyRestoreWarning", culture);
+            if (string.IsNullOrWhiteSpace(persian) || !persian.Contains("ویندوز") || warning.Text != persian
+                || warning.TextWrapping != Avalonia.Media.TextWrapping.Wrap
+                || warning.Bounds.Width <= 0 || warning.Bounds.Width > width || warning.Bounds.Height <= warning.FontSize)
+                throw new Exception("Persian Windows proxy warning did not resolve and wrap at 320px");
+            var english = CultureInfo.GetCultureInfo("en");
+            var captions = typeof(v2rayN.Desktop.ViewModels.ThemeSettingViewModel).Assembly
+                .GetType("v2rayN.Desktop.Common.DesktopLiveLanguage", throwOnError: true)!
+                .GetMethod("UpdateCaptions", BindingFlags.Static | BindingFlags.NonPublic)!;
+            captions.Invoke(null, new object[] { english });
+            Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+            if (warning.Text == persian || warning.Text?.Contains("Do not change system proxy") != true)
+                throw new Exception("The already-open Windows proxy warning did not localize live");
+            captions.Invoke(null, new object[] { culture });
+            Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+        }
         window.Close(); Console.WriteLine($"Rendered responsive settings {width}px");
     }
 }

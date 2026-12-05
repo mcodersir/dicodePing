@@ -261,6 +261,7 @@ internal static class DesktopLiveLanguage
         "TbSettingsCurrentFontFamilyLinuxTip",
         "TbSettingsCustomSystemProxyPacPath",
         "TbSettingsCustomSystemProxyScriptPath",
+        "TbSettingsWindowsProxyRestoreWarning",
         "TbSettingsDefFingerprint",
         "TbSettingsDefUserAgent",
         "TbSettingsDefUserAgentTips",

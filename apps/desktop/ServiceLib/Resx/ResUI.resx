@@ -1546,6 +1546,9 @@ The "Get Certificate" action may fail if a self-signed certificate is used or if
   <data name="CertSet" xml:space="preserve">
     <value>Certificate set</value>
   </data>
+  <data name="TbSettingsWindowsProxyRestoreWarning" xml:space="preserve">
+    <value>Setting the system proxy or using PAC changes Windows proxy settings. Disconnecting or closing DicodePing may clear those settings instead of restoring the previous ones. On a work or school PC, choose “Do not change system proxy” before connecting, or ask your administrator.</value>
+  </data>
   <data name="TbSettingsCustomSystemProxyPacPath" xml:space="preserve">
     <value>Custom PAC file path</value>
   </data>

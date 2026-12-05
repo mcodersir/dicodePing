@@ -897,6 +897,13 @@
                     </StackPanel>
 
                     <TextBlock
+                        x:Name="windowsProxyRestoreWarning"
+                        Margin="{StaticResource Margin4}"
+                        DockPanel.Dock="Top"
+                        IsVisible="{Binding BlIsWindows}"
+                        Text="{DynamicResource DicodeLoc.TbSettingsWindowsProxyRestoreWarning}"
+                        TextWrapping="Wrap" />
+                    <TextBlock
                         Margin="{StaticResource Margin4}"
                         VerticalAlignment="Center"
                         DockPanel.Dock="Top"

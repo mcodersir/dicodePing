@@ -1540,6 +1540,9 @@
   <data name="CertSet" xml:space="preserve">
     <value>گواهی تنظیم شده است</value>
   </data>
+  <data name="TbSettingsWindowsProxyRestoreWarning" xml:space="preserve">
+    <value>تنظیم پروکسی سیستم یا استفاده از PAC، تنظیمات پروکسی ویندوز را تغییر می‌دهد. قطع اتصال یا بستن دیکد پینگ ممکن است این تنظیمات را پاک کند، بدون اینکه تنظیمات قبلی برگردند. اگر از رایانهٔ محل کار یا مدرسه استفاده می‌کنید، پیش از اتصال «پروکسی سیستم تغییر نکند» را انتخاب کنید یا از مدیر شبکه بپرسید.</value>
+  </data>
   <data name="TbSettingsCustomSystemProxyPacPath" xml:space="preserve">
     <value>مسیر فایل PAC سفارشی</value>
   </data>
