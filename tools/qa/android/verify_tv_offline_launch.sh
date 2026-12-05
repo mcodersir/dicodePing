@@ -98,15 +98,40 @@ grep -Eq '^[[:space:]]*versionCode=55100400([[:space:]]|$)' <<< "$package_info" 
 echo 'Verified installed TV APK digest and exact version name/code'
 
 resolved=$(adb_tv shell cmd package resolve-activity --brief --user 0 \
-  -a android.intent.action.MAIN -c "$category" -p "$app") ||
+  -a android.intent.action.MAIN -c "$category" -p "$app" 2>/dev/null) ||
   fail 'Leanback intent resolution command failed'
-test "$(tail -n1 <<< "$resolved")" = "$activity" || fail 'exact Leanback entry point did not resolve'
-printf 'Verified Leanback intent resolves to %s\n' "$activity"
+selected=$(tail -n1 <<< "$resolved")
+[[ "$selected" == "$activity" ]] || fail 'exact Leanback entry point did not resolve'
+printf 'Verified Leanback intent resolves to %s\n' "$selected"
+# Launchers start the component they discovered, rather than asking Android to
+# resolve a package-only start intent again. Keep the queried Leanback category.
+# Never use a fallback or start a component when this resolver check failed.
+launch_result() {
+  local output=$1
+  if grep -Eq '^Status: ok[[:space:]]*$' <<< "$output"; then
+    echo status-ok
+  elif grep -Eq '^Status: timeout[[:space:]]*$' <<< "$output"; then
+    echo status-timeout
+  elif grep -Eq '^Error: Activity not started, unable to resolve([[:space:]]|$)' <<< "$output"; then
+    echo intent-not-resolved
+  elif grep -Eq '^Error type 3[[:space:]]*$' <<< "$output"; then
+    echo class-not-found
+  elif grep -Eq '(^Error: Permission Denial|^java\.lang\.SecurityException:|^[[:space:]]*SecurityException:)' <<< "$output"; then
+    echo permission-denied
+  else
+    echo unrecognized
+  fi
+}
+launch_rc=0
 launch=$(adb_tv shell am start -W --user 0 \
-  -a android.intent.action.MAIN -c "$category" -p "$app") ||
-  fail 'implicit Leanback launch command failed'
-grep -Eq '^Status: ok[[:space:]]*$' <<< "$launch" || fail 'implicit Leanback launch did not return Status: ok'
-echo 'Implicit Leanback launch returned Status: ok; checking actual top-resumed activity'
+  -a android.intent.action.MAIN -c "$category" -n "$selected" 2>&1) || launch_rc=$?
+category_result=$(launch_result "$launch")
+printf 'Leanback selected-component launch result: exit=%s result=%s\n' "$launch_rc" "$category_result"
+if [[ "$launch_rc" != 0 || "$category_result" != status-ok ||
+      "$(grep -c '^Status:' <<< "$launch")" != 1 ]]; then
+  fail 'selected Leanback component did not launch successfully'
+fi
+echo 'Leanback selected-component launch returned Status: ok; checking actual top-resumed activity'
 
 bounded_state() { timeout 4 adb -P 5039 "$@" </dev/null | tr -d '\r'; }
 wait_for_foreground() {

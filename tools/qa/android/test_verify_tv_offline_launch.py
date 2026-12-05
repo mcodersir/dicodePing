@@ -17,6 +17,7 @@ package=ir.dicode.ping.tv
 expected_component=$package/com.v2ray.ang.ui.main.MainActivity
 file=DicodePing-5.1.4-tv-universal.apk
 path=/data/app/~~stuff/ir.dicode.ping.tv-hash==/base.apk
+exec 8>&2
 ANDROID_SERIAL=emulator-5556
 ANDROID_AVD_HOME=/fixture/avd
 ANDROID_HOME=/fixture/sdk
@@ -71,7 +72,7 @@ sha256sum() {
 adb() {
   [[ "$1 $2" == '-P 5039' ]] || return 2
   shift 2
-  echo "FAKE ADB: $*" >&2
+  echo "FAKE ADB: $*" >&8
   case "$*" in
     "shell getprop ro.boot.qemu") echo 1 ;;
     "shell getprop ro.build.version.sdk") echo 36 ;;
@@ -106,9 +107,20 @@ adb() {
       if [[ "$test_case" == "wrong-bytes" ]]; then echo "bad  $path"; else echo "$digest  $path"; fi ;;
     "shell dumpsys package $package") printf '  versionCode=55100400 minSdk=29 targetSdk=36\n  versionName=5.1.4\n' ;;
     "shell cmd package resolve-activity --brief --user 0 -a android.intent.action.MAIN -c android.intent.category.LEANBACK_LAUNCHER -p $package")
-      if [[ "$test_case" == "wrong-activity" ]]; then echo 'No activity found'; else printf 'priority=0\n%s\n' "$expected_component"; fi ;;
-    "shell am start -W --user 0 -a android.intent.action.MAIN -c android.intent.category.LEANBACK_LAUNCHER -p $package")
-      if [[ "$test_case" == "launch-timeout" ]]; then echo 'Status: timeout'; else echo 'Status: ok'; fi ;;
+      case "$test_case" in
+        empty-resolver) : ;;
+        wrong-activity) printf 'priority=0\n%s\n' "$package/com.v2ray.ang.ui.OtherActivity" ;;
+        no-resolver) echo 'No activity found' ;;
+        *) printf 'priority=0\n%s\n' "$expected_component" ;;
+      esac ;;
+    "shell am start -W --user 0 -a android.intent.action.MAIN -c android.intent.category.LEANBACK_LAUNCHER -n $expected_component")
+      case "$test_case" in
+        launch-timeout) echo 'Status: timeout' ;;
+        launch-denied) echo 'Error: Permission Denial PRIVATE_FIELD_NOT_FOR_LOGS' >&2; return 7 ;;
+        launch-unresolved) echo 'Error: Activity not started, unable to resolve PRIVATE_FIELD_NOT_FOR_LOGS'; return 1 ;;
+        ambiguous-status) printf 'Status: ok\nStatus: timeout\n' ;;
+        *) echo 'Status: ok' ;;
+      esac ;;
     "shell pidof $package") if [[ "$test_case" != "missing-process" ]]; then echo 14205; fi ;;
     "shell dumpsys activity top-resumed")
       echo 'ACTIVITY MANAGER TOP-RESUMED (dumpsys activity top-resumed)'
@@ -174,7 +186,7 @@ class TvLaunchFixture(unittest.TestCase):
                 self.assertNotIn("FAKE ADB", r.stderr)
 
     def test_wrong_bytes_split_or_intent_fails_before_launch(self):
-        for case in ("wrong-bytes", "split", "wrong-activity"):
+        for case in ("wrong-bytes", "split", "wrong-activity", "empty-resolver", "no-resolver"):
             with self.subTest(case=case):
                 r = run(case)
                 self.assertNotEqual(r.returncode, 0)
@@ -198,8 +210,26 @@ class TvLaunchFixture(unittest.TestCase):
         self.assertNotIn("DICODE_TV_QA_RECEIPT_V1", r.stdout)
         r = run("launch-timeout")
         self.assertNotEqual(r.returncode, 0)
-        self.assertIn("implicit Leanback launch did not return Status: ok", r.stderr)
+        self.assertIn("selected Leanback component did not launch successfully", r.stderr)
+        self.assertIn("exit=0 result=status-timeout", r.stdout)
         self.assertNotIn("dumpsys activity top-resumed", r.stderr)
+
+    def test_selected_component_only_and_categorical_failure(self):
+        r = run("ok")
+        self.assertIn("-c android.intent.category.LEANBACK_LAUNCHER -n ir.dicode.ping.tv/com.v2ray.ang.ui.main.MainActivity", r.stderr)
+        self.assertEqual(r.stderr.count("am start -W"), 1)
+        for case, classification in (
+            ("launch-denied", "exit=7 result=permission-denied"),
+            ("launch-unresolved", "exit=1 result=intent-not-resolved"),
+            ("ambiguous-status", "exit=0 result=status-ok"),
+        ):
+            with self.subTest(case=case):
+                r = run(case)
+                self.assertNotEqual(r.returncode, 0)
+                self.assertIn(classification, r.stdout)
+                self.assertEqual(r.stderr.count("am start -W"), 1)
+                self.assertNotIn("PRIVATE_FIELD_NOT_FOR_LOGS", r.stdout + r.stderr)
+                self.assertNotIn("DICODE_TV_QA_RECEIPT_V1", r.stdout)
 
 
 
