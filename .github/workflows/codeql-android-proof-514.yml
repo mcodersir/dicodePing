@@ -13,8 +13,10 @@ concurrency:
 
 jobs:
   kotlin:
-    if: github.repository == 'mcodersir/dicodePing' && github.ref == 'refs/heads/codex/dev-5.1.4' && contains(github.event.head_commit.message, '[codeql-android-proof-514]')
+    if: github.repository == 'mcodersir/dicodePing' && github.ref == 'refs/heads/codex/dev-5.1.4' && (contains(github.event.head_commit.message, '[codeql-android-proof-514]') || contains(github.event.head_commit.message, '[codeql-android-release-trace-514]'))
     runs-on: ubuntu-24.04
+    env:
+      DICODE_CODEQL_TRACE_VARIANT: ${{ contains(github.event.head_commit.message, '[codeql-android-release-trace-514]') && 'release-compile-only' || 'debug' }}
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -84,17 +86,23 @@ jobs:
 
           sdk="${ANDROID_HOME:?}"
           jdk="${JAVA_HOME:?}"
+          case "$DICODE_CODEQL_TRACE_VARIANT" in
+            debug) task=:app:compileFdroidDebugKotlin; version=5.1.4-dev ;;
+            release-compile-only) task=:app:compileFdroidReleaseKotlin; version=5.1.4 ;;
+            *) exit 2 ;;
+          esac
+          echo "Tracing Android variant: $DICODE_CODEQL_TRACE_VARIANT (compile only; no signing or packaging)."
           clean_env=(/usr/bin/env -i HOME="$scratch/home" TMPDIR="$scratch/tmp"
             GRADLE_USER_HOME="$scratch/gradle" ANDROID_HOME="$sdk" ANDROID_SDK_ROOT="$sdk"
-            JAVA_HOME="$jdk" PATH="$jdk/bin:/usr/bin:/bin" LANG=C.UTF-8)
+            JAVA_HOME="$jdk" PATH="$jdk/bin:/usr/bin:/bin" LANG=C.UTF-8 TRACE_TASK="$task" TRACE_VERSION="$version")
           # Populate dependency caches from a separate checkout. The traced path
           # stays pristine, so AGP never reuses a warmed project output.
           if ! (
             cd "$scratch/warm/apps/android"
-            "${clean_env[@]}" ./gradlew :app:compileFdroidDebugKotlin --no-daemon \
+            "${clean_env[@]}" ./gradlew "$TRACE_TASK" --no-daemon \
               --no-build-cache --no-configuration-cache --console=plain \
               -Pkotlin.incremental=false -Pkotlin.compiler.execution.strategy=in-process \
-              -PdicodeVersion=5.1.4-dev
+              -PdicodeVersion="$TRACE_VERSION"
           ) >"$scratch/warm.log" 2>&1; then
             echo 'Detached Android CodeQL dependency warm-up failed; raw logs are not published.' >&2
             exit 2
@@ -105,10 +113,10 @@ jobs:
           set -euo pipefail
           cd "$(dirname "$0")/source/apps/android"
           test ! -e app/build
-          exec ./gradlew :app:compileFdroidDebugKotlin --offline --rerun-tasks --no-daemon \
+          exec ./gradlew "$TRACE_TASK" --offline --rerun-tasks --no-daemon \
             --no-build-cache --no-configuration-cache --console=plain \
             -Pkotlin.incremental=false -Pkotlin.compiler.execution.strategy=in-process \
-            -PdicodeVersion=5.1.4-dev
+            -PdicodeVersion="$TRACE_VERSION"
           TRACE
           # A new namespace contains only loopback for Gradle's local JVM IPC.
           # The CLI/Gradle run with the normal runner uid, no inherited env.
