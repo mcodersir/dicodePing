@@ -229,8 +229,9 @@ class MainViewModel(
                 // An in-flight manual probe owns its result; a ready broadcast must not
                 // invalidate it just to make room for an automatic one.
                 updateRunningState(true, clearTestingText = !testRequests.isTesting)
-                if (automaticConnectionCheck.claimReady(version, dataSource.isConnectionRequestCurrent(version))) {
-                    scheduleAutomaticConnectionCheck(version)
+                val generation = event.automaticGeneration
+                if (generation != null && automaticConnectionCheck.claimReady(version, dataSource.isConnectionRequestCurrent(version))) {
+                    scheduleAutomaticConnectionCheck(version, generation)
                 }
             }
 
@@ -1301,7 +1302,7 @@ class MainViewModel(
         pendingTestResults.clear()
     }
 
-    private fun scheduleAutomaticConnectionCheck(version: String) {
+    private fun scheduleAutomaticConnectionCheck(version: String, generation: String) {
         automaticConnectionCheckJob?.cancel()
         automaticConnectionCheckJob = viewModelScope.launch {
             // Keep both preference reads in the job cancelled by stop, connecting, and explicit tests.
@@ -1313,7 +1314,7 @@ class MainViewModel(
             if (!state.isRunning || state.status is MainStatus.Connecting || testRequests.isTesting ||
                 speedTestJob?.isActive == true || !dataSource.isConnectionRequestCurrent(version) ||
                 !stillEnabled) return@launch
-            runCurrentServerRealPing(AutomaticConnectionCheck.requestId(version))
+            runCurrentServerRealPing(AutomaticConnectionCheck.requestId(version, generation))
         }
     }
 

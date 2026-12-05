@@ -30,10 +30,56 @@ class AutomaticConnectionCheckTest {
 
     @Test
     fun requestIdsAreUniqueAndKeepTheirAutomaticConnectionVersion() {
-        val id = AutomaticConnectionCheck.requestId("connection")
-        val next = AutomaticConnectionCheck.requestId("connection")
+        val generation = DaemonAutomaticCheckAdmission().begin()
+        val id = AutomaticConnectionCheck.requestId("connection", generation)
+        val next = AutomaticConnectionCheck.requestId("connection", generation)
         assertNotEquals(id, next)
         assertEquals("connection", AutomaticConnectionCheck.requestVersion(id))
+        assertEquals(generation, AutomaticConnectionCheck.requestGeneration(id))
         assertNull(AutomaticConnectionCheck.requestVersion("manual-test"))
+        assertNull(AutomaticConnectionCheck.requestGeneration("manual-test"))
+        // Old automatic IDs must still be classified as automatic, never as manual.
+        val legacy = "automatic-connection:connection:00000000-0000-0000-0000-000000000001"
+        assertEquals("connection", AutomaticConnectionCheck.requestVersion(legacy))
+        assertNull(AutomaticConnectionCheck.requestGeneration(legacy))
+        assertNull(AutomaticConnectionCheck.requestGeneration(id + ":extra"))
+    }
+
+    @Test
+    fun onlyAReadyCurrentGenerationCanBeClaimedOnce() {
+        val gate = DaemonAutomaticCheckAdmission()
+        val first = gate.begin()
+        assertFalse(gate.claim(first))
+        assertEquals(first, gate.markReady(first))
+        assertFalse(gate.claim(null))
+        assertTrue(gate.claim(first))
+        assertFalse(gate.claim(first))
+        assertTrue(gate.isCurrent(first))
+        val next = gate.begin()
+        assertNotEquals(first, next)
+        assertNull(gate.markReady(first))
+        assertFalse(gate.claim(first))
+        assertFalse(gate.claim(next))
+        gate.invalidate(first) // Old teardown may not invalidate the replacement.
+        assertEquals(next, gate.markReady(next))
+        val replay = AutomaticConnectionCheck.requestId("same-intent", first)
+        assertFalse(gate.claim(AutomaticConnectionCheck.requestGeneration(replay)))
+        assertTrue(gate.claim(next))
+    }
+
+    @Test
+    fun invalidatedReadyAndPendingResultFailClosedAfterStopAndReload() {
+        val gate = DaemonAutomaticCheckAdmission()
+        val stopped = gate.begin()
+        gate.markReady(stopped)
+        gate.invalidate()
+        assertFalse(gate.claim(stopped))
+        assertNull(gate.markReady(stopped))
+        val reloaded = gate.begin()
+        gate.markReady(reloaded)
+        assertTrue(gate.claim(reloaded))
+        gate.invalidate()
+        assertFalse(gate.isCurrent(reloaded))
+        assertFalse(gate.claim(reloaded))
     }
 }

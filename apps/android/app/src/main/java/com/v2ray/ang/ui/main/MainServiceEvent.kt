@@ -6,7 +6,7 @@ import com.v2ray.ang.dto.RealPingResult
 sealed class MainServiceEvent {
     data object StateRunning : MainServiceEvent()
     data object StateNotRunning : MainServiceEvent()
-    data class StateStartSuccess(val version: String) : MainServiceEvent()
+    data class StateStartSuccess(val version: String, val automaticGeneration: String? = null) : MainServiceEvent()
     data class StateStartFailure(val message: String? = null) : MainServiceEvent()
     data class StateConnecting(val message: String) : MainServiceEvent()
     data object StateStopSuccess : MainServiceEvent()

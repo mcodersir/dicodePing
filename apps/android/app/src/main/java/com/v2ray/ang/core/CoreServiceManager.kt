@@ -93,6 +93,7 @@ object CoreServiceManager {
     @Volatile
     private var networkMonitor: NetworkMonitor? = null
     private val connectionTestScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val automaticCheckAdmission = DaemonAutomaticCheckAdmission()
 
     /** Owns the Aether warm-up wait; cancelled on every start and stop so a stale wait cannot report. */
     private val aetherScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
@@ -161,12 +162,16 @@ object CoreServiceManager {
         }
 
         val requestVersion = LauncherManager.connectionRequestVersion()
+        var automaticGeneration: String? = null
         try {
             sessionOwner.claim(service)
+            val generation = automaticCheckAdmission.begin()
+            automaticGeneration = generation
             isStarting = true
-            doStartCoreLoop(service, vpnInterface, requestVersion)
+            doStartCoreLoop(service, vpnInterface, requestVersion, generation)
             return true
         } catch (e: Exception) {
+            automaticGeneration?.let(automaticCheckAdmission::invalidate)
             if (LauncherManager.isConnectionRequestCurrent(requestVersion))
                 MmkvManager.getSelectServer()?.let(AetherTransportDiscovery::recordFailure)
             val message = e.message?.takeUnless { it.isBlank() } ?: e.javaClass.simpleName
@@ -193,7 +198,7 @@ object CoreServiceManager {
     }
 
     @Throws(Exception::class)
-    private fun doStartCoreLoop(service: Service, vpnInterface: ParcelFileDescriptor?, requestVersion: String) {
+    private fun doStartCoreLoop(service: Service, vpnInterface: ParcelFileDescriptor?, requestVersion: String, automaticGeneration: String) {
         val mFilter = IntentFilter(AppConfig.BROADCAST_ACTION_SERVICE)
         mFilter.addAction(Intent.ACTION_SCREEN_ON)
         mFilter.addAction(Intent.ACTION_SCREEN_OFF)
@@ -201,7 +206,7 @@ object CoreServiceManager {
         ContextCompat.registerReceiver(service, mMsgReceive, mFilter, Utils.receiverFlags())
 
         currentVpnInterface = vpnInterface
-        launchCore(service, vpnInterface, startVersion = requestVersion)
+        launchCore(service, vpnInterface, startVersion = requestVersion, automaticGeneration = automaticGeneration)
         startNetworkMonitor(service)
     }
 
@@ -212,6 +217,7 @@ object CoreServiceManager {
         isReload: Boolean = false,
         startVersion: String = LauncherManager.connectionRequestVersion(),
         prepared: CoreConfigManager.RuntimeLaunchPreferences? = null,
+        automaticGeneration: String? = null,
     ) {
         val coreLaunchStartedAt = android.os.SystemClock.elapsedRealtime()
         // Geo loaders stat/mmap files directly. Do not wait for the main screen's
@@ -298,7 +304,10 @@ object CoreServiceManager {
                 result.content = bridge.toString()
             }
 
-            launchNativeCore(service, guid, config, aether, result.content, vpnInterface, isReload, startVersion, coreLaunchStartedAt)
+            launchNativeCore(
+                service, guid, config, aether, result.content, vpnInterface, isReload,
+                startVersion, coreLaunchStartedAt, automaticGeneration,
+            )
             if (result.foxAccountId != null && foxProcess?.isAlive != true) throw StartFailure("Fox helper stopped during connection startup")
             foxProcess?.entryRoute?.let { FoxAutomaticWarpActivation.publishActiveRoute(service, it) }
             if (result.singBoxConfig != null && singBoxProcess?.isAlive != true) throw StartFailure("sing-box stopped during connection startup")
@@ -323,6 +332,7 @@ object CoreServiceManager {
         isReload: Boolean,
         startVersion: String,
         coreLaunchStartedAt: Long,
+        automaticGeneration: String?,
     ) {
         currentConfig = config
         currentAether = aether
@@ -374,9 +384,9 @@ object CoreServiceManager {
         }
 
         if (aether != null) {
-            announceAetherWarmUp(service, guid, isReload, startVersion, coreLaunchStartedAt)
+            announceAetherWarmUp(service, guid, isReload, startVersion, coreLaunchStartedAt, automaticGeneration)
         } else {
-            announceStarted(service, isReload, guid, startVersion, coreLaunchStartedAt)
+            announceStarted(service, isReload, guid, startVersion, coreLaunchStartedAt, automaticGeneration)
         }
         NotificationManager.startSpeedNotification()
         LogUtil.i(AppConfig.TAG, "StartCore-Manager: Core started successfully")
@@ -388,7 +398,10 @@ object CoreServiceManager {
      * running right away, the main screen and the notification show the connecting state, and the
      * start-success signal follows once the Aether SOCKS listener accepts connections.
      */
-    private fun announceAetherWarmUp(service: Service, guid: String, isReload: Boolean, startVersion: String, coreLaunchStartedAt: Long) {
+    private fun announceAetherWarmUp(
+        service: Service, guid: String, isReload: Boolean, startVersion: String, coreLaunchStartedAt: Long,
+        automaticGeneration: String?,
+    ) {
         val connecting = service.getString(R.string.aether_core_connecting)
         MessageHelper.sendMsg2UI(service, AppConfig.MSG_STATE_RUNNING, "")
         MessageHelper.sendMsg2UI(service, AppConfig.MSG_STATE_CONNECTING, connecting)
@@ -404,7 +417,7 @@ object CoreServiceManager {
                 AetherCoreManager.WarmUpOutcome.CORE_EXITED -> onAetherExit(guid)
                 AetherCoreManager.WarmUpOutcome.LISTENING -> {
                     NotificationManager.setStatusLine(null)
-                    announceStarted(service, isReload, guid, startVersion, coreLaunchStartedAt)
+                    announceStarted(service, isReload, guid, startVersion, coreLaunchStartedAt, automaticGeneration)
                 }
             }
         }
@@ -418,9 +431,13 @@ object CoreServiceManager {
         DiagnosticArchive.recordConnection(event, DiagnosticEntryRoute.fromFoxState(fox != null, fox?.entryRoute), durationMillis)
     }
 
-    private fun announceStarted(service: Service, isReload: Boolean, guid: String, startVersion: String, coreLaunchStartedAt: Long) {
+    private fun announceStarted(
+        service: Service, isReload: Boolean, guid: String, startVersion: String, coreLaunchStartedAt: Long,
+        automaticGeneration: String?,
+    ) {
         if (!isRunning()) return
-        if (LauncherManager.isConnectionRequestCurrent(startVersion)) {
+        val currentIntent = LauncherManager.isConnectionRequestCurrent(startVersion)
+        if (currentIntent) {
             // Measure this launch only; a superseded request cannot add a preparation sample.
             recordConnectionDiagnostic(
                 ConnectionDiagnosticEvent.READY,
@@ -434,6 +451,7 @@ object CoreServiceManager {
             service,
             if (isReload) AppConfig.MSG_STATE_RUNNING else AppConfig.MSG_STATE_START_SUCCESS,
             if (isReload) "" else startVersion,
+            requestId = if (!isReload && currentIntent) automaticGeneration?.let(automaticCheckAdmission::markReady) else null,
         )
     }
 
@@ -474,6 +492,7 @@ object CoreServiceManager {
         // onDestroy may be delivered after a replacement service has started.
         // An old teardown must never kill its successor or broadcast a false disconnect.
         if (owner != null && !sessionOwner.release(owner)) return false
+        automaticCheckAdmission.invalidate()
         if (isServiceRunning()) recordConnectionDiagnostic(ConnectionDiagnosticEvent.STOPPING)
         isStarting = false
         foxProcess?.close(); foxProcess = null
@@ -584,6 +603,7 @@ object CoreServiceManager {
 
         try {
             isReloading = true
+            automaticCheckAdmission.invalidate()
             connectionTestScope.coroutineContext.cancelChildren()
             recordConnectionDiagnostic(ConnectionDiagnosticEvent.RELOAD_STARTED)
             LogUtil.i(AppConfig.TAG, "StartCore-Manager: Core reload start...")
@@ -710,15 +730,33 @@ object CoreServiceManager {
     private fun measureV2rayDelay(requestId: String) {
         val service = getService() ?: return
         val automaticVersion = AutomaticConnectionCheck.requestVersion(requestId)
+        val manual = automaticVersion == null
+        fun cancel() = MessageHelper.sendMsg2UI(service, AppConfig.MSG_MEASURE_DELAY_CANCEL, "", requestId)
         if (!isRunning() || isReloading ||
             automaticVersion?.let { !LauncherManager.isConnectionRequestCurrent(it) } == true) {
-            MessageHelper.sendMsg2UI(service, AppConfig.MSG_MEASURE_DELAY_CANCEL, "", requestId)
+            cancel()
             return
         }
+        val generation = if (manual) null else AutomaticConnectionCheck.requestGeneration(requestId)
+        if (!manual && (
+                connectionTestScope.coroutineContext[Job]?.children?.any { it.isActive } == true ||
+                !automaticCheckAdmission.claim(generation)
+            )) {
+            cancel()
+            return
+        }
+        fun automaticIsCurrent(): Boolean = manual || (!isReloading && isRunning() &&
+            automaticCheckAdmission.isCurrent(generation) && LauncherManager.isConnectionRequestCurrent(automaticVersion))
 
-        connectionTestScope.coroutineContext.cancelChildren()
+        // Manual checks still supersede all earlier work. Optional ones must never cancel a manual check.
+        if (manual) connectionTestScope.coroutineContext.cancelChildren()
         connectionTestScope.launch {
-            val manual = automaticVersion == null
+            if (!manual && (!automaticIsCurrent() ||
+                    MmkvManager.readModulePreferences(300)?.values?.postConnectCheck != true)) {
+                cancel()
+                return@launch
+            }
+            ensureActive()
             val checkStarted = android.os.SystemClock.elapsedRealtime()
             // The same budget every other profile's probe gets; a tunnel still scanning past it is reported, not waited for.
             if (currentAether != null && !AetherCoreManager.awaitListening(AetherDelayTester.TEST_BUDGET_MS)) {
@@ -727,7 +765,8 @@ object CoreServiceManager {
                 ensureActive()
                 if (manual) recordConnectionDiagnostic(ConnectionDiagnosticEvent.MANUAL_DELAY_CORE_NOT_READY, android.os.SystemClock.elapsedRealtime() - checkStarted)
                 withContext(Dispatchers.Main.immediate) {
-                    MessageHelper.sendMsg2UI(service, AppConfig.MSG_MEASURE_DELAY_RESULT, stalled, requestId)
+                    if (automaticIsCurrent()) MessageHelper.sendMsg2UI(service, AppConfig.MSG_MEASURE_DELAY_RESULT, stalled, requestId)
+                    else cancel()
                 }
                 return@launch
             }
@@ -740,6 +779,11 @@ object CoreServiceManager {
             var time = -1L
             var errorStr = ""
 
+            ensureActive()
+            if (!automaticIsCurrent()) {
+                cancel()
+                return@launch
+            }
             val probeStarted = android.os.SystemClock.elapsedRealtime()
             try {
                 time = coreController.measureDelay(SettingsManager.getDelayTestUrl())
@@ -761,8 +805,7 @@ object CoreServiceManager {
                 ipAddress = endpoint?.ipAddress,
             )
             withContext(Dispatchers.Main.immediate) {
-                if (isRunning() && (automaticVersion == null ||
-                        LauncherManager.isConnectionRequestCurrent(automaticVersion))) {
+                if (isRunning() && automaticIsCurrent()) {
                     MessageHelper.sendMsg2UI(service, AppConfig.MSG_MEASURE_DELAY_RESULT, result, requestId)
                 } else {
                     MessageHelper.sendMsg2UI(service, AppConfig.MSG_MEASURE_DELAY_CANCEL, "", requestId)
