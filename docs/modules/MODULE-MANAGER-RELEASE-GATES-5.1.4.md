@@ -1,0 +1,84 @@
+# Module Manager and Smart Engine: 5.1.4 acceptance gates
+
+This is an engineering checklist, not release notes. Do not mark unfinished,
+unqualified or field-only checks as passed. The previous 42-file package proof
+does not qualify changes to the module manager or executable packages.
+
+## Shared contract and platform adapters
+
+- [x] Deterministic Desktop and Android metadata projections from one validated
+  catalog. The catalog does not enable any capability by itself.
+- [ ] Both apps use the same IDs, versions, categories, validation and
+  compatibility semantics. Show why a path is unavailable. A missing adapter,
+  permission, supported core, route ownership or runtime prerequisite cannot
+  be treated as support.
+- [ ] Demonstrate atomic/reversible settings edits, dependency and conflict
+  decisions, stale generation and revision rejection, and no edits to
+  imported JSON. Independently qualify measurement and location capabilities.
+- [ ] For each of the initially code-backed modules, report desired versus
+  effective state, exact qualifying runtime path, missing permissions,
+  activation/deactivation, reconnect requirement, health and bounded outcomes.
+  No background work before activation. One module's error must not terminate
+  a connection or the process.
+- [ ] Validate Desktop platform-specific network ownership and Android's
+  VPN/Always-on/lockdown constraints in applicable test environments.
+  Never describe best-effort tunneling as confirmed kill switch or leak
+  protection. Unknown/unqualified combinations should fail closed.
+
+## Smart Engine
+
+- [ ] Desktop and Android make an explicit, reversible choice between
+  Performance, Balanced, Security, Stability, and Custom. Do not use blanket
+  security/performance promises. Verify all real changes with a supported route.
+- [ ] Android Apply consumes an actual application-owned route context. Reject
+  stale proposals and show a useful reason for exclusions. A successful change
+  is consumed by the correct next connection, never by a changed profile,
+  incompatible core, custom JSON, proxy chain or other unqualified path.
+- [ ] Keep manual settings independent and reversible. Do not silently reconnect
+  or alter active configuration while merely previewing or saving. Any
+  autonomous policy remains off by default and requires qualified safe
+  recovery and separately tested limits.
+- [ ] Exercise scoped state after edit/cancel/undo/restart. Verify real settings
+  in generated configs and UI in the languages that ship, not only the
+  preview output or a settings storage unit test.
+
+## Resource, privacy, and cleanup tests
+
+- [ ] Bounded module resources: at most two health workers and eight pending,
+  generation deduplication, real deadline/cancellation, minimum per-kind
+  interval, bounded history (100), and stale in-flight outcomes discarded.
+- [ ] Use only controlled fixtures for availability/compatibility evidence.
+  Do not add a new default destination, telemetry, disclosure of identifiers,
+  config data, tokens, browsing history, SSIDs, or network addresses.
+- [ ] Test policy corruption, duplicate requests, queue saturation, exceptions,
+  stale startup/cancellation and state cleanup. Compare startup/runtime costs
+  against the baseline. Use native verification for OS-specific claims.
+
+## Remaining feature qualification
+
+The catalog still includes unqualified entries. Existing building blocks are
+not proof that their corresponding requested modules work. For each requested
+feature, either supply a real adapter and test evidence for supported paths,
+or record an explicit product scope decision. Never promote entries solely
+to make a capability count or release checkbox pass. In particular:
+
+- Privacy/security: native kill switch, DNS/IPv6 leak protection and lab,
+  secure DNS, checked threat/filter lists and statistics, app firewall, Wi-Fi.
+- Performance and stability: adaptive quality, transport/MTU/IP management,
+  battery, handover, reconnect/backoff, failover and load balancing.
+- Routing: regional/banking/ISP behavior, qualified core selection and quality
+  diagnosis, split and per-app routing/statistics, usage limits, sharing,
+  scheduling and local network access.
+- Recovery/observability: validated configuration, core health, meaningful
+  connection memory, last-known-good state, recovery, diagnostics, history,
+  lab and application UX. Do not infer these from the optional route check.
+
+## Release
+
+- [ ] Integrate, review, and freeze the tested source; verify warnings/errors,
+  Android install/upgrade/signer, native Desktop/CLI and Android TV/9
+  qualifications for this exact source. Stage the complete stable inventory;
+  no public partial release and no deployment of the previous candidate.
+- [ ] Check signed outputs and the final manifest independently, publish the
+  stable tag to the exact qualified source, verify assets, then deploy the
+  pinned download site and smoke-test its links.
