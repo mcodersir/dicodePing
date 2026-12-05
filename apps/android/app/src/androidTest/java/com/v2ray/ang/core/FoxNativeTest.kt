@@ -223,14 +223,18 @@ class FoxNativeTest {
                             connection.connectTimeout = 500; connection.readTimeout = 1000
                             connection.getInputStream().use { it.bufferedReader().readText() }
                         }.onFailure { failure ->
-                            lastFailure.set(failure.toString())
-                            android.util.Log.w("DicodeVlessFixture", failure.toString())
+                            lastFailure.set(failure.javaClass.simpleName)
                         }.getOrDefault("")
                         if (response != "vless-ok") Thread.sleep(100)
                     }
-                    assertEquals("VPN service failed with HEV=$useHev TLS=$useTls, hits=${hits.get()}, serverRunning=${server.isRunning}, last=${lastFailure.get()}", "vless-ok", response)
-                    Thread.sleep(1200) // A delayed onDestroy from the old session must not stop this one.
                     val connectivity = context.getSystemService(android.net.ConnectivityManager::class.java)
+                    val transportUp = connectivity.allNetworks.any { network ->
+                        connectivity.getNetworkCapabilities(network)?.hasTransport(android.net.NetworkCapabilities.TRANSPORT_VPN) == true
+                    }
+                    val state = "HEV=$useHev TLS=$useTls hits=${hits.get()} server=${server.isRunning} vpn=$transportUp http=${response == "vless-ok"} kind=${lastFailure.get().ifBlank { "none" }}"
+                    android.util.Log.i("DicodeVlessProof514", state)
+                    assertEquals("Controlled VPN fixture mismatch: $state", "vless-ok", response)
+                    Thread.sleep(1200) // A delayed onDestroy from the old session must not stop this one.
                     assertTrue("No VPN transport", connectivity.allNetworks.any { network ->
                         connectivity.getNetworkCapabilities(network)?.hasTransport(android.net.NetworkCapabilities.TRANSPORT_VPN) == true
                     })

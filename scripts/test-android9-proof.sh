@@ -22,6 +22,7 @@ if [[ "$version" == 5.1.4-api28-proof ]]; then
   # keys; avoid accidentally exercising an in-place upgrade in this lane.
   adb uninstall "$app" | grep -Fx Success
   rm -rf app/build/outputs/androidTest-results/connected
+  adb logcat -c
 fi
 cases='com.v2ray.ang.core.FoxNativeTest#nativeXrayBridgeMovesAnHttpRequestThroughTheSocksEndpoint,com.v2ray.ang.core.FoxNativeTest#normalVlessVpnStartsPassesTrafficAndSurvivesASecondSession'
 if [[ "$version" == 5.1.4-api28-proof ]]; then
@@ -32,6 +33,9 @@ gradle_status=0
   "-PdicodeVersion=$version" -PABI_FILTERS=x86_64 \
   "-Pandroid.testInstrumentationRunnerArguments.class=$cases" || gradle_status=$?
 if [[ "$version" == 5.1.4-api28-proof ]]; then
+  # Select fixed fields from the dedicated controlled fixture tag only.
+  (adb logcat -d -s 'DicodeVlessProof514:I' '*:S' | grep -Eo \
+    'HEV=(true|false) TLS=(true|false) hits=[0-9]{1,6} server=(true|false) vpn=(true|false) http=(true|false) kind=[A-Za-z0-9]{1,80}' | tail -n 8) || true
   # An instrumentation install/launch failure can return a misleading
   # Gradle zero; require a fresh XML result for all exact cases.
   python - <<'PY'
@@ -63,7 +67,7 @@ for file in files:
                 issue_type = issue.get("type", "")
                 if re.fullmatch(r"[a-zA-Z0-9._$-]{1,120}", issue_type):
                     print(f"  exception: {issue_type}")
-                assertion = issue.get("message", "")
+                assertion = issue.get("message", "") + "\n" + (issue.text or "")
                 fixture = re.search(
                     r"VPN service failed with HEV=(true|false) TLS=(true|false), hits=([0-9]{1,6}), serverRunning=(true|false)",
                     assertion,
@@ -77,13 +81,13 @@ for file in files:
                 frames = re.findall(r"\b(?:FoxNativeTest|CoreVpnService|CoreServiceManager|CoreNativeManager)\.kt:[0-9]{1,5}\b", issue.text or "")
                 for frame in dict.fromkeys(frames[:12]):
                     print(f"  at {frame}")
+        else:
+            print(f"PASS Android 9: {name}")
         seen.add(name)
 if seen != expected:
     raise SystemExit(f"Android 9 instrumentation missing fresh results: {sorted(expected - seen)}")
 if failed:
     raise SystemExit("Android 9 instrumentation reported a failure")
-for name in sorted(seen):
-    print(f"PASS Android 9: {name}")
 PY
 fi
 exit "$gradle_status"
