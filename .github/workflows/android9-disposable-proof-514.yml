@@ -1,0 +1,101 @@
+name: DicodePing 5.1.4 Android 9 disposable package proof (no publication)
+
+on:
+  push:
+    branches: [codex/dev-5.1.4]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: dicode-android9-disposable-proof-514-${{ github.sha }}
+  cancel-in-progress: false
+
+jobs:
+  legacy-arm64-disposable:
+    if: github.repository == 'mcodersir/dicodePing' && github.ref == 'refs/heads/codex/dev-5.1.4' && contains(github.event.head_commit.message, '[android9-disposable-proof-514]')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      NDK_HOME: /usr/local/lib/android/sdk/ndk/29.0.14206865
+      ANDROID_NDK_HOME: /usr/local/lib/android/sdk/ndk/29.0.14206865
+      DICODE_GEODATA_PINS: scripts/geodata-pins-5.0.9.json
+      DICODE_ANDROID_XRAY_WRAPPER: 31b8ca3bdab48f1726cbe6951ed83b7edd0a1431
+      DICODE_ANDROID_XRAY_CORE: 15494e07126ff81ca9fbd898aabfeabb9690aa4e
+      DICODE_XRAY_ANDROID_API: '28'
+      DICODE_XRAY_ANDROID_TARGET: android/arm64
+      ABI: arm64-v8a
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Require exact disposable runner and source
+        run: |
+          test "$RUNNER_ENVIRONMENT" = github-hosted
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.15'
+      - uses: actions/setup-go@v6
+        with:
+          go-version: '1.27.3'
+          cache: false
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '27'
+      - uses: android-actions/setup-android@v4
+      - name: Install pinned SDK and NDK
+        run: sdkmanager 'platforms;android-37.0' 'build-tools;37.0.0' 'ndk;29.0.14206865'
+      - name: Stage pinned required native engines, omitting optional engines
+        run: |
+          git clone --branch 2.4.4-P78 --depth 1 https://github.com/patterniha/PattNG.git native-upstream
+          test "$(git -C native-upstream rev-parse HEAD)" = 79e2b783a692e8926a2060bfa4e1dafcf11cbfba
+          git -C native-upstream submodule update --init --recursive --depth 1 AndroidLibXrayLite hev-socks5-tunnel
+          git -C native-upstream/hev-socks5-tunnel fetch --depth 1 origin refs/tags/2.20.0
+          git -C native-upstream/hev-socks5-tunnel checkout --detach FETCH_HEAD
+          test "$(git -C native-upstream/hev-socks5-tunnel rev-parse HEAD)" = 75dbc1e9ace6c70d3d1b94df7c283efe1de7effc
+          git -C native-upstream/hev-socks5-tunnel submodule update --init --recursive --depth 1
+          bash scripts/stage-android9-hev.sh "$ABI" native-upstream apps/android/app/libs
+          python scripts/stage-fox.py --version 5.1.2 --android --android9-proof-abi "$ABI" --output apps/android/app/libs
+          bash scripts/build-android-core.sh
+      - name: Verify the disposable-only metadata guards
+        run: python -B scripts/test-android9-disposable-proof.py
+      - name: Build unsigned release shape and verify one-use signature
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          work="$(mktemp -d "$RUNNER_TEMP/qa-api28.XXXXXXXX")"
+          trap 'rm -rf -- "$work" apps/android/app/build/outputs/apk/fdroid/release' EXIT
+          tools="$ANDROID_HOME/build-tools/37.0.0"
+          output=apps/android/app/build/outputs/apk/fdroid/release
+          name=qa-disposable-unsigned-5.1.4-api28-arm64-v8a.apk
+          test ! -e "$output"
+          (
+            cd apps/android
+            ./gradlew :app:assembleFdroidRelease --no-daemon -PdicodeAndroid9DisposableProof=true \
+              -PdicodeVersion=5.1.4 -PABI_FILTERS=arm64-v8a
+          )
+          mapfile -d '' -t apks < <(find "$output" -type f -name '*.apk' -print0)
+          test "${#apks[@]}" -eq 1
+          test "${apks[0]}" = "$output/$name"
+          if "$tools/apksigner" verify --min-sdk-version 28 "$output/$name" >"$work/unsigned-verify.log" 2>&1; then
+            echo 'Gradle unexpectedly produced a signed APK.' >&2
+            exit 1
+          fi
+          password="$(openssl rand -hex 24)"
+          keytool -genkeypair -keystore "$work/qa.p12" -storetype PKCS12 \
+            -storepass "$password" -keypass "$password" -alias qa -keyalg RSA \
+            -keysize 2048 -validity 2 -dname 'CN=DicodePing disposable Android 9 proof'
+          keytool -exportcert -keystore "$work/qa.p12" -storepass "$password" -alias qa \
+            -file "$work/qa.der"
+          cert="$(sha256sum "$work/qa.der" | cut -d' ' -f1)"
+          "$tools/zipalign" -P 16 -f 4 "$output/$name" "$work/aligned.apk"
+          final="$work/qa-disposable-signed-5.1.4-api28-arm64-v8a.apk"
+          "$tools/apksigner" sign --ks "$work/qa.p12" --ks-key-alias qa \
+            --ks-pass "pass:$password" --key-pass "pass:$password" --min-sdk-version 28 \
+            --out "$final" "$work/aligned.apk"
+          python -B scripts/verify-android9-disposable-proof.py "$final" --expected-disposable-cert "$cert"
+          echo 'No installation or runtime, WARP, official signer, or publication was tested.'

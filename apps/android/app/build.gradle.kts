@@ -7,6 +7,17 @@ plugins {
 }
 
 val android9Proof = providers.gradleProperty("dicodeAndroid9Proof").orNull == "true"
+val android9Disposable = providers.gradleProperty("dicodeAndroid9DisposableProof").orNull == "true"
+if (android9Disposable) {
+    require(providers.gradleProperty("dicodeVersion").orNull == "5.1.4" &&
+        providers.gradleProperty("ABI_FILTERS").orNull == "arm64-v8a") {
+        "Android 9 disposable proof requires exactly 5.1.4 and arm64-v8a."
+    }
+    require(!providers.gradleProperty("dicodeOwnedWarpStage").isPresent &&
+        System.getenv().keys.none { it.startsWith("DICODE_KEY") }) {
+        "Android 9 disposable proof cannot use a provider stage or release signing inputs."
+    }
+}
 val android9Release = providers.gradleProperty("dicodeAndroid9Release").orNull == "true"
 val approvedFoxWarpStage = providers.gradleProperty("dicodeOwnedWarpStage").orNull?.let {
     val path = file(it).canonicalFile
@@ -21,7 +32,7 @@ val approvedFoxWarpStage = providers.gradleProperty("dicodeOwnedWarpStage").orNu
     }
     path
 }
-require(!android9Proof || !android9Release) { "Select only one Android 9 build mode." }
+require(listOf(android9Proof, android9Release, android9Disposable).count { it } <= 1) { "Select only one Android 9 build mode." }
 if (android9Proof || android9Release) {
     val allowedAbis = if (android9Release) setOf("arm64-v8a") else setOf("arm64-v8a", "x86_64")
     require(providers.gradleProperty("ABI_FILTERS").orNull in allowedAbis) {
@@ -46,7 +57,7 @@ android {
 
     defaultConfig {
         applicationId = "ir.dicode.ping"
-        minSdk = if (android9Proof || android9Release) 28 else 29
+        minSdk = if (android9Proof || android9Release || android9Disposable) 28 else 29
         // Target the latest STABLE Android (16, API 36). Targeting a preview
         // SDK made installers on stable devices report compatibility problems.
         targetSdk = 36
@@ -75,7 +86,7 @@ android {
                         "x86"
                     )
                 }
-                isUniversalApk = !android9Release
+                isUniversalApk = !android9Release && !android9Disposable
             }
         }
 
@@ -89,7 +100,7 @@ android {
         }
         release {
             isMinifyEnabled = false
-            signingConfig = signingConfigs.maybeCreate("dicodeRelease").apply {
+            signingConfig = if (android9Disposable) null else signingConfigs.maybeCreate("dicodeRelease").apply {
                 storeFile = System.getenv("DICODE_KEYSTORE_PATH")?.let(::file)
                 storePassword = System.getenv("DICODE_KEYSTORE_PASSWORD")
                 keyAlias = System.getenv("DICODE_KEY_ALIAS")
@@ -192,9 +203,9 @@ kotlin {
 }
 
 androidComponents {
-    if (android9Proof || android9Release) {
+    if (android9Proof || android9Release || android9Disposable) {
         beforeVariants { variant ->
-            variant.enable = variant.buildType == (if (android9Release) "release" else "debug") &&
+            variant.enable = variant.buildType == (if (android9Release || android9Disposable) "release" else "debug") &&
                 variant.productFlavors.any { it.first == "distribution" && it.second == "fdroid" }
         }
     }
@@ -212,7 +223,8 @@ androidComponents {
             val code = developmentCode ?: output.versionCode.get()
             val name = output.versionName.get()
             val editionPrefix = if (android9Release) "android9-optimized-" else tvPrefix
-            output.outputFileName.set("DicodePing-${name}-${editionPrefix}${abi}.apk")
+            output.outputFileName.set(if (android9Disposable) "qa-disposable-unsigned-${name}-api28-${abi}.apk"
+                else "DicodePing-${name}-${editionPrefix}${abi}.apk")
             // Preserve all published version codes across build systems and architecture choices.
             output.versionCode.set(if (distribution == "playstore") 4_000_000 + code else 100 * code + 5_000_000)
         }
