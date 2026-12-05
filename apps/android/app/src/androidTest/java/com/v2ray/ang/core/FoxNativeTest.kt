@@ -225,6 +225,10 @@ class FoxNativeTest {
         val logLevel = MmkvManager.decodeSettingsString(com.v2ray.ang.AppConfig.PREF_LOGLEVEL)
         val lastFailure = java.util.concurrent.atomic.AtomicReference<String>("")
         val hev = MmkvManager.decodeSettingsBool(com.v2ray.ang.AppConfig.PREF_USE_HEV_TUNNEL, false)
+        val routingKey = com.v2ray.ang.AppConfig.PREF_ROUTING_RULESET
+        val settings = com.tencent.mmkv.MMKV.mmkvWithID("SETTING", com.tencent.mmkv.MMKV.MULTI_PROCESS_MODE)
+        val hadRouting = settings.containsKey(routingKey)
+        val savedRouting = settings.decodeString(routingKey)
         val selected = MmkvManager.getSelectServer()
         val guid = UUID.randomUUID().toString()
         val subscription = "integration-497-" + guid
@@ -270,6 +274,22 @@ class FoxNativeTest {
             androidx.test.core.app.ActivityScenario.launch<com.v2ray.ang.ui.main.MainActivity>(
                 android.content.Intent(context, com.v2ray.ang.ui.main.MainActivity::class.java)
                     .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)).use {
+                // The default private-IP policy also covers TEST-NET-1. Keep that
+                // behavior, but send only this fixture's TCP destination through VLESS.
+                com.v2ray.ang.handler.SettingsManager.changeRoutingRulesets {
+                    val original = checkNotNull(MmkvManager.decodeRoutingRulesets())
+                    assertTrue("Fixture expects the default direct-private rule", original.any {
+                        it.enabled && it.outboundTag == com.v2ray.ang.AppConfig.TAG_DIRECT &&
+                            it.ip?.contains(com.v2ray.ang.AppConfig.GEOIP_PRIVATE) == true
+                    })
+                    val fixtureRule = com.v2ray.ang.dto.entities.RulesetItem(
+                        id = UUID.randomUUID().toString(),
+                        ip = listOf("192.0.2.10/32"), port = endpoint.localPort.toString(), network = "tcp",
+                        outboundTag = com.v2ray.ang.AppConfig.TAG_PROXY,
+                    )
+                    assertTrue("Could not save fixture-only routing rule",
+                        MmkvManager.encodeRoutingRulesets((listOf(fixtureRule) + original).toMutableList()))
+                }
                 // Exercise both the reference native TUN and the optional HEV reader.
                 for ((useHev, useTls) in listOf(false to false, false to true, true to false, true to true)) {
                     MmkvManager.encodeSettings(com.v2ray.ang.AppConfig.PREF_USE_HEV_TUNNEL, useHev)
@@ -286,6 +306,23 @@ class FoxNativeTest {
                     legacy.pinnedCA256 = if (useTls) "8dd12f476cf0b30ddc7a7f71308f613c58458065afa1fc0fd71b2f4ad723fd91" else null // Trust only the local fixture certificate.
                     MmkvManager.encodeServerConfig(guid, legacy)
                     MmkvManager.setSelectServer(guid)
+                    val generated = CoreConfigManager.getV2rayConfig(context, guid)
+                    assertTrue("Could not generate the owned fixture route", generated.status)
+                    val rules = com.google.gson.JsonParser.parseString(generated.content).asJsonObject
+                        .getAsJsonObject("routing").getAsJsonArray("rules").map { it.asJsonObject }
+                    val fixtureIndex = rules.indexOfFirst { rule ->
+                        rule.get("outboundTag")?.asString == com.v2ray.ang.AppConfig.TAG_PROXY &&
+                            rule.get("network")?.asString == "tcp" && rule.get("port")?.asString == endpoint.localPort.toString() &&
+                            rule.getAsJsonArray("ip")?.map { it.asString } == listOf("192.0.2.10/32")
+                    }
+                    val privateIndex = rules.indexOfFirst { rule ->
+                        rule.get("outboundTag")?.asString == com.v2ray.ang.AppConfig.TAG_DIRECT &&
+                            rule.getAsJsonArray("ip")?.any {
+                                it.asString == "ext:${com.v2ray.ang.AppConfig.GEOIP_ONLY_CN_PRIVATE_DAT}:private"
+                            } == true
+                    }
+                    assertTrue("Fixture route must precede the unchanged direct-private rule",
+                        fixtureIndex >= 0 && privateIndex > fixtureIndex)
                     LauncherManager.startService(context, guid)
                     val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(20)
                     var response = ""
@@ -344,16 +381,29 @@ class FoxNativeTest {
             }
             assertTrue(hits.get() >= 4)
         } finally {
-            LauncherManager.stopService(context)
-            runCatching { server.stopLoop() }
-            endpoint.close(); http.join(1000)
-            cert.delete(); key.delete()
-            MmkvManager.removeServer(guid)
-            selected?.let(MmkvManager::setSelectServer)
-            MmkvManager.encodeSettings(com.v2ray.ang.AppConfig.PREF_USE_HEV_TUNNEL, hev)
-            MmkvManager.encodeSettings(com.v2ray.ang.AppConfig.PREF_DICODE_AUTO_TEST, auto)
-            MmkvManager.encodeSettings(com.v2ray.ang.AppConfig.PREF_LOGLEVEL, logLevel)
-            com.v2ray.ang.util.LogUtil.refreshLogLevel()
+            try {
+                LauncherManager.stopService(context)
+                runCatching { server.stopLoop() }
+                endpoint.close(); http.join(1000)
+                cert.delete(); key.delete()
+                MmkvManager.removeServer(guid)
+                selected?.let(MmkvManager::setSelectServer)
+                MmkvManager.encodeSettings(com.v2ray.ang.AppConfig.PREF_USE_HEV_TUNNEL, hev)
+                MmkvManager.encodeSettings(com.v2ray.ang.AppConfig.PREF_DICODE_AUTO_TEST, auto)
+                MmkvManager.encodeSettings(com.v2ray.ang.AppConfig.PREF_LOGLEVEL, logLevel)
+                com.v2ray.ang.util.LogUtil.refreshLogLevel()
+            } finally {
+                com.v2ray.ang.handler.SettingsManager.changeRoutingRulesets {
+                    if (hadRouting) {
+                        assertTrue("Could not restore the original routing value",
+                            settings.encode(routingKey, checkNotNull(savedRouting)))
+                    } else {
+                        settings.removeValueForKey(routingKey)
+                    }
+                    assertTrue("Original routing value was not preserved",
+                        settings.containsKey(routingKey) == hadRouting && settings.decodeString(routingKey) == savedRouting)
+                }
+            }
         }
     }
 
