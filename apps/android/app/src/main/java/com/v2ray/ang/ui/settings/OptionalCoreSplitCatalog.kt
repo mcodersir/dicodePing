@@ -86,7 +86,9 @@ internal object OptionalCoreSplitCatalogReader {
         val code = json.longExact("versionCode")
         require(code in 1..Int.MAX_VALUE)
         val tag = json.textExact("releaseTag")
-        require(Regex("v" + Regex.escape(version) + """-rc\.[1-9][0-9]{0,5}""").matches(tag))
+        val stable514 = version == "5.1.4" && code == 55_100_400L && tag == "v5.1.4"
+        val matchingRc = Regex("v" + Regex.escape(version) + """-rc\.[1-9][0-9]{0,5}""").matches(tag)
+        require(stable514 || matchingRc)
         val entries = json.getJSONArray("cores")
         require(entries.length() in 1..OptionalCoreSplit.AETHER.supportedAbis.size)
         val seen = mutableSetOf<String>()
