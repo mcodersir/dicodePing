@@ -17,6 +17,13 @@ CAPABILITIES = {"generated_route_editor", "tun_permission", "route_measurement_r
 ID = re.compile(r"[a-z][a-z0-9_]{0,62}\Z")
 RECONNECT = {"none", "next_connection"}
 SUPPORT = {"code_backed", "already_enforced"}
+CATEGORIES = {"smart_engine", "security", "stability", "iran", "traffic",
+              "diagnostics", "network_lab", "experimental"}
+EFFECTS = {"unimplemented", "managed_routing", "measurement", "local_lab"}
+PERMISSIONS = {"tun_permission", "developer_mock_location_permission"}
+SUPPORT_REASONS = {"existing_narrow_scope", "desktop_tun_udp443_already_blocked",
+                   "offline_browser_only", "developer_mock_location_only"}
+APP_OWNED_ROUTING = {"generated", "managed_fox_bridge"}
 
 @dataclass(frozen=True)
 class Context:
@@ -65,8 +72,18 @@ def load(path=CATALOG):
     validate_catalog(catalog)
     return catalog
 
+def is_enum(value, allowed):
+    return isinstance(value, str) and value in allowed
+
+
+def is_unique_string_list(values, predicate):
+    return (isinstance(values, list)
+            and all(isinstance(value, str) and predicate(value) for value in values)
+            and len(values) == len(set(values)))
+
+
 def validate_catalog(catalog):
-    if catalog["schema_version"] != 1 or catalog["profiles"] != [
+    if type(catalog["schema_version"]) is not int or catalog["schema_version"] != 1 or catalog["profiles"] != [
         "performance", "balanced", "security", "stability", "custom"]:
         raise ValueError("unsupported schema/profiles")
     policy = catalog["policy"]
@@ -81,23 +98,42 @@ def validate_catalog(catalog):
     modules = {}
     for entry in catalog["modules"]:
         key = entry["id"]
-        if not ID.fullmatch(key) or key in modules or type(entry["version"]) is not int or entry["version"] < 1:
+        if (not isinstance(key, str) or not ID.fullmatch(key) or key in modules
+            or type(entry["version"]) is not int or entry["version"] < 1):
             raise ValueError("invalid/duplicate module ID or version")
         modules[key] = entry
-        if entry["reconnect"] not in RECONNECT or entry["lifecycle"] != "lazy" or entry["verification"] not in {"none", "source_inventory"}:
+        if (not is_enum(entry["reconnect"], RECONNECT) or entry["lifecycle"] != "lazy"
+            or not is_enum(entry["verification"], {"none", "source_inventory"})):
             raise ValueError("invalid module state/evidence")
+        if not is_enum(entry["category"], CATEGORIES) or not is_enum(entry["effect"], EFFECTS):
+            raise ValueError("invalid module category/effect")
+        if not is_unique_string_list(entry["permissions"], PERMISSIONS.__contains__):
+            raise ValueError("invalid module permissions")
+        for key_list in ("dependencies", "conflicts"):
+            if not is_unique_string_list(entry[key_list], ID.fullmatch):
+                raise ValueError("invalid module dependencies/conflicts")
         if entry["settings"] != {"enabled": {"type": "boolean", "default": False}}:
             raise ValueError("unsupported v1 settings")
-        if bool(entry["support"]) != (entry["verification"] == "source_inventory"):
+        rules = entry["support"]
+        if not isinstance(rules, list) or not all(isinstance(rule, dict) for rule in rules):
+            raise ValueError("invalid support rules")
+        if bool(rules) != (entry["verification"] == "source_inventory"):
             raise ValueError("unqualified capability claim")
-        for index, support in enumerate(entry["support"]):
-            if support["result"] not in SUPPORT or not set(support["capabilities"]) <= CAPABILITIES:
+        if entry["effect"] == "unimplemented" and (rules or entry["reconnect"] != "none"):
+            raise ValueError("unimplemented module cannot claim support or reconnect")
+        for index, support in enumerate(rules):
+            if (not is_enum(support["result"], SUPPORT) or not is_enum(support["reason"], SUPPORT_REASONS)
+                or not is_unique_string_list(support["capabilities"], CAPABILITIES.__contains__)):
                 raise ValueError("invalid support evidence")
             for column, valid in (("platform", PLATFORMS), ("mode", MODES), ("ownership", OWNERSHIP), ("core", CORES)):
                 val = support[column]
-                if val is not None and (not val or not set(val) <= valid):
+                if val is not None and (not val or not is_unique_string_list(val, valid.__contains__)):
                     raise ValueError("invalid support matrix axis")
-            if any(dictionaries_overlap(support, other) for other in entry["support"][:index]):
+            if entry["effect"] == "managed_routing":
+                ownership = support["ownership"]
+                if ownership is None or not set(ownership) <= APP_OWNED_ROUTING:
+                    raise ValueError("managed routing requires explicit app-owned configuration")
+            if any(dictionaries_overlap(support, other) for other in rules[:index]):
                 raise ValueError("ambiguous support matrix")
     visiting = set()
     visited = set()
@@ -132,7 +168,7 @@ class Contract:
         row = self.modules[module]
         if not row["support"]:
             return Decision("unqualified", "adapter_not_qualified")
-        if row["effect"] == "managed_routing" and ctx.ownership not in {"generated", "managed_fox_bridge"}:
+        if row["effect"] == "managed_routing" and ctx.ownership not in APP_OWNED_ROUTING:
             return Decision("incompatible", "configuration_not_app_owned")
         for rule in row["support"]:
             if any(rule[k] is not None and getattr(ctx, k) not in rule[k]

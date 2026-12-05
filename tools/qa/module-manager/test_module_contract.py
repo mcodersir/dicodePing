@@ -64,6 +64,85 @@ class ModuleContractTest(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     validate_catalog(data)
 
+    def test_catalog_rejects_bad_schema_v1_labels_and_lists(self):
+        catalog = load()
+        for field, value, reason in (
+            ("category", "routing", "category/effect"),
+            ("category", ["security"], "category/effect"),
+            ("effect", "managed_route", "category/effect"),
+            ("effect", None, "category/effect"),
+            ("permissions", "tun_permission", "permissions"),
+            ("permissions", ["administrator"], "permissions"),
+            ("permissions", [{"tun_permission": True}], "permissions"),
+            ("permissions", ["tun_permission", "tun_permission"], "permissions"),
+            ("dependencies", ["ad_block", "ad_block"], "dependencies/conflicts"),
+            ("conflicts", "ad_block", "dependencies/conflicts"),
+            ("support", {}, "support rules"),
+        ):
+            with self.subTest(field=field, value=value):
+                data = copy.deepcopy(catalog)
+                row = next(m for m in data["modules"] if m["id"] == "ad_block")
+                row[field] = value
+                with self.assertRaisesRegex(ValueError, reason):
+                    validate_catalog(data)
+
+    def test_unimplemented_candidate_cannot_claim_support_or_reconnect(self):
+        catalog = load()
+        for change in (
+            {"effect": "unimplemented"},
+            {"effect": "unimplemented", "support": [], "verification": "none",
+             "reconnect": "next_connection"},
+        ):
+            with self.subTest(change=change):
+                data = copy.deepcopy(catalog)
+                row = next(m for m in data["modules"] if m["id"] == "ad_block")
+                row.update(change)
+                with self.assertRaisesRegex(ValueError, "unimplemented module"):
+                    validate_catalog(data)
+
+    def test_managed_route_rules_must_explicitly_narrow_ownership(self):
+        catalog = load()
+        for ownership in (None, ["imported_json"], ["generated", "proxy_chain"],
+                          ["measurement"], ["generated", "generated"], "*"):
+            with self.subTest(ownership=ownership):
+                data = copy.deepcopy(catalog)
+                row = next(m for m in data["modules"] if m["id"] == "ad_block")
+                row["support"][0]["ownership"] = ownership
+                with self.assertRaisesRegex(ValueError, "(app-owned configuration|matrix axis)"):
+                    Contract(data)
+
+    def test_support_rules_require_unique_axis_and_known_evidence(self):
+        catalog = load()
+        for field, value, reason in (
+            ("reason", "verified_everywhere", "support evidence"),
+            ("reason", ["existing_narrow_scope"], "support evidence"),
+            ("capabilities", ["generated_route_editor", "generated_route_editor"], "support evidence"),
+            ("capabilities", ["not_a_real_capability"], "support evidence"),
+            ("platform", ["windows", "windows"], "support matrix axis"),
+            ("core", "xray", "support matrix axis"),
+            ("mode", [], "support matrix axis"),
+        ):
+            with self.subTest(field=field, value=value):
+                data = copy.deepcopy(catalog)
+                row = next(m for m in data["modules"] if m["id"] == "ad_block")
+                row["support"][0][field] = value
+                with self.assertRaisesRegex(ValueError, reason):
+                    validate_catalog(data)
+
+    def test_no_touch_planning_still_allows_independent_measurement(self):
+        for ownership in ("imported_json", "proxy_chain"):
+            with self.subTest(ownership=ownership):
+                ctx = Context("windows", "system_proxy", ownership, "xray", self.windows.capabilities)
+                plan = self.contract.plan(self.snapshot, ctx, {
+                    "ad_block": True, "anti_tracking": True, "udp_443_block": True,
+                    "connection_route_check": True,
+                })
+                self.assertEqual(plan.allowed, (("connection_route_check", True),))
+                for module in ("ad_block", "anti_tracking", "udp_443_block"):
+                    self.assertEqual(dict(plan.decisions)[module].reason, "configuration_not_app_owned")
+                applied = self.contract.commit_model(self.snapshot, plan, ctx, confirm_partial=True)
+                self.assertEqual(applied.enabled, frozenset({"connection_route_check"}))
+
     def test_dependencies_conflict_and_disable_guard_without_auto_start(self):
         data = load()
         entries = {m["id"]: m for m in data["modules"]}
