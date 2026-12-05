@@ -35,7 +35,7 @@ gradle_status=0
 if [[ "$version" == 5.1.4-api28-proof ]]; then
   # Select fixed fields from the dedicated controlled fixture tag only.
   (adb logcat -d -s 'DicodeVlessProof514:I' '*:S' | grep -Eo \
-    'HEV=(true|false) TLS=(true|false) hits=[0-9]{1,6} server=(true|false) vpn=(true|false) http=(true|false) kind=[A-Za-z0-9]{1,80} stage=(idle|connect|response) localSocks=(true|false)' | tail -n 8) || true
+    'HEV=(true|false) TLS=(true|false) hits=[0-9]{1,6} server=(true|false) vpn=(true|false) http=(true|false) kind=[A-Za-z0-9]{1,80} stage=(idle|connect|response) localSocks=(true|false)|fixtureRaw=[a-z0-9_]{1,35} generated=(unavailable|socks_(true|false)_peer_(true|false))' | tail -n 8) || true
   # An instrumentation install/launch failure can return a misleading
   # Gradle zero; require a fresh XML result for all exact cases.
   python - <<'PY'

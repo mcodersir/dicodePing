@@ -144,6 +144,79 @@ class FoxNativeTest {
             assertTrue("Native SOCKS bridge returned $delay", delay > 0); assertEquals(1, requests.get())
         } finally { server.close(); worker.join(1500) }
     }
+    /** Allowlisted, regenerated direction; never log JSON or treat this as the live daemon snapshot. */
+    private fun fixtureGeneratedDirection(context: android.content.Context, guid: String, socksPort: Int, peerPort: Int): String =
+        runCatching {
+            val result = CoreConfigManager.getV2rayConfig(context, guid)
+            if (!result.status) return@runCatching "unavailable"
+            val root = com.google.gson.JsonParser.parseString(result.content).asJsonObject
+            val socks = root.getAsJsonArray("inbounds").any {
+                val inbound = it.asJsonObject
+                inbound.get("protocol")?.asString == "socks" && inbound.get("port")?.asInt == socksPort
+            }
+            val peer = root.getAsJsonArray("outbounds").any {
+                val outbound = it.asJsonObject
+                outbound.get("protocol")?.asString == "vless" &&
+                    outbound.getAsJsonObject("settings")?.getAsJsonArray("vnext")?.any { next ->
+                        val server = next.asJsonObject
+                        server.get("address")?.asString == "127.0.0.1" && server.get("port")?.asInt == peerPort
+                    } == true
+            }
+            "socks_${socks}_peer_${peer}"
+        }.getOrDefault("unavailable")
+
+    /** Diagnostic only: TCP dials local SOCKS; CONNECT repeats the same owned fixture destination. */
+    private fun fixtureRawSocksHttp(socksPort: Int, fixturePort: Int): String {
+        val deadline = System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(1500)
+        var stage = "tcp"
+        return runCatching {
+            java.net.Socket(java.net.Proxy.NO_PROXY).use { socket ->
+                socket.connect(java.net.InetSocketAddress("127.0.0.1", socksPort), 300)
+                val input = socket.getInputStream()
+                val output = socket.getOutputStream()
+                fun next(): Int {
+                    val left = deadline - System.nanoTime()
+                    if (left <= 0) throw java.net.SocketTimeoutException()
+                    socket.soTimeout = TimeUnit.NANOSECONDS.toMillis(left).toInt().coerceIn(1, 1500)
+                    return input.read().also { if (it < 0) throw java.io.EOFException() }
+                }
+                stage = "greeting"
+                output.write(byteArrayOf(5, 1, 0))
+                if (next() != 5 || next() != 0) return@use "greeting_rejected"
+                stage = "connect"
+                output.write(byteArrayOf(5, 1, 0, 1, 192.toByte(), 0, 2, 10, (fixturePort shr 8).toByte(), fixturePort.toByte()))
+                if (next() != 5) return@use "connect_invalid"
+                val reply = next()
+                if (reply != 0) return@use "connect_reply_$reply"
+                if (next() != 0) return@use "connect_invalid"
+                val addressLength = when (next()) {
+                    1 -> 4
+                    3 -> next()
+                    4 -> 16
+                    else -> return@use "connect_invalid"
+                }
+                repeat(addressLength + 2) { next() }
+                stage = "http"
+                output.write("GET /integration HTTP/1.1\r\nHost: 192.0.2.10:$fixturePort\r\nConnection: close\r\n\r\n".toByteArray(Charsets.US_ASCII))
+                val response = StringBuilder()
+                repeat(1024) {
+                    val value = try { next() } catch (_: java.io.EOFException) { return@use "http_unexpected" }
+                    response.append(value.toChar())
+                    if (response.endsWith("\r\n\r\nvless-ok")) {
+                        return@use if (response.startsWith("HTTP/1.1 200 ")) "http_ok" else "http_unexpected"
+                    }
+                }
+                "http_unexpected"
+            }
+        }.getOrElse { failure ->
+            when (failure) {
+                is java.net.SocketTimeoutException -> "${stage}_timeout"
+                is java.io.EOFException -> "${stage}_eof"
+                else -> "${stage}_error"
+            }
+        }
+    }
+
     @Test fun normalVlessVpnStartsPassesTrafficAndSurvivesASecondSession() {
         val instrumentation = InstrumentationRegistry.getInstrumentation()
         val context = instrumentation.targetContext
@@ -250,6 +323,13 @@ class FoxNativeTest {
                     }.getOrDefault(false)
                     val state = "HEV=$useHev TLS=$useTls hits=${hits.get()} server=${server.isRunning} vpn=$transportUp http=${response == "vless-ok"} kind=${lastFailure.get().ifBlank { "none" }} stage=$lastStage localSocks=$localSocks"
                     android.util.Log.i("DicodeVlessProof514", state)
+                    if (response != "vless-ok") {
+                        val socksPort = com.v2ray.ang.handler.SettingsManager.getSocksPort()
+                        val peerPort = if (useTls) tlsPort else port
+                        val direction = fixtureGeneratedDirection(context, guid, socksPort, peerPort)
+                        val raw = fixtureRawSocksHttp(socksPort, endpoint.localPort)
+                        android.util.Log.i("DicodeVlessProof514", "fixtureRaw=$raw generated=$direction")
+                    }
                     assertEquals("Controlled VPN fixture mismatch: $state", "vless-ok", response)
                     Thread.sleep(1200) // A delayed onDestroy from the old session must not stop this one.
                     assertTrue("No VPN transport", connectivity.allNetworks.any { network ->
