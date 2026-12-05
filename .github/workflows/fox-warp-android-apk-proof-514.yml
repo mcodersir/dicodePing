@@ -1,0 +1,75 @@
+name: DicodePing 5.1.4 Android owned WARP APK proof (no publication)
+
+# Runs only on an explicit development opt-in. The QA APK has a separate app ID.
+on:
+  push:
+    branches: [codex/dev-5.1.4]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: dicode-fox-warp-android-apk-proof-514-${{ github.sha }}
+  cancel-in-progress: false
+
+jobs:
+  package:
+    if: github.repository == 'mcodersir/dicodePing' && github.ref == 'refs/heads/codex/dev-5.1.4' && contains(github.event.head_commit.message, '[fox-warp-android-apk-proof-514]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    env:
+      DICODE_GEODATA_PINS: scripts/geodata-pins-5.0.9.json
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Assert scope and source
+        shell: bash
+        run: |
+          test "$RUNNER_ENVIRONMENT" = github-hosted
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          if printenv | cut -d= -f1 | grep -q '^DICODE_KEY'; then
+            echo 'Release signing inputs are forbidden in this QA job'
+            exit 1
+          fi
+          echo 'Static packaging only: no enrollment, live provider, install, ARM guest runtime, publication or production signing.'
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.15"
+      - uses: actions/setup-go@v6
+        with:
+          go-version: 1.27.3
+          cache: false
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 27
+      - uses: android-actions/setup-android@v4
+      - name: Install pinned Android build tools
+        shell: bash
+        run: sdkmanager "platforms;android-37.0" "build-tools;37.0.0" "ndk;29.0.14206865"
+      - name: Build the reviewed ARM64 provider stage
+        shell: bash
+        run: bash tools/qa/fox-warp/stage-android-provider.sh "$RUNNER_TEMP/fox-warp-apk-514-stage"
+      - name: Stage compile-time Xray input
+        shell: bash
+        env:
+          DICODE_ANDROID_XRAY_WRAPPER: 31b8ca3bdab48f1726cbe6951ed83b7edd0a1431
+          DICODE_ANDROID_XRAY_CORE: 15494e07126ff81ca9fbd898aabfeabb9690aa4e
+        run: |
+          # Reuse the reviewed source/bootstrap path for the compile-time AAR only.
+          # This job does not claim that every standalone application core is bundled.
+          git clone --branch 2.4.4-P78 --depth 1 https://github.com/patterniha/PattNG.git native-upstream
+          test "$(git -C native-upstream rev-parse HEAD)" = "79e2b783a692e8926a2060bfa4e1dafcf11cbfba"
+          git -C native-upstream submodule update --init --depth 1 AndroidLibXrayLite
+          export ANDROID_NDK_HOME="$ANDROID_HOME/ndk/29.0.14206865"
+          export DICODE_XRAY_ANDROID_TARGET=android/arm64
+          bash scripts/build-android-core.sh
+      - name: Prove official lanes stay closed and QA package bytes are exact
+        shell: bash
+        run: bash tools/qa/fox-warp/prove-android-apk-514.sh "$RUNNER_TEMP/fox-warp-apk-514-stage"
+      - name: Remove disposable provider stage
+        if: always()
+        shell: bash
+        run: rm -rf -- "${RUNNER_TEMP:?}/fox-warp-apk-514-stage" "${RUNNER_TEMP:?}/fox-warp-apk-514-stage-tampered"

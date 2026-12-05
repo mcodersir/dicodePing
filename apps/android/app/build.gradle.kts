@@ -1,4 +1,6 @@
 import com.android.build.api.variant.FilterConfiguration
+import java.nio.file.Files
+import java.security.MessageDigest
 
 plugins {
     alias(libs.plugins.android.application)
@@ -32,6 +34,71 @@ val approvedFoxWarpStage = providers.gradleProperty("dicodeOwnedWarpStage").orNu
     }
     path
 }
+// Detached 5.1.4 QA shape only. Never widens the official provider stage guard above.
+val qaWarp514Path = providers.gradleProperty("dicodeOwnedWarpQa514Stage").orNull
+val qaWarp514Pin = providers.gradleProperty("dicodeOwnedWarpQa514Sha256").orNull
+require((qaWarp514Path == null) == (qaWarp514Pin == null)) {
+    "5.1.4 WARP QA requires both the isolated provider stage and its independently verified digest."
+}
+val qaWarp514Stage = qaWarp514Path?.let {
+    require(providers.gradleProperty("dicodeVersion").orNull == "5.1.4" &&
+        providers.gradleProperty("ABI_FILTERS").orNull == "arm64-v8a" &&
+        !android9Proof && !android9Release && !android9Disposable && approvedFoxWarpStage == null) {
+        "5.1.4 WARP QA supports only the ARM64 fdroid debug build (no legacy/official stage)."
+    }
+    require(System.getenv().keys.none { it.startsWith("DICODE_KEY") }) {
+        "5.1.4 WARP QA cannot use release signing inputs."
+    }
+    val root = file(it).absoluteFile
+    require(root == root.canonicalFile && root.isDirectory &&
+        !root.toPath().startsWith(rootProject.projectDir.parentFile.parentFile.canonicalFile.toPath())) {
+        "5.1.4 WARP QA requires a canonical provider stage outside the project."
+    }
+    val expectedFiles = setOf(
+        "jniLibs/arm64-v8a/libdicode_fox_owned_entry.so",
+        "assets/dicode/fox-owned-entry/allowlist-v1.json",
+        "assets/dicode/fox-owned-entry/LICENSE-Aether-AGPL.txt",
+        "owned-warp.sha256",
+    )
+    val stageRoot = root.toPath()
+    Files.walk(stageRoot).use { paths ->
+        val files = paths.filter { !Files.isDirectory(it) || Files.isSymbolicLink(it) }.toList()
+        require(files.none(Files::isSymbolicLink) &&
+            files.map { stageRoot.relativize(it).joinToString("/") }.toSet() == expectedFiles) {
+            "5.1.4 WARP QA stage has unexpected files."
+        }
+    }
+    val pin = checkNotNull(qaWarp514Pin)
+    require(Regex("[a-f0-9]{64}").matches(pin)) { "5.1.4 WARP QA digest is not canonical." }
+    fun stageFile(relativePath: String, maxBytes: Long): File {
+        val candidate = root.resolve(relativePath)
+        require(candidate == candidate.canonicalFile && candidate.isFile && candidate.length() in 1..maxBytes) {
+            "5.1.4 WARP QA stage contains an invalid ${candidate.name}."
+        }
+        return candidate
+    }
+    val provider = stageFile("jniLibs/arm64-v8a/libdicode_fox_owned_entry.so", 64 * 1024 * 1024L)
+    val digest = MessageDigest.getInstance("SHA-256")
+    provider.inputStream().use { input ->
+        val buffer = ByteArray(64 * 1024)
+        while (true) {
+            val size = input.read(buffer)
+            if (size < 0) break
+            check(size > 0) { "5.1.4 WARP QA provider read stalled." }
+            digest.update(buffer, 0, size)
+        }
+    }
+    val expectedManifest =
+        """{"providers":{"arm64-v8a":{"api":28,"file":"libdicode_fox_owned_entry.so","sha256":"$pin"}},"schema":1}""" + "\n"
+    require(digest.digest().joinToString("") { "%02x".format(it) } == pin &&
+        stageFile("assets/dicode/fox-owned-entry/allowlist-v1.json", 1024).readText(Charsets.US_ASCII) == expectedManifest &&
+        stageFile("owned-warp.sha256", 65).readText(Charsets.US_ASCII) == "$pin\n") {
+        "5.1.4 WARP QA provider bytes or allowlist differ from the verified stage."
+    }
+    stageFile("assets/dicode/fox-owned-entry/LICENSE-Aether-AGPL.txt", 1024 * 1024L)
+    root
+}
+
 require(listOf(android9Proof, android9Release, android9Disposable).count { it } <= 1) { "Select only one Android 9 build mode." }
 if (android9Proof || android9Release) {
     val allowedAbis = if (android9Release) setOf("arm64-v8a") else setOf("arm64-v8a", "x86_64")
@@ -86,7 +153,7 @@ android {
                         "x86"
                     )
                 }
-                isUniversalApk = !android9Release && !android9Disposable
+                isUniversalApk = !android9Release && !android9Disposable && qaWarp514Stage == null
             }
         }
 
@@ -97,6 +164,7 @@ android {
         getByName("debug") {
             // Same application id as the previous prerelease, so Android treats it as an upgrade.
             signingConfig = signingConfigs.getByName("debug")
+            if (qaWarp514Stage != null) applicationIdSuffix = ".warpqa514"
         }
         release {
             isMinifyEnabled = false
@@ -141,6 +209,12 @@ android {
         getByName("main") {
             jniLibs.directories.add("libs")
         }
+        qaWarp514Stage?.let { stage ->
+            maybeCreate("fdroidDebug").apply {
+                jniLibs.directories.add(stage.resolve("jniLibs").path)
+                assets.directories.add(stage.resolve("assets").path)
+            }
+        }
         approvedFoxWarpStage?.let { stage ->
             // No provider is present in Play, Android TV, or ordinary builds.
             getByName("fdroid") {
@@ -179,7 +253,7 @@ android {
         jniLibs {
             useLegacyPackaging = true
             // The final package verifier compares the exact staged provider digest.
-            if (approvedFoxWarpStage != null) keepDebugSymbols.add("**/libdicode_fox_owned_entry.so")
+            if (approvedFoxWarpStage != null || qaWarp514Stage != null) keepDebugSymbols.add("**/libdicode_fox_owned_entry.so")
         }
     }
 
@@ -203,6 +277,12 @@ kotlin {
 }
 
 androidComponents {
+    if (qaWarp514Stage != null) {
+        beforeVariants { variant ->
+            variant.enable = variant.buildType == "debug" &&
+                variant.productFlavors.any { it.first == "distribution" && it.second == "fdroid" }
+        }
+    }
     if (android9Proof || android9Release || android9Disposable) {
         beforeVariants { variant ->
             variant.enable = variant.buildType == (if (android9Release || android9Disposable) "release" else "debug") &&
@@ -223,7 +303,8 @@ androidComponents {
             val code = developmentCode ?: output.versionCode.get()
             val name = output.versionName.get()
             val editionPrefix = if (android9Release) "android9-optimized-" else tvPrefix
-            output.outputFileName.set(if (android9Disposable) "qa-disposable-unsigned-${name}-api28-${abi}.apk"
+            output.outputFileName.set(if (qaWarp514Stage != null) "qa-fox-warp-${name}-${abi}.apk"
+                else if (android9Disposable) "qa-disposable-unsigned-${name}-api28-${abi}.apk"
                 else "DicodePing-${name}-${editionPrefix}${abi}.apk")
             // Preserve all published version codes across build systems and architecture choices.
             output.versionCode.set(if (distribution == "playstore") 4_000_000 + code else 100 * code + 5_000_000)
