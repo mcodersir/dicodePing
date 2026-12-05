@@ -53,13 +53,13 @@ jobs:
           $updater = Join-Path $r 'updater'
           $native = Join-Path $r 'native'
           $version = @('-p:Version=5.1.4','-p:FileVersion=5.1.4.0','-p:InformationalVersion=5.1.4','-p:DicodeOptionalCoreReleaseTag=v5.1.4')
-          dotnet publish apps/desktop/v2rayN.Desktop/v2rayN.Desktop.csproj -c Release -r win-x64 --self-contained true @version -o $publish
+          dotnet publish apps/desktop/v2rayN.Desktop/v2rayN.Desktop.csproj -c Release -r win-x64 --self-contained true @version -p:PublishSingleFile=true -o $publish
           dotnet publish apps/desktop/AmazTool/AmazTool.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o $updater
           Copy-Item "$updater/AmazTool.exe" "$publish/AmazTool.exe"
           bash tools/qa/fox-warp/stage-windows-provider.sh $native
           $pin = (Get-FileHash "$native/dicode-fox-owned-provider.exe" -Algorithm SHA256).Hash.ToLowerInvariant()
           if ([System.IO.File]::ReadAllText("$native/owned-warp.sha256") -cne "$pin`n") { throw 'Provider staging pin did not match' }
-          dotnet publish apps/desktop/v2rayN.Desktop/v2rayN.Desktop.csproj -c Release -r win-x64 --self-contained true @version "-p:DicodeFoxOwnedProviderSha256=$pin" -o "$r/pinned"
+          dotnet publish apps/desktop/v2rayN.Desktop/v2rayN.Desktop.csproj -c Release -r win-x64 --self-contained true @version -p:PublishSingleFile=true "-p:DicodeFoxOwnedProviderSha256=$pin" -o "$r/pinned"
       - name: Stage regular Windows runtimes without credentials
         shell: pwsh
         run: |
@@ -110,6 +110,8 @@ jobs:
             mihomo = @{ version = '1.19.34'; sha256 = (Digest "$root/bin/mihomo/mihomo.exe") }
             aether = @{ version = '2.4.0'; sha256 = (Digest "$root/bin/aether/aether.exe") }
           } | ConvertTo-Json -Depth 4 | Set-Content "$root/runtime-versions.json"
+      - name: Test the single-file reader on synthetic fixtures
+        run: python -B tools/qa/fox-warp/test-windows-bundle-514.py
       - name: Assert ordinary optimized packaging and isolated QA archive binding
         shell: pwsh
         run: |

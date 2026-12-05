@@ -2,17 +2,18 @@ using System.Reflection;
 using System.Runtime.Loader;
 using System.Security.Cryptography;
 
-if (args.Length != 3 || !OperatingSystem.IsWindows())
+if (args.Length != 4 || !OperatingSystem.IsWindows())
     return 2;
 
 var cls = "ServiceLib.Services.FoxAutomaticWindowsWarpActivation";
-var local = Path.Combine(AppContext.BaseDirectory, "ServiceLib.dll");
+var local = Path.GetFullPath(args[3]);
 using (var file = File.OpenRead(local))
 {
     if (!Convert.ToHexString(SHA256.HashData(file)).Equals(args[1], StringComparison.OrdinalIgnoreCase))
         return 3;
 }
-var library = AssemblyLoadContext.Default.LoadFromAssemblyPath(local);
+using var embedded = File.OpenRead(local);
+var library = AssemblyLoadContext.Default.LoadFromStream(embedded);
 var pins = library.GetCustomAttributes<AssemblyMetadataAttribute>()
     .Where(m => m.Key == "DicodeFoxOwnedProviderSha256").ToArray();
 if (pins.Length != 1 || pins[0].Value != args[0])

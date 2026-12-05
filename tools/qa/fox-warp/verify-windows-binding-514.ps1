@@ -48,9 +48,17 @@ $probeOutput = Join-Path $r 'probe-output'
 dotnet new console -f net10.0 --no-restore --name DicodeWarpBindingProof -o $probeSource
 Copy-Item "$env:GITHUB_WORKSPACE/tools/qa/fox-warp/WindowsBinding514.cs" "$probeSource/Program.cs" -Force
 dotnet publish "$probeSource/DicodeWarpBindingProof.csproj" -c Release -o $probeOutput -p:UseAppHost=false
+$helper = Join-Path $env:GITHUB_WORKSPACE 'tools/qa/fox-warp/windows-binding-514.py'
+$embedded = Join-Path $r 'probe-servicelib.dll'
+function Extract-Library([string]$Path) {
+    python $helper $r (Join-Path $Path 'DicodePing.exe') extract
+}
 function Check-Pin([string]$Path, [string]$Kind) {
+    $app = Join-Path $Path 'DicodePing.exe'
+    if ((Get-FileHash $app -Algorithm SHA256).Hash -cne $appDigest) { throw 'Installed or staged single-file bytes changed' }
+    Extract-Library $Path
     Copy-Item "$probeOutput/*" $Path -Force
-    dotnet (Join-Path $Path 'DicodeWarpBindingProof.dll') $pin $assemblyDigest $Kind
+    dotnet (Join-Path $Path 'DicodeWarpBindingProof.dll') $pin $assemblyDigest $Kind $embedded
 }
 function Run-QuietSetup([string]$Path) {
     $result = Start-Process -FilePath $Path -ArgumentList @('/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART') -Wait -PassThru
@@ -58,7 +66,9 @@ function Run-QuietSetup([string]$Path) {
 }
 
 $pin = (Get-FileHash "$archiveTree/bin/fox/dicode-fox-owned-provider.exe" -Algorithm SHA256).Hash.ToLowerInvariant()
-$assemblyDigest = (Get-FileHash "$archiveTree/ServiceLib.dll" -Algorithm SHA256).Hash
+$appDigest = (Get-FileHash "$archiveTree/DicodePing.exe" -Algorithm SHA256).Hash
+Extract-Library $archiveTree
+$assemblyDigest = (Get-FileHash $embedded -Algorithm SHA256).Hash
 Check-Pin $archiveTree reject
 try {
     Run-QuietSetup $setup
