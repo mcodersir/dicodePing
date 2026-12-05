@@ -437,14 +437,8 @@ object CoreConfigManager {
                 V2rayConfig.RoutingBean.RulesBean(domain = active.domainRules, outboundTag = AppConfig.TAG_BLOCKED),
             )
         }
-        if (active.blockUdp443 && config.routing.rules.none {
-                it.network == "udp" && it.port == "443" && it.outboundTag == AppConfig.TAG_BLOCKED &&
-                    it.inboundTag.isNullOrEmpty() && it.domain.isNullOrEmpty() && it.ip.isNullOrEmpty()
-            }) {
-            config.routing.rules.add(
-                0,
-                V2rayConfig.RoutingBean.RulesBean(network = "udp", port = "443", outboundTag = AppConfig.TAG_BLOCKED),
-            )
+        if (active.blockUdp443) {
+            AndroidModuleRuntimePolicy.prioritizeGeneratedUdp443Block(config.routing.rules, AppConfig.TAG_BLOCKED)
         }
     }
 

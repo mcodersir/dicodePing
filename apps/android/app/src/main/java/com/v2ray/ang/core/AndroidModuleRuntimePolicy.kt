@@ -1,6 +1,7 @@
 package com.v2ray.ang.core
 
 import com.google.gson.JsonObject
+import com.v2ray.ang.dto.V2rayConfig.RoutingBean.RulesBean
 
 /** Read-only cutover: shipped UI still owns the legacy MMKV flags. No migration or writes here. */
 internal object AndroidModuleRuntimePolicy {
@@ -28,6 +29,15 @@ internal object AndroidModuleRuntimePolicy {
             }
         }
         return AndroidManagedModules.generatedRoutingPlan(scope, snapshot)
+    }
+
+    /** Xray uses first-match routing. A conditional or shadowed block is not enough. */
+    fun prioritizeGeneratedUdp443Block(rules: MutableList<RulesBean>, blockTag: String) {
+        val unconditional = RulesBean(network = "udp", port = "443", outboundTag = blockTag)
+        val match = rules.indexOf(unconditional)
+        if (match == 0) return
+        val block = if (match < 0) unconditional else rules.removeAt(match)
+        rules.add(0, block)
     }
 
     fun managedFoxCopy(

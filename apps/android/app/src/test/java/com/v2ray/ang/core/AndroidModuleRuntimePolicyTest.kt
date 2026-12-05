@@ -1,6 +1,7 @@
 package com.v2ray.ang.core
 
 import com.google.gson.JsonParser
+import com.v2ray.ang.dto.V2rayConfig.RoutingBean.RulesBean
 import org.junit.jupiter.api.Assertions.*
 import org.junit.jupiter.api.Test
 import com.v2ray.ang.core.AndroidManagedModules as Modules
@@ -15,6 +16,33 @@ class AndroidModuleRuntimePolicyTest {
                 assertEquals(legacy, AndroidModuleRuntimePolicy.generatedXray(scope, Modules.Snapshot(0, values)))
             }
         }
+    }
+
+    @Test fun generatedUdp443TreatsOnlyAnUnconditionalFirstRuleAsSufficient() {
+        val fallback = RulesBean(network = "tcp,udp", outboundTag = "proxy")
+        val unconditional = RulesBean(network = "udp", port = "443", outboundTag = "block")
+        for (conditional in listOf(
+            unconditional.copy(sourcePort = "62000"),
+            unconditional.copy(source = listOf("127.0.0.1")),
+            unconditional.copy(protocol = listOf("quic")),
+            unconditional.copy(inboundTag = listOf("socks")),
+        )) {
+            val rules = mutableListOf(conditional, fallback)
+            AndroidModuleRuntimePolicy.prioritizeGeneratedUdp443Block(rules, "block")
+            assertEquals(listOf(unconditional, conditional, fallback), rules)
+            AndroidModuleRuntimePolicy.prioritizeGeneratedUdp443Block(rules, "block")
+            assertEquals(listOf(unconditional, conditional, fallback), rules)
+        }
+    }
+
+    @Test fun generatedUdp443MovesExistingRuleAheadOfPassWithoutDuplicatingOrReorderingOthers() {
+        val pass = RulesBean(network = "tcp,udp", outboundTag = "proxy")
+        val unrelated = RulesBean(network = "tcp", port = "443", outboundTag = "direct")
+        val unconditional = RulesBean(network = "udp", port = "443", outboundTag = "block")
+        val rules = mutableListOf(pass, unconditional, unrelated)
+        AndroidModuleRuntimePolicy.prioritizeGeneratedUdp443Block(rules, "block")
+        assertEquals(listOf(unconditional, pass, unrelated), rules)
+        assertSame(unconditional, rules.first())
     }
 
     @Test fun foxBridgeDoesNotDuplicateOrLiftUnconditionalUdpRule() {
