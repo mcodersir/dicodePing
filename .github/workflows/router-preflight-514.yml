@@ -1,0 +1,115 @@
+name: DicodePing 5.1.4 RouterOS image preflight (no publication)
+
+# Test the standard Docker archive on native Linux; not on RouterOS or IOS XE.
+on:
+  push:
+    branches: [codex/dev-5.1.4]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: dicode-router-preflight-514-${{ github.sha }}
+  cancel-in-progress: false
+
+jobs:
+  router:
+    if: github.repository == 'mcodersir/dicodePing' && github.ref == 'refs/heads/codex/dev-5.1.4' && contains(github.event.head_commit.message, '[router-preflight-514]')
+    name: Offline router image (${{ matrix.arch }})
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {runner: ubuntu-24.04, arch: amd64, uname: x86_64, asset: x86_64}
+          - {runner: ubuntu-24.04-arm, arch: arm64, uname: aarch64, asset: arm64}
+    env:
+      ROUTER_ARCH: ${{ matrix.arch }}
+      HOST_ARCH: ${{ matrix.uname }}
+      ASSET_ARCH: ${{ matrix.asset }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Require the exact source and native hosted runner
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$RUNNER_ENVIRONMENT" = github-hosted
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(uname -m)" = "$HOST_ARCH"
+      - name: Build, round-trip, and start the target router image offline
+        shell: bash
+        run: |
+          set -euo pipefail
+          image="dicodeping-router:5.1.4-proof-$ROUTER_ARCH"
+          platform="linux/$ROUTER_ARCH"
+          scratch=$(mktemp -d "${RUNNER_TEMP:?}/dicode-router-514.XXXXXXXX")
+          container="${scratch##*/}"
+          archive="DicodePing-5.1.4-routeros-$ASSET_ARCH.tar"
+          cleanup() {
+            docker rm -fv "$container" >/dev/null 2>&1 || true
+            docker image rm "$image" >/dev/null 2>&1 || true
+            rm -rf -- "$scratch"
+          }
+          trap cleanup EXIT
+
+          docker buildx build --load --platform "$platform" --build-arg DICODE_ROUTER_VERSION=5.1.4 \
+            --file apps/router/Dockerfile --tag "$image" .
+          before=$(docker image inspect -f '{{.Id}}' "$image")
+          test "$before" != ""
+          cd "$scratch"
+          docker save --output "$archive" "$image"
+          test -s "$archive"
+          sha256sum "$archive" > SHA256SUMS
+          sha256sum --strict -c SHA256SUMS
+          docker image rm "$image"
+          if docker image inspect "$image" >/dev/null 2>&1; then
+            echo 'Image tag survived removal; cannot trust the round-trip test.' >&2
+            exit 1
+          fi
+          docker load --input "$archive"
+          test "$(docker image inspect -f '{{.Id}}' "$image")" = "$before"
+          test "$(docker image inspect -f '{{.Os}}/{{.Architecture}}' "$image")" = "$platform"
+          test "$(docker image inspect -f '{{json .Config.Entrypoint}}' "$image")" = '["/usr/local/bin/dicode-router","run"]'
+          test "$(docker image inspect -f '{{json .Config.Volumes}}' "$image")" = '{"/data":{}}'
+          test "$(docker image inspect -f '{{json .Config.ExposedPorts}}' "$image")" = '{"10810/tcp":{}}'
+
+          offline=(--pull never --platform "$platform" --network none --cap-drop ALL --security-opt no-new-privileges)
+          run_offline() {
+            timeout 30s docker run --rm "${offline[@]}" "$@"
+          }
+          run_offline --entrypoint dicode-fox "$image" --version | grep -E '(^|[^0-9.])5\.1\.4([^0-9.]|$)' >/dev/null
+          run_offline --entrypoint sing-box "$image" version | grep -E '(^|[^0-9.])1\.14\.7([^0-9.]|$)' >/dev/null
+          run_offline --entrypoint /bin/sh "$image" -ec '
+            for name in LICENSE LICENSE-sing-box LICENSE-ArmanVPN.txt LICENSE-FoxyVPN.txt; do
+              test -s "/usr/share/licenses/dicodeping/$name"
+            done
+            test -z "$(ls -A /data)"
+          '
+          test "$(run_offline --entrypoint dicode-router "$image" --help)" = 'Usage: dicode-router run | login | status'
+          status_code=0
+          status_text=$(run_offline --entrypoint dicode-router "$image" status) || status_code=$?
+          test "$status_code" -eq 1
+          test "$status_text" = 'Gateway is not configured. Run: dicode-router login'
+
+          docker run -d --name "$container" "${offline[@]}" "$image"
+          test "$(docker inspect -f '{{.HostConfig.NetworkMode}}' "$container")" = none
+          test "$(docker inspect -f '{{len .HostConfig.PortBindings}}' "$container")" -eq 0
+          test "$(docker inspect -f '{{range .Mounts}}{{.Type}}:{{.Destination}}{{end}}' "$container")" = volume:/data
+          for _ in {1..20}; do
+            if timeout 3s docker exec "$container" test -f /data/state.lock; then
+              break
+            fi
+            test "$(docker inspect -f '{{.State.Running}}' "$container")" = true
+            sleep 0.3
+          done
+          test "$(docker inspect -f '{{.State.Running}}' "$container")" = true
+          test "$(timeout 10s docker exec "$container" ls -A /data)" = state.lock
+          test -z "$(docker logs "$container" 2>&1)"
+          timeout 20s docker stop -t 10 "$container" >/dev/null
+          test "$(docker inspect -f '{{.State.Status}}:{{.State.ExitCode}}' "$container")" = exited:0
+          echo "PASS: $platform archive, checksum, licenses, and unconfigured offline startup and shutdown."
+          echo "No physical RouterOS/Cisco test, account sign-in, service connectivity, or artifact publication."
