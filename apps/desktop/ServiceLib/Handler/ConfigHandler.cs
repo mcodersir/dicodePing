@@ -7,6 +7,7 @@ public static class ConfigHandler
     private static readonly string _configRes = Global.ConfigFileName;
     private static readonly string _tag = "ConfigHandler";
     private static readonly AtomicConfigFile _configFile = new();
+    private static readonly DesktopModulePreferencesTransaction _modulePreferences = new(_configFile);
     // Same JSON formatting and null semantics as the previous JsonUtils call,
     // but serialization exceptions are handled here without logging their contents.
     private static readonly JsonSerializerOptions _configSaveJson = new()
@@ -264,6 +265,27 @@ public static class ConfigHandler
             // Neither a serialization message nor a filesystem path is safe to log here.
             Logging.SaveLog("SaveConfig failed; the replacement did not complete.");
             return -1;
+        }
+    }
+
+    /// <summary>Persist only the app-owned module choices; publish them in memory only after replacement.</summary>
+    public static async Task<bool> SaveDesktopModulePreferences(
+        Config config, DesktopModulePreferenceVersion expected, DesktopSmartEnginePreferences proposed,
+        Func<bool>? sameSelection = null, CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            return await _modulePreferences.WriteAsync(Utils.GetConfigPath(_configRes), config, expected, proposed,
+                draft => JsonSerializer.Serialize((object)draft, _configSaveJson), sameSelection, cancellationToken).ConfigureAwait(false);
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            return false;
+        }
+        catch (Exception)
+        {
+            Logging.SaveLog("Could not save desktop module preferences.");
+            return false;
         }
     }
 

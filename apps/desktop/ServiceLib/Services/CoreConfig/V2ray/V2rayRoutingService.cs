@@ -6,6 +6,7 @@ public partial class CoreConfigV2rayService
     {
         try
         {
+            var modules = _config.GuiItem.ReadModulePreferences().Values;
             if (context.IsTunEnabled)
             {
                 var tunRules = JsonUtils.Deserialize<List<RulesItem4Ray>>(EmbedUtils.GetEmbedText(Global.V2raySampleTunRules));
@@ -52,7 +53,7 @@ public partial class CoreConfigV2rayService
             {
                 _coreConfig.routing.domainStrategy = _config.RoutingBasicItem.DomainStrategy;
 
-                if (_config.GuiItem.BlockManagedTrackingDomains)
+                if (modules.Tracking)
                 {
                     _coreConfig.routing.rules.Add(new()
                     {
@@ -61,7 +62,7 @@ public partial class CoreConfigV2rayService
                         outboundTag = Global.BlockTag,
                     });
                 }
-                if (_config.GuiItem.BlockManagedUdp443 && !_coreConfig.routing.rules.Any(rule =>
+                if (modules.Udp443 && !_coreConfig.routing.rules.Any(rule =>
                     rule.network == "udp" && rule.port == "443" && rule.outboundTag == Global.BlockTag &&
                     rule.inboundTag is not { Count: > 0 } && rule.domain is not { Count: > 0 } && rule.ip is not { Count: > 0 }))
                 {
@@ -95,7 +96,7 @@ public partial class CoreConfigV2rayService
                         GenRoutingUserRule(item2);
                     }
                 }
-                if (_config.GuiItem.BlockManagedAdvertisingDomains)
+                if (modules.Advertising)
                 {
                     _coreConfig.routing.rules.Add(new()
                     {

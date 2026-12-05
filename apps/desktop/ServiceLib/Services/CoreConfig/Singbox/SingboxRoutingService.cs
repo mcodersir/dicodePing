@@ -6,6 +6,7 @@ public partial class CoreConfigSingboxService
     {
         try
         {
+            var modules = _config.GuiItem.ReadModulePreferences().Values;
             var domainFilterMode = _config.RoutingBasicItem.DomainFilterMode;
             _coreConfig.route.final = domainFilterMode == "only" ? Global.DirectTag : Global.ProxyTag;
             var simpleDnsItem = context.SimpleDnsItem;
@@ -275,7 +276,7 @@ public partial class CoreConfigSingboxService
                 _coreConfig.route.rules.Add(resolveRule);
             }
 
-            if (_config.GuiItem.BlockManagedTrackingDomains)
+            if (modules.Tracking)
             {
                 _coreConfig.route.rules.Add(new()
                 {
@@ -283,7 +284,7 @@ public partial class CoreConfigSingboxService
                     action = "reject",
                 });
             }
-            if (_config.GuiItem.BlockManagedUdp443 && !_coreConfig.route.rules.Any(rule =>
+            if (modules.Udp443 && !_coreConfig.route.rules.Any(rule =>
                 rule.network is ["udp"] && rule.port is [443] && rule.action == "reject" &&
                 rule.inbound is not { Count: > 0 } && rule.domain is not { Count: > 0 } &&
                 rule.domain_suffix is not { Count: > 0 } && rule.domain_regex is not { Count: > 0 }))
@@ -315,7 +316,7 @@ public partial class CoreConfigSingboxService
                     }
                 }
             }
-            if (_config.GuiItem.BlockManagedAdvertisingDomains)
+            if (modules.Advertising)
             {
                 _coreConfig.route.rules.Add(new()
                 {

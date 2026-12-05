@@ -1,0 +1,21 @@
+namespace ServiceLib.Handler;
+
+/// <summary>
+/// Uses the existing application-config file owner. This is not a new backing store, does not
+/// touch imported profile JSON and never changes connection state.
+/// </summary>
+internal sealed class DesktopModulePreferencesTransaction(AtomicConfigFile file)
+{
+    internal Task<bool> WriteAsync(
+        string path, Config config, DesktopModulePreferenceVersion expected, DesktopSmartEnginePreferences proposed,
+        Func<Config, string> serialize, Func<bool>? sameSelection = null, CancellationToken cancellationToken = default)
+    {
+        var gui = config.GuiItem;
+        var next = proposed == expected.Values ? expected : new DesktopModulePreferenceVersion(proposed);
+        bool IsCurrent() => ReferenceEquals(gui, config.GuiItem) &&
+            ReferenceEquals(expected, gui.ReadModulePreferences()) && (sameSelection?.Invoke() ?? true);
+        return file.WriteAsync(path,
+            () => IsCurrent() ? serialize(config.DraftWithModulePreferences(next)) : null,
+            cancellationToken, IsCurrent, () => gui.PublishModulePreferences(next));
+    }
+}

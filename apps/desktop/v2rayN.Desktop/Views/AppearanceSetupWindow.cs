@@ -2,6 +2,7 @@ using Avalonia.Automation;
 using Avalonia.Controls.Primitives;
 using Avalonia.Controls.Templates;
 using Avalonia.Layout;
+using ServiceLib.Services;
 using v2rayN.Desktop.Common;
 using v2rayN.Desktop.ViewModels;
 
@@ -64,10 +65,11 @@ public sealed class AppearanceSetupWindow : Window
             MinHeight = 40,
         };
         var scene = new ComboBox { Name = "SetupGlassScene", HorizontalAlignment = HorizontalAlignment.Stretch, MinHeight = 40, MaxDropDownHeight = 256 };
-        var adBlock = ModuleChoice("SetupBlockAds", config.GuiItem.BlockManagedAdvertisingDomains);
-        var trackers = ModuleChoice("SetupBlockTrackers", config.GuiItem.BlockManagedTrackingDomains);
-        var routeCheck = ModuleChoice("SetupRouteCheck", config.GuiItem.AutoCheckConnectedRoute);
-        var udp443 = ModuleChoice("SetupBlockUdp443", config.GuiItem.BlockManagedUdp443);
+        var moduleBaseline = config.GuiItem.ReadModulePreferences();
+        var adBlock = ModuleChoice("SetupBlockAds", moduleBaseline.Values.Advertising);
+        var trackers = ModuleChoice("SetupBlockTrackers", moduleBaseline.Values.Tracking);
+        var routeCheck = ModuleChoice("SetupRouteCheck", moduleBaseline.Values.RouteCheck);
+        var udp443 = ModuleChoice("SetupBlockUdp443", moduleBaseline.Values.Udp443);
         var progress = Label("", 13);
         var heading = Label("", 23, FontWeight.SemiBold);
         var detail = Label("", 14);
@@ -207,30 +209,46 @@ public sealed class AppearanceSetupWindow : Window
             back.IsEnabled = next.IsEnabled = skip.IsEnabled = false;
             var oldLanguage = config.UiItem.CurrentLanguage;
             var oldScene = config.UiItem.CurrentTheme;
-            var gui = config.GuiItem;
-            var oldModules = (gui.BlockManagedAdvertisingDomains, gui.BlockManagedTrackingDomains, gui.AutoCheckConnectedRoute, gui.BlockManagedUdp443);
-            var proposed = (adBlock.IsChecked == true, trackers.IsChecked == true, routeCheck.IsChecked == true, udp443.IsChecked == true);
-            void WriteModules((bool Ads, bool Trackers, bool RouteCheck, bool Udp443) values)
-                => (gui.BlockManagedAdvertisingDomains, gui.BlockManagedTrackingDomains, gui.AutoCheckConnectedRoute, gui.BlockManagedUdp443) = values;
+            var proposed = new DesktopSmartEnginePreferences(
+                adBlock.IsChecked == true, trackers.IsChecked == true, routeCheck.IsChecked == true, udp443.IsChecked == true);
+            var changedModules = applyModules && moduleBaseline.Values != proposed;
             var saved = false;
             try
             {
                 if (oldLanguage != culture.Name || !string.Equals(oldScene, selectedScene, StringComparison.OrdinalIgnoreCase) ||
-                    (applyModules && oldModules != proposed))
+                    changedModules)
                 {
                     config.UiItem.CurrentLanguage = culture.Name;
                     config.UiItem.CurrentTheme = selectedScene;
-                    if (applyModules) WriteModules(proposed);
-                    if (await ConfigHandler.SaveConfig(config) != 0)
+                    var persisted = changedModules
+                        ? await ConfigHandler.SaveDesktopModulePreferences(config, moduleBaseline, proposed)
+                        : await ConfigHandler.SaveConfig(config) == 0;
+                    if (!persisted)
                         throw new IOException("Unable to persist onboarding choices.");
                 }
                 saved = true;
+                moduleBaseline = config.GuiItem.ReadModulePreferences();
                 await WriteCompletionMarker(MarkerPath);
             }
             catch (Exception ex)
             {
-                if (!saved) { config.UiItem.CurrentLanguage = oldLanguage; config.UiItem.CurrentTheme = oldScene; WriteModules(oldModules); }
-                error.Text = L("ذخیره انجام نشد. دوباره امتحان کنید.", "Could not save your choices. Try again.", "تعذّر حفظ اختياراتك. حاول مجددًا.");
+                if (!saved) { config.UiItem.CurrentLanguage = oldLanguage; config.UiItem.CurrentTheme = oldScene; }
+                var newest = config.GuiItem.ReadModulePreferences();
+                if (!saved && changedModules && !ReferenceEquals(moduleBaseline, newest))
+                {
+                    moduleBaseline = newest;
+                    adBlock.IsChecked = newest.Values.Advertising;
+                    trackers.IsChecked = newest.Values.Tracking;
+                    routeCheck.IsChecked = newest.Values.RouteCheck;
+                    udp443.IsChecked = newest.Values.Udp443;
+                    error.Text = L("تنظیمات ماژول تغییر کرده است. گزینه‌ها را دوباره انتخاب کنید.",
+                        "Module preferences changed. Review your choices again.",
+                        "تغيّرت تفضيلات الوحدات. راجع اختياراتك مجددًا.");
+                }
+                else
+                {
+                    error.Text = L("ذخیره انجام نشد. دوباره امتحان کنید.", "Could not save your choices. Try again.", "تعذّر حفظ اختياراتك. حاول مجددًا.");
+                }
                 error.IsVisible = true;
                 Logging.SaveLog("Appearance setup", ex);
                 saving = false;

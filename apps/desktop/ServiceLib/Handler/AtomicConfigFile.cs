@@ -13,7 +13,8 @@ internal sealed class AtomicConfigFile
     private readonly SemaphoreSlim _gate = new(1, 1);
 
     internal async Task<bool> WriteAsync(
-        string path, Func<string?> serialize, CancellationToken cancellationToken = default)
+        string path, Func<string?> serialize, CancellationToken cancellationToken = default,
+        Func<bool>? stillValid = null, Action? publishCommitted = null)
     {
         await _gate.WaitAsync(cancellationToken).ConfigureAwait(false);
         string? ownedStage = null;
@@ -40,6 +41,9 @@ internal sealed class AtomicConfigFile
                 // Synchronous disk flush is performed off the UI thread.
                 await Task.Run(() => stream.Flush(flushToDisk: true), cancellationToken).ConfigureAwait(false);
             }
+
+            if (stillValid is not null && !stillValid())
+                return false;
 
             if (OperatingSystem.IsWindows())
             {
@@ -68,6 +72,7 @@ internal sealed class AtomicConfigFile
 
             // Do not observe cancellation after a successful commit.
             ownedStage = null;
+            publishCommitted?.Invoke();
             return true;
         }
         finally

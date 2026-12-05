@@ -154,9 +154,7 @@ internal sealed class ConnectionModulesView : UserControl
 
             var index = smartMode.SelectedIndex;
             var mode = index >= 0 && index < smartProfiles.Length ? smartProfiles[index].Mode : DesktopSmartEngineProfile.Custom;
-            var preview = DesktopSmartEnginePlanner.Preview(mode, new(
-                Read(DesktopConnectionModule.Advertising), Read(DesktopConnectionModule.Tracking),
-                Read(DesktopConnectionModule.RouteCheck), Read(DesktopConnectionModule.Udp443)), CurrentCapability);
+            var preview = DesktopSmartEnginePlanner.Preview(mode, _config.GuiItem.ReadModulePreferences().Values, CurrentCapability);
 
             smartSummary.Text = preview.Rows.Any(row => row.EligibleChange.HasValue)
                 ? FoxUi.T("پیشنهادهای قابل تغییر برای مسیر بررسی‌شده. وضعیت فعلی اتصال اندازه‌گیری نشده است.",
@@ -225,24 +223,17 @@ internal sealed class ConnectionModulesView : UserControl
         }
     }
 
-    private bool Read(DesktopConnectionModule module) => module switch
-    {
-        DesktopConnectionModule.Advertising => _config.GuiItem.BlockManagedAdvertisingDomains,
-        DesktopConnectionModule.Tracking => _config.GuiItem.BlockManagedTrackingDomains,
-        DesktopConnectionModule.RouteCheck => _config.GuiItem.AutoCheckConnectedRoute,
-        _ => _config.GuiItem.BlockManagedUdp443,
-    };
+    private bool Read(DesktopConnectionModule module) => _config.GuiItem.ReadModulePreferences().Values.Get(module);
 
-    private void Write(DesktopConnectionModule module, bool enabled)
+    private static DesktopSmartEnginePreferences WithChoice(
+        DesktopSmartEnginePreferences saved, DesktopConnectionModule module, bool enabled) => module switch
     {
-        switch (module)
-        {
-            case DesktopConnectionModule.Advertising: _config.GuiItem.BlockManagedAdvertisingDomains = enabled; break;
-            case DesktopConnectionModule.Tracking: _config.GuiItem.BlockManagedTrackingDomains = enabled; break;
-            case DesktopConnectionModule.RouteCheck: _config.GuiItem.AutoCheckConnectedRoute = enabled; break;
-            case DesktopConnectionModule.Udp443: _config.GuiItem.BlockManagedUdp443 = enabled; break;
-        }
-    }
+        DesktopConnectionModule.Advertising => saved with { Advertising = enabled },
+        DesktopConnectionModule.Tracking => saved with { Tracking = enabled },
+        DesktopConnectionModule.RouteCheck => saved with { RouteCheck = enabled },
+        DesktopConnectionModule.Udp443 => saved with { Udp443 = enabled },
+        _ => throw new ArgumentOutOfRangeException(nameof(module)),
+    };
 
     private void UpdateStatus()
     {
@@ -263,26 +254,28 @@ internal sealed class ConnectionModulesView : UserControl
 
     private void SyncControls()
     {
-        _adBlock.IsChecked = _config.GuiItem.BlockManagedAdvertisingDomains;
-        _trackers.IsChecked = _config.GuiItem.BlockManagedTrackingDomains;
-        _udp443.IsChecked = _config.GuiItem.BlockManagedUdp443;
-        _routeCheck.IsChecked = _basicCheck.IsChecked = _config.GuiItem.AutoCheckConnectedRoute;
+        var choices = _config.GuiItem.ReadModulePreferences().Values;
+        _adBlock.IsChecked = choices.Advertising;
+        _trackers.IsChecked = choices.Tracking;
+        _udp443.IsChecked = choices.Udp443;
+        _routeCheck.IsChecked = _basicCheck.IsChecked = choices.RouteCheck;
     }
 
     private async Task Change(DesktopConnectionModule module, bool enabled, Action refreshView)
     {
-        if (_syncing || Read(module) == enabled) return;
+        var expected = _config.GuiItem.ReadModulePreferences();
+        if (_syncing || expected.Values.Get(module) == enabled) return;
         _syncing = true;
-        var previous = Read(module);
         try
         {
             refreshView();
             await RefreshCapability();
             if (!enabled || CurrentCapability.Evaluate(module) == DesktopModuleCompatibility.Supported)
             {
-                Write(module, enabled);
-                _error.IsVisible = await ConfigHandler.SaveConfig(_config) != 0;
-                if (_error.IsVisible) Write(module, previous);
+                var qualified = _qualifiedRoute;
+                var proposed = WithChoice(expected.Values, module, enabled);
+                _error.IsVisible = !await ConfigHandler.SaveDesktopModulePreferences(_config, expected, proposed,
+                    !enabled ? null : () => qualified == SelectedRoute);
             }
         }
         finally

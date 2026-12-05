@@ -77,11 +77,53 @@ public class GUIItem
     public bool EnableHWA { get; set; } = false;
     public bool EnableLog { get; set; } = true;
     public bool AutoTestDefaultSubscription { get; set; } = true;
-    public bool BlockManagedAdvertisingDomains { get; set; }
-    public bool BlockManagedTrackingDomains { get; set; }
-    public bool BlockManagedUdp443 { get; set; }
+    private DesktopModulePreferenceVersion _desktopModules = new(new(false, false, true, false));
 
-    public bool AutoCheckConnectedRoute { get; set; } = true;
+    // Keep the existing JSON keys and defaults so old settings/backup readers still work.
+    public bool BlockManagedAdvertisingDomains
+    {
+        get => ReadModulePreferences().Values.Advertising;
+        set => SetLegacyModuleProperty(v => v with { Advertising = value });
+    }
+    public bool BlockManagedTrackingDomains
+    {
+        get => ReadModulePreferences().Values.Tracking;
+        set => SetLegacyModuleProperty(v => v with { Tracking = value });
+    }
+    public bool BlockManagedUdp443
+    {
+        get => ReadModulePreferences().Values.Udp443;
+        set => SetLegacyModuleProperty(v => v with { Udp443 = value });
+    }
+    public bool AutoCheckConnectedRoute
+    {
+        get => ReadModulePreferences().Values.RouteCheck;
+        set => SetLegacyModuleProperty(v => v with { RouteCheck = value });
+    }
+
+    /// <summary>A single immutable view for an operation. Save UI changes through ConfigHandler.</summary>
+    public DesktopModulePreferenceVersion ReadModulePreferences() => Volatile.Read(ref _desktopModules);
+
+    private void SetLegacyModuleProperty(Func<DesktopSmartEnginePreferences, DesktopSmartEnginePreferences> update)
+    {
+        while (true)
+        {
+            var old = ReadModulePreferences();
+            var next = update(old.Values);
+            if (next == old.Values ||
+                Interlocked.CompareExchange(ref _desktopModules, new DesktopModulePreferenceVersion(next), old) == old)
+                return;
+        }
+    }
+
+    internal GUIItem DraftWithModulePreferences(DesktopModulePreferenceVersion draft)
+    {
+        var copy = (GUIItem)MemberwiseClone();
+        copy._desktopModules = draft;
+        return copy;
+    }
+
+    internal void PublishModulePreferences(DesktopModulePreferenceVersion saved) => Volatile.Write(ref _desktopModules, saved);
     public bool SubscriptionsSplit497 { get; set; }
     public bool ServerlessProvisioned4998 { get; set; }
     public string? RootCertProvider { get; set; }

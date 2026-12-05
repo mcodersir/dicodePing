@@ -39,4 +39,11 @@ public class Config
     public SanctionsItem SanctionsItem { get; set; } = new();
 
     #endregion other entities
+
+    internal Config DraftWithModulePreferences(DesktopModulePreferenceVersion draft)
+    {
+        var copy = (Config)MemberwiseClone();
+        copy.GuiItem = GuiItem.DraftWithModulePreferences(draft);
+        return copy;
+    }
 }
