@@ -60,6 +60,14 @@
       "asset": "DicodePing-5.1.3-universal.apk",
       "sha256": "4041ec7f10e90be1a2d9efe3b228363e7ea3d6a24730bae93554cc4c58eb8ddb",
       "size": 183620156
+    },
+    {
+      "label": "5.1.3-android9-optimized-arm64-v8a",
+      "version": "5.1.3",
+      "release_tag": "v5.1.3-rc.1",
+      "asset": "DicodePing-5.1.3-android9-optimized-arm64-v8a.apk",
+      "sha256": "45b5276775dc76c1394dd145b5e8f39af8906197cc6521a35a290f05d7620d9b",
+      "size": 65760458
     }
   ]
 }

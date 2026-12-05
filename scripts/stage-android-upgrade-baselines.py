@@ -11,13 +11,16 @@ import subprocess
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 HEX = re.compile(r"[0-9a-f]{64}")
-LABEL = re.compile(r"5\.[01]\.[0-9]-(arm64-v8a|optimized|full-universal|primary-universal)")
+LEGACY_ANDROID9_EDITION = "android9-optimized-arm64-v8a"
+LEGACY_ANDROID9_LABEL = "5.1.3-" + LEGACY_ANDROID9_EDITION
+LABEL = re.compile(r"5\.[01]\.[0-9]-(arm64-v8a|optimized|full-universal|primary-universal|android9-optimized-arm64-v8a)")
 VERS = re.compile(r"5\.[01]\.[0-9]")
 APKS = {
     "arm64-v8a": "arm64-v8a",
     "optimized": "android-optimized-universal",
     "full-universal": "universal",
     "primary-universal": "universal",
+    LEGACY_ANDROID9_EDITION: LEGACY_ANDROID9_EDITION,
 }
 CANDIDATE_CODES = {"5.1.3": 55100300, "5.1.4": 55100400}
 
@@ -37,8 +40,8 @@ def baseline_map(config, candidate="5.1.3"):
             raise ValueError("invalid or duplicate upgrade fixture label")
         release_tag = entry.get("release_tag", f"v{version}")
         if (version == "5.1.3" and (candidate != "5.1.4" or release_tag != "v5.1.3-rc.1"
-                                       or match[1] not in ("arm64-v8a", "primary-universal"))) or (
-            version != "5.1.3" and (release_tag != f"v{version}" or match[1] == "primary-universal")
+                                       or match[1] not in ("arm64-v8a", "primary-universal", LEGACY_ANDROID9_EDITION))) or (
+            version != "5.1.3" and (release_tag != f"v{version}" or match[1] in ("primary-universal", LEGACY_ANDROID9_EDITION))
         ):
             raise ValueError("unapproved release tag for the upgrade baseline")
         if (entry["asset"] != f"DicodePing-{version}-{APKS[match[1]]}.apk" or
@@ -87,8 +90,12 @@ def fetch_verified(entry, config, out, tools, candidate_code=55100300):
             digest = hashlib.file_digest(stream, "sha256").hexdigest()
         if partial.stat().st_size != entry["size"] or digest != entry["sha256"]:
             raise ValueError(f"{asset}: differs from signed-release baseline metadata")
-        cert = subprocess.run([str(tools / "apksigner"), "verify", "--verbose", "--print-certs", str(partial)],
-                              check=True, capture_output=True, text=True, timeout=90).stdout
+        legacy_android9 = entry["label"] == LEGACY_ANDROID9_LABEL
+        signer_command = [str(tools / "apksigner"), "verify", "--verbose", "--print-certs"]
+        if legacy_android9:
+            signer_command.extend(("--min-sdk-version", "28"))
+        cert = subprocess.run([*signer_command, str(partial)], check=True,
+                              capture_output=True, text=True, timeout=90).stdout
         if not has_expected_signer(cert, config["signer_sha256"]):
             raise ValueError(f"{asset}: baseline certificate does not match the candidate upgrade signer")
         badging = subprocess.run([str(tools / "aapt2"), "dump", "badging", str(partial)],
@@ -98,6 +105,14 @@ def fetch_verified(entry, config, out, tools, candidate_code=55100300):
         if (not version_code or version_code[2] != version or not 1 <= int(version_code[1]) < candidate_code
             or (version == "5.1.3" and int(version_code[1]) != 55100300)):
             raise ValueError(f"{asset}: baseline application ID or version is incompatible")
+        if legacy_android9:
+            lines = [line.strip() for line in badging.splitlines()]
+            sdk = [line.partition(":")[2] for line in lines if line.startswith(("sdkVersion:", "minSdkVersion:"))]
+            abi = [line.partition(":")[2].strip() for line in lines if line.startswith("native-code:")]
+            package = [line for line in lines if line.startswith("package:")]
+            if (sdk != ["'28'"] or abi != ["'arm64-v8a'"] or len(package) != 1
+                or re.search(r"\bsplit\s*=", package[0]) or "application-debuggable" in lines):
+                raise ValueError(f"{asset}: Android 9 baseline must be a non-debuggable standalone API 28/ARM64 APK")
         partial.rename(path)
         print(f"PASS pinned official upgrade baseline {asset} (versionCode {version_code[1]})", flush=True)
     finally:
@@ -112,7 +127,8 @@ def main():
     args = parser.parse_args()
     config = json.loads((ROOT / f"scripts/android-upgrade-baselines-{args.candidate_version}.json").read_text())
     known = baseline_map(config, args.candidate_version)
-    labels = args.labels or list(known)
+    # The API 28/ARM64 baseline belongs to a dedicated upgrade lane only.
+    labels = args.labels or [label for label in known if label != LEGACY_ANDROID9_LABEL]
     if len(labels) != len(set(labels)) or not set(labels) <= known.keys():
         parser.error("select an exact approved upgrade baseline")
     args.out.mkdir(parents=True, exist_ok=True)
