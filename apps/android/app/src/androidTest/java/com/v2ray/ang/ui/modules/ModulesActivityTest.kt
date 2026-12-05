@@ -7,6 +7,9 @@ import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.test.core.app.ActivityScenario
 import androidx.test.platform.app.InstrumentationRegistry
 import com.tencent.mmkv.MMKV
+import com.v2ray.ang.R
+import com.v2ray.ang.core.AndroidManagedModules.Module
+import com.v2ray.ang.core.AndroidManagedModules.Values
 import com.v2ray.ang.core.ConnectionAdBlock
 import com.v2ray.ang.core.CoreConfigManager
 import com.v2ray.ang.core.ModulePreferenceRecord
@@ -58,6 +61,49 @@ class ModulesActivityTest {
             if (prior == null) settings.removeValueForKey(key) else settings.encode(key, prior)
         }
     }
+    @Test fun smartPresetsPreviewSavedAndSuggestedValuesWithoutApplying() {
+        val settings = MMKV.mmkvWithID("SETTING", MMKV.MULTI_PROCESS_MODE)
+        val previousRecord = settings.decodeString(ModulePreferenceRecord.KEY)
+        val seeded = requireNotNull(ModulePreferenceRecord.legacy(Values()).next(mapOf(Module.Udp443 to true)))
+        try {
+            assertTrue(settings.encode(ModulePreferenceRecord.KEY, seeded.encode()))
+            ActivityScenario.launch(ModulesActivity::class.java).use { scenario ->
+                compose.waitUntil(5_000) {
+                    compose.onAllNodesWithTag("modules-switch-Udp443").fetchSemanticsNodes().isNotEmpty()
+                }
+                var adsOn = ""
+                var adsUnchanged = ""
+                var udpUnchanged = ""
+                scenario.onActivity { activity ->
+                    val savedOn = activity.getString(R.string.module_manager_saved_on)
+                    val savedOff = activity.getString(R.string.module_manager_saved_off)
+                    val keep = activity.getString(R.string.smart_preview_target_unchanged)
+                    adsOn = activity.getString(R.string.smart_preview_comparison,
+                        savedOff, activity.getString(R.string.smart_preview_target_on))
+                    adsUnchanged = activity.getString(R.string.smart_preview_comparison, savedOff, keep)
+                    udpUnchanged = activity.getString(R.string.smart_preview_comparison, savedOn, keep)
+                }
+                val custom = compose.onNodeWithTag("smart-profile-Custom")
+                custom.performScrollTo().assertIsSelected()
+                for (preset in listOf("Performance", "Balanced", "Security", "Stability", "Custom", "Security")) {
+                    compose.onNodeWithTag("smart-profile-$preset").performScrollTo()
+                        .assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.RadioButton))
+                        .performClick().assertIsSelected()
+                    compose.onNodeWithTag("smart-comparison-Ads").performScrollTo()
+                        .assertTextEquals(if (preset == "Balanced" || preset == "Security") adsOn else adsUnchanged)
+                    compose.onNodeWithTag("smart-comparison-Udp443").performScrollTo().assertTextEquals(udpUnchanged)
+                    assertEquals(seeded.encode(), settings.decodeString(ModulePreferenceRecord.KEY))
+                }
+                scenario.recreate()
+                compose.onNodeWithTag("smart-profile-Security").performScrollTo().assertIsSelected()
+                assertEquals(seeded.encode(), settings.decodeString(ModulePreferenceRecord.KEY))
+            }
+        } finally {
+            if (previousRecord == null) settings.removeValueForKey(ModulePreferenceRecord.KEY)
+            else settings.encode(ModulePreferenceRecord.KEY, previousRecord)
+        }
+    }
+
     @Test fun undoRequiresTheExactCommittedRecordAndCurrentRestoreEpoch() {
         val settings = MMKV.mmkvWithID("SETTING", MMKV.MULTI_PROCESS_MODE)
         val saved = settings.decodeString(ModulePreferenceRecord.KEY)

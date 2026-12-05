@@ -2,6 +2,8 @@ package com.v2ray.ang.ui.modules
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
@@ -23,6 +25,9 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import com.v2ray.ang.R
 import com.v2ray.ang.core.AndroidManagedModules.Module
+import com.v2ray.ang.core.AndroidManagedModules.Snapshot
+import com.v2ray.ang.core.AndroidSmartEnginePlanner
+import com.v2ray.ang.core.AndroidSmartEnginePlanner.Profile
 import com.v2ray.ang.core.ModulePreferenceRecord
 import com.v2ray.ang.enums.EConfigType
 import com.v2ray.ang.handler.MmkvManager
@@ -73,6 +78,7 @@ class ModulesActivity : BaseComponentActivity() {
         var saving by remember { mutableStateOf(false) }
         var undo by remember { mutableStateOf<Pair<ModulePreferenceRecord, ModulePreferenceRecord>?>(null) }
         var compatibility by remember { mutableStateOf(ModuleRouteNote.Unverified) }
+        var smartProfile by rememberSaveable { mutableStateOf(Profile.Custom) }
         var query by rememberSaveable { mutableStateOf("") }
         var saveFailed by remember { mutableStateOf(false) }
         LaunchedEffect(Unit) {
@@ -148,6 +154,9 @@ class ModulesActivity : BaseComponentActivity() {
                             color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
+                if (query.isBlank()) {
+                    SmartEnginePreview(smartProfile, snapshot) { smartProfile = it }
+                }
                 if (snapshot == null) {
                     Text(stringResource(R.string.connection_modules_unavailable), color = MaterialTheme.colorScheme.error,
                         modifier = Modifier.testTag("modules-store-unavailable"))
@@ -199,6 +208,74 @@ private fun ModuleRouteNote.noteRes(): Int = when (this) {
     ModuleRouteNote.ManagedNeedsVerification -> R.string.module_manager_managed_unknown
     ModuleRouteNote.ChainNeedsVerification -> R.string.module_manager_chain_unknown
     ModuleRouteNote.RootLegacy -> R.string.module_manager_root_legacy
+}
+
+private fun Profile.labelRes(): Int = when (this) {
+    Profile.Performance -> R.string.smart_preview_performance
+    Profile.Balanced -> R.string.smart_preview_balanced
+    Profile.Security -> R.string.smart_preview_security
+    Profile.Stability -> R.string.smart_preview_stability
+    Profile.Custom -> R.string.smart_preview_custom
+}
+
+@Composable
+private fun SmartEnginePreview(
+    profile: Profile,
+    record: ModulePreferenceRecord?,
+    onProfile: (Profile) -> Unit,
+) {
+    // A selected profile is not immutable runtime capability evidence. Do not offer Apply
+    // without an atomic store + route admission; this preview never opens or changes a route.
+    val baseline = remember(record) { record?.let { Snapshot(it.revision, it.values) } }
+    val proposal = remember(profile, baseline) { AndroidSmartEnginePlanner.preview(profile, baseline, null) }
+    ModuleCard {
+        Column(
+            Modifier.fillMaxWidth().padding(14.dp).testTag("smart-preview"),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            ModuleHeading(stringResource(R.string.smart_preview_title))
+            Text(stringResource(R.string.smart_preview_read_only), style = MaterialTheme.typography.bodyMedium)
+            Column(Modifier.fillMaxWidth().selectableGroup()) {
+                Profile.entries.forEach { option ->
+                    val selected = option == profile
+                    Row(
+                        Modifier.fillMaxWidth().heightIn(min = 48.dp)
+                            .testTag("smart-profile-${option.name}")
+                            .selectable(selected, role = Role.RadioButton, onClick = { onProfile(option) }),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        RadioButton(selected = selected, onClick = null)
+                        Text(stringResource(option.labelRes()), style = MaterialTheme.typography.bodyMedium)
+                    }
+                }
+            }
+            if (profile == Profile.Custom) {
+                Text(stringResource(R.string.smart_preview_custom_hint), style = MaterialTheme.typography.bodySmall)
+            }
+            proposal.rows.forEach { row ->
+                val module = (trafficModules + checkModule).first { it.module == row.module }
+                val requested = when (row.requested) {
+                    true -> R.string.smart_preview_target_on
+                    false -> R.string.smart_preview_target_off
+                    null -> R.string.smart_preview_target_unchanged
+                }
+                val saved = when (row.saved) {
+                    true -> R.string.module_manager_saved_on
+                    false -> R.string.module_manager_saved_off
+                    null -> R.string.smart_preview_saved_unknown
+                }
+                Column(Modifier.fillMaxWidth().testTag("smart-row-${row.module.name}")) {
+                    Text(stringResource(module.title), style = MaterialTheme.typography.labelLarge)
+                    Text(
+                        stringResource(R.string.smart_preview_comparison, stringResource(saved), stringResource(requested)),
+                        style = MaterialTheme.typography.bodySmall,
+                        modifier = Modifier.testTag("smart-comparison-${row.module.name}"),
+                    )
+                }
+            }
+        }
+    }
 }
 
 @Composable

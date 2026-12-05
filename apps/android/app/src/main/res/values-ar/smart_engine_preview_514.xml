@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="smart_preview_title">المحرّك الذكي · معاينة</string>
+    <string name="smart_preview_read_only">هذه الإعدادات المسبقة اقتراحات للإعدادات الأربعة أدناه. لا تحفظ المعاينة أي تغييرات ولا تعيد الاتصال. لا يمكن تأكيد التوافق من هذه الشاشة.</string>
+    <string name="smart_preview_performance">الأداء</string>
+    <string name="smart_preview_balanced">متوازن</string>
+    <string name="smart_preview_security">الأمان</string>
+    <string name="smart_preview_stability">الاستقرار</string>
+    <string name="smart_preview_custom">مخصّص</string>
+    <string name="smart_preview_custom_hint">يحافظ الوضع المخصّص على اختياراتك. لتغيير التفضيلات المحفوظة، استخدم المفاتيح المنفردة أدناه.</string>
+    <string name="smart_preview_target_on">مقترح: تشغيل</string>
+    <string name="smart_preview_target_off">مقترح: إيقاف</string>
+    <string name="smart_preview_target_unchanged">مقترح: الاحتفاظ بالإعداد المحفوظ</string>
+    <string name="smart_preview_saved_unknown">الإعداد المحفوظ: غير متاح</string>
+    <string name="smart_preview_comparison">%1$s · %2$s</string>
+</resources>

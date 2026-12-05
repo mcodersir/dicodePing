@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="smart_preview_title">Smart Engine · Preview</string>
+    <string name="smart_preview_read_only">These presets are suggestions for the four listed settings. Previewing a preset does not save changes or reconnect. Compatibility cannot be confirmed here.</string>
+    <string name="smart_preview_performance">Performance</string>
+    <string name="smart_preview_balanced">Balanced</string>
+    <string name="smart_preview_security">Security</string>
+    <string name="smart_preview_stability">Stability</string>
+    <string name="smart_preview_custom">Custom</string>
+    <string name="smart_preview_custom_hint">Custom keeps your choices. Use the individual switches below to change saved preferences.</string>
+    <string name="smart_preview_target_on">Suggested: on</string>
+    <string name="smart_preview_target_off">Suggested: off</string>
+    <string name="smart_preview_target_unchanged">Suggested: keep saved setting</string>
+    <string name="smart_preview_saved_unknown">Saved: unavailable</string>
+    <string name="smart_preview_comparison">%1$s · %2$s</string>
+</resources>
