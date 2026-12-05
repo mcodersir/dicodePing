@@ -157,7 +157,52 @@ jobs:
         test -n "$baseline_cert" && test "$baseline_cert" = "$candidate_cert" && test -n "$other_cert" && test "$other_cert" != "$candidate_cert"
     - name: Enable hardware acceleration for the emulator
       run: sudo chmod a+rw /dev/kvm
-    - name: Exercise responsive Glass and private notification actions
+    - name: Prepare the single-script owned VLESS comparator
+      shell: bash
+      run: |
+        cat > "$RUNNER_TEMP/dicode-vless-api36.sh" <<'COMPARATOR_SCRIPT'
+        # Fresh state after the UI and disposable signer/upgrade fixtures. Run
+        # this selector by itself so the evidence comes from this exact case.
+        set -eu
+        test "$(adb shell getprop ro.build.version.sdk | tr -d '\r')" = 36
+        test "$(adb shell getprop ro.product.cpu.abi | tr -d '\r')" = x86_64
+        cd "$GITHUB_WORKSPACE/apps/android"
+        for package in ir.dicode.ping.fdroid ir.dicode.ping.fdroid.test; do
+          packages=$(adb shell pm list packages "$package" | tr -d '\r')
+          if printf '%s\n' "$packages" | grep -Fxq "package:$package"; then
+            adb uninstall "$package" | grep -Fx Success
+          fi
+        done
+        adb logcat -c
+        reports=app/build/outputs/androidTest-results
+        test -d "$reports/connected"
+        primary_reports="$RUNNER_TEMP/dicode-primary-api36-xml"
+        test ! -e "$primary_reports"
+        mv "$reports/connected" "$primary_reports"
+        status=0
+        ./gradlew connectedFdroidDebugAndroidTest --no-daemon -PdicodeVersion=5.1.4-dev -PdicodeDebugVersionCode=501004 \
+          '-Pandroid.testInstrumentationRunnerArguments.class=com.v2ray.ang.core.FoxNativeTest#normalVlessVpnStartsPassesTrafficAndSurvivesASecondSession' || status=$?
+        (adb logcat -d -s 'DicodeVlessProof514:I' '*:S' | grep -Eo \
+          'HEV=(true|false) TLS=(true|false) hits=[0-9]{1,6} server=(true|false) vpn=(true|false) http=(true|false) kind=[A-Za-z0-9]{1,80} stage=(idle|connect|response) localSocks=(true|false)' | tail -n 8) || true
+        python - <<'PY'
+        from pathlib import Path
+        import xml.etree.ElementTree as ET
+        
+        name = "normalVlessVpnStartsPassesTrafficAndSurvivesASecondSession"
+        reports = Path("app/build/outputs/androidTest-results/connected")
+        files = sorted(reports.rglob("TEST-*.xml"))
+        cases = [
+            case for file in files for case in ET.parse(file).iter("testcase")
+            if case.get("classname") == "com.v2ray.ang.core.FoxNativeTest" and case.get("name") == name
+        ]
+        if len(cases) != 1 or any(cases[0].find(tag) is not None for tag in ("error", "failure", "skipped")):
+            raise SystemExit(f"API 36 owned VLESS comparator did not pass exactly once; observed matching cases: {len(cases)}")
+        print(f"PASS Android 16 owned VLESS comparator: {name}")
+        PY
+        test "$status" -eq 0
+        COMPARATOR_SCRIPT
+        bash -n "$RUNNER_TEMP/dicode-vless-api36.sh"
+    - name: Exercise Android UI, upgrade and owned-VLESS comparator
       uses: reactivecircus/android-emulator-runner@v2
       with:
         api-level: 36
@@ -168,14 +213,17 @@ jobs:
         script: |
           cd "$GITHUB_WORKSPACE/apps/android" && ./gradlew connectedFdroidDebugAndroidTest --no-daemon -PdicodeVersion=5.1.4-dev -PdicodeDebugVersionCode=501004 -Pandroid.testInstrumentationRunnerArguments.class=com.v2ray.ang.ui.main.AppearanceSetupActivityTest,com.v2ray.ang.ui.modules.ModulesActivityTest,com.v2ray.ang.ui.main.MainGlassChromeTest,com.v2ray.ang.receiver.VpnNotificationActionNativeTest,com.v2ray.ang.ui.compose.GlassLoadingTest,com.v2ray.ang.ui.main.MainConnectionStatusTest,com.v2ray.ang.ui.settings.OptionalAndroidCoresTest,com.v2ray.ang.ui.settings.OptionalCoreSplitCatalogTest,com.v2ray.ang.ui.settings.LocalDeviceGpsCardTest,com.v2ray.ang.ui.settings.SettingsLanguageActivityTest,com.v2ray.ang.ui.main.FoxCountrySearchTest,com.v2ray.ang.ui.main.LivePingOrderTest,com.v2ray.ang.ui.main.RemoteNavigationTest,com.v2ray.ang.ui.main.MainActivityRemoteTest,com.v2ray.ang.ui.backup.LocalBackupMmkvNativeTest,com.v2ray.ang.ui.main.FoxAutomaticWarpCardTest,com.v2ray.ang.core.FoxGatewayProtectBrokerTest,com.v2ray.ang.core.FoxOwnedProviderUnixBridgeTest,com.v2ray.ang.core.FoxAutomaticWarpOwnerTest,com.v2ray.ang.core.FoxNativeTest#diagnosticArchiveContainsFailureDetailsWithoutCredentials
           python "$GITHUB_WORKSPACE/scripts/verify-android-debug-upgrade.py" --baseline "$RUNNER_TEMP/dicode-debug-upgrade-apks/baseline.apk" --candidate "$RUNNER_TEMP/dicode-debug-upgrade-apks/candidate.apk" --wrong-signer "$RUNNER_TEMP/dicode-debug-upgrade-apks/wrong-signer.apk" --candidate-version-name 5.1.4-dev --candidate-version-code 55100400
+          bash "$RUNNER_TEMP/dicode-vless-api36.sh"
     - name: Summarize Android emulator test results
       if: always()
       run: |
         python - <<'PY'
+        import os
         import pathlib
         import xml.etree.ElementTree as ET
         root = pathlib.Path("apps/android/app/build/outputs/androidTest-results")
-        files = sorted(root.rglob("TEST-*.xml"))
+        primary = pathlib.Path(os.environ["RUNNER_TEMP"]) / "dicode-primary-api36-xml"
+        files = sorted(path for folder in (root, primary) for path in folder.rglob("TEST-*.xml"))
         print(f"Android test result files: {len(files)}")
         for path in files:
             try:
@@ -188,7 +236,9 @@ jobs:
                 if failure is None:
                     failure = case.find("error")
                 name = f"{case.get('classname', '')}.{case.get('name', '')}"
-                if failure is not None:
+                if failure is not None and name == "com.v2ray.ang.core.FoxNativeTest.normalVlessVpnStartsPassesTrafficAndSurvivesASecondSession":
+                    print(f"FAIL {name}: see bounded controlled-fixture checkpoint above")
+                elif failure is not None:
                     line = (failure.get("message") or (failure.text or "").strip() or "No assertion message").splitlines()[0]
                     print(f"FAIL {name}: {line[:600]}")
                 else:
