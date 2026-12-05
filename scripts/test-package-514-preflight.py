@@ -51,6 +51,15 @@ class Package514Preflight(unittest.TestCase):
         with self.assertRaises(ValueError):
             validate_stable_514_payload("DicodePing-5.1.4-android9-optimized-arm64-v8a.apk", BADGING, [])
 
+    def test_aapt2_minimum_sdk_label(self):
+        new_label = BADGING.replace("sdkVersion:", "minSdkVersion:")
+        validate_stable_514_payload(PHONE, new_label, [])
+        for bad in (new_label.replace("minSdkVersion:'29'", "minSdkVersion:'28'"),
+                    new_label + "sdkVersion:'29'\n", BADGING + "minSdkVersion:'28'\n",
+                    new_label + "minSdkVersion:'29'\n"):
+            with self.subTest(bad=bad), self.assertRaisesRegex(ValueError, "SDK 29"):
+                validate_stable_514_payload(PHONE, bad, [])
+
     def test_owned_fox_provider_cannot_enter_main_android(self):
         for entry in ("lib/arm64-v8a/libdicode_fox_owned_entry.so",
                       "assets/dicode/fox-owned-entry/allowlist-v1.json"):

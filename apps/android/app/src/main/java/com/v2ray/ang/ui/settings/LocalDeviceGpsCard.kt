@@ -86,7 +86,7 @@ private suspend fun readSingleGpsFix(context: Context): DeviceGpsReading {
                     override fun onStatusChanged(provider: String?, status: Int, extras: Bundle?) = Unit
                 }
                 // The enclosing finally runs after success, timeout and all other cancellation.
-                cleanup = { runCatching { manager.removeUpdates(listener) }; Unit }
+                cleanup = { runCatching { manager.removeUpdates(listener) } }
                 try {
                     manager.requestLocationUpdates(provider, 0L, 0f, listener, Looper.getMainLooper())
                 } catch (_: SecurityException) {

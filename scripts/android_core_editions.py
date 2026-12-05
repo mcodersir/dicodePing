@@ -45,9 +45,11 @@ def validate_stable_514_payload(asset: str, badging: str, entries) -> None:
         f"name='{application}'", f"versionCode='{STABLE_514_CODE}'", f"versionName='{STABLE_514}'",
     ]] or any(" split='" in line for line in lines if line.startswith("package:"))):
         raise ValueError("5.1.4 main APK has the wrong identity or is a split")
-    mins = [line for line in lines if line.startswith("sdkVersion:")]
+    # AAPT2 renamed sdkVersion to minSdkVersion. Accept either spelling,
+    # but still require a single declaration of exact API 29.
+    mins = [line.partition(":")[2] for line in lines if line.startswith(("sdkVersion:", "minSdkVersion:"))]
     targets = [line for line in lines if line.startswith("targetSdkVersion:")]
-    if mins != ["sdkVersion:'29'"] or targets != ["targetSdkVersion:'36'"]:
+    if mins != ["'29'"] or targets != ["targetSdkVersion:'36'"]:
         raise ValueError("5.1.4 main APK requires SDK 29 minimum and SDK 36 target")
     if any(n.rsplit("/", 1)[-1] == OWNED_WARP_NATIVE or
            n.startswith("assets/dicode/fox-owned-entry/") for n in entries):

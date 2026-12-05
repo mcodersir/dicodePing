@@ -145,7 +145,7 @@ internal fun AppearanceSetup(snapshot: ModulePreferenceRecord?, saving: Boolean,
                                             title = stringResource(module.title),
                                             summary = stringResource(module.description),
                                             checked = moduleSelection[index],
-                                            enabled = snapshot != null && !saving,
+                                            enabled = !saving,
                                             modifier = Modifier.testTag("onboarding-module-${module.name}"),
                                             onCheckedChange = { value ->
                                                 moduleSelection = ArrayList(moduleSelection).apply { set(index, value) }
