@@ -139,13 +139,18 @@ def has_signing_block(archive):
     return archive.fp.read(16) == b"APK Sig Block 42"
 
 
-def canonical_zip(raw, unsigned):
+def canonical_zip(raw, unsigned, *, verified_disposable=False):
     # Repack only the two allowed candidates. The production canonicalizer cannot
     # accept WARP under its normal 5.1.4 main-package policy and is not modified.
     with zipfile.ZipFile(raw) as before, zipfile.ZipFile(unsigned, "w", allowZip64=False) as after:
         members = shape.zip_index(before)
-        if any(shape.V1.fullmatch(name) for name in members):
+        signatures = {name for name in members if shape.V1.fullmatch(name)}
+        if signatures and not verified_disposable:
             raise ValueError("raw APK has unexpected signing records")
+        if verified_disposable:
+            if not signatures or not has_signing_block(before):
+                raise ValueError("qualified disposable APK lost its signature material")
+            members = {name: entry for name, entry in members.items() if name not in signatures}
         for name in sorted(members, key=lambda n: (0 if n == "AndroidManifest.xml" else 1 if n == "resources.arsc" else 2, n)):
             info = zipfile.ZipInfo(name, (1980, 1, 1, 0, 0, 0))
             info.create_system, info.external_attr = 0, 0x20
@@ -190,6 +195,41 @@ def clean_build_tree(work, source_sha, prepared):
             shutil.copyfile(source, target)
         else:
             raise ValueError(f"wrong warmed Android input type: {rel}")
+
+
+def test_signer_handoff(root, shaped, legacy, inputs, source_sha, tools, stage):
+    """Prove format compatibility inside this disposable run; do not export."""
+    spec = importlib.util.spec_from_file_location("stable_signer", REPO / "scripts/sign-android-stable-514.py")
+    signer = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(signer)
+    unsigned = root / "unsigned-handoff"
+    unsigned.mkdir()
+    sources = {**{name: shaped / name for name in shape.MAIN}, shape.LEGACY: legacy}
+    warp = {
+        shape.NATIVE_ENTRY: shape.file_hash(stage / shape.STAGED_LIBRARY),
+        "assets/" + shape.ASSET: shape.file_hash(stage / ("assets/" + shape.ASSET)),
+        shape.LICENSE: inputs["license_sha256"],
+    }
+    for name in sorted(sources):
+        before, after = sources[name], unsigned / name
+        edition = signer.NAMES[name]
+        expected_payload = signer.payload(before, edition, warp, unsigned=False)
+        canonical_zip(before, after, verified_disposable=True)
+        if signer.payload(after, edition, warp, unsigned=True) != expected_payload:
+            raise ValueError("pre-sign normalization changed a reviewed APK payload")
+    receipt = root / "unsigned-handoff.json"
+    receipt.write_text(json.dumps({
+        "version": "5.1.4", "source_sha": source_sha, "scope": "reviewed-unsigned-android",
+        "apks": {name: shape.file_hash(unsigned / name) for name in sorted(sources)},
+        "warp": warp,
+    }, sort_keys=True), encoding="utf-8")
+    run(sys.executable, "-B", REPO / "scripts/sign-android-stable-514.py",
+        "--inputs", unsigned, "--receipt", receipt, "--sdk", tools,
+        "--source-sha", source_sha, "--receipt-sha256", shape.file_hash(receipt),
+        "--output", root / "never-created", "--check-only")
+    if (root / "never-created").exists():
+        raise ValueError("check-only signer unexpectedly created signed output")
+    print("PASS private disposable Android handoff: nine unsigned APKs, no official signing or upload.")
 
 
 def qualify(args, root):
@@ -297,6 +337,7 @@ def qualify(args, root):
         "--ordinary", ordinary, "--shaped", shaped, "--legacy", args.legacy,
         "--reviewed-stage", stage, "--source-sha", args.source_sha, "--provider-pin", args.provider_pin,
         "--receipt", proof, "--receipt-pin", shape.file_hash(proof))
+    test_signer_handoff(root, shaped, args.legacy, inputs, args.source_sha, tools, stage)
 
 
 def main():
