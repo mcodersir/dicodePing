@@ -140,7 +140,7 @@ def check_no_provider(path):
             raise ValueError(f"{path.name}: owned provider escaped into an ordinary APK")
 
 
-def clean_build_tree(work, source_sha):
+def clean_build_tree(work, source_sha, prepared):
     if output("git", "-C", REPO, "rev-parse", "HEAD^{commit}").strip() != source_sha:
         raise ValueError("source checkout is not the reviewed SHA")
     run("git", "--no-optional-locks", "-C", REPO, "diff", "--quiet", "HEAD", "--")
@@ -151,11 +151,25 @@ def clean_build_tree(work, source_sha):
         run("tar", "-xf", "-", "-C", work, stdin=tar)
     # Copy only the same warmed Android build inputs used for the independently
     # verified ordinary job. Final comparison rejects any base payload change.
-    for rel in ("apps/android/app/libs", "apps/android/app/src/main/assets"):
-        source, target = REPO / rel, work / rel
-        if not source.is_dir() or source.is_symlink() or any(p.is_symlink() for p in source.rglob("*")):
-            raise ValueError(f"missing or unsafe warmed Android inputs: {rel}")
-        shutil.copytree(source, target, dirs_exist_ok=True)
+    for rel in (
+        "apps/android/app/libs",
+        "apps/android/app/src/main/assets/fox",
+        "apps/android/app/src/main/assets/singbox",
+        "apps/android/app/src/main/assets/geoip.dat",
+        "apps/android/app/src/main/assets/geosite.dat",
+        "apps/android/app/src/main/assets/geoip-only-cn-private.dat",
+    ):
+        source, target = prepared / rel, work / rel
+        if source.resolve(strict=True) != source:
+            raise ValueError(f"unsafe warmed Android input path: {rel}")
+        if source.is_dir() and not rel.endswith(".dat"):
+            if any(p.is_symlink() or not (p.is_file() or p.is_dir()) for p in source.rglob("*")):
+                raise ValueError(f"unsafe warmed Android input tree: {rel}")
+            shutil.copytree(source, target, dirs_exist_ok=True)
+        elif source.is_file() and rel.endswith(".dat"):
+            shutil.copyfile(source, target)
+        else:
+            raise ValueError(f"wrong warmed Android input type: {rel}")
 
 
 def qualify(args, root):
@@ -184,7 +198,10 @@ def qualify(args, root):
     check_no_provider(args.legacy)
 
     work = root / "exact-source"
-    clean_build_tree(work, args.source_sha)
+    expected_prepared = args.input_receipt.parent / "ordinary-source"
+    if expected_prepared.resolve(strict=True) != expected_prepared or not expected_prepared.is_dir():
+        raise ValueError("invalid prepared ordinary build source")
+    clean_build_tree(work, args.source_sha, expected_prepared)
     android = work / "apps/android"
     run("bash", "./gradlew", ":app:assembleFdroidRelease", "--no-daemon", "--no-build-cache",
         "--no-configuration-cache", "--console=plain", "-PdicodeVersion=5.1.4",

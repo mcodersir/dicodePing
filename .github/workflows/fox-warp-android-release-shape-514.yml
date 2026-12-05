@@ -50,9 +50,19 @@ jobs:
     - name: Install SDK and NDK
       shell: bash
       run: sdkmanager "platforms;android-37.0" "build-tools;37.0.0" "ndk;29.0.14206865"
+    - name: Separate build inputs from the reviewed checkout
+      shell: bash
+      run: |
+        set -euo pipefail
+        umask 077
+        private=$(mktemp -d "$RUNNER_TEMP/warp-shape-job.XXXXXXXX")
+        printf 'WARP_JOB_DIR=%s\n' "$private" >> "$GITHUB_ENV"
+        mkdir "$private/ordinary-source"
+        git archive "$GITHUB_SHA" | tar -xf - -C "$private/ordinary-source"
     - name: Build pinned hev TUN
       shell: bash
       run: |
+        cd "${WARP_JOB_DIR:?}/ordinary-source"
         export NDK_HOME="$ANDROID_HOME/ndk/29.0.14206865"
         git config --global http.version HTTP/1.1
         for attempt in 1 2 3 4; do
@@ -83,6 +93,7 @@ jobs:
         DICODE_ANDROID_XRAY_WRAPPER: 31b8ca3bdab48f1726cbe6951ed83b7edd0a1431
         DICODE_ANDROID_XRAY_CORE: 15494e07126ff81ca9fbd898aabfeabb9690aa4e
       run: |
+        cd "${WARP_JOB_DIR:?}/ordinary-source"
         export ANDROID_NDK_HOME="$ANDROID_HOME/ndk/29.0.14206865"
         python scripts/stage-fox.py --version 5.1.2 --android --output apps/android/app/libs
         python scripts/stage-singbox.py --release-build --android --output apps/android/app/libs
@@ -94,6 +105,7 @@ jobs:
         DICODE_KEY_PASSWORD: test-only-not-a-real-credential
         DICODE_KEY_ALIAS: preflight
       run: |
+        cd "${WARP_JOB_DIR:?}/ordinary-source"
         umask 077
         sandbox=$(mktemp -d "$RUNNER_TEMP/dicode-android-514.XXXXXXXX")
         trap 'rm -rf -- "$sandbox"' EXIT
@@ -147,9 +159,11 @@ jobs:
           python -B "$GITHUB_WORKSPACE/tools/qa/android/verify_installer_probe_absent.py" \
             --tools "$ANDROID_HOME/build-tools/37.0.0" --directory dist-android
         )
-        git diff --exit-code -- scripts/canonicalize-apks.py scripts/verify-release-apks.py
-        private=$(mktemp -d "$RUNNER_TEMP/warp-shape-job.XXXXXXXX")
-        printf 'WARP_JOB_DIR=%s\n' "$private" >> "$GITHUB_ENV"
+        git -C "$GITHUB_WORKSPACE" diff --exit-code HEAD --
+        for script in canonicalize-apks.py verify-release-apks.py; do
+          cmp -- "$GITHUB_WORKSPACE/scripts/$script" "scripts/$script"
+        done
+        private="$WARP_JOB_DIR"
         mkdir "$private/ordinary"
         cp -- "$sandbox/dist-android/"*.apk "$private/ordinary/"
         test "$(find "$private/ordinary" -maxdepth 1 -type f -name '*.apk' | wc -l)" -eq 8
