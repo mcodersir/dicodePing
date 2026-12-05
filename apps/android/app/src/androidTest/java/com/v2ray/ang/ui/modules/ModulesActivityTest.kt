@@ -61,6 +61,54 @@ class ModulesActivityTest {
             if (prior == null) settings.removeValueForKey(key) else settings.encode(key, prior)
         }
     }
+    @Test fun importedJsonExplanationStaysWithTheFilteredSwitches() {
+        val settings = MMKV.mmkvWithID("SETTING", MMKV.MULTI_PROCESS_MODE)
+        val previousRecord = settings.decodeString(ModulePreferenceRecord.KEY)
+        val previousSelected = MmkvManager.getSelectServer()
+        val seeded = requireNotNull(ModulePreferenceRecord.legacy(Values()).next(mapOf(Module.Ads to true)))
+        val raw = """{"outbounds":[{"protocol":"freedom","tag":"untouched"}]}"""
+        val guid = MmkvManager.encodeServerConfigWithRaw(
+            "", ProfileItem(configType = EConfigType.CUSTOM, remarks = "Local UI fixture"), raw,
+        )
+        try {
+            assertTrue(settings.encode(ModulePreferenceRecord.KEY, seeded.encode()))
+            MmkvManager.setSelectServer(guid)
+            ActivityScenario.launch(ModulesActivity::class.java).use { scenario ->
+                var explanation = ""
+                var liveDisclaimer = ""
+                scenario.onActivity { activity ->
+                    explanation = activity.getString(R.string.module_manager_raw_readonly)
+                    liveDisclaimer = activity.getString(R.string.module_manager_live_unknown)
+                }
+                val search = compose.onNodeWithTag("modules-search")
+                search.performTextInput("۴۴۳")
+                val note = compose.onNodeWithTag("modules-filter-compatibility")
+                compose.waitUntil(5_000) {
+                    runCatching { note.assertTextEquals(explanation); true }.getOrDefault(false)
+                }
+                note.assert(hasAnyAncestor(hasTestTag("modules-traffic-filters")))
+                val udp = compose.onNodeWithTag("modules-switch-Udp443")
+                udp.performScrollTo().assertIsOff().performClick()
+                compose.waitUntil(5_000) { runCatching { udp.assertIsOn(); true }.getOrDefault(false) }
+                assertEquals(raw, MmkvManager.decodeServerRaw(guid))
+                assertTrue(MmkvManager.readModulePreferences(300)?.values?.udp443 == true)
+
+                search.performScrollTo().performTextReplacement("diagnostics")
+                compose.onNodeWithTag("modules-switch-PostConnectCheck").assertExists()
+                note.assertDoesNotExist()
+                compose.onNodeWithText(liveDisclaimer).assertExists()
+            }
+        } finally {
+            try {
+                assertTrue(MmkvManager.tryRemoveServer(guid))
+            } finally {
+                previousSelected?.let(MmkvManager::setSelectServer)
+                if (previousRecord == null) settings.removeValueForKey(ModulePreferenceRecord.KEY)
+                else settings.encode(ModulePreferenceRecord.KEY, previousRecord)
+            }
+        }
+    }
+
     @Test fun smartPresetsPreviewSavedAndSuggestedValuesWithoutApplying() {
         val settings = MMKV.mmkvWithID("SETTING", MMKV.MULTI_PROCESS_MODE)
         val previousRecord = settings.decodeString(ModulePreferenceRecord.KEY)

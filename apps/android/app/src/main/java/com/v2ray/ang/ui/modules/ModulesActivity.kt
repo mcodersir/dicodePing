@@ -150,8 +150,6 @@ class ModulesActivity : BaseComponentActivity() {
                     Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         ModuleHeading(stringResource(R.string.module_manager_live_title))
                         Text(stringResource(R.string.module_manager_live_unknown), style = MaterialTheme.typography.bodyMedium)
-                        Text(stringResource(compatibility.noteRes()), style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
                 if (query.isBlank()) {
@@ -179,8 +177,21 @@ class ModulesActivity : BaseComponentActivity() {
                     }
                 }
                 if (routing.isNotEmpty() && saved != null) {
-                    ModuleHeading(stringResource(R.string.module_manager_filtering))
-                    routing.forEach { row -> ModuleSwitchCard(row, saved.get(row.module), R.string.module_manager_next_connection, !saving) { saveForNextEvent(row, it) } }
+                    Column(
+                        Modifier.fillMaxWidth().testTag("modules-traffic-filters"),
+                        verticalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            ModuleHeading(stringResource(R.string.module_manager_filtering))
+                            Text(
+                                stringResource(compatibility.noteRes()),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.testTag("modules-filter-compatibility"),
+                            )
+                        }
+                        routing.forEach { row -> ModuleSwitchCard(row, saved.get(row.module), R.string.module_manager_next_connection, !saving) { saveForNextEvent(row, it) } }
+                    }
                 }
                 if (showCheck && saved != null) {
                     ModuleHeading(stringResource(R.string.module_manager_diagnostics))
