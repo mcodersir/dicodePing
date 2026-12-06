@@ -2,6 +2,7 @@ namespace ServiceLib.Models.CoreConfigs;
 
 public record CoreConfigContext
 {
+    internal DesktopActiveSelection? OriginalActiveSelection { get; init; }
     public int RequestedLocalPort { get; init; }
     public bool UseEntryHop { get; init; }
     public required ProfileItem Node { get; init; }

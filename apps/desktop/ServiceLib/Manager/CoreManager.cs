@@ -155,8 +155,9 @@ public class CoreManager
         }
         var preJson = preContext is null ? "" : await File.ReadAllTextAsync(preFileName);
         var fox = FoxProfiles.Read(mainContext.Node);
+        var generatedFile = await File.ReadAllTextAsync(fileName);
         var generatedConfigHash = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(
-            await File.ReadAllTextAsync(fileName) + "|bridge:" + preJson + (fox is null ? "" : $"|fox:{fox.AccountId}:{fox.Country}"))));
+            generatedFile + "|bridge:" + preJson + (fox is null ? "" : $"|fox:{fox.AccountId}:{fox.Country}"))));
         if (IsRunning && string.Equals(_activeConfigHash, generatedConfigHash, StringComparison.Ordinal))
         {
             Logging.SaveLog("CoreHandler: identical generated configuration; keeping the active TUN process.");
@@ -191,7 +192,10 @@ public class CoreManager
             try { await upstream.ConnectAsync(address, fox?.HelperPort ?? node.Port, deadline.Token); }
             catch (Exception error) { throw new IOException(string.Format(ResUI.DicodeLocalSocksMissing, node.Address, node.Port), error); }
         }
-        await CoreStart(mainContext);
+        var canCapture = fox is null && result.Data is string generated &&
+            string.Equals(generated, generatedFile, StringComparison.Ordinal)
+            && DesktopPreparedPrimaryConfig.IsEligible(mainContext, preContext, AppManager.Instance.Config);
+        var prepared = await CoreStart(mainContext, canCapture ? generatedFile : null);
         if (_processService is null) { await CoreStopExclusive(); return; }
         if (_foxProcess is { HasExited: true }) { await CoreStopExclusive(); throw new FoxException("helper", "Firefox proxy stopped during startup"); }
         await WaitForProxyPort(preContext);
@@ -211,7 +215,8 @@ public class CoreManager
             RequestedLocalPort = mainContext.RequestedLocalPort;
             var session = Interlocked.Increment(ref _sessionId);
             _chainReady = true;
-            _exitEvidence.MarkReady(_processService, session, IsRunning);
+            _exitEvidence.MarkReady(_processService, session, IsRunning,
+                prepared?.IsCurrent(AppManager.Instance.Config) == true ? prepared : null);
             await UpdateFunc(true, $"{node.GetSummary()}");
         }
         } catch { await CoreStopExclusive(); throw; }
@@ -373,14 +378,21 @@ public class CoreManager
 
     #region Private
 
-    private async Task CoreStart(CoreConfigContext context)
+    private async Task<DesktopPreparedPrimaryConfig?> CoreStart(CoreConfigContext context, string? expectedFile)
     {
         var node = context.Node;
         var coreType = AppManager.Instance.GetCoreType(node, node.ConfigType);
         var coreInfo = CoreInfoManager.Instance.GetCoreInfo(coreType);
 
         var displayLog = node.ConfigType != EConfigType.Custom || node.DisplayLog;
-        var proc = await RunProcess(coreInfo, Global.CoreConfigFileName, displayLog, true, context.IsTunEnabled);
+        string? launchedText = null;
+        Action<string, string>? observeWrite = expectedFile is not null && coreInfo?.CoreType == ECoreType.sing_box
+            ? (source, transformed) =>
+            {
+                if (string.Equals(source, expectedFile, StringComparison.Ordinal)) launchedText = transformed;
+            }
+            : null;
+        var proc = await RunProcess(coreInfo, Global.CoreConfigFileName, displayLog, true, context.IsTunEnabled, observeWrite);
         if (proc is null) throw new IOException(LastStartupError ?? "Could not start the connection core");
         _processService = proc;
         _exitEvidence.BeginPrimary(proc);
@@ -399,6 +411,8 @@ public class CoreManager
                 }
             }
         };
+        return DesktopPreparedPrimaryConfig.Capture(context, coreInfo?.CoreType,
+            coreInfo?.CoreType == ECoreType.Xray ? expectedFile : launchedText, AppManager.Instance.Config);
     }
 
     private async Task CoreStartPreService(CoreConfigContext? preContext)
@@ -533,7 +547,8 @@ public class CoreManager
             && isNonWindows;
     }
 
-    private async Task<ProcessService?> RunProcess(CoreInfo? coreInfo, string configPath, bool displayLog, bool mayNeedSudo, bool isTunLaunch = false)
+    private async Task<ProcessService?> RunProcess(CoreInfo? coreInfo, string configPath, bool displayLog, bool mayNeedSudo, bool isTunLaunch = false,
+        Action<string, string>? observeSingBoxWrite = null)
     {
         string fileName; string msg;
         try { fileName = CoreInfoManager.Instance.GetCoreExecFile(coreInfo, out msg); }
@@ -564,10 +579,10 @@ public class CoreManager
             }
             if (coreInfo?.CoreType == ECoreType.sing_box) {
                 var path = Utils.GetBinConfigPath(configPath);
-                if (JsonNode.Parse(await File.ReadAllTextAsync(path)) is JsonObject root) {
-                    var log = root["log"] as JsonObject ?? new JsonObject();
-                    log["level"] = "info"; log["disabled"] = false; log.Remove("output"); root["log"] = log;
-                    await File.WriteAllTextAsync(path, root.ToJsonString());
+                var source = await File.ReadAllTextAsync(path);
+                if (DesktopPreparedPrimaryConfig.PrepareSingBoxLaunchText(source) is { } transformed) {
+                    await File.WriteAllTextAsync(path, transformed);
+                    observeSingBoxWrite?.Invoke(source, transformed);
                 }
             }
             if (mayNeedSudo

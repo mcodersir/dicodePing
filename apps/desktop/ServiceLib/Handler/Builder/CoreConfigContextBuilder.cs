@@ -153,6 +153,8 @@ public class CoreConfigContextBuilder
     /// </summary>
     public static async Task<CoreConfigContextBuilderAllResult> BuildAll(Config config, ProfileItem node)
     {
+        var selection = config.ReadActiveSelection();
+        var suppliedId = node.IndexId;
         config = JsonUtils.DeepCopy(config);
         var inbound = config.Inbound.First(i => i.Protocol == nameof(EInboundProtocol.socks));
         var requestedPort = inbound.LocalPort;
@@ -160,7 +162,12 @@ public class CoreConfigContextBuilder
         inbound.LocalPort = runtime.IsRunning && runtime.RequestedLocalPort == requestedPort
             ? runtime.ActiveLocalPort : Utils.GetFreePort(requestedPort);
         var mainResult = await Build(config, node);
-        mainResult = mainResult with { Context = mainResult.Context with { RequestedLocalPort = requestedPort } };
+        mainResult = mainResult with { Context = mainResult.Context with
+        {
+            RequestedLocalPort = requestedPort,
+            OriginalActiveSelection = !string.IsNullOrEmpty(suppliedId)
+                && string.Equals(selection.IndexId, suppliedId, StringComparison.Ordinal) ? selection : null,
+        } };
         if (!mainResult.Success)
         {
             return new CoreConfigContextBuilderAllResult(mainResult, null);

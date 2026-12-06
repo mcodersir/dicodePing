@@ -11,7 +11,7 @@ internal enum DesktopCoreExitKind
 
 // A receipt is diagnostic evidence, not permission to start anything. It refers
 // to the actual process object, never a PID, the UI selection, or a profile ID.
-internal sealed record DesktopReadyPrimaryExit<TOwner>(TOwner Owner, long Session) where TOwner : class;
+internal sealed record DesktopReadyPrimaryExit<TOwner>(TOwner Owner, long Session, DesktopPreparedPrimaryConfig? PreparedConfig = null) where TOwner : class;
 
 internal readonly record struct DesktopCoreExitObservation<TOwner>(
     DesktopCoreExitKind Kind, DesktopReadyPrimaryExit<TOwner>? ReadyPrimary = null) where TOwner : class
@@ -25,6 +25,7 @@ internal sealed class DesktopCoreExitEvidence<TOwner> where TOwner : class
     private TOwner? _primary;
     private long? _readySession;
     private bool _exitObserved;
+    private DesktopPreparedPrimaryConfig? _prepared;
 
     public void BeginPrimary(TOwner owner)
     {
@@ -33,17 +34,19 @@ internal sealed class DesktopCoreExitEvidence<TOwner> where TOwner : class
             if (ReferenceEquals(_primary, owner)) return;
             _primary = owner;
             _readySession = null;
+            _prepared = null;
             _exitObserved = false;
         }
     }
 
-    public bool MarkReady(TOwner owner, long session, bool chainRunning)
+    public bool MarkReady(TOwner owner, long session, bool chainRunning, DesktopPreparedPrimaryConfig? prepared = null)
     {
         lock (_gate)
         {
             if (!chainRunning || session <= 0 || !ReferenceEquals(_primary, owner) || _exitObserved) return false;
             if (_readySession is not null) return _readySession == session;
             _readySession = session;
+            _prepared = prepared;
             return true;
         }
     }
@@ -57,8 +60,10 @@ internal sealed class DesktopCoreExitEvidence<TOwner> where TOwner : class
             if (_exitObserved) return new(DesktopCoreExitKind.DuplicatePrimary);
 
             _exitObserved = true;
+            var prepared = _prepared;
+            _prepared = null;
             return _readySession is { } acceptedSession
-                ? new(DesktopCoreExitKind.ReadyPrimary, new(owner, acceptedSession))
+                ? new(DesktopCoreExitKind.ReadyPrimary, new(owner, acceptedSession, prepared))
                 : new(DesktopCoreExitKind.StartingPrimary);
         }
     }
@@ -69,6 +74,7 @@ internal sealed class DesktopCoreExitEvidence<TOwner> where TOwner : class
         {
             _primary = null;
             _readySession = null;
+            _prepared = null;
             _exitObserved = false;
         }
     }
