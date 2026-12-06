@@ -2,7 +2,6 @@ package com.v2ray.ang.ui.settings
 
 import android.content.Context
 import android.content.Intent
-import android.location.Criteria
 import android.location.Location
 import android.location.LocationManager
 import android.location.provider.ProviderProperties
@@ -71,7 +70,7 @@ private class AndroidMockGpsBackend(context: Context) : MockGpsBackend {
             )
         } else {
             manager.addTestProvider(provider, false, true, false, false, false, false, false,
-                Criteria.POWER_LOW, Criteria.ACCURACY_FINE)
+                ProviderProperties.POWER_USAGE_LOW, ProviderProperties.ACCURACY_FINE)
         }
     }
 

@@ -149,9 +149,9 @@ internal object ModuleJsonStructure514 {
                 reader.endArray()
             }
             JsonToken.STRING -> scalar(reader.nextString())
-            JsonToken.NUMBER -> reader.nextString()
-            JsonToken.BOOLEAN -> reader.nextBoolean()
-            JsonToken.NULL -> reader.nextNull()
+            // peek() already validated the strict scalar token. Consume it without
+            // allocating parsed values that an offline shape check never uses.
+            JsonToken.NUMBER, JsonToken.BOOLEAN, JsonToken.NULL -> reader.skipValue()
             else -> reject(Reason.Malformed)
         }
     }

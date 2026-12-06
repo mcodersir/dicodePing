@@ -67,6 +67,15 @@ class ModuleJsonStructure514Test {
         invalid.forEach { assertEquals(Reason.Malformed, ModuleJsonStructure514.check(it, Core.SingBox)) }
     }
 
+    @Test fun unusedScalarsAreConsumedWithoutRelaxingStrictJson() {
+        fun withExtra(raw: String) = sing.dropLast(1) + ",\"extra\":" + raw + "}"
+        assertEquals(Reason.Passed, ModuleJsonStructure514.check(
+            withExtra("""[null,true,false,-2.5e+4,0,{"value":12}]"""), Core.SingBox))
+        for (invalid in listOf("truefalse", "nul", "False", "01", "1e", "1.")) {
+            assertEquals(Reason.Malformed, ModuleJsonStructure514.check(withExtra(invalid), Core.SingBox))
+        }
+    }
+
     @Test fun countsUtf8BytesExactlyAndRejectsUnpairedInput() {
         val limit = ModuleJsonStructure514.MaxBytes
         val prefix = sing.dropLast(1) + ",\"extra\":\""

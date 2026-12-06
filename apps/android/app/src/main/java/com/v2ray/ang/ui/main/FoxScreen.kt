@@ -266,8 +266,8 @@ internal fun FoxScreen(isRunning: Boolean, onDismiss: () -> Unit, onChanged: () 
                                 else {
                                     LinearProgressIndicator(progress = { allowance.fraction }, modifier = Modifier.fillMaxWidth().height(10.dp), color = if (allowance.fraction >= 0.9f) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary, trackColor = MaterialTheme.colorScheme.surfaceContainerHighest, strokeCap = androidx.compose.ui.graphics.StrokeCap.Round)
                                     FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                        Text((if (fa) "مصرف: " else "Used: ") + String.format("%.2f GB", allowance.used / 1e9), style = MaterialTheme.typography.bodySmall)
-                                        Text((if (fa) "مانده: " else "Left: ") + String.format("%.2f / %.2f GB", allowance.remaining / 1e9, allowance.maximum / 1e9), style = MaterialTheme.typography.bodySmall)
+                                        Text((if (fa) "مصرف: " else "Used: ") + String.format(locale, "%.2f GB", allowance.used / 1e9), style = MaterialTheme.typography.bodySmall)
+                                        Text((if (fa) "مانده: " else "Left: ") + String.format(locale, "%.2f / %.2f GB", allowance.remaining / 1e9, allowance.maximum / 1e9), style = MaterialTheme.typography.bodySmall)
                                     }
                                 }
                             }
