@@ -9,9 +9,15 @@ internal enum DesktopCoreExitKind
     DuplicatePrimary,
 }
 
-// A receipt is diagnostic evidence, not permission to start anything. It refers
-// to the actual process object, never a PID, the UI selection, or a profile ID.
-internal sealed record DesktopReadyPrimaryExit<TOwner>(TOwner Owner, long Session, DesktopPreparedPrimaryConfig? PreparedConfig = null) where TOwner : class;
+// Negative-only evidence, not permission to start anything. Bind the actual
+// process object and optionally retain the original app selection without
+// implying that TUN or any other unsupported route has a byte proof.
+internal sealed record DesktopReadyPrimaryExit<TOwner>(
+    TOwner Owner, long Session, DesktopPreparedPrimaryConfig? PreparedConfig = null,
+    DesktopActiveSelection? OriginalSelection = null) where TOwner : class
+{
+    internal DesktopActiveSelection? SelectedProfile => OriginalSelection ?? PreparedConfig?.Selection;
+}
 
 internal readonly record struct DesktopCoreExitObservation<TOwner>(
     DesktopCoreExitKind Kind, DesktopReadyPrimaryExit<TOwner>? ReadyPrimary = null) where TOwner : class
@@ -26,6 +32,7 @@ internal sealed class DesktopCoreExitEvidence<TOwner> where TOwner : class
     private long? _readySession;
     private bool _exitObserved;
     private DesktopPreparedPrimaryConfig? _prepared;
+    private DesktopActiveSelection? _originalSelection;
     private DesktopReadyPrimaryExit<TOwner>? _issuedReceipt;
 
     public void BeginPrimary(TOwner owner)
@@ -36,12 +43,14 @@ internal sealed class DesktopCoreExitEvidence<TOwner> where TOwner : class
             _primary = owner;
             _readySession = null;
             _prepared = null;
+            _originalSelection = null;
             _issuedReceipt = null;
             _exitObserved = false;
         }
     }
 
-    public bool MarkReady(TOwner owner, long session, bool chainRunning, DesktopPreparedPrimaryConfig? prepared = null)
+    public bool MarkReady(TOwner owner, long session, bool chainRunning,
+        DesktopPreparedPrimaryConfig? prepared = null, DesktopActiveSelection? originalSelection = null)
     {
         lock (_gate)
         {
@@ -49,6 +58,7 @@ internal sealed class DesktopCoreExitEvidence<TOwner> where TOwner : class
             if (_readySession is not null) return _readySession == session;
             _readySession = session;
             _prepared = prepared;
+            _originalSelection = originalSelection;
             return true;
         }
     }
@@ -63,9 +73,11 @@ internal sealed class DesktopCoreExitEvidence<TOwner> where TOwner : class
 
             _exitObserved = true;
             var prepared = _prepared;
+            var originalSelection = _originalSelection;
             _prepared = null;
+            _originalSelection = null;
             if (_readySession is not { } acceptedSession) return new(DesktopCoreExitKind.StartingPrimary);
-            _issuedReceipt = new(owner, acceptedSession, prepared);
+            _issuedReceipt = new(owner, acceptedSession, prepared, originalSelection);
             return new(DesktopCoreExitKind.ReadyPrimary, _issuedReceipt);
         }
     }
@@ -82,6 +94,7 @@ internal sealed class DesktopCoreExitEvidence<TOwner> where TOwner : class
             _primary = null;
             _readySession = null;
             _prepared = null;
+            _originalSelection = null;
             _issuedReceipt = null;
             _exitObserved = false;
         }

@@ -852,7 +852,7 @@ public partial class MainWindowViewModel : MyReactiveObject
             await Task.Delay(1200);
             if (_connectionDesired && intentVersion == Volatile.Read(ref _connectionIntentVersion) && !CoreManager.Instance.IsRunning)
             {
-                if (disposition == DesktopRecoveryIntakeDisposition.Stage)
+                if (disposition is DesktopRecoveryIntakeDisposition.Stage or DesktopRecoveryIntakeDisposition.SelectionBound)
                     await ReloadCoreAsync(forceStart: true, new RecoveryRetry(exit, intentVersion));
                 else
                     await Reload(forceStart: true);
@@ -906,7 +906,7 @@ public partial class MainWindowViewModel : MyReactiveObject
         var core = CoreManager.Instance;
         bool RetryStillCurrent() => scopedReceipt is not null &&
             _connectionDesired && intentVersion == Interlocked.Read(ref _connectionIntentVersion) &&
-            scopedReceipt.PreparedConfig?.IsCurrent(AppManager.Instance.Config) == true &&
+            scopedReceipt.SelectedProfile?.IsCurrent(AppManager.Instance.Config) == true &&
             core.IsCurrentRecoveryReceipt(scopedReceipt) && !core.IsRunning;
 
         if (retry is { } known)
@@ -914,7 +914,8 @@ public partial class MainWindowViewModel : MyReactiveObject
             // A typed veto never enters legacy lookup, startup, cleanup, or OS
             // work. Continuing the old path is not a staged launch permit.
             if (DesignMode || !await DesktopRecoveryIntake.TryEnterExistingReloadAsync(
-                    _reloadSemaphore, known.Exit, RetryStillCurrent, receipt => core.StageDesktopRecoveryAsync(receipt)))
+                    _reloadSemaphore, known.Exit, RetryStillCurrent,
+                    () => AppManager.Instance.Config, receipt => core.StageDesktopRecoveryAsync(receipt)))
                 return;
         }
         // Explicit callers must wait for an in-flight replacement to finish.
@@ -949,11 +950,10 @@ public partial class MainWindowViewModel : MyReactiveObject
             // The default lookup can change the selection on missing rows.
             // An existing receipt-bound retry never gets that fallback.
             var profileItem = scopedReceipt is not null
-                ? await AppManager.Instance.GetProfileItem(scopedReceipt.PreparedConfig!.Selection.IndexId)
+                ? await DesktopRecoveryIntake.ReadExactSelectedProfileAsync(scopedReceipt, RetryStillCurrent,
+                    () => AppManager.Instance.Config, AppManager.Instance.GetProfileItem)
                 : await ConfigHandler.GetDefaultServer(_config);
-            if (retry.HasValue && (!RetryStillCurrent() || profileItem is null ||
-                !string.Equals(profileItem.IndexId, scopedReceipt?.PreparedConfig?.Selection.IndexId, StringComparison.Ordinal)))
-                return;
+            if (retry.HasValue && (!RetryStillCurrent() || profileItem is null)) return;
             if (profileItem == null)
             {
                 NoticeManager.Instance.Enqueue(ResUI.CheckServerSettings);

@@ -238,8 +238,12 @@ public class CoreManager
             RequestedLocalPort = mainContext.RequestedLocalPort;
             var session = Interlocked.Increment(ref _sessionId);
             _chainReady = true;
+            // BuildAll captured the exact requested profile before cloning.
+            // Keep this selection even if already stale; dropping it would
+            // turn an obsolete ready primary into an unproven legacy retry.
             _exitEvidence.MarkReady(_processService, session, IsRunning,
-                prepared?.IsCurrent(AppManager.Instance.Config) == true ? prepared : null);
+                prepared?.IsCurrent(AppManager.Instance.Config) == true ? prepared : null,
+                mainContext.OriginalActiveSelection);
             await UpdateFunc(true, $"{node.GetSummary()}");
         }
         } catch { await CoreStopExclusive(); throw; }

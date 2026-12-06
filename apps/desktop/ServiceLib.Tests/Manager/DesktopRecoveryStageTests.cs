@@ -125,7 +125,7 @@ public class DesktopRecoveryStageTests
             Task<DesktopRecoveryStageResult> Stage() => DesktopRecoveryStage.PrepareAsync(
                 receipt.PreparedConfig, () => AppManager.Instance.Config, () => gate.IsCurrentReadyExit(receipt), () => store, token);
             Task<bool> EnterExistingReload() => DesktopRecoveryIntake.TryEnterExistingReloadAsync(
-                reload, signal, () => gate.IsCurrentReadyExit(receipt), _ => Stage());
+                reload, signal, () => gate.IsCurrentReadyExit(receipt), () => AppManager.Instance.Config, _ => Stage());
         }
         finally
         {
@@ -134,6 +134,98 @@ public class DesktopRecoveryStageTests
             Environment.SetEnvironmentVariable("DICODE_DATA_DIR", previousData);
             Directory.Delete(dataDir, recursive: true);
         }
+    }
+
+    [Theory]
+    [InlineData(ECoreType.Xray)]
+    [InlineData(ECoreType.sing_box)]
+    public async Task TunReadyPrimaryWithOriginalSelectionRejectsQueuedChangeAndExactLookupRace(ECoreType core)
+    {
+        const string id = "original-tun-profile";
+        var token = TestContext.Current.CancellationToken;
+        var cfg = CoreConfigTestFactory.CreateConfig(core);
+        cfg.TunModeItem.EnableTun = true;
+        cfg.IndexId = id;
+        var node = CoreConfigTestFactory.CreateVmessNode(core, id);
+        var original = CoreConfigTestFactory.CreateContext(cfg, node, core) with
+        { OriginalActiveSelection = cfg.ReadActiveSelection() };
+        // BuildAll retains the original request evidence when a pre-context
+        // handles TUN and the cloned main context stops owning the interface.
+        var main = original with { IsTunEnabled = false, AppConfig = JsonUtils.DeepCopy(cfg) };
+        Assert.True(main.AppConfig.TunModeItem.EnableTun);
+
+        var gate = new DesktopCoreExitEvidence<ProcessService>();
+        using var owner = new ProcessService("owned-unstarted-tun-fixture", "", Path.GetTempPath(), false, false, null, null);
+        using var reload = new SemaphoreSlim(1);
+        gate.BeginPrimary(owner);
+        Assert.True(gate.MarkReady(owner, 1, chainRunning: true, originalSelection: main.OriginalActiveSelection));
+        var observed = gate.ObservePrimaryExit(owner, 1);
+        var receipt = observed.ReadyPrimary!;
+        var signal = DesktopRecoveryExit.FromPrimary(-9, observed);
+        Assert.Null(receipt.PreparedConfig);
+        Assert.Equal(DesktopRecoveryIntakeDisposition.SelectionBound, DesktopRecoveryIntake.Classify(signal));
+
+        var stageCalls = 0;
+        var lookupIds = new List<string>();
+        bool StillRequested() => gate.IsCurrentReadyExit(receipt);
+        Task<bool> Enter() => DesktopRecoveryIntake.TryEnterExistingReloadAsync(
+            reload, signal, StillRequested, () => cfg, _ =>
+            {
+                stageCalls++;
+                return Task.FromResult(new DesktopRecoveryStageResult(DesktopRecoveryStageKind.Unavailable));
+            });
+
+        // A current receipt continues only to the same old reload boundary.
+        // TUN has no byte-stage authority and we don't start a core in this test.
+        Assert.True(await Enter());
+        reload.Release();
+
+        var lookupStarted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var finishLookup = new TaskCompletionSource<ProfileItem?>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var inFlight = DesktopRecoveryIntake.ReadExactSelectedProfileAsync(receipt, StillRequested, () => cfg, requested =>
+        {
+            lookupIds.Add(requested);
+            lookupStarted.SetResult();
+            return finishLookup.Task;
+        });
+        await lookupStarted.Task.WaitAsync(token);
+
+        await reload.WaitAsync(token);
+        var queued = Enter();
+        Assert.False(queued.IsCompleted);
+        cfg.IndexId = "different-profile";
+        reload.Release();
+        Assert.False(await queued);
+        finishLookup.SetResult(node);
+        Assert.Null(await inFlight);
+
+        cfg.IndexId = id; // Back to the same string, but not the same revision.
+        Assert.False(await Enter());
+        Assert.Null(await DesktopRecoveryIntake.ReadExactSelectedProfileAsync(receipt, StillRequested, () => cfg,
+            requested =>
+            {
+                lookupIds.Add(requested);
+                return Task.FromResult<ProfileItem?>(null);
+            }));
+        Assert.Equal(new[] { id }, lookupIds);
+        Assert.Equal(0, stageCalls);
+        Assert.Equal(1, reload.CurrentCount);
+    }
+
+    [Fact]
+    public void ReadyReceiptKeepsAlreadyStaleOriginalSelectionInsteadOfBecomingUnproven()
+    {
+        var cfg = CoreConfigTestFactory.CreateConfig();
+        cfg.IndexId = "original-profile";
+        var selected = cfg.ReadActiveSelection();
+        cfg.IndexId = "different-profile";
+        var gate = new DesktopCoreExitEvidence<object>();
+        var owner = new object();
+        gate.BeginPrimary(owner);
+        Assert.True(gate.MarkReady(owner, 1, chainRunning: true, originalSelection: selected));
+        var receipt = gate.ObservePrimaryExit(owner, 1).ReadyPrimary!;
+        Assert.Equal("original-profile", receipt.SelectedProfile?.IndexId);
+        Assert.False(receipt.SelectedProfile!.Value.IsCurrent(cfg));
     }
 
     [Fact]

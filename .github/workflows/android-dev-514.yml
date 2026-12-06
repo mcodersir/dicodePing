@@ -106,6 +106,7 @@ jobs:
     - name: Verify the isolated-emulator upgrade guard
       run: python scripts/test-android-debug-upgrade.py
     - name: Compile development APK and run Android tests
+      id: develop_apk
       working-directory: apps/android
       run: ./gradlew testFdroidDebugUnitTest assembleFdroidDebug --no-daemon -PdicodeVersion=5.1.4-dev -PdicodeDebugVersionCode=501004
     - name: Build the exact v5.1.2 debug baseline
@@ -260,4 +261,26 @@ jobs:
             raise SystemExit("Expected exactly one successful native Module Manager test per case: " +
                              ", ".join(failed_module_checks))
         PY
+    - name: Run Android lint on all development distributions
+      if: ${{ !cancelled() && steps.develop_apk.outcome == 'success' }}
+      working-directory: apps/android
+      run: ./gradlew lintFdroidDebug lintPlaystoreDebug lintTvDebug --continue --no-daemon -PdicodeVersion=5.1.4-dev -PdicodeDebugVersionCode=501004
+    - name: Summarize Android lint issue counts
+      if: ${{ !cancelled() && steps.develop_apk.outcome == 'success' }}
+      run: |
+        python - <<'PYLINT'
+        import collections
+        import pathlib
+        import xml.etree.ElementTree as ET
+
+        directory = pathlib.Path("apps/android/app/build/reports")
+        for report in sorted(directory.glob("lint-results-*.xml")):
+            issues = ET.parse(report).getroot().findall("issue")
+            counts = collections.Counter((i.get("severity"), i.get("id")) for i in issues)
+            print(f"{report.name}: {len(issues)} issues")
+            for (severity, issue_id), count in sorted(counts.items()):
+                print(f"{severity} {issue_id}: {count}")
+        if not any(directory.glob("lint-results-*.xml")):
+            print("No lint report was generated. See the lint Gradle step.")
+        PYLINT
     timeout-minutes: 60
