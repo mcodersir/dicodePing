@@ -1,4 +1,5 @@
 using ServiceLib.Services;
+using v2rayN.Desktop.Common;
 
 namespace v2rayN.Desktop.Views;
 
@@ -134,11 +135,26 @@ internal sealed class ConnectionModulesView : UserControl
         var lab = Card("⌖", "آزمایش موقعیت GPS", "GPS location lab",
             "مختصات دلخواه را در صفحهٔ آزمایش داخلی امتحان کنید. این ابزار GPS سیستم، مرورگر اصلی یا IP را تغییر نمی‌دهد.",
             "Test custom coordinates in a local browser fixture. This does not change system GPS, your main browser, or your IP.", locationLab);
+        var reportButton = new Button
+        {
+            Name = "modulesConnectionReport",
+            HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Stretch,
+        };
+        var report = Card("▤", "گزارش اتصال", "Connection report",
+            "فقط نتایج بررسی‌های اخیر اتصال را به‌صورت ZIP ذخیره می‌کند؛ لاگ خام، آدرس و اطلاعات حساب ندارد. چیزی ارسال نمی‌شود.",
+            "Saves only recent connection checks to a ZIP, without raw logs, addresses, or account details. Nothing is sent.", reportButton);
+        const string reportCaption = "DicodeLoc.DicodeExportConnectionReport";
+        reportButton.Bind(Button.ContentProperty, new Avalonia.Markup.Xaml.MarkupExtensions.DynamicResourceExtension(reportCaption));
+        reportButton.Bind(Avalonia.Automation.AutomationProperties.NameProperty,
+            new Avalonia.Markup.Xaml.MarkupExtensions.DynamicResourceExtension(reportCaption));
+        reportButton.Click += async (_, _) => await ConnectionReportSave.SaveAsync(reportButton);
+
         var stack = new StackPanel { MaxWidth = 720, Spacing = 10, Margin = new Thickness(4, 6, 8, 12),
             Children = { title, _active, search, filters, refresh, smartCard, privacyHeading } };
         foreach (var card in privacy) stack.Children.Add(card.Card);
         stack.Children.Add(routeHeading);
         foreach (var card in route) stack.Children.Add(card.Card);
+        stack.Children.Add(report);
         stack.Children.Add(labHeading); stack.Children.Add(lab); stack.Children.Add(empty); stack.Children.Add(_error);
         Content = new ScrollViewer
         {
@@ -163,7 +179,9 @@ internal sealed class ConnectionModulesView : UserControl
             routeHeading.IsVisible = route.Any(item => item.Card.IsVisible);
             labHeading.IsVisible = lab.IsVisible = filters.SelectedIndex == 0 &&
                 (query.Length == 0 || "آزمایش موقعیت GPS Location lab".Contains(query, StringComparison.OrdinalIgnoreCase));
-            empty.IsVisible = !privacyHeading.IsVisible && !routeHeading.IsVisible && !labHeading.IsVisible;
+            report.IsVisible = filters.SelectedIndex != 2 &&
+                (query.Length == 0 || SearchKey("گزارش اتصال عیب یابی connection diagnostics report").Contains(query, StringComparison.OrdinalIgnoreCase));
+            empty.IsVisible = !privacyHeading.IsVisible && !routeHeading.IsVisible && !labHeading.IsVisible && !report.IsVisible;
         }
 
         (DesktopConnectionModule Id, Border Card, string Search) Make(DesktopConnectionModule id, string icon,

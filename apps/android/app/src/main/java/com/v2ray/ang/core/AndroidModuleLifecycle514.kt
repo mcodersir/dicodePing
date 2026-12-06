@@ -1,14 +1,17 @@
 package com.v2ray.ang.core
 
-import com.google.gson.JsonObject
-import com.google.gson.JsonParser
-
 /** Daemon-owned observation. No config, account, endpoint or preference is stored in history. */
 internal class AndroidModuleLifecycle514(private val clockMs: () -> Long) {
     data class Evidence(
         val scope: AndroidManagedModules.Scope,
         val appliedModuleValues: AndroidManagedModules.Values,
-    )
+        val requestedModuleValues: AndroidManagedModules.Values = appliedModuleValues,
+    ) {
+        companion object {
+            fun from(scope: AndroidManagedModules.Scope, requested: AndroidManagedModules.Values): Evidence =
+                Evidence(scope, AndroidManagedModules.effectiveModuleValues(scope, requested), requested)
+        }
+    }
 
     enum class Phase { Waiting, Disabled, Running, Unsupported, Failed, Finished }
     enum class Reason {
@@ -38,7 +41,13 @@ internal class AndroidModuleLifecycle514(private val clockMs: () -> Long) {
     @Synchronized fun configure(generation: String, evidence: Evidence?, diagnosticPort: Int?) {
         val slot = active?.takeIf { it.generation == generation } ?: return
         if (slot.ready) return
-        slot.evidence = evidence
+        slot.evidence = evidence?.let {
+            val scope = it.scope.copy(diagnosticPathAvailable = diagnosticPort != null)
+            it.copy(scope = scope, appliedModuleValues = it.appliedModuleValues.copy(
+                postConnectCheck = it.appliedModuleValues.postConnectCheck &&
+                    AndroidManagedModules.allowOptionalReadyCheck(scope, it.requestedModuleValues),
+            ))
+        }
         slot.diagnosticPort = diagnosticPort
     }
 
@@ -53,11 +62,11 @@ internal class AndroidModuleLifecycle514(private val clockMs: () -> Long) {
         }
         // Consent must have existed when this route was prepared. A setting enabled after
         // READY may be saved for another connection but cannot authorize this old event.
-        if (slot.evidence?.appliedModuleValues?.postConnectCheck != true) {
+        if (slot.evidence?.requestedModuleValues?.postConnectCheck != true) {
             slot.diagnostic = State(DiagnosticId, Phase.Disabled, Reason.NotRequested, false, false)
             return false
         }
-        if (slot.diagnosticPort == null) {
+        if (slot.diagnosticPort == null || slot.evidence?.appliedModuleValues?.postConnectCheck != true) {
             slot.diagnostic = State(DiagnosticId, Phase.Unsupported, Reason.RouteUnavailable, false, true)
             return false
         }
@@ -137,7 +146,7 @@ internal class AndroidModuleLifecycle514(private val clockMs: () -> Long) {
         return Definitions.map { (id, module) ->
             val evidence = slot?.evidence
             val applied = evidence?.appliedModuleValues?.get(module)
-            val wanted = desiredNow?.get(module) ?: applied
+            val wanted = desiredNow?.get(module) ?: evidence?.requestedModuleValues?.get(module)
             when {
                 slot == null -> State(id, Phase.Disabled, Reason.AwaitingCore, false, null)
                 slot.failed -> State(id, Phase.Failed, Reason.LaunchFailed, false, wanted)
@@ -151,6 +160,8 @@ internal class AndroidModuleLifecycle514(private val clockMs: () -> Long) {
                 !supported(slot, id) -> State(id, Phase.Unsupported, Reason.RouteUnavailable, false, wanted)
                 AndroidManagedModules.capability(checkNotNull(evidence).scope, module) ==
                     AndroidManagedModules.Outcome.AlreadyEnforced -> State(id, Phase.Running, Reason.MandatoryRule, true, wanted)
+                desiredNow == null && wanted == true && applied == false ->
+                    State(id, Phase.Unsupported, Reason.RouteUnavailable, false, wanted)
                 desiredNow != null && wanted != applied ->
                     State(id, Phase.Waiting, Reason.NextConnection, applied == true, wanted)
                 applied == true -> State(id, Phase.Running, Reason.Activated, true, true)
@@ -171,19 +182,14 @@ internal class AndroidModuleLifecycle514(private val clockMs: () -> Long) {
 
     private fun supported(slot: Active, id: String, diagnostic: Boolean = false): Boolean {
         val scope = slot.evidence?.scope ?: return false
-        val mode = when (scope.mode) {
-            AndroidManagedModules.Mode.Vpn -> "tun"
-            AndroidManagedModules.Mode.ProxyOnly -> "proxy_only"
-            else -> return false
-        }
-        val ownership = when (scope.path) {
-            AndroidManagedModules.PathKind.GeneratedXray -> "generated"
-            AndroidManagedModules.PathKind.ManagedFoxBridge -> "managed_fox_bridge"
-            else -> return false
-        }
-        if (id == DiagnosticId && !diagnostic) return false
-        if (id != DiagnosticId && !scope.blockRouteAvailable) return false
-        return supportsAndroid(id, mode, ownership)
+        if (scope.path !in setOf(AndroidManagedModules.PathKind.GeneratedXray,
+                AndroidManagedModules.PathKind.ManagedFoxBridge)) return false
+        val module = Definitions.firstOrNull { it.first == id }?.second ?: return false
+        val verified = scope.copy(diagnosticPathAvailable = diagnostic)
+        return AndroidManagedModules.capability(verified, module) in setOf(
+            AndroidManagedModules.Outcome.NextReadyEvent, AndroidManagedModules.Outcome.NextConnection,
+            AndroidManagedModules.Outcome.AlreadyEnforced,
+        )
     }
 
     companion object {
@@ -193,21 +199,5 @@ internal class AndroidModuleLifecycle514(private val clockMs: () -> Long) {
             "udp_443_block" to AndroidManagedModules.Module.Udp443, DiagnosticId to AndroidManagedModules.Module.PostConnectCheck,
         )
         private val MinIntervalMs = ModuleCatalogData514.MinProbeIntervalSeconds * 1_000L
-        private val catalog by lazy {
-            JsonParser.parseString(ModuleCatalogData514.Json).asJsonObject.getAsJsonArray("modules")
-                .map { it.asJsonObject }.associateBy { it.get("id").asString }
-        }
-
-        private fun supportsAndroid(id: String, mode: String, ownership: String): Boolean {
-            fun matches(row: JsonObject, key: String, value: String): Boolean =
-                row.get(key)?.let { it.isJsonNull || it.asJsonArray.any { item -> item.asString == value } } == true
-            return runCatching {
-                catalog[id]?.getAsJsonArray("support")?.any {
-                    val row = it.asJsonObject
-                    row.get("result").asString == "code_backed" && matches(row, "platform", "android") &&
-                        matches(row, "mode", mode) && matches(row, "ownership", ownership) && matches(row, "core", "xray")
-                } == true
-            }.getOrDefault(false)
-        }
     }
 }

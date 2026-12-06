@@ -52,7 +52,8 @@ internal object AndroidSmartRoutePolicy {
     fun active(version: Version, binding: Binding, generatedOrdinaryXray: Boolean, blackholePresent: Boolean): Runtime? =
         version.choice?.takeIf {
             generatedOrdinaryXray && blackholePresent && binding.route.mode in supportedModes &&
-                it.route == binding.route && it.baseline == baseline(binding.base)
+                it.route == binding.route && it.baseline == baseline(binding.base) &&
+                AndroidManagedModules.permitsPreferenceChange(binding.base.values, it.values)
         }?.let { Runtime(binding, it) }
 
     fun savedValues(version: Version, binding: Binding): Values =
@@ -62,7 +63,17 @@ internal object AndroidSmartRoutePolicy {
         val scope = AndroidManagedModules.Scope(0L, review.binding.route.mode, AndroidManagedModules.PathKind.GeneratedXray,
             blockRouteAvailable = true, diagnosticPathAvailable = review.binding.route.diagnosticAvailable)
         val snapshot = AndroidManagedModules.Snapshot(review.binding.base.revision, savedValues(review.previous, review.binding))
-        return AndroidSmartEnginePlanner.preview(review.profile, snapshot, scope)
+        val candidates = AndroidSmartEnginePlanner.preview(review.profile, snapshot, scope)
+        val desired = candidates.rows.fold(snapshot.values) { current, row ->
+            row.eligibleChange?.let { current.with(row.module, it) } ?: current
+        }
+        if (AndroidManagedModules.permitsPreferenceChange(review.binding.base.values, desired)) return candidates
+        return candidates.copy(rows = java.util.Collections.unmodifiableList(candidates.rows.map { row ->
+            if (row.eligibleChange == null) row else row.copy(
+                capability = AndroidManagedModules.Outcome.GraphConstraint, eligibleChange = null,
+                timing = AndroidSmartEnginePlanner.Timing.None,
+            )
+        }))
     }
 
     /** Both the reviewed session and exact settings revision must still match. No restart is requested. */
@@ -72,6 +83,7 @@ internal object AndroidSmartRoutePolicy {
         val changes = proposal(review).rows.mapNotNull { row -> row.eligibleChange?.let { row.module to it } }
         if (changes.isEmpty()) return null
         for ((module, enabled) in changes) desired = desired.with(module, enabled)
+        if (!AndroidManagedModules.permitsPreferenceChange(actual.base.values, desired)) return null
         return Choice(actual.route, baseline(actual.base), desired)
     }
 

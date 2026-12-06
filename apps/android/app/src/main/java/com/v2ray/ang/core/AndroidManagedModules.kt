@@ -16,13 +16,16 @@ import java.nio.file.StandardOpenOption.WRITE
 import java.util.concurrent.TimeUnit
 
 /** App-owned existing connection modules, separate from runtime state and imported configs. */
-internal class AndroidManagedModules(private val store: Store) {
+internal class AndroidManagedModules(
+    private val store: Store,
+    private val catalog: AndroidModuleCatalogPolicy514 = AndroidModuleCatalogPolicy514.current,
+) {
     enum class Module { Ads, Trackers, Udp443, PostConnectCheck }
     enum class PathKind { GeneratedXray, ManagedFoxBridge, ImportedJson, ProxyChain, Measurement, Other }
     enum class Mode { Vpn, ProxyOnly, Root, Unknown }
     enum class Outcome {
         NextConnection, NextReadyEvent, Unchanged, ReadOnlyConfiguration, UnsupportedMode,
-        UnsupportedPath, BlockRouteUnavailable, DiagnosticPathUnavailable, AlreadyEnforced,
+        UnsupportedPath, BlockRouteUnavailable, DiagnosticPathUnavailable, AlreadyEnforced, GraphConstraint,
     }
 
     /** Evidence must come from the selected runtime, not user preference, a protocol label, or JSON. */
@@ -91,11 +94,17 @@ internal class AndroidManagedModules(private val store: Store) {
             else if (!change.enable) {
                 // A stale saved selection can always be removed without touching the runtime config.
                 if (change.module == Module.PostConnectCheck) Outcome.NextReadyEvent else Outcome.NextConnection
-            } else capability(scope, change.module)
+            } else catalog.capability(scope, change.module)
             if (outcome == Outcome.NextConnection || outcome == Outcome.NextReadyEvent) {
                 desired = desired.with(change.module, change.enable)
             }
             Decision(change, outcome)
+        }
+        if (!catalog.permitsChange(snapshot.values, desired)) {
+            return Draft(snapshot, scope, decisions.map { decision ->
+                if (decision.outcome == Outcome.NextConnection || decision.outcome == Outcome.NextReadyEvent)
+                    decision.copy(outcome = Outcome.GraphConstraint) else decision
+            }, snapshot.values)
         }
         return Draft(snapshot, scope, decisions, desired)
     }
@@ -116,6 +125,8 @@ internal class AndroidManagedModules(private val store: Store) {
         if (draft.scope != actual || draft != prepare(draft.base, actual, draft.decisions.map(Decision::change))) {
             return Result.Conflict
         }
+        if (!catalog.permitsChange(draft.base.values, draft.desired) ||
+            draft.decisions.any { it.outcome == Outcome.GraphConstraint }) return Result.ReviewRequired
         val allowed = setOf(Outcome.NextConnection, Outcome.NextReadyEvent, Outcome.Unchanged, Outcome.AlreadyEnforced)
         if (!acceptCompatibleSubset && draft.decisions.any { it.outcome !in allowed }) return Result.ReviewRequired
         if (draft.base.values == draft.desired) {
@@ -144,34 +155,26 @@ internal class AndroidManagedModules(private val store: Store) {
             postConnectCheck = read(LEGACY_DIAGNOSTIC_KEY),
         )
 
-        fun capability(scope: Scope, module: Module): Outcome {
-            if (scope.mode != Mode.Vpn && scope.mode != Mode.ProxyOnly) return Outcome.UnsupportedMode
-            if (module == Module.PostConnectCheck) {
-                if (scope.path == PathKind.Measurement) return Outcome.UnsupportedPath
-                return if (scope.diagnosticPathAvailable) Outcome.NextReadyEvent else Outcome.DiagnosticPathUnavailable
-            }
-            return when (scope.path) {
-                PathKind.ImportedJson, PathKind.ProxyChain -> Outcome.ReadOnlyConfiguration
-                PathKind.GeneratedXray, PathKind.ManagedFoxBridge -> when {
-                    !scope.blockRouteAvailable -> Outcome.BlockRouteUnavailable
-                    module == Module.Udp443 && scope.udp443AlreadyEnforced -> Outcome.AlreadyEnforced
-                    else -> Outcome.NextConnection
-                }
-                else -> Outcome.UnsupportedPath
-            }
-        }
+        fun capability(scope: Scope, module: Module): Outcome =
+            AndroidModuleCatalogPolicy514.current.capability(scope, module)
+
+        internal fun permitsPreferenceChange(before: Values, after: Values): Boolean =
+            AndroidModuleCatalogPolicy514.current.permitsChange(before, after)
+
+        internal fun effectiveModuleValues(scope: Scope, values: Values): Values =
+            AndroidModuleCatalogPolicy514.current.eligibleValues(scope, values)
 
         fun generatedRoutingPlan(scope: Scope, snapshot: Snapshot): ConnectionAdBlock.Plan? {
-            if (scope.path != PathKind.GeneratedXray || capability(scope, Module.Ads) != Outcome.NextConnection) return null
-            return with(snapshot.values) {
+            if (scope.path != PathKind.GeneratedXray) return null
+            return with(effectiveModuleValues(scope, snapshot.values)) {
                 ConnectionAdBlock.plan(ads, ConnectionAdBlock.ProfilePath.BuiltInXray, trackers, udp443)
             }
         }
 
         /** Only the explicitly indicated app-owned Fox bridge is eligible. Never mutates the argument. */
         fun managedFoxBridgeCopy(scope: Scope, snapshot: Snapshot, generated: JsonObject, blockTag: String): JsonObject? {
-            if (scope.path != PathKind.ManagedFoxBridge || capability(scope, Module.Ads) != Outcome.NextConnection) return null
-            val values = snapshot.values
+            if (scope.path != PathKind.ManagedFoxBridge) return null
+            val values = effectiveModuleValues(scope, snapshot.values)
             if (!values.ads && !values.trackers && !values.udp443) return null
             val copy = generated.deepCopy()
             ConnectionAdBlock.applyToManagedBridge(
@@ -181,7 +184,7 @@ internal class AndroidManagedModules(private val store: Store) {
         }
 
         fun allowOptionalReadyCheck(scope: Scope, values: Values): Boolean =
-            values.postConnectCheck && capability(scope, Module.PostConnectCheck) == Outcome.NextReadyEvent
+            values.postConnectCheck && effectiveModuleValues(scope, values).postConnectCheck
     }
 }
 

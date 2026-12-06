@@ -51,6 +51,11 @@ public partial class MsgView : ReactiveUserControl<MsgViewModel>
         await AvaUtils.SetClipboardData(this, string.Join(Environment.NewLine, lines));
     }
 
+    private async void ExportConnectionReport_Click(object? sender, RoutedEventArgs e)
+    {
+        if (sender is Button button) await ConnectionReportSave.SaveAsync(button);
+    }
+
     private async void ExportDiagnostics_Click(object? sender, RoutedEventArgs e)
     {
         try {

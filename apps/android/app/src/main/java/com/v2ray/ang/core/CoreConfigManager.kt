@@ -97,7 +97,8 @@ object CoreConfigManager {
             if (lacksMainOutbound(v2rayConfig)) return mainOutboundFailure(context, guid)
             val hasBlockRoute = ownsBlackhole(v2rayConfig)
             val runtimeScope = moduleRuntimeScope(AndroidManagedModules.PathKind.GeneratedXray, hasBlockRoute,
-                actualMode = smartMode)
+                actualMode = smartMode).copy(diagnosticPathAvailable = smartMode != null &&
+                    dependency !is AetherDependency.Single && hasDiagnosticSocks(v2rayConfig, smartStrict = false))
             val smart = if (smartMode != null && smartSession != null && smartStamp != null) {
                 val diagnostic = hasDiagnosticSocks(v2rayConfig)
                 // A Smart read fault must not abort an otherwise compatible connection.
@@ -129,7 +130,7 @@ object CoreConfigManager {
             return toConfigResult(context, configContext, v2rayConfig, core).also { result ->
                 if (result.status && smartMode != null) {
                     result.smartRuntime = smart
-                    result.moduleRuntimeEvidence = AndroidModuleLifecycle514.Evidence(runtimeScope, moduleSnapshot.values)
+                    result.moduleRuntimeEvidence = AndroidModuleLifecycle514.Evidence.from(runtimeScope, moduleSnapshot.values)
                 }
             }
         } catch (_: ModulePreferencesUnavailable) {
@@ -276,9 +277,10 @@ object CoreConfigManager {
                 } == true,
                 udp443AlreadyEnforced = true, // The generated bridge unconditionally adds this rule above.
                 actualMode = actualMode,
-            )
+            ).copy(diagnosticPathAvailable = actualMode != null && modules?.values?.postConnectCheck == true &&
+                ActiveRouteDiagnostic514.eligiblePort(json.toString()) != null)
             if (actualMode != null) result.moduleRuntimeEvidence =
-                AndroidModuleLifecycle514.Evidence(scope, checkNotNull(modules).values)
+                AndroidModuleLifecycle514.Evidence.from(scope, checkNotNull(modules).values)
             AndroidModuleRuntimePolicy.managedFoxCopy(
                 scope, checkNotNull(modules), json, AppConfig.TAG_BLOCKED,
             )?.let { json = it }
@@ -459,12 +461,14 @@ object CoreConfigManager {
     private fun ownsBlackhole(config: V2rayConfig) =
         config.outbounds.singleOrNull { it.tag == AppConfig.TAG_BLOCKED }?.protocol == "blackhole"
 
-    private fun hasDiagnosticSocks(config: V2rayConfig): Boolean {
+    private fun hasDiagnosticSocks(config: V2rayConfig, smartStrict: Boolean = true): Boolean {
         val inbound = config.inbounds.singleOrNull { it.tag == "socks" } ?: return false
         val port = inbound.port ?: return false
-        return inbound.protocol == "socks" && inbound.listen == AppConfig.LOOPBACK &&
+        val protocolSupported = inbound.protocol == "socks" || !smartStrict && inbound.protocol == "mixed"
+        return protocolSupported && inbound.listen == AppConfig.LOOPBACK &&
             inbound.settings?.auth == "noauth" && port in 1..65535 &&
-            port == SettingsManager.getSocksPort() && config.inbounds.count { it.port == port } == 1
+            (!smartStrict || port == SettingsManager.getSocksPort()) &&
+            config.inbounds.count { it.port == port } == 1
     }
 
     private val smartProtocols = setOf(EConfigType.VLESS, EConfigType.VMESS, EConfigType.TROJAN,

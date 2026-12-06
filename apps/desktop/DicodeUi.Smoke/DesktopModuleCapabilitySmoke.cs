@@ -9,8 +9,6 @@ using ServiceLib.Handler;
 using ServiceLib.Helper;
 using ServiceLib.Manager;
 using ServiceLib.Models.Entities;
-using ServiceLib.Resx;
-using System.Globalization;
 using v2rayN.Desktop.Views;
 
 internal static class DesktopModuleCapabilitySmoke
@@ -22,7 +20,9 @@ internal static class DesktopModuleCapabilitySmoke
         var raw = Add(EConfigType.Custom);
         config.IndexId = managed;
         config.TunModeItem.EnableTun = false;
-        ResUI.Culture = new CultureInfo("fa");
+        var applyLanguage = typeof(MainWindow).Assembly.GetType("v2rayN.Desktop.Common.DesktopLiveLanguage")!
+            .GetMethod("Apply", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static)!;
+        applyLanguage.Invoke(null, ["fa"]);
         var modulesType = typeof(MainWindow).Assembly.GetType("v2rayN.Desktop.Views.ConnectionModulesView")!;
         var control = (UserControl)Activator.CreateInstance(modulesType, config, new CheckBox())!;
         var size = new Size(320, 440);
@@ -35,6 +35,20 @@ internal static class DesktopModuleCapabilitySmoke
         var search = Find<TextBox>("modulesSearch");
         var filter = Find<ComboBox>("modulesFilter");
         var refresh = Find<Button>("modulesRefresh");
+        var report = Find<Button>("modulesConnectionReport");
+
+        Wait(() => report.Content?.ToString() == "ذخیرهٔ گزارش اتصال بدون اطلاعات شخصی");
+        if (!report.IsEnabled || !report.Focusable
+            || Avalonia.Automation.AutomationProperties.GetName(report) != report.Content.ToString()
+            || CoreManager.Instance.IsRunning)
+            throw new Exception("The private report action must be accessible while disconnected");
+        applyLanguage.Invoke(null, ["en"]);
+        Wait(() => report.Content?.ToString() == "Save private connection report"
+            && Avalonia.Automation.AutomationProperties.GetName(report) == report.Content.ToString());
+        applyLanguage.Invoke(null, ["fa"]);
+        search.Text = "گزارش اتصال";
+        Wait(() => report.IsEffectivelyVisible && !ad.IsEffectivelyVisible);
+        search.Text = "";
 
         Wait(() => ad.IsEnabled);
         var automaticStatus = Find<TextBlock>("modulesAutomaticCheckStatus");
@@ -77,7 +91,7 @@ internal static class DesktopModuleCapabilitySmoke
         if (udp.IsEnabled || udp.IsChecked == true || config.GuiItem.BlockManagedUdp443)
             throw new Exception("Forced managed TUN policy was misrepresented as a saved switch");
         window.Close();
-        Console.WriteLine("PASS desktop module UI: Persian search/filter, persisted opt-in, stale raw rejection, no core restart, forced TUN state");
+        Console.WriteLine("PASS desktop module UI: Persian search/filter, persisted opt-in, stale raw rejection, no core restart, forced TUN state, and accessible localized offline report action");
 
         T Find<T>(string name) where T : Control =>
             control.GetVisualDescendants().OfType<T>().Single(x => x.Name == name);

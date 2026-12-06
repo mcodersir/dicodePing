@@ -214,6 +214,8 @@ class ModulesActivity : BaseComponentActivity() {
         }) { insets ->
             val routing = trafficModules.filter { moduleMatches(query, stringResource(it.title), stringResource(it.summary), it.module.name) }
             val showCheck = moduleMatches(query, stringResource(checkModule.title), stringResource(checkModule.summary), "diagnostics ping")
+            val showReport = moduleMatches(query, stringResource(R.string.module_connection_report_title),
+                stringResource(R.string.module_connection_report_summary), "diagnostics report export")
             val showGps = moduleMatches(query, stringResource(R.string.dicode_mock_gps_title), stringResource(R.string.connection_modules_mock_summary), "GPS")
             Column(
                 Modifier.fillMaxSize().padding(insets).verticalScroll(rememberScrollState())
@@ -285,6 +287,10 @@ class ModulesActivity : BaseComponentActivity() {
                     ModuleHeading(stringResource(R.string.module_manager_diagnostics))
                     ModuleSwitchCard(checkModule, saved.get(checkModule.module), R.string.module_manager_next_ready, !saving) { saveForNextEvent(checkModule, it) }
                 }
+                if (showReport) {
+                    if (!showCheck || saved == null) ModuleHeading(stringResource(R.string.module_manager_diagnostics))
+                    ModuleCard { ModuleConnectionReport514() }
+                }
                 if (showGps) {
                     ModuleHeading(stringResource(R.string.module_manager_tools))
                     ModuleCard {
@@ -294,7 +300,7 @@ class ModulesActivity : BaseComponentActivity() {
                         )
                     }
                 }
-                if (routing.isEmpty() && !showCheck && !showGps) Text(stringResource(R.string.module_manager_empty))
+                if (routing.isEmpty() && !showCheck && !showGps && !showReport) Text(stringResource(R.string.module_manager_empty))
             }
         }
     }

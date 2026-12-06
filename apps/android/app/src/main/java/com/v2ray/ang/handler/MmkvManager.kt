@@ -112,6 +112,7 @@ object MmkvManager {
         val before = readModulePreferencesLocked() ?: return@withModuleGate null
         if (expected != null && before != expected) return@withModuleGate null
         val after = before.next(changes) ?: return@withModuleGate null
+        if (!AndroidManagedModules.permitsPreferenceChange(before.values, after.values)) return@withModuleGate null
         if (after == before || settingsStorage.encode(ModulePreferenceRecord.KEY, after.encode())) after else null
     }
 

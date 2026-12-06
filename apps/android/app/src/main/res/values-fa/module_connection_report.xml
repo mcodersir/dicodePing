@@ -1,0 +1,4 @@
+<resources>
+    <string name="module_connection_report_title">گزارش اتصال بدون اطلاعات حساس</string>
+    <string name="module_connection_report_summary">از چند رویداد محدود اتصال گزارش بگیر. گزارش شامل لاگ خام، آدرس، لینک یا اطلاعات حساب نیست. تا مقصد اشتراک را انتخاب نکنی، چیزی ارسال نمی‌شود.</string>
+</resources>

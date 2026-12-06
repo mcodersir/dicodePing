@@ -1,7 +1,5 @@
 package com.v2ray.ang.ui.logcat
 
-import android.content.ClipData
-import android.content.Intent
 import android.os.Bundle
 import androidx.activity.viewModels
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -35,10 +33,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import androidx.core.content.FileProvider
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
-import com.v2ray.ang.AppConfig
 import com.v2ray.ang.R
 import com.v2ray.ang.extension.toastError
 import com.v2ray.ang.ui.base.BaseComponentActivity
@@ -46,14 +42,11 @@ import com.v2ray.ang.ui.compose.AppTopBar
 import com.v2ray.ang.ui.compose.ItemDivider
 import com.v2ray.ang.ui.compose.NavigationBarsBottomPadding
 import com.v2ray.ang.ui.compose.verticalScrollbar
-import com.v2ray.ang.util.LogUtil
+import com.v2ray.ang.util.ConnectionReportShare
 import com.v2ray.ang.util.Utils
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
 
 class LogcatActivity : BaseComponentActivity() {
     private val viewModel: LogcatViewModel by viewModels()
@@ -73,41 +66,13 @@ class LogcatActivity : BaseComponentActivity() {
     }
 
     private fun shareLogcat() {
-        lifecycleScope.launch(Dispatchers.IO) {
-            val result = try {
-                val logFile = com.v2ray.ang.util.DiagnosticArchive.createConnectionReport(this@LogcatActivity)
-
-                val uri = FileProvider.getUriForFile(
-                    this@LogcatActivity,
-                    "${packageName}.cache",
-                    logFile
-                )
-
-                uri to logFile.name
-            } catch (e: Exception) {
-                LogUtil.e(AppConfig.TAG, "Failed to share Logcat", e)
-                withContext(Dispatchers.Main) {
-                    toastError(R.string.toast_failure)
-                }
-                return@launch
-            }
-
-            withContext(Dispatchers.Main) {
-                val shareIntent = Intent(Intent.ACTION_SEND).apply {
-                    type = "application/zip"
-                    putExtra(Intent.EXTRA_STREAM, result.first)
-                    putExtra(Intent.EXTRA_SUBJECT, result.second)
-                    putExtra(Intent.EXTRA_TITLE, result.second)
-                    addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                    clipData = ClipData.newUri(contentResolver, result.second, result.first)
-                }
-
-                startActivity(
-                    Intent.createChooser(
-                        shareIntent,
-                        getString(R.string.connection_report_share)
-                    )
-                )
+        lifecycleScope.launch {
+            try {
+                startActivity(ConnectionReportShare.prepare(this@LogcatActivity))
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                toastError(R.string.toast_failure)
             }
         }
     }

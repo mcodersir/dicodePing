@@ -1,0 +1,4 @@
+<resources>
+    <string name="module_connection_report_title">تقرير اتصال خالٍ من البيانات الحساسة</string>
+    <string name="module_connection_report_summary">أنشئ تقريرًا يتضمن أحداث اتصال محدودة. لا يتضمن السجلات الخام أو العناوين أو الروابط أو بيانات الحساب. لا يُرسل شيء حتى تختار وجهة المشاركة.</string>
+</resources>
