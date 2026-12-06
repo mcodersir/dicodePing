@@ -32,6 +32,7 @@ import com.v2ray.ang.core.AndroidSmartEnginePlanner
 import com.v2ray.ang.core.AndroidSmartRoutePolicy
 import com.v2ray.ang.core.AndroidSmartRuntime514
 import com.v2ray.ang.core.AndroidSmartEnginePlanner.Profile
+import com.v2ray.ang.core.ConnectionAdBlock
 import com.v2ray.ang.core.ModulePreferenceRecord
 import com.v2ray.ang.enums.EConfigType
 import com.v2ray.ang.handler.MmkvManager
