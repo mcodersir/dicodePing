@@ -71,6 +71,25 @@ class AndroidSmartRoutePolicyTest {
         assertNull(store.replace(committed, choice) { true })
     }
 
+    @Test fun retainedUndoOnlyOffersTheExactCurrentRouteSessionArchiveEpochAndCommit() {
+        val store = Policy.Store(directory)
+        val choice = requireNotNull(Policy.decide(review, accepted, blank))
+        val committed = requireNotNull(store.replace(blank, choice) { true })
+        val receipt = Policy.Saved(blank, committed, accepted)
+        assertTrue(Policy.canOfferUndo(receipt, accepted.copy(), store.read()))
+        assertFalse(Policy.canOfferUndo(receipt, null, committed))
+        assertFalse(Policy.canOfferUndo(receipt, accepted, null))
+        assertFalse(Policy.canOfferUndo(receipt, accepted.copy(session = "new request"), committed))
+        assertFalse(Policy.canOfferUndo(receipt, accepted.copy(route = route.copy(key = Policy.digest("other"))), committed))
+        val afterRestore = accepted.copy(base = base.copy(archiveEpoch = "archive changed"))
+        assertEquals(accepted.base.encode(), afterRestore.base.encode())
+        assertFalse(Policy.canOfferUndo(receipt, afterRestore, committed))
+        val anotherWrite = requireNotNull(store.replace(committed, choice) { true })
+        assertFalse(Policy.canOfferUndo(receipt, accepted, anotherWrite))
+        assertNull(store.replace(receipt.committed, receipt.previous.choice) { true })
+        assertEquals(anotherWrite, store.read())
+    }
+
     @Test fun persistedChoiceCanBeReviewedAfterReopenOnlyForExactCurrentRouteAndRevision() {
         val store = Policy.Store(directory)
         val choice = requireNotNull(Policy.decide(review, accepted, blank))

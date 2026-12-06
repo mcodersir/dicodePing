@@ -20,6 +20,7 @@ internal static class DesktopModuleCapabilitySmoke
         var config = AppManager.Instance.Config;
         var managed = Add(EConfigType.VLESS);
         var raw = Add(EConfigType.Custom);
+        var automatic = Add(EConfigType.VLESS, null, "{}");
         config.IndexId = managed;
         config.TunModeItem.EnableTun = false;
         var applyLanguage = typeof(MainWindow).Assembly.GetType("v2rayN.Desktop.Common.DesktopLiveLanguage")!
@@ -171,6 +172,36 @@ internal static class DesktopModuleCapabilitySmoke
         search.Text = "";
         Console.WriteLine("PASS actual offline Troubleshooter distinguishes next route and core state, leaving imported JSON and connection unchanged");
 
+        var smartCore = Find<Button>("modulesInspectSmartCore");
+        var smartCoreStatus = Find<TextBlock>("modulesSmartCoreStatus");
+        search.Text = "smart core selection";
+        Wait(() => smartCore.IsEffectivelyVisible && smartCore.IsEnabled && !ad.IsEffectivelyVisible);
+        if (smartCoreStatus.IsVisible) throw new Exception("Core selection needs explicit inspection");
+        smartCore.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        Wait(() => smartCoreStatus.Text?.Contains("explicit core selected on this profile") == true);
+        config.IndexId = automatic;
+        openedBasic = (Task)refreshBasic.Invoke(control, null)!;
+        Wait(() => openedBasic.IsCompleted && basic.IsEnabled);
+        openedBasic.GetAwaiter().GetResult();
+        smartCore.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        Wait(() => smartCoreStatus.Text?.Contains("Xray-specific transport or socket option") == true);
+        config.IndexId = raw;
+        openedBasic = (Task)refreshBasic.Invoke(control, null)!;
+        Wait(() => openedBasic.IsCompleted);
+        openedBasic.GetAwaiter().GetResult();
+        smartCore.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        Wait(() => smartCoreStatus.Text?.Contains("Imported JSON") == true &&
+            smartCoreStatus.Text?.Contains("Expected core at check") == false);
+        if (CoreManager.Instance.IsRunning || CoreManager.Instance.SessionId != session ||
+            config.GuiItem.ReadModulePreferences().Values != baseline)
+            throw new Exception("Smart core inspection must not change the connection, profile or preferences");
+        config.IndexId = managed;
+        openedBasic = (Task)refreshBasic.Invoke(control, null)!;
+        Wait(() => openedBasic.IsCompleted && basic.IsEnabled);
+        openedBasic.GetAwaiter().GetResult();
+        search.Text = "";
+        Console.WriteLine("PASS actual desktop Smart Core shows profile override and VLESS automatic decision, keeps imported JSON out of scope");
+
         DesktopConfigStructureSmoke.Verify(window, Find<Button>("modulesConfigStructure"), search, applyLanguage, Wait);
         applyLanguage.Invoke(null, ["fa"]);
 
@@ -264,11 +295,11 @@ internal static class DesktopModuleCapabilitySmoke
         T Find<T>(string name) where T : Control =>
             control.GetVisualDescendants().OfType<T>().Single(x => x.Name == name);
 
-        static string Add(EConfigType configType)
+        static string Add(EConfigType configType, ECoreType? core = ECoreType.Xray, string finalMask = "")
         {
             var item = new ProfileItem
             {
-                IndexId = Guid.NewGuid().ToString("N"), ConfigType = configType, CoreType = ECoreType.Xray,
+                IndexId = Guid.NewGuid().ToString("N"), ConfigType = configType, CoreType = core, Finalmask = finalMask,
                 Address = "test.invalid", Port = 443, Remarks = "Offline capability smoke"
             };
             var insert = SQLiteHelper.Instance.InsertAsync(item);

@@ -26,6 +26,11 @@ internal object AndroidSmartRoutePolicy {
     data class RemovalReview(val binding: Binding, val previous: Version)
     data class Version(val revision: String = "", val choice: Choice? = null)
     data class Saved(val previous: Version, val committed: Version, val binding: Binding)
+
+    /** UI affordance only. Storage still compares both the receipt version and route binding at commit. */
+    fun canOfferUndo(saved: Saved, actual: Binding?, current: Version?): Boolean =
+        saved.binding == actual && saved.committed == current
+
     data class Runtime(val binding: Binding, val choice: Choice) {
         val values get() = choice.values
     }

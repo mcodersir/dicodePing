@@ -189,6 +189,7 @@ internal sealed partial class ConnectionModulesView : UserControl
         var primaryLifecycle = BuildPrimaryLifecycleCard();
         var manualRouting = BuildManualRoutingCard();
         var secureDns = BuildSecureDnsCard();
+        var coreSelection = BuildCoreSelectionCard();
         var troubleshooter = BuildTroubleshooterCard();
         var structure = BuildConfigStructureCard();
         var exceptions = BuildManagedFilterExceptionsCard();
@@ -203,6 +204,7 @@ internal sealed partial class ConnectionModulesView : UserControl
         stack.Children.Add(primaryLifecycle);
         stack.Children.Add(manualRouting);
         stack.Children.Add(secureDns);
+        stack.Children.Add(coreSelection);
         stack.Children.Add(troubleshooter);
         stack.Children.Add(report);
         stack.Children.Add(structure);
@@ -245,6 +247,8 @@ internal sealed partial class ConnectionModulesView : UserControl
                 (query.Length == 0 || SearchKey("قوانین مسیریابی دستی manual routing rules").Contains(query, StringComparison.OrdinalIgnoreCase));
             secureDns.IsVisible = _modules.CanOpenSecureDns && filters.SelectedIndex != 2 &&
                 (query.Length == 0 || SearchKey("دی ان اس رمزگذاری‌شده encrypted secure dns doh dot doq").Contains(query, StringComparison.OrdinalIgnoreCase));
+            coreSelection.IsVisible = _modules.CanInspectCoreSelection && filters.SelectedIndex != 2 &&
+                (query.Length == 0 || SearchKey("انتخاب هوشمند هسته automatic smart core selection").Contains(query, StringComparison.OrdinalIgnoreCase));
             report.IsVisible = filters.SelectedIndex != 2 &&
                 (query.Length == 0 || SearchKey("گزارش اتصال عیب یابی connection diagnostics report").Contains(query, StringComparison.OrdinalIgnoreCase));
             if (recovery is not null) recovery.IsVisible = filters.SelectedIndex == 0 &&
@@ -252,7 +256,7 @@ internal sealed partial class ConnectionModulesView : UserControl
             structure.IsVisible = filters.SelectedIndex != 2 &&
                 (query.Length == 0 || SearchKey("بررسی ساختار کانفیگ JSON configuration structure check").Contains(query, StringComparison.OrdinalIgnoreCase));
             empty.IsVisible = !privacyHeading.IsVisible && !routeHeading.IsVisible && !labHeading.IsVisible &&
-                !primaryLifecycle.IsVisible && !troubleshooter.IsVisible && !manualRouting.IsVisible && !secureDns.IsVisible && !report.IsVisible && !structure.IsVisible && recovery?.IsVisible != true;
+                !primaryLifecycle.IsVisible && !troubleshooter.IsVisible && !manualRouting.IsVisible && !secureDns.IsVisible && !coreSelection.IsVisible && !report.IsVisible && !structure.IsVisible && recovery?.IsVisible != true;
         }
 
         (DesktopConnectionModule Id, Border Card, string Search) Make(DesktopConnectionModule id, string icon,
@@ -470,14 +474,16 @@ internal sealed partial class ConnectionModulesView : UserControl
             var item = await app.GetProfileItem(selected).ConfigureAwait(false);
             if (item is null)
                 return new(null, null, tun, false, Unknown: true);
-            var core = app.GetCoreType(item, item.ConfigType);
+            var choice = app.GetProfileCoreSelection(item, item.ConfigType);
+            var core = choice.Core;
             var template = core is ECoreType.Xray or ECoreType.sing_box
                 ? await app.GetFullConfigTemplateItem(core).ConfigureAwait(false) : null;
-            if (app.GetCoreType(item, item.ConfigType) == core && IsCurrentRoute(route))
+            if (app.GetProfileCoreSelection(item, item.ConfigType) == choice && IsCurrentRoute(route))
                 return WithCurrentMeasurement(route, new(item.ConfigType, core, tun,
                     template is { Enabled: true } && !string.IsNullOrWhiteSpace(tun ? template.TunConfig : template.Config),
                     ManagedElsewhere: DesktopModuleManager.IsManagedFox(item) || app.Config.EntryHopItem.Applies(item),
-                    TunPermission: tun && OperatingSystem.IsWindows() ? Utils.IsAdministrator() : null));
+                    TunPermission: tun && OperatingSystem.IsWindows() ? Utils.IsAdministrator() : null,
+                    CoreSelection: choice));
         }
         catch (Exception)
         {

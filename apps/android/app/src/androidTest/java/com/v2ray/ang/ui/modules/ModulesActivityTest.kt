@@ -312,7 +312,7 @@ class ModulesActivityTest {
             assertTrue(MmkvManager.encodeSettings(AppConfig.PREF_MODE, AppConfig.VPN))
             assertTrue(MmkvManager.encodeSettings(AppConfig.PREF_ROOT_MODE_ENABLE, false))
             MmkvManager.setSelectServer(selected)
-            ActivityScenario.launch(ModulesActivity::class.java).use {
+            ActivityScenario.launch(ModulesActivity::class.java).use { scenario ->
                 clickReadySmartAction("smart-profile-Security", "select Security")
                 clickReadySmartAction("smart-apply", "open the initial Apply review")
                 compose.onNodeWithTag("smart-cancel").performClick()
@@ -329,7 +329,12 @@ class ModulesActivityTest {
                 assertTrue(saved.version.choice?.values?.trackers == true)
                 assertTrue(saved.version.choice?.values?.udp443 == true)
                 assertEquals(seeded.encode(), settings.decodeString(ModulePreferenceRecord.KEY))
-                clickReadySmartAction("smart-undo", "undo the first saved preset")
+                val requestBeforeRecreate = LauncherManager.connectionRequestVersion()
+                scenario.recreate()
+                // Recreate without relaunching the route. The real button must return only after
+                // the fresh UI has revalidated the same committed receipt.
+                clickReadySmartAction("smart-undo", "undo the first saved preset after Activity recreation")
+                assertEquals(requestBeforeRecreate, LauncherManager.connectionRequestVersion())
                 compose.waitUntil(5_000) {
                     compose.onAllNodesWithTag("smart-undo").fetchSemanticsNodes().isEmpty()
                 }

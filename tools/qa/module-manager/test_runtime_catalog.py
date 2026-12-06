@@ -163,6 +163,19 @@ class RuntimeCatalog(unittest.TestCase):
         android = Context("android", "local_lab", "measurement", "none", caps)
         self.assertEqual(contract.support("routing_rules", android).reason, "unsupported_path")
 
+    def test_smart_core_preview_is_explicit_local_observation_not_health_probe(self):
+        contract = Contract(projection(self.catalog))
+        caps = frozenset({"existing_desktop_core_resolver", "explicit_module_action"})
+        for platform in ("windows", "linux", "macos"):
+            local = Context(platform, "local_lab", "measurement", "none", caps)
+            self.assertEqual(contract.support("smart_core_selection", local).reason,
+                             "local_existing_core_selection_only")
+            plan = contract.plan(Snapshot(0, frozenset()), local, {"smart_core_selection": True})
+            self.assertEqual(dict(plan.decisions)["smart_core_selection"].reason,
+                             "explicit_user_action_required")
+        android = Context("android", "local_lab", "measurement", "none", caps)
+        self.assertEqual(contract.support("smart_core_selection", android).reason, "unsupported_path")
+
     def test_invalid_module_cannot_enter_either_projection(self):
         broken = copy.deepcopy(self.catalog)
         broken["modules"].append(broken["modules"][0])

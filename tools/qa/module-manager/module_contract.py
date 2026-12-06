@@ -19,7 +19,8 @@ CAPABILITIES = {"generated_route_editor", "tun_permission", "route_measurement_r
                 "qualified_route_history", "android_active_optional_check_receipt",
                 "selected_route_readiness", "android_offline_route_preflight",
                 "existing_manual_routing_editor", "owned_manual_routing_generation",
-                "existing_dns_editor", "owned_encrypted_dns_generation"}
+                "existing_dns_editor", "owned_encrypted_dns_generation",
+                "existing_desktop_core_resolver"}
 ID = re.compile(r"[a-z][a-z0-9_]{0,62}\Z")
 RECONNECT = {"none", "next_connection"}
 SUPPORT = {"code_backed", "already_enforced"}
@@ -32,7 +33,8 @@ SUPPORT_REASONS = {"existing_narrow_scope", "desktop_tun_udp443_already_blocked"
                    "local_module_checkpoint_only", "offline_json_structure_only", "local_primary_lifecycle_only",
                    "existing_sanitized_check_results", "android_current_generation_optional_check_only",
                    "local_troubleshooting_only", "android_selected_route_preflight_only",
-                   "local_manual_routing_editor_only", "local_dns_configuration_only"}
+                   "local_manual_routing_editor_only", "local_dns_configuration_only",
+                   "local_existing_core_selection_only"}
 APP_OWNED_ROUTING = {"generated", "managed_fox_bridge"}
 
 @dataclass(frozen=True)

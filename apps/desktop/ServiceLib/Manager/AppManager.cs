@@ -676,18 +676,26 @@ public sealed class AppManager
         return Global.SsSecuritiesInSingbox;
     }
 
-    public ECoreType GetCoreType(ProfileItem? profileItem, EConfigType eConfigType)
+    public ECoreType GetCoreType(ProfileItem? profileItem, EConfigType eConfigType) =>
+        GetProfileCoreSelection(profileItem, eConfigType).Core;
+
+    public DesktopCoreSelection GetProfileCoreSelection(ProfileItem? profileItem, EConfigType eConfigType)
     {
-        var preferred = _config.CoreTypeItem?.FirstOrDefault(it => it.ConfigType == eConfigType)?.CoreType ?? ECoreType.Xray;
-        return ResolveProfileCore(profileItem, preferred);
+        var preferred = _config.CoreTypeItem?.FirstOrDefault(it => it.ConfigType == eConfigType)?.CoreType;
+        var selection = ResolveProfileCoreSelection(profileItem, preferred ?? ECoreType.Xray);
+        return preferred is null && selection.Reason == DesktopCoreSelectionReason.ConfiguredDefault
+            ? selection with { Reason = DesktopCoreSelectionReason.BuiltInDefault } : selection;
     }
 
-    public static ECoreType ResolveProfileCore(ProfileItem? profile, ECoreType preferred)
+    public static ECoreType ResolveProfileCore(ProfileItem? profile, ECoreType preferred) =>
+        ResolveProfileCoreSelection(profile, preferred).Core;
+
+    internal static DesktopCoreSelection ResolveProfileCoreSelection(ProfileItem? profile, ECoreType preferred)
     {
         // Fox always keeps its original Xray bridge. An explicit core on a
         // regular profile is still respected, including raw/custom profiles.
-        if (FoxProfiles.Read(profile) is not null) return ECoreType.Xray;
-        if (profile?.CoreType is { } explicitCore) return explicitCore;
+        if (FoxProfiles.Read(profile) is not null) return new(ECoreType.Xray, DesktopCoreSelectionReason.ManagedFox);
+        if (profile?.CoreType is { } explicitCore) return new(explicitCore, DesktopCoreSelectionReason.ProfileChoice);
 
         // Shared VLESS URIs don't carry a desktop core selector. To preserve the
         // same transport/socket fields as PattN in the generated config,
@@ -698,10 +706,10 @@ public sealed class AppManager
              !string.IsNullOrWhiteSpace(profile.Finalmask) ||
              !string.IsNullOrWhiteSpace(profile.DialMode)))
         {
-            return ECoreType.Xray;
+            return new(ECoreType.Xray, DesktopCoreSelectionReason.VlessCompatibility);
         }
 
-        return preferred;
+        return new(preferred, DesktopCoreSelectionReason.ConfiguredDefault);
     }
 
     #endregion Core Type

@@ -1,6 +1,7 @@
 package com.v2ray.ang.ui.modules
 
 import android.content.Intent
+import androidx.activity.viewModels
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
@@ -61,6 +62,8 @@ private val trafficModules = listOf(
 private val checkModule = ModuleRow(Module.PostConnectCheck, R.string.dicode_auto_connection_check, R.string.dicode_auto_connection_check_summary, R.drawable.ic_fab_check)
 
 class ModulesActivity : BaseComponentActivity() {
+    private val smartUndoState: AndroidSmartUndoViewModel514 by viewModels()
+
     private fun selectedRouteNote(): ModuleRouteNote {
         // This preference can refer to a future route, not necessarily the current VPN.
         val guid = MmkvManager.getSelectServer()
@@ -92,11 +95,17 @@ class ModulesActivity : BaseComponentActivity() {
         var smartState by remember { mutableStateOf<AndroidSmartRuntime514.State?>(null) }
         var smartReview by remember { mutableStateOf<AndroidSmartRoutePolicy.Review?>(null) }
         var smartRemoval by remember { mutableStateOf<AndroidSmartRoutePolicy.RemovalReview?>(null) }
-        var smartUndo by remember { mutableStateOf<AndroidSmartRoutePolicy.Saved?>(null) }
+        val smartUndo = smartUndoState.availableFor(smartState)
+        var smartRefreshEpoch by remember { mutableLongStateOf(0L) }
         var smartMessage by remember { mutableStateOf<Int?>(null) }
 
         suspend fun refreshSmart() {
-            smartState = withContext(Dispatchers.IO) { AndroidSmartRuntime514.read(this@ModulesActivity) }
+            val epoch = ++smartRefreshEpoch
+            smartState = null
+            val refreshed = withContext(Dispatchers.IO) { AndroidSmartRuntime514.read(this@ModulesActivity) }
+            if (epoch != smartRefreshEpoch) return
+            smartUndoState.reconcile(refreshed)
+            smartState = refreshed
         }
 
         fun commitSmart(review: AndroidSmartRoutePolicy.Review) {
@@ -109,7 +118,7 @@ class ModulesActivity : BaseComponentActivity() {
                         val coroutine = currentCoroutineContext()
                         AndroidSmartRuntime514.apply(this@ModulesActivity, review, coroutine::ensureActive)
                     }
-                    smartUndo = updated
+                    if (updated != null) smartUndoState.retain(updated)
                     smartMessage = if (updated != null) R.string.smart_apply_saved else R.string.smart_apply_stale
                     refreshSmart()
                 } finally {
@@ -128,7 +137,7 @@ class ModulesActivity : BaseComponentActivity() {
                         val coroutine = currentCoroutineContext()
                         AndroidSmartRuntime514.remove(this@ModulesActivity, review, coroutine::ensureActive)
                     }
-                    if (removed) smartUndo = null
+                    if (removed) smartUndoState.clear()
                     smartMessage = if (removed) R.string.smart_route_removal_done else R.string.smart_apply_stale
                     refreshSmart()
                 } finally {
@@ -146,7 +155,7 @@ class ModulesActivity : BaseComponentActivity() {
                         val coroutine = currentCoroutineContext()
                         AndroidSmartRuntime514.undo(saved, coroutine::ensureActive)
                     }
-                    smartUndo = null
+                    smartUndoState.clear()
                     smartMessage = if (restored) R.string.smart_apply_undone else R.string.smart_apply_stale
                     refreshSmart()
                 } finally {
@@ -157,6 +166,8 @@ class ModulesActivity : BaseComponentActivity() {
 
         LaunchedEffect(Unit) {
             lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+                // A saved receipt is not a valid button until it is reconciled with the current route.
+                smartState = null
                 val note = withContext(Dispatchers.IO) { runCatching(::selectedRouteNote).getOrDefault(ModuleRouteNote.Unverified) }
                 compatibility = note
                 snapshot = withContext(Dispatchers.IO) { MmkvManager.readModulePreferences(300) }
@@ -177,7 +188,7 @@ class ModulesActivity : BaseComponentActivity() {
                     saveFailed = updated == null
                     undo = updated?.takeIf { it != expected }?.let { expected to it }
                     snapshot = updated ?: withContext(Dispatchers.IO) { MmkvManager.readModulePreferences(300) }
-                    smartUndo = null
+                    smartUndoState.clear()
                     refreshSmart()
                 } finally {
                     saving = false
@@ -195,7 +206,7 @@ class ModulesActivity : BaseComponentActivity() {
                     val restored = withContext(Dispatchers.IO) { MmkvManager.undoModulePreferences(previous, committed) }
                     saveFailed = restored == null
                     snapshot = restored ?: withContext(Dispatchers.IO) { MmkvManager.readModulePreferences(300) }
-                    smartUndo = null
+                    smartUndoState.clear()
                     refreshSmart()
                 } finally {
                     saving = false
@@ -292,12 +303,12 @@ class ModulesActivity : BaseComponentActivity() {
                     AndroidModuleCheckpointCard514(snapshot, !saving) { restored ->
                         snapshot = restored
                         undo = null
-                        smartUndo = null
+                        smartUndoState.clear()
                         smartMessage = null
                         uiScope.launch { refreshSmart() }
                     }
-                    smartUndo?.let { last ->
-                        TextButton(onClick = { undoSmart(last) }, enabled = !saving,
+                    if (smartUndo != null) {
+                        TextButton(onClick = { undoSmart(smartUndo) }, enabled = !saving,
                             modifier = Modifier.testTag("smart-undo")) {
                             Text(stringResource(R.string.module_manager_undo_preference))
                         }

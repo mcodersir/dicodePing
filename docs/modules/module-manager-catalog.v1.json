@@ -861,13 +861,11 @@
       "version": 1,
       "category": "iran",
       "lifecycle": "lazy",
-      "verification": "none",
+      "verification": "source_inventory",
       "permissions": [],
-      "effect": "unimplemented",
+      "effect": "local_lab",
       "reconnect": "none",
-      "dependencies": [
-        "core_health_monitor"
-      ],
+      "dependencies": [],
       "conflicts": [],
       "settings": {
         "enabled": {
@@ -875,8 +873,28 @@
           "default": false
         }
       },
-      "support": [],
-      "notes": "Requested; no qualified Module Manager adapter."
+      "support": [
+        {
+          "platform": [
+            "windows",
+            "linux",
+            "macos"
+          ],
+          "mode": [
+            "local_lab"
+          ],
+          "ownership": null,
+          "core": null,
+          "capabilities": [
+            "existing_desktop_core_resolver",
+            "explicit_module_action"
+          ],
+          "result": "code_backed",
+          "reason": "local_existing_core_selection_only"
+        }
+      ],
+      "notes": "Desktop explicit preview of the production ordinary generated non-TUN core choice and reason. Preserves explicit profile choices, narrow existing VLESS fallback, and otherwise configured default. No measurement, hardware readiness, imported JSON, live route, or speed guarantee.",
+      "activation": "explicit_action"
     },
     {
       "id": "split_tunneling",
