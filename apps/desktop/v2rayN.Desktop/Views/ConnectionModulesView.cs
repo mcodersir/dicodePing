@@ -75,14 +75,22 @@ internal sealed partial class ConnectionModulesView : UserControl
         var locationLab = new Button
         {
             Name = "modulesLocationLab",
+            IsEnabled = _modules.CanOpenLocalLab,
             Content = FoxUi.T("باز کردن ابزار آزمایش", "Open location lab"),
             HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Stretch,
             HorizontalContentAlignment = Avalonia.Layout.HorizontalAlignment.Center,
         };
         locationLab.Click += async (_, _) =>
         {
-            if (TopLevel.GetTopLevel(this) is Window owner)
-                await _modules.OpenLocalLabAsync(() => new LocationSimulationWindow().ShowDialog(owner));
+            if (locationLab.IsEnabled && TopLevel.GetTopLevel(this) is Window owner)
+            {
+                locationLab.IsEnabled = false;
+                try
+                {
+                    await _modules.OpenLocalLabAsync(submit => new LocationSimulationWindow(submit).ShowDialog(owner));
+                }
+                finally { locationLab.IsEnabled = _modules.CanOpenLocalLab; }
+            }
         };
         var search = new TextBox { Name = "modulesSearch", PlaceholderText = FoxUi.T("جست‌وجوی ماژول‌ها", "Search modules"), MaxLength = 100 };
         var filters = new ComboBox { Name = "modulesFilter", MinHeight = 40 };

@@ -997,6 +997,25 @@ static void VerifyMainModules()
             if (!condition()) throw new Exception(message);
         }
 
+        var locationHealth = ServiceLib.Services.DesktopModuleManager.Instance.ReadHealth()
+            .Count(x => x.Module == ServiceLib.Services.DesktopConnectionModule.LocationLab);
+        for (int attempt = 0; attempt < 2; attempt++)
+        {
+            locationLab.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
+            WaitFor(() => shell.OwnedWindows.Any(w => w.Name == "localLocationLabWindow"),
+                "Location lab did not open from the actual Modules button");
+            var labWindow = shell.OwnedWindows.Single(w => w.Name == "localLocationLabWindow");
+            if (locationLab.IsEnabled) throw new Exception("The launcher is enabled while its lab is open");
+            var close = labWindow.GetVisualDescendants().OfType<Button>().Single(b => b.Name == "closeLocalLocationLab");
+            close.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
+            WaitFor(() => locationLab.IsEnabled && !shell.OwnedWindows.Contains(labWindow),
+                "Closing the lab did not release its launcher");
+        }
+        if (ServiceLib.Services.DesktopModuleManager.Instance.ReadHealth()
+                .Count(x => x.Module == ServiceLib.Services.DesktopConnectionModule.LocationLab) != locationHealth)
+            throw new Exception("Opening and closing the location lab alone must not count as a test");
+        Console.WriteLine("PASS actual Modules location lab opens, closes and reopens without a false test receipt");
+
         var adsStatus = page.GetVisualDescendants().OfType<TextBlock>().Single(t => t.Name == "modulesStatusAdvertising");
         WaitFor(() => adsStatus.Text?.Contains("ابتدا یک پروفایل", StringComparison.Ordinal) == true && !ads.IsEnabled,
             "An unselected route should not enable the advertising module");

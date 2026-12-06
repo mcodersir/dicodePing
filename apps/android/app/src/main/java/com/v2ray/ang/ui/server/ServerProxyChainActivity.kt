@@ -240,7 +240,7 @@ fun ProxyChainScreen(
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .then(with(this) { reorderableDragHandle() })
+                                .reorderableDragHandle(this)
                                 .padding(horizontal = 4.dp, vertical = 4.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {

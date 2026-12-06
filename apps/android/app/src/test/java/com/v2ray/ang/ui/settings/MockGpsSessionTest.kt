@@ -1,5 +1,8 @@
 package com.v2ray.ang.ui.settings
 
+import com.google.gson.JsonParser
+import com.v2ray.ang.core.AndroidModuleCatalogPolicy514
+import com.v2ray.ang.core.ModuleCatalogData514
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertNull
@@ -26,6 +29,29 @@ class MockGpsSessionTest {
     }
 
     private val point = MockGpsPoint.parse("35.7", "51.4")!!
+
+    private fun MockGpsSession.start(point: MockGpsPoint, duration: MockGpsDuration = MockGpsDuration.default) =
+        startExplicitly(point, duration, isForeground = true)
+
+    @Test
+    fun onlyForegroundExplicitStartReachesTheProviderForAnEligibleCatalog() {
+        val backend = Backend()
+        val session = MockGpsSession(backend) { 0L }
+        val root = JsonParser.parseString(ModuleCatalogData514.Json).asJsonObject
+        val row = root.getAsJsonArray("modules").first { it.asJsonObject.get("id").asString == "location_fixture" }
+            .asJsonObject
+        // A catalog entry claiming no developer-only constraint must fail closed.
+        row.getAsJsonArray("permissions").remove(0)
+        val invalid = AndroidModuleCatalogPolicy514.fromJson(root.toString())
+        assertEquals(MockGpsSession.Result.Unavailable,
+            session.startExplicitly(point, MockGpsDuration.default, isForeground = true, catalog = invalid))
+        assertEquals(MockGpsSession.Result.Unavailable,
+            session.startExplicitly(point, MockGpsDuration.default, isForeground = false))
+        assertEquals(emptyList<String>(), backend.actions)
+        assertEquals(MockGpsSession.Result.Started, session.start(point))
+        assertEquals(MockGpsSession.Result.Stopped, session.stop())
+        assertEquals(listOf("install", "publish", "remove"), backend.actions)
+    }
 
     @Test
     fun acceptsLocalizedCoordinatesAndRejectsBadBounds() {

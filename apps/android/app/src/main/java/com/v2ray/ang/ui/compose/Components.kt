@@ -279,14 +279,16 @@ private fun reorderableElevation(isDragging: Boolean) = animateDpAsState(
 )
 
 @Composable
-fun ReorderableCollectionItemScope.reorderableDragHandle(): Modifier {
+fun Modifier.reorderableDragHandle(scope: ReorderableCollectionItemScope): Modifier {
     val hapticFeedback = LocalHapticFeedback.current
-    return Modifier.longPressDraggableHandle(
-        onDragStarted = {
-            // Platform haptics honor the user's touch-feedback setting.
-            hapticFeedback.performHapticFeedback(HapticFeedbackType.GestureThresholdActivate)
-        }
-    )
+    return with(scope) {
+        this@reorderableDragHandle.longPressDraggableHandle(
+            onDragStarted = {
+                // Platform haptics honor the user's touch-feedback setting.
+                hapticFeedback.performHapticFeedback(HapticFeedbackType.GestureThresholdActivate)
+            }
+        )
+    }
 }
 
 @Composable
@@ -308,7 +310,7 @@ fun ReorderableListItem(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .then(with(scope) { reorderableDragHandle() }),
+                .reorderableDragHandle(scope),
             verticalAlignment = Alignment.CenterVertically,
             content = content
         )
@@ -326,7 +328,7 @@ fun ReorderableGridItem(
     Surface(
         modifier = Modifier
             .fillMaxWidth()
-            .then(with(scope) { reorderableDragHandle() }),
+            .reorderableDragHandle(scope),
         // The item already paints its rounded Glass panel. Do not add a flat surface behind it.
         shape = if (glass) MaterialTheme.shapes.large else androidx.compose.ui.graphics.RectangleShape,
         color = if (glass) Color.Transparent else MaterialTheme.colorScheme.surface,

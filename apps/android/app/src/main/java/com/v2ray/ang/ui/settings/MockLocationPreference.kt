@@ -346,7 +346,9 @@ internal fun MockLocationPreference(icon: Painter? = null, summary: String? = nu
                     invalid = point == null
                     unavailableSettings = false
                     if (point != null) {
-                        status = session.start(point, duration)
+                        status = session.startExplicitly(
+                            point, duration, owner.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED),
+                        )
                         if (status == MockGpsSession.Result.Started) {
                             points?.recordSuccessfulTest(point)
                             savePoints()

@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="module_family_title">Исключения встроенных фильтров</string>
+    <string name="module_family_description">Исключите выбранные группы доменов из встроенных фильтров рекламы и трекеров. Остальные фильтры и обычные правила маршрутизации по-прежнему действуют. Этот фильтр не предназначен для блокировки рекламы внутри видео на YouTube.</string>
+    <string name="module_family_open">Выбрать группы доменов</string>
+    <string name="module_family_retry">Не удалось применить изменение. Проверьте текущие настройки подключения и снова откройте окно проверки.</string>
+    <string name="module_family_scope">Доступно только для обычных профилей Xray, созданных приложением, в режиме VPN или в режиме «Только прокси».</string>
+    <string name="module_family_select_help">Каждый пункт охватывает указанный домен и его поддомены. Эти настройки не входят в снимок четырёх переключателей.</string>
+    <string name="module_family_clear">Снять весь выбор</string>
+    <string name="module_family_review">Проверить исключения</string>
+    <string name="module_family_apply_help">В следующей совместимой конфигурации, созданной приложением, встроенные фильтры пропустят выбранные ниже группы доменов. Сохранение не перезапустит подключение.</string>
+    <string name="module_family_clear_summary">Исключений нет. Встроенные фильтры используют обычные списки.</string>
+    <string name="module_family_save">Сохранить исключения</string>
+    <string name="module_family_saved">Исключения сохранены. Текущее подключение не было перезапущено.</string>
+    <string name="module_family_back">Назад</string>
+</resources>

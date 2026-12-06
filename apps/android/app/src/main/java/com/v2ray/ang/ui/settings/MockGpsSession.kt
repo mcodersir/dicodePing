@@ -1,5 +1,7 @@
 package com.v2ray.ang.ui.settings
 
+import com.v2ray.ang.core.AndroidModuleCatalogPolicy514
+
 /** An explicitly user-entered test point. Nothing here reads location or writes it to storage. */
 @ConsistentCopyVisibility
 internal data class MockGpsPoint private constructor(val latitude: Double, val longitude: Double) {
@@ -57,7 +59,22 @@ internal class MockGpsSession(
 
     fun remainingSeconds(): Long = (remainingMillis() + 999L) / 1_000L
 
-    fun start(point: MockGpsPoint, duration: MockGpsDuration = MockGpsDuration.default): Result {
+    /**
+     * Only the user's foreground Start button calls this entry point. The catalog cannot grant
+     * the developer setting: the LocationManager still enforces it at provider installation.
+     * Cleanup remains independently callable even if eligibility changes.
+     */
+    fun startExplicitly(
+        point: MockGpsPoint,
+        duration: MockGpsDuration,
+        isForeground: Boolean,
+        catalog: AndroidModuleCatalogPolicy514 = AndroidModuleCatalogPolicy514.current,
+    ): Result {
+        if (!isForeground || !catalog.supportsDeveloperLocationFixture()) return Result.Unavailable
+        return start(point, duration)
+    }
+
+    private fun start(point: MockGpsPoint, duration: MockGpsDuration): Result {
         if (installed) return Result.CleanupRequired
         return try {
             backend.install()

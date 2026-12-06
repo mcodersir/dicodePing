@@ -18,7 +18,7 @@ internal class AndroidModuleCatalogPolicy514 private constructor(private val ent
     )
     private data class Entry(
         val dependencies: Set<String>, val conflicts: Set<String>, val support: List<Rule>,
-        val reconnect: String, val offlineAction: Boolean,
+        val reconnect: String, val offlineAction: Boolean, val developerLocationFixture: Boolean,
     )
 
     fun capability(scope: Scope, module: Module): Outcome {
@@ -68,6 +68,20 @@ internal class AndroidModuleCatalogPolicy514 private constructor(private val ent
             "local_lab" in it.modes.orEmpty() } ?: return false
         return row.modes == setOf("local_lab") && row.ownership == null && row.cores == null &&
             row.capabilities == setOf("offline_structure_checker", "explicit_module_action") &&
+            row.result == "code_backed"
+    }
+
+    /** Local eligibility only. Android still enforces the developer mock-location app grant. */
+    fun supportsDeveloperLocationFixture(): Boolean {
+        val entry = entries["location_fixture"] ?: return false
+        if (!entry.developerLocationFixture || entry.reconnect != "none" ||
+            entry.dependencies.isNotEmpty() || entry.conflicts.isNotEmpty()
+        ) return false
+        val row = entry.support.singleOrNull { "android" in it.platforms.orEmpty() &&
+            "local_lab" in it.modes.orEmpty() } ?: return false
+        return row.platforms == setOf("android") && row.modes == setOf("local_lab") &&
+            row.ownership == null && row.cores == null &&
+            row.capabilities == setOf("developer_mock_location_permission") &&
             row.result == "code_backed"
     }
 
@@ -152,8 +166,12 @@ internal class AndroidModuleCatalogPolicy514 private constructor(private val ent
                     row.get("effect")?.asString == "local_lab" &&
                     row.get("lifecycle")?.asString == "lazy" &&
                     row.get("permissions")?.strings() == emptySet<String>()
+                val developerLocationFixture = id == "location_fixture" &&
+                    row.get("effect")?.asString == "local_lab" &&
+                    row.get("lifecycle")?.asString == "lazy" &&
+                    row.get("permissions")?.strings() == setOf("developer_mock_location_permission")
                 id to Entry(requireNotNull(row.values("dependencies")), requireNotNull(row.values("conflicts")),
-                    support, reconnect, offlineAction)
+                    support, reconnect, offlineAction, developerLocationFixture)
             }
             val entries = rows.toMap()
             require(entries.size == rows.size)

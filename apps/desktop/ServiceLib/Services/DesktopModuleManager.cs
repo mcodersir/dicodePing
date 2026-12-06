@@ -293,29 +293,60 @@ public sealed class DesktopModuleManager
         finally { Volatile.Write(ref _configCheckRunning, 0); }
     }
 
-    public async Task<bool> OpenLocalLabAsync(Func<Task> run)
+    public bool CanOpenLocalLab =>
+        Resolve(DesktopConnectionModule.LocationLab, new(null, null, false, false, LocalLabReady: true))
+            == DesktopModuleCompatibility.Supported;
+
+    public delegate bool LocalLabSubmit(Func<bool> request);
+
+    public async Task<bool> OpenLocalLabAsync(Func<LocalLabSubmit, Task> run)
     {
-        var route = new DesktopModuleCapability(null, null, false, false, LocalLabReady: true);
-        if (Resolve(DesktopConnectionModule.LocationLab, route) != DesktopModuleCompatibility.Supported ||
-            Interlocked.CompareExchange(ref _labRunning, 1, 0) != 0) return false;
-        var start = _clock.GetTimestamp();
+        if (!CanOpenLocalLab || Interlocked.CompareExchange(ref _labRunning, 1, 0) != 0) return false;
+        var scope = new object();
+        var open = true;
+        var dispatching = false;
+        var started = _clock.GetTimestamp();
+        bool Submit(Func<bool> request)
+        {
+            // Callback is synchronous and only submits navigation to the existing test page.
+            // It does not get retained and the manager never receives the test point.
+            lock (scope)
+            {
+                if (!open || dispatching) return false;
+                dispatching = true;
+                var start = _clock.GetTimestamp();
+                try
+                {
+                    bool accepted = request();
+                    Record(DesktopConnectionModule.LocationLab,
+                        accepted ? DesktopModuleHealth.Completed : DesktopModuleHealth.NoResult, start);
+                    return accepted;
+                }
+                catch (Exception ex) when (ex is not (OutOfMemoryException or StackOverflowException))
+                {
+                    Record(DesktopConnectionModule.LocationLab, DesktopModuleHealth.Failed, start);
+                    return false;
+                }
+                finally { dispatching = false; }
+            }
+        }
+
         try
         {
-            await run();
-            Record(DesktopConnectionModule.LocationLab, DesktopModuleHealth.Completed, start);
+            await run(Submit).ConfigureAwait(false);
             return true;
         }
-        catch (OperationCanceledException)
-        {
-            Record(DesktopConnectionModule.LocationLab, DesktopModuleHealth.Cancelled, start);
-            return false;
-        }
+        catch (OperationCanceledException) { return false; }
         catch (Exception ex) when (ex is not (OutOfMemoryException or StackOverflowException))
         {
-            Record(DesktopConnectionModule.LocationLab, DesktopModuleHealth.Failed, start);
+            Record(DesktopConnectionModule.LocationLab, DesktopModuleHealth.Failed, started);
             return false;
         }
-        finally { Volatile.Write(ref _labRunning, 0); }
+        finally
+        {
+            lock (scope) open = false;
+            Volatile.Write(ref _labRunning, 0);
+        }
     }
 
     internal async Task<T> RunAutomaticCheckAsync<T>(long session, bool consented, Func<CancellationToken, Task<T>> run,

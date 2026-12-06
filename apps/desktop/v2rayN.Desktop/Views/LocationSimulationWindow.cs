@@ -1,6 +1,7 @@
 using Avalonia.Layout;
 using NativeWebView.Core;
 using ServiceLib.Common;
+using ServiceLib.Services;
 using System.Text.Json;
 
 namespace v2rayN.Desktop.Views;
@@ -13,8 +14,9 @@ public sealed class LocationSimulationWindow : Window
     private bool _closed;
     private string? _allowedPage;
 
-    public LocationSimulationWindow()
+    internal LocationSimulationWindow(DesktopModuleManager.LocalLabSubmit submit)
     {
+        Name = "localLocationLabWindow";
         Title = FoxUi.T("آزمایش موقعیت GPS", "GPS location lab");
         var persian = FoxUi.T("fa", "en") == "fa";
         Width = 620;
@@ -225,7 +227,7 @@ public sealed class LocationSimulationWindow : Window
 
         var place = new Button { IsEnabled = false, Content = FoxUi.T("آزمایش موقعیت", "Test location") };
         var clear = new Button { IsEnabled = false, Content = FoxUi.T("پاک‌کردن", "Clear") };
-        var close = new Button { Content = FoxUi.T("بستن", "Close") };
+        var close = new Button { Name = "closeLocalLocationLab", Content = FoxUi.T("بستن", "Close") };
         var state = new TextBlock { TextWrapping = TextWrapping.Wrap, Text = FoxUi.T("در حال آماده‌سازی مرورگر آزمایش…", "Preparing the test browser…") };
         var host = new Border { MinHeight = 210, CornerRadius = new CornerRadius(14), ClipToBounds = true };
         var controls = new StackPanel
@@ -261,7 +263,7 @@ public sealed class LocationSimulationWindow : Window
                     "Enter latitude −90 to 90, longitude −180 to 180 and accuracy 0 to 100,000 metres.");
                 return;
             }
-            if (ShowPoint(point) && GpsLabPoint.TryParse(latitude.Text, longitude.Text, out var selected))
+            if (submit(() => ShowPoint(point)) && GpsLabPoint.TryParse(latitude.Text, longitude.Text, out var selected))
             {
                 // A valid request was accepted by the contained WebView; no real GPS read is made.
                 if (savedPoints is { } points)
