@@ -182,18 +182,13 @@ class ModulesActivityTest {
             assertTrue(MmkvManager.encodeSettings(AppConfig.PREF_ROOT_MODE_ENABLE, false))
             MmkvManager.setSelectServer(selected)
             ActivityScenario.launch(ModulesActivity::class.java).use {
-                val security = compose.onNodeWithTag("smart-profile-Security")
-                security.performScrollTo().performClick()
-                compose.waitUntil(5_000) {
-                    compose.onAllNodesWithTag("smart-apply").fetchSemanticsNodes().isNotEmpty()
-                }
-                val apply = compose.onNodeWithTag("smart-apply")
-                apply.performScrollTo().performClick()
+                clickReadySmartAction("smart-profile-Security", "select Security")
+                clickReadySmartAction("smart-apply", "open the initial Apply review")
                 compose.onNodeWithTag("smart-cancel").performClick()
                 compose.onNodeWithTag("smart-confirm").assertDoesNotExist()
                 val unchanged = AndroidSmartRuntime514.read(context) as AndroidSmartRuntime514.State.Ready
                 assertEquals(originalSmart, unchanged.version)
-                apply.performScrollTo().performClick()
+                clickReadySmartAction("smart-apply", "reopen the canceled Apply review")
                 compose.onNodeWithTag("smart-confirm").performClick()
                 compose.waitUntil(5_000) {
                     compose.onAllNodesWithTag("smart-undo").fetchSemanticsNodes().isNotEmpty()
@@ -203,14 +198,15 @@ class ModulesActivityTest {
                 assertTrue(saved.version.choice?.values?.trackers == true)
                 assertTrue(saved.version.choice?.values?.udp443 == true)
                 assertEquals(seeded.encode(), settings.decodeString(ModulePreferenceRecord.KEY))
-                compose.onNodeWithTag("smart-undo").performScrollTo().performClick()
+                clickReadySmartAction("smart-undo", "undo the first saved preset")
                 compose.waitUntil(5_000) {
                     compose.onAllNodesWithTag("smart-undo").fetchSemanticsNodes().isEmpty()
                 }
                 val restored = AndroidSmartRuntime514.read(context) as AndroidSmartRuntime514.State.Ready
                 assertEquals(originalSmart.choice, restored.version.choice)
                 assertEquals(seeded.encode(), settings.decodeString(ModulePreferenceRecord.KEY))
-                apply.performScrollTo().performClick()
+                // Undo disappears before refreshSmart() publishes the restored preview.
+                clickReadySmartAction("smart-apply", "apply again after the Undo refresh")
                 compose.onNodeWithTag("smart-confirm").performClick()
                 compose.waitUntil(5_000) {
                     compose.onAllNodesWithTag("smart-remove").fetchSemanticsNodes().isNotEmpty()
@@ -222,11 +218,10 @@ class ModulesActivityTest {
                 }
                 compose.onNodeWithTag("smart-undo").assertDoesNotExist()
                 val savedOnReopen = (AndroidSmartRuntime514.read(context) as AndroidSmartRuntime514.State.Ready).version
-                val remove = compose.onNodeWithTag("smart-remove")
-                remove.performScrollTo().performClick()
+                clickReadySmartAction("smart-remove", "review removal after reopening Modules")
                 compose.onNodeWithTag("smart-remove-cancel").performClick()
                 assertEquals(savedOnReopen, (AndroidSmartRuntime514.read(context) as AndroidSmartRuntime514.State.Ready).version)
-                remove.performScrollTo().performClick()
+                clickReadySmartAction("smart-remove", "reopen the canceled removal review")
                 compose.onNodeWithTag("smart-remove-confirm").performClick()
                 compose.waitUntil(5_000) {
                     compose.onAllNodesWithTag("smart-remove").fetchSemanticsNodes().isEmpty()
@@ -247,6 +242,20 @@ class ModulesActivityTest {
             else settings.encode(ModulePreferenceRecord.KEY, previousRecord)
             MmkvManager.encodeSettings(AppConfig.PREF_MODE, previousMode)
             MmkvManager.encodeSettings(AppConfig.PREF_ROOT_MODE_ENABLE, previousRoot)
+        }
+    }
+
+    private fun clickReadySmartAction(tag: String, stage: String) {
+        try {
+            // A present-but-disabled action during a save is not ready to receive input.
+            compose.waitUntil(5_000) {
+                compose.onAllNodes(hasTestTag(tag) and isEnabled()).fetchSemanticsNodes().size == 1
+            }
+            compose.onNodeWithTag(tag).performScrollTo().assertIsDisplayed().assertIsEnabled().performClick()
+        } catch (failure: AssertionError) {
+            // The hosted summary shows only the first line of instrumentation failures.
+            throw AssertionError("Smart UI: $stage ($tag): ${failure.message?.lineSequence()?.firstOrNull()}")
+                .apply { initCause(failure) }
         }
     }
 
