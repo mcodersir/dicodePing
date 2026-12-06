@@ -38,6 +38,8 @@ class ModuleRuntimeStatus514IntegrationTest {
         val oldRecord = settings.decodeString(ModulePreferenceRecord.KEY)
         val oldMode = MmkvManager.decodeSettingsString(AppConfig.PREF_MODE)
         val oldRoot = if (settings.containsKey(AppConfig.PREF_ROOT_MODE_ENABLE)) settings.decodeBool(AppConfig.PREF_ROOT_MODE_ENABLE) else null
+        val oldSharing = if (settings.containsKey(AppConfig.PREF_PROXY_SHARING))
+            settings.decodeBool(AppConfig.PREF_PROXY_SHARING) else null
         val oldPort = MmkvManager.decodeSettingsString(AppConfig.PREF_SOCKS_PORT)
         val oldSelected = MmkvManager.getSelectServer()
         val events = LinkedBlockingQueue<Int>()
@@ -67,6 +69,7 @@ class ModuleRuntimeStatus514IntegrationTest {
             ) != null)
             MmkvManager.encodeSettings(AppConfig.PREF_MODE, "PROXY")
             MmkvManager.encodeSettings(AppConfig.PREF_ROOT_MODE_ENABLE, false)
+            MmkvManager.encodeSettings(AppConfig.PREF_PROXY_SHARING, false)
             val port = ServerSocket(0, 1, InetAddress.getByName("127.0.0.1")).use { it.localPort }
             MmkvManager.encodeSettings(AppConfig.PREF_SOCKS_PORT, port.toString())
             // The upstream merely occupies a loopback port. The test makes no data-path connection.
@@ -99,6 +102,8 @@ class ModuleRuntimeStatus514IntegrationTest {
             MmkvManager.encodeSettings(AppConfig.PREF_SOCKS_PORT, oldPort)
             if (oldRoot == null) settings.removeValueForKey(AppConfig.PREF_ROOT_MODE_ENABLE)
             else MmkvManager.encodeSettings(AppConfig.PREF_ROOT_MODE_ENABLE, oldRoot)
+            if (oldSharing == null) settings.removeValueForKey(AppConfig.PREF_PROXY_SHARING)
+            else MmkvManager.encodeSettings(AppConfig.PREF_PROXY_SHARING, oldSharing)
             if (oldRecord == null) settings.removeValueForKey(ModulePreferenceRecord.KEY)
             else settings.encode(ModulePreferenceRecord.KEY, oldRecord)
         }
