@@ -81,14 +81,11 @@
     <string name="server_lab_path_quic">QUIC key</string>
     <string name="server_lab_path_kcp">kcp seed</string>
     <string name="server_lab_path_grpc">gRPC serviceName</string>
-    <string name="server_lab_stream_security" translatable="false">TLS</string>
     <string name="server_lab_stream_fingerprint">Fingerprint</string>
-    <string name="server_lab_stream_alpn" translatable="false">ALPN</string>
     <string name="server_lab_cipher_suites">Cipher Suites</string>
     <string name="toast_cipher_suites_need_unsafe">cipherSuites chỉ có hiệu lực với fingerprint unsafe. Hãy chọn unsafe hoặc xóa cipherSuites.</string>
     <string name="toast_websocket_alpn_http1_only">WebSocket và HTTPUpgrade chỉ kết nối được với alpn http/1.1 hoặc không có alpn. Hãy chọn http/1.1 hoặc để trống alpn.</string>
     <string name="server_lab_allow_insecure">Bỏ qua xác minh chứng chỉ (allowInsecure)</string>
-    <string name="server_lab_sni" translatable="false">SNI</string>
     <string name="server_lab_address3">Địa chỉ</string>
     <string name="server_lab_port3">Cổng</string>
     <string name="server_lab_id3">Mật khẩu</string>
@@ -100,8 +97,6 @@
     <string name="server_lab_public_key">PublicKey</string>
     <string name="server_lab_preshared_key">PreSharedKey (không bắt buộc)</string>
     <string name="server_lab_short_id">ShortId</string>
-    <string name="server_lab_spider_x" translatable="false">SpiderX</string>
-    <string name="server_lab_mldsa65_verify" translatable="false">mldsa65Verify</string>
     <string name="server_lab_secret_key">SecretKey</string>
     <string name="server_lab_reserved">Reserved (không bắt buộc, phân cách bằng dấu phẩy)</string>
     <string name="server_lab_local_address">Địa chỉ cục bộ (IPv4/IPv6 không bắt buộc, phân cách bằng dấu phẩy)</string>
@@ -139,8 +134,6 @@
     <string name="preset_action_replace">Thay</string>
     <string name="preset_default">mặc định</string>
     <string name="acc_choose_preset">Chọn một %1$s có sẵn</string>
-    <string name="server_lab_dial_mode" translatable="false">dialMode</string>
-    <string name="server_lab_ech_config_list" translatable="false">echConfigList</string>
     <string name="server_lab_ech_outbound">JSON thô của echOutbound, định dạng: { OutboundObject }</string>
     <string name="toast_ech_outbound_needs_ech_config_list">echOutbound cần có echConfigList</string>
     <string name="toast_ech_outbound_invalid_tag">echOutbound cần có \"tag\" không trống, không phải direct hay block và không bắt đầu bằng proxy</string>
@@ -160,7 +153,6 @@
     <string name="menu_item_add_file">Thêm tệp</string>
     <string name="menu_item_add_url">Thêm URL</string>
     <string name="menu_item_scan_qrcode">Quét mã QR</string>
-    <string name="title_url" translatable="false">URL</string>
     <string name="menu_item_download_file">Tải xuống tệp tin</string>
     <string name="title_user_asset_add_url">Thêm URL tài nguyên</string>
     <string name="msg_file_not_found">Không tìm thấy tập tin!</string>
@@ -237,7 +229,6 @@
     <string name="summary_pref_prefer_ipv6">Ưu tiên địa chỉ IPv6 khi phân giải tên miền</string>
 
     <string name="title_pref_remote_dns">DNS từ xa (UDP/TCP/HTTPS/QUIC) (không bắt buộc)</string>
-    <string name="summary_pref_remote_dns" translatable="false">DNS</string>
 
     <string name="title_pref_vpn_dns">VPN DNS (chỉ IPv4/IPv6)</string>
     <string name="title_pref_vpn_bypass_lan">VPN có bỏ qua LAN không</string>
@@ -248,17 +239,14 @@
 
 
     <string name="title_pref_domestic_dns">DNS cho kết nối trực tiếp (không bắt buộc)</string>
-    <string name="summary_pref_domestic_dns" translatable="false">DNS</string>
 
     <string name="title_pref_dns_hosts">Ánh xạ máy chủ DNS (định dạng: domain:address,…)</string>
     <string name="summary_pref_dns_hosts">domain:address,…</string>
 
     <string name="title_pref_delay_test_url">URL kiểm tra độ trễ thực</string>
-    <string name="summary_pref_delay_test_url" translatable="false">URL</string>
     <string name="title_pref_real_ping_concurrency">Số lượt kiểm tra độ trễ thực đồng thời</string>
 
     <string name="title_pref_ip_api_url">URL kiểm tra thông tin kết nối hiện tại</string>
-    <string name="summary_pref_ip_api_url" translatable="false">URL</string>
 
     <string name="title_pref_proxy_sharing_enabled">Cho phép kết nối từ mạng LAN</string>
     <string name="summary_pref_proxy_sharing_enabled">Các thiết bị khác có thể kết nối với proxy SOCKS/HTTP trên thiết bị của bạn qua mạng LAN.\nChỉ bật tính năng này trong các mạng đáng tin cậy để tránh kết nối trái phép.</string>
@@ -268,7 +256,6 @@
     <string name="title_pref_aether_listen_port">Cổng lắng nghe của Aether</string>
     <string name="title_pref_enable_local_proxy">Bật proxy cục bộ</string>
     <string name="summary_pref_enable_local_proxy">Khi tắt, proxy SOCKS sẽ không khả dụng nên việc cập nhật đăng ký và các thao tác tương tự không thể dùng proxy</string>
-    <string name="title_pref_socks_enable_udp" translatable="false">SOCKS5 UDP</string>
     <string name="summary_pref_socks_enable_udp">Xác thực SOCKS5 không hoàn toàn an toàn khi sử dụng UDP.</string>
     <string name="summary_pref_socks_port">Cổng proxy cục bộ</string>
     <string name="title_pref_dynamic_socks_port">Bật cổng proxy cục bộ động</string>
@@ -333,7 +320,7 @@
     <string name="title_root_lan_sharing">Chia sẻ VPN với thiết bị LAN / chia sẻ kết nối (dành cho người dùng Root)</string>
     <string name="summary_root_lan_sharing">Định tuyến lưu lượng từ thiết bị dùng điểm phát Wi-Fi và chia sẻ kết nối USB qua VPN.</string>
 
-    <string name="title_logcat" translatable="false">Logcat</string>
+    <string name="title_logcat">Logcat</string>
     <string name="logcat_copy">Sao chép</string>
     <string name="logcat_clear">Xoá</string>
     <string name="logcat_share">Chia sẻ nhật ký</string>
@@ -345,7 +332,6 @@
     <string name="title_sub_setting">Gói đăng ký</string>
     <string name="sub_setting_remarks">Tên gói đăng ký</string>
     <string name="sub_setting_url">URL gói đăng ký (không bắt buộc)</string>
-    <string name="sub_setting_user_agent" translatable="false">User Agent</string>
     <string name="sub_setting_request_headers">Tiêu đề yêu cầu (định dạng JSON)</string>
     <string name="sub_setting_filter">Bộ lọc biểu thức chính quy cho tên ghi chú</string>
     <string name="sub_setting_override_address">Ghi đè địa chỉ</string>
@@ -402,16 +388,8 @@
     <string name="routing_settings_import_rulesets_from_qrcode">Nhập bộ quy tắc từ mã QR</string>
     <string name="routing_settings_export_rulesets_to_clipboard">Xuất bộ quy tắc vào bảng tạm</string>
     <string name="routing_settings_locked">Đã khóa; giữ quy tắc này khi nhập cài đặt sẵn</string>
-    <string name="routing_settings_domain" translatable="false">domain</string>
-    <string name="routing_settings_ip" translatable="false">ip</string>
     <string name="routing_settings_process">process (tên gói — chỉ được hỗ trợ khi dùng Xray TUN, bật routeOnly và chạy Android 10+)</string>
     <string name="routing_settings_process_select">Chọn tên gói</string>
-    <string name="routing_settings_port" translatable="false">port</string>
-    <string name="routing_settings_protocol" translatable="false">protocol</string>
-    <string name="routing_settings_protocol_tip" translatable="false">[http,tls,bittorrent]</string>
-    <string name="routing_settings_network" translatable="false">network</string>
-    <string name="routing_settings_outbound_tag_hint">proxy / direct / block / &lt;%1$s&gt;</string>
-    <string name="routing_settings_outbound_tag" translatable="false">outboundTag</string>
 
     <string name="connection_test_pending">Kiểm tra kết nối</string>
     <string name="connection_test_testing">Đang kiểm tra kết nối mạng…</string>
@@ -527,7 +505,6 @@
     </string-array>
 
     <string name="backup_location_local">Cục bộ</string>
-    <string name="backup_location_webdav" translatable="false">WebDAV</string>
 
     <string name="acc_refresh">Làm mới nhật ký</string>
     <string name="toast_permission_denied_for">Chưa cấp quyền: %1$s</string>

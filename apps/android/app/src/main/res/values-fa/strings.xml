@@ -85,14 +85,11 @@
     <string name="server_lab_path_quic">کلید QUIC</string>
     <string name="server_lab_path_kcp">KCP سید</string>
     <string name="server_lab_path_grpc">gRPC نام سرویس</string>
-    <string name="server_lab_stream_security" translatable="false">TLS</string>
     <string name="server_lab_stream_fingerprint">اثرانگشت</string>
-    <string name="server_lab_stream_alpn" translatable="false">ALPN</string>
     <string name="server_lab_cipher_suites">مجموعه رمزنگاری (Cipher Suites)</string>
     <string name="toast_cipher_suites_need_unsafe">cipherSuites فقط با fingerprint از نوع unsafe اعمال می‌شود. unsafe را انتخاب کنید یا cipherSuites را خالی کنید.</string>
     <string name="toast_websocket_alpn_http1_only">WebSocket و HTTPUpgrade فقط با alpn برابر http/1.1 یا بدون alpn وصل می‌شوند. http/1.1 را انتخاب کنید یا alpn را خالی بگذارید.</string>
     <string name="server_lab_allow_insecure">نادیده گرفتن تأیید گواهی (allowInsecure)</string>
-    <string name="server_lab_sni" translatable="false">SNI</string>
     <string name="server_lab_address3">نشانی</string>
     <string name="server_lab_port3">پورت</string>
     <string name="server_lab_id3">رمز عبور</string>
@@ -104,8 +101,6 @@
     <string name="server_lab_public_key">کلید عمومی</string>
     <string name="server_lab_preshared_key">کلید پیش‌اشتراکی (اختیاری)</string>
     <string name="server_lab_short_id">شناسه کوتاه</string>
-    <string name="server_lab_spider_x" translatable="false">SpiderX</string>
-    <string name="server_lab_mldsa65_verify" translatable="false">mldsa65Verify</string>
     <string name="server_lab_secret_key">کلید خصوصی</string>
     <string name="server_lab_reserved">Reserved (اختیاری، جدا شده با کاما)</string>
     <string name="server_lab_local_address">آدرس محلی (IPv4/IPv6 اختیاری، جدا شده با کاما)</string>
@@ -143,8 +138,6 @@
     <string name="preset_action_replace">جایگزین کن</string>
     <string name="preset_default">پیش‌فرض</string>
     <string name="acc_choose_preset">انتخاب یک %1$s آماده</string>
-    <string name="server_lab_dial_mode" translatable="false">dialMode</string>
-    <string name="server_lab_ech_config_list" translatable="false">echConfigList</string>
     <string name="server_lab_ech_outbound">JSON خام echOutbound، قالب: { OutboundObject }</string>
     <string name="toast_ech_outbound_needs_ech_config_list">echOutbound به echConfigList نیاز دارد</string>
     <string name="toast_ech_outbound_invalid_tag">echOutbound باید یک \"tag\" غیرخالی داشته باشد که direct یا block نباشد و با proxy شروع نشود</string>
@@ -164,7 +157,6 @@
     <string name="menu_item_add_file">افزودن فایل ‌ها</string>
     <string name="menu_item_add_url">افزودن URL</string>
     <string name="menu_item_scan_qrcode">اسکن کد QR</string>
-    <string name="title_url" translatable="false">URL</string>
     <string name="menu_item_download_file">دانلود فایل‌ ها</string>
     <string name="title_user_asset_add_url">افزودن URL منبع</string>
     <string name="msg_file_not_found">فایل پیدا نشد</string>
@@ -241,7 +233,6 @@
     <string name="summary_pref_prefer_ipv6">هنگام بازیابی نام دامنه، آدرس‌های IPv6 را ترجیح دهید</string>
 
     <string name="title_pref_remote_dns">DNS راه دور (UDP/TCP/HTTPS/QUIC، اختیاری)</string>
-    <string name="summary_pref_remote_dns" translatable="false">DNS</string>
 
     <string name="title_pref_vpn_dns">VPN DNS (فقط IPv4/IPv6)</string>
     <string name="title_pref_vpn_bypass_lan">آیا VPN از شبکه محلی عبور می کند؟</string>
@@ -252,13 +243,11 @@
 
 
     <string name="title_pref_domestic_dns">DNS مستقیم (اختیاری)</string>
-    <string name="summary_pref_domestic_dns" translatable="false">DNS</string>
 
     <string name="title_pref_dns_hosts">نگاشت‌های میزبان DNS (قالب: domain:address,…)</string>
     <string name="summary_pref_dns_hosts">دامنه:آدرس،…</string>
 
     <string name="title_pref_delay_test_url">URL آزمایش تأخیر واقعی</string>
-    <string name="summary_pref_delay_test_url" translatable="false">URL</string>
     <string name="title_pref_real_ping_concurrency">آزمایش‌های هم‌زمان تأخیر واقعی</string>
 
     <string name="title_pref_ip_api_url">URL آزمایش اطلاعات اتصال فعلی</string>
@@ -277,7 +266,6 @@
         <item>عبور مستقیم دامنه‌های مشخص‌شده از VPN</item>
         <item>استفاده از VPN فقط برای دامنه‌های مشخص‌شده</item>
     </string-array>
-    <string name="summary_pref_ip_api_url" translatable="false">URL</string>
 
     <string name="title_pref_proxy_sharing_enabled">اشتراک‌گذاری پروکسی در شبکه محلی (LAN)</string>
     <string name="summary_pref_proxy_sharing_enabled">دستگاه‌های دیگر می‌توانند با وارد کردن IP شما، از پروکسی‌تان استفاده کنند. برای جلوگیری از سوءاستفاده، فقط در شبکه‌های امن و قابل اعتماد این گزینه را روشن کنید.</string>
@@ -287,7 +275,6 @@
     <string name="title_pref_aether_listen_port">پورت شنود Aether</string>
     <string name="title_pref_enable_local_proxy">فعال‌سازی پروکسی محلی</string>
     <string name="summary_pref_enable_local_proxy">اگر غیرفعال باشد، هیچ پروکسی SOCKS در دسترس نخواهد بود و کارهایی مثل آپدیت اشتراک‌ها نمی‌توانند از پروکسی استفاده کنند.</string>
-    <string name="title_pref_socks_enable_udp" translatable="false">SOCKS5 UDP</string>
     <string name="summary_pref_socks_enable_udp">احراز هویت SOCKS5 هنگام استفاده از UDP کاملاً ایمن نیست.</string>
     <string name="summary_pref_socks_port">پورت پروکسی محلی</string>
     <string name="title_pref_dynamic_socks_port">تولید پورت متغیر برای پروکسی محلی</string>
@@ -364,7 +351,6 @@
     <string name="title_sub_setting">اشتراک‌ها</string>
     <string name="sub_setting_remarks">ملاحظات</string>
     <string name="sub_setting_url">URL اختیاری</string>
-    <string name="sub_setting_user_agent" translatable="false">User Agent</string>
     <string name="sub_setting_request_headers">سرآیندهای درخواست (قالب JSON)</string>
     <string name="sub_setting_filter">فیلتر عبارت منظم برای نام‌ها</string>
     <string name="sub_setting_override_address">جایگزینی نشانی</string>
@@ -423,16 +409,8 @@
     <string name="routing_settings_import_rulesets_from_qrcode">وارد کردن مجموعه قوانین از کد QR</string>
     <string name="routing_settings_export_rulesets_to_clipboard">صادر کردن مجموعه قوانین به کلیپ بورد</string>
     <string name="routing_settings_locked">قفل است، این قانون را هنگام وارد کردن از پیش تنظیم‌ ها حفظ کنید</string>
-    <string name="routing_settings_domain" translatable="false">domain</string>
-    <string name="routing_settings_ip" translatable="false">ip</string>
     <string name="routing_settings_process">process (نام بسته — فقط هنگام استفاده از Xray TUN، فعال بودن routeOnly و Android 10+ پشتیبانی می‌شود)</string>
     <string name="routing_settings_process_select">انتخاب نام بسته</string>
-    <string name="routing_settings_port" translatable="false">port</string>
-    <string name="routing_settings_protocol" translatable="false">protocol</string>
-    <string name="routing_settings_protocol_tip" translatable="false">[http,tls,bittorrent]</string>
-    <string name="routing_settings_network" translatable="false">network</string>
-    <string name="routing_settings_outbound_tag_hint">proxy / direct / block / &lt;%1$s&gt;</string>
-    <string name="routing_settings_outbound_tag" translatable="false">outboundTag</string>
 
     <string name="connection_test_pending">اتصال را بررسی کنید</string>
     <string name="connection_test_testing">در حال آزمایش…</string>
@@ -549,7 +527,6 @@
     </string-array>
 
     <string name="backup_location_local">محلی</string>
-    <string name="backup_location_webdav" translatable="false">WebDAV</string>
 
     <string name="acc_refresh">تازه‌سازی گزارش</string>
     <string name="toast_permission_denied_for">مجوز %1$s داده نشد</string>
@@ -847,14 +824,6 @@
     <string name="native_ca">گواهی CA (PEM)</string>
     <string name="native_sni">نام TLS سرور (SNI)</string>
     <string name="native_external">ابزار مستقل · SOCKS5</string>
-<string name="preset_setting_final_mask" translatable="false">finalMask</string>
-    <string name="preset_setting_cipher_suites" translatable="false">cipherSuites</string>
-    <string name="server_lab_target_strategy" translatable="false">targetStrategy</string>
-    <string-array name="domain_filter_mode_values" translatable="false">
-        <item>off</item>
-        <item>bypass</item>
-        <item>only</item>
-    </string-array>
     <string name="aether_lab_exit_dial_mode" translatable="false">روش اتصال خروجی</string>
     <string name="aether_lab_exit_node" translatable="false">گره خروجی</string>
     <string name="aether_hint_fragment_size" translatable="false">اندازه قطعه‌ها (بایت)</string>

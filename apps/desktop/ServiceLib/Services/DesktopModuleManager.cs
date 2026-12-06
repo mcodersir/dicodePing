@@ -2,6 +2,8 @@ namespace ServiceLib.Services;
 
 public enum DesktopModuleHealth { Materialized, Completed, NoResult, Cancelled, Failed }
 
+public enum DesktopReportExportOutcome { Saved, Cancelled, Failed, Unavailable }
+
 public enum DesktopRouteCheckOutcome { Responded, NoResult, Failed }
 
 // Public projection intentionally omits session, targets and internal wall-clock work time.
@@ -28,6 +30,7 @@ public sealed class DesktopModuleManager
             [DesktopConnectionModule.Udp443] = "udp_443_block",
             [DesktopConnectionModule.LocationLab] = "location_fixture",
             [DesktopConnectionModule.ConfigValidator] = "config_validator",
+            [DesktopConnectionModule.DiagnosticReport] = "diagnostic_report",
         });
     private static readonly DesktopConnectionModule[] PersistentChoices =
     [
@@ -57,6 +60,7 @@ public sealed class DesktopModuleManager
     private long? _lastProbe;
     private int _labRunning;
     private int _configCheckRunning;
+    private int _reportExportRunning;
 
     internal DesktopModuleManager(string json, TimeProvider clock)
     {
@@ -88,12 +92,17 @@ public sealed class DesktopModuleManager
             return route.LocalLabReady
                 ? Match(binding, platform, "local_lab", null, null, ["embedded_local_browser"])
                 : DesktopModuleCompatibility.UnknownContext;
-        if (module == DesktopConnectionModule.ConfigValidator)
+        if (module is DesktopConnectionModule.ConfigValidator or DesktopConnectionModule.DiagnosticReport)
+        {
+            string[] required = module == DesktopConnectionModule.ConfigValidator
+                ? ["offline_structure_checker", "explicit_module_action"]
+                : ["private_report_writer", "explicit_report_export"];
             return binding.Support.Any(row => row.Platform.Contains(platform, StringComparer.Ordinal) &&
                 row.Mode.Contains("local_lab", StringComparer.Ordinal) && row.Ownership is null && row.Core is null &&
-                row.Capabilities.Length == 2 && row.Capabilities.Contains("offline_structure_checker", StringComparer.Ordinal) &&
-                row.Capabilities.Contains("explicit_module_action", StringComparer.Ordinal) && row.Result == "code_backed")
+                row.Capabilities.Length == required.Length &&
+                required.All(c => row.Capabilities.Contains(c, StringComparer.Ordinal)) && row.Result == "code_backed")
                 ? DesktopModuleCompatibility.Supported : DesktopModuleCompatibility.UnknownContext;
+        }
         if (route.Unknown) return DesktopModuleCompatibility.UnknownContext;
         if (route.ProfileType is null) return DesktopModuleCompatibility.NoSelection;
         var mode = route.Tun ? "tun" : "system_proxy";
@@ -349,6 +358,32 @@ public sealed class DesktopModuleManager
         }
     }
 
+    public bool CanExportPrivateReport =>
+        Resolve(DesktopConnectionModule.DiagnosticReport, default) == DesktopModuleCompatibility.Supported;
+
+    // One explicit export across Logs and Modules, including the picker. The action
+    // returns only whether the write finished; the manager never receives archive bytes,
+    // paths or storage handles. Cancelled pickers do not create a success receipt.
+    public async Task<DesktopReportExportOutcome> ExportPrivateReportAsync(Func<Task<bool>> write)
+    {
+        if (!CanExportPrivateReport || Interlocked.CompareExchange(ref _reportExportRunning, 1, 0) != 0)
+            return DesktopReportExportOutcome.Unavailable;
+        var start = _clock.GetTimestamp();
+        try
+        {
+            if (!await write().ConfigureAwait(false)) return DesktopReportExportOutcome.Cancelled;
+            Record(DesktopConnectionModule.DiagnosticReport, DesktopModuleHealth.Completed, start);
+            return DesktopReportExportOutcome.Saved;
+        }
+        catch (OperationCanceledException) { return DesktopReportExportOutcome.Cancelled; }
+        catch (Exception ex) when (ex is not (OutOfMemoryException or StackOverflowException))
+        {
+            Record(DesktopConnectionModule.DiagnosticReport, DesktopModuleHealth.Failed, start);
+            return DesktopReportExportOutcome.Failed;
+        }
+        finally { Volatile.Write(ref _reportExportRunning, 0); }
+    }
+
     internal async Task<T> RunAutomaticCheckAsync<T>(long session, bool consented, Func<CancellationToken, Task<T>> run,
         Func<T, int?> observedRtt, T fallback, CancellationToken cancellationToken = default,
         Func<bool>? currentConsent = null, Func<T, bool>? includeResultInHistory = null)
@@ -431,7 +466,8 @@ public sealed class DesktopModuleManager
             if (matches.Length != 1) continue;
             var item = matches[0];
             string Read(string key) => item.GetProperty(key).GetString() ?? throw new FormatException("Missing catalogue string.");
-            if (module == DesktopConnectionModule.ConfigValidator &&
+            bool explicitAction = module is DesktopConnectionModule.ConfigValidator or DesktopConnectionModule.DiagnosticReport;
+            if (explicitAction &&
                 (!item.TryGetProperty("activation", out var activation) || activation.ValueKind != JsonValueKind.String ||
                  activation.GetString() != "explicit_action")) continue;
             var settings = item.GetProperty("settings").GetProperty("enabled");
@@ -440,7 +476,7 @@ public sealed class DesktopModuleManager
                 Read("effect"), Read("reconnect"), Array.AsReadOnly(Strings(item, "permissions")),
                 Array.AsReadOnly(Strings(item, "dependencies")), Array.AsReadOnly(Strings(item, "conflicts")),
                 settings.GetProperty("default").GetBoolean());
-            if (module == DesktopConnectionModule.ConfigValidator &&
+            if (explicitAction &&
                 (definition.Effect != "local_lab" || definition.Reconnect != "none" || definition.DefaultEnabled ||
                  definition.Permissions.Count != 0 || definition.Dependencies.Count != 0 || definition.Conflicts.Count != 0))
                 continue;

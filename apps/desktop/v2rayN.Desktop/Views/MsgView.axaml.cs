@@ -8,6 +8,7 @@ public partial class MsgView : ReactiveUserControl<MsgViewModel>
     public MsgView()
     {
         InitializeComponent();
+        btnSafeConnectionReport.IsEnabled = ConnectionReportSave.IsAvailable;
 
         this.WhenActivated(disposables =>
         {

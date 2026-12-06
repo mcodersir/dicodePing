@@ -127,6 +127,7 @@ internal static class DesktopModuleCapabilitySmoke
         Wait(() => report.IsEffectivelyVisible && !ad.IsEffectivelyVisible);
         search.Text = "";
 
+        DesktopPrivateReportSmoke.Verify(window, report, Wait);
         DesktopConfigStructureSmoke.Verify(window, Find<Button>("modulesConfigStructure"), search, applyLanguage, Wait);
         applyLanguage.Invoke(null, ["fa"]);
 

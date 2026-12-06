@@ -81,14 +81,11 @@
     <string name="server_lab_path_quic">QUIC 加密密钥</string>
     <string name="server_lab_path_kcp">kcp seed</string>
     <string name="server_lab_path_grpc">gRPC serviceName</string>
-    <string name="server_lab_stream_security" translatable="false">TLS</string>
     <string name="server_lab_stream_fingerprint">Fingerprint</string>
-    <string name="server_lab_stream_alpn" translatable="false">ALPN</string>
     <string name="server_lab_cipher_suites">加密套件 (Cipher Suites)</string>
     <string name="toast_cipher_suites_need_unsafe">cipherSuites 仅在指纹为 unsafe 时生效。请选择 unsafe，或清空 cipherSuites。</string>
     <string name="toast_websocket_alpn_http1_only">WebSocket 和 HTTPUpgrade 仅在 alpn 为 http/1.1 或为空时才能连接。请选择 http/1.1，或留空 alpn。</string>
     <string name="server_lab_allow_insecure">跳过证书验证 (allowInsecure)</string>
-    <string name="server_lab_sni" translatable="false">SNI</string>
     <string name="server_lab_address3">服务器地址</string>
     <string name="server_lab_port3">服务器端口</string>
     <string name="server_lab_id3">密码</string>
@@ -100,8 +97,6 @@
     <string name="server_lab_public_key">PublicKey</string>
     <string name="server_lab_preshared_key">PreSharedKey（可选）</string>
     <string name="server_lab_short_id">ShortId</string>
-    <string name="server_lab_spider_x" translatable="false">SpiderX</string>
-    <string name="server_lab_mldsa65_verify" translatable="false">mldsa65Verify</string>
     <string name="server_lab_secret_key">SecretKey</string>
     <string name="server_lab_reserved">Reserved (可选，逗号隔开)</string>
     <string name="server_lab_local_address">本地地址 (可选 IPv4/IPv6，逗号隔开)</string>
@@ -139,8 +134,6 @@
     <string name="preset_action_replace">替换</string>
     <string name="preset_default">默认</string>
     <string name="acc_choose_preset">选择现成的 %1$s</string>
-    <string name="server_lab_dial_mode" translatable="false">dialMode</string>
-    <string name="server_lab_ech_config_list" translatable="false">echConfigList</string>
     <string name="server_lab_ech_outbound">echOutbound 原始 JSON 格式: { OutboundObject }</string>
     <string name="toast_ech_outbound_needs_ech_config_list">echOutbound 需要填写 echConfigList</string>
     <string name="toast_ech_outbound_invalid_tag">echOutbound 必须包含非空的 \"tag\"，不能是 direct 或 block，且不能以 proxy 开头</string>
@@ -160,7 +153,6 @@
     <string name="menu_item_add_file">添加文件</string>
     <string name="menu_item_add_url">添加 URL</string>
     <string name="menu_item_scan_qrcode">扫描二维码</string>
-    <string name="title_url" translatable="false">URL</string>
     <string name="menu_item_download_file">下载文件</string>
     <string name="title_user_asset_add_url">添加资源 URL</string>
     <string name="msg_file_not_found">未找到文件</string>
@@ -237,7 +229,6 @@
     <string name="summary_pref_prefer_ipv6">解析域名时优先使用 IPv6 地址</string>
 
     <string name="title_pref_remote_dns">远程 DNS（UDP/TCP/HTTPS/QUIC，可选）</string>
-    <string name="summary_pref_remote_dns" translatable="false">DNS</string>
 
     <string name="title_pref_vpn_dns">VPN DNS（仅支持 IPv4/IPv6）</string>
     <string name="title_pref_vpn_bypass_lan">VPN 是否绕过局域网</string>
@@ -248,17 +239,14 @@
 
 
     <string name="title_pref_domestic_dns">直连 DNS（可选）</string>
-    <string name="summary_pref_domestic_dns" translatable="false">DNS</string>
 
     <string name="title_pref_dns_hosts">DNS 主机映射（格式：domain:address,…）</string>
     <string name="summary_pref_dns_hosts">domain: address,…</string>
 
     <string name="title_pref_delay_test_url">真连接延迟测试 URL</string>
-    <string name="summary_pref_delay_test_url" translatable="false">URL</string>
     <string name="title_pref_real_ping_concurrency">真连接延迟并发测试数</string>
 
     <string name="title_pref_ip_api_url">当前连接信息测试网址</string>
-    <string name="summary_pref_ip_api_url" translatable="false">URL</string>
 
     <string name="title_pref_proxy_sharing_enabled">允许来自局域网的连接</string>
     <string name="summary_pref_proxy_sharing_enabled">其他设备可以使用 socks/http 协议通过您的 IP 地址连接到代理, 仅在受信任的网络中启用以避免未经授权的连接</string>
@@ -268,7 +256,6 @@
     <string name="title_pref_aether_listen_port">Aether 监听端口</string>
     <string name="title_pref_enable_local_proxy">启用本地代理</string>
     <string name="summary_pref_enable_local_proxy">不开启时没有 socks 代理，无法通过代理更新订阅等</string>
-    <string name="title_pref_socks_enable_udp" translatable="false">SOCKS5 UDP</string>
     <string name="summary_pref_socks_enable_udp">使用 UDP 时，SOCKS5 认证并不完全安全。</string>
     <string name="summary_pref_socks_port">本地代理端口</string>
     <string name="title_pref_dynamic_socks_port">启用动态本地代理端口</string>
@@ -333,7 +320,7 @@
     <string name="title_root_lan_sharing">与局域网 / 热点设备共享 VPN (仅限 Root 用户)</string>
     <string name="summary_root_lan_sharing">将 Wi-Fi 热点和 USB 网络共享设备的流量通过 VPN 转发。</string>
 
-    <string name="title_logcat" translatable="false">Logcat</string>
+    <string name="title_logcat">Logcat</string>
     <string name="logcat_copy">复制</string>
     <string name="logcat_clear">清除</string>
     <string name="logcat_share">分享日志</string>
@@ -345,7 +332,6 @@
     <string name="title_sub_setting">订阅分组</string>
     <string name="sub_setting_remarks">备注</string>
     <string name="sub_setting_url">URL（可选）</string>
-    <string name="sub_setting_user_agent" translatable="false">User Agent</string>
     <string name="sub_setting_request_headers">请求头（JSON 格式）</string>
     <string name="sub_setting_filter">别名正则过滤</string>
     <string name="sub_setting_override_address">覆盖地址</string>
@@ -402,16 +388,8 @@
     <string name="routing_settings_import_rulesets_from_qrcode">从二维码导入规则集</string>
     <string name="routing_settings_export_rulesets_to_clipboard">导出规则集至剪贴板</string>
     <string name="routing_settings_locked">锁定中，导入预设时不删除此规则</string>
-    <string name="routing_settings_domain" translatable="false">domain</string>
-    <string name="routing_settings_ip" translatable="false">ip</string>
     <string name="routing_settings_process">process (包名 — 仅在使用 Xray TUN、开启 routeOnly 且 Android 10+ 时可用)</string>
     <string name="routing_settings_process_select">选择包名</string>
-    <string name="routing_settings_port" translatable="false">port</string>
-    <string name="routing_settings_protocol" translatable="false">protocol</string>
-    <string name="routing_settings_protocol_tip" translatable="false">[http,tls,bittorrent]</string>
-    <string name="routing_settings_network" translatable="false">network</string>
-    <string name="routing_settings_outbound_tag_hint">proxy / direct / block / &lt;%1$s&gt;</string>
-    <string name="routing_settings_outbound_tag" translatable="false">outboundTag</string>
 
     <string name="connection_test_pending">"检查网络连接"</string>
     <string name="connection_test_testing">"测试中…"</string>
@@ -527,7 +505,6 @@
     </string-array>
 
     <string name="backup_location_local">本地</string>
-    <string name="backup_location_webdav" translatable="false">WebDAV</string>
 
     <string name="acc_refresh">刷新日志</string>
     <string name="toast_permission_denied_for">%1$s权限被拒绝</string>

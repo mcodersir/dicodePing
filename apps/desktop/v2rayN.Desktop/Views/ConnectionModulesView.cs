@@ -171,6 +171,7 @@ internal sealed partial class ConnectionModulesView : UserControl
         var reportButton = new Button
         {
             Name = "modulesConnectionReport",
+            IsEnabled = ConnectionReportSave.IsAvailable,
             HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Stretch,
         };
         var report = Card("▤", "گزارش اتصال", "Connection report",

@@ -6,6 +6,8 @@ namespace v2rayN.Desktop.Common;
 /// <summary>Shared explicit Save action for Logs and Modules; no upload or background collection.</summary>
 internal static class ConnectionReportSave
 {
+    internal static bool IsAvailable => DesktopModuleManager.Instance.CanExportPrivateReport;
+
     internal static async Task SaveAsync(Button button)
     {
         if (!button.IsEnabled) return;
@@ -16,6 +18,16 @@ internal static class ConnectionReportSave
         button.IsEnabled = false;
         try
         {
+            var result = await DesktopModuleManager.Instance.ExportPrivateReportAsync(WriteAsync);
+            if (result == DesktopReportExportOutcome.Saved)
+                NoticeManager.Instance.Enqueue(Caption("DicodeExportConnectionReportSaved"), NoticeSeverity.Success);
+            else if (result == DesktopReportExportOutcome.Failed)
+                NoticeManager.Instance.Enqueue(Caption("DicodeExportConnectionReportFailed"), NoticeSeverity.Error);
+        }
+        finally { button.IsEnabled = IsAvailable; }
+
+        async Task<bool> WriteAsync()
+        {
             using var file = await storage.SaveFilePickerAsync(new FilePickerSaveOptions
             {
                 Title = Caption("DicodeExportConnectionReport"),
@@ -24,7 +36,7 @@ internal static class ConnectionReportSave
                 ShowOverwritePrompt = true,
                 FileTypeChoices = [new("ZIP") { Patterns = ["*.zip"] }],
             });
-            if (file is null) return;
+            if (file is null) return false;
 
             // Build the small, allowlisted archive before writing user-selected storage.
             using var report = await Task.Run(() =>
@@ -42,14 +54,7 @@ internal static class ConnectionReportSave
                 }
                 await report.CopyToAsync(output);
             }
-            NoticeManager.Instance.Enqueue(Caption("DicodeExportConnectionReportSaved"), NoticeSeverity.Success);
+            return true;
         }
-        catch (OperationCanceledException) { }
-        catch (Exception error) when (error is not (OutOfMemoryException or StackOverflowException))
-        {
-            // Do not leak the chosen file path or other exception context into the log.
-            NoticeManager.Instance.Enqueue(Caption("DicodeExportConnectionReportFailed"), NoticeSeverity.Error);
-        }
-        finally { button.IsEnabled = true; }
     }
 }
