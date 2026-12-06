@@ -11,6 +11,7 @@ import androidx.compose.ui.Modifier
 import android.content.ClipData
 import androidx.compose.ui.platform.ClipEntry
 import androidx.compose.ui.platform.LocalClipboard
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.painterResource
@@ -66,7 +67,10 @@ internal fun FoxScreen(isRunning: Boolean, onDismiss: () -> Unit, onChanged: () 
     var browserLogin by remember { mutableStateOf(false) }
     var status by remember { mutableStateOf("") }; var busy by remember { mutableStateOf(false) }
     val current = accounts.firstOrNull { it.id == selected }
-    fun countryLabel(value: String) = if (value == "REC") context.getString(R.string.fox_recommended) else java.util.Locale.forLanguageTag("und-$value").getDisplayCountry(context.resources.configuration.locales[0]) + " · " + value
+    val locale = LocalConfiguration.current.locales[0] ?: java.util.Locale.getDefault()
+    val recommended = stringResource(R.string.fox_recommended)
+    fun countryLabel(value: String) = if (value == "REC") recommended
+    else java.util.Locale.forLanguageTag("und-$value").getDisplayCountry(locale) + " · " + value
     val signIn = adding || current == null
     val pending = !adding && current?.pending == true
     val ready = current != null && !current.pending
@@ -76,7 +80,9 @@ internal fun FoxScreen(isRunning: Boolean, onDismiss: () -> Unit, onChanged: () 
     val waiting = stringResource(R.string.fox_waiting)
     val verified = stringResource(R.string.fox_synced)
     val needsCode = stringResource(R.string.fox_needs_code)
-    val fa = context.resources.configuration.locales[0].language == "fa"
+    val fa = locale.language == "fa"
+    val warpPreparedMessage = stringResource(R.string.fox_auto_warp_prepared)
+    val warpPrepareFailedMessage = stringResource(R.string.fox_auto_warp_prepare_failed)
     fun error(e: Exception) = if (fa && e is FoxError) when(e.code) {
         "account_not_found" -> "حساب Mozilla با این ایمیل پیدا نشد؛ ابتدا در سایت موزیلا حساب بسازید."
         "credentials" -> "ایمیل یا رمز عبور درست نیست."
@@ -120,7 +126,7 @@ internal fun FoxScreen(isRunning: Boolean, onDismiss: () -> Unit, onChanged: () 
                 response.getJSONArray("locations")
             }
             warpLocationsRevision++
-            countries = (listOf("REC") + (0 until locations.length()).map { locations.getJSONObject(it).getString("country_code") }).distinct().sortedBy { if (it == "REC") "" else countryLabel(it) }
+            countries = (listOf("REC") + (0 until locations.length()).map { locations.getJSONObject(it).getString("country_code") }).distinct()
             locationCache.edit().putString("codes", countries.joinToString(",")).apply()
         } catch (e: Exception) { status = error(e) }
     }
@@ -218,7 +224,7 @@ internal fun FoxScreen(isRunning: Boolean, onDismiss: () -> Unit, onChanged: () 
                                     scope.launch {
                                         try {
                                             val prepared = FoxWarpPreVpnGate.prepare(context)
-                                            status = context.getString(if (prepared) R.string.fox_auto_warp_prepared else R.string.fox_auto_warp_prepare_failed)
+                                            status = if (prepared) warpPreparedMessage else warpPrepareFailedMessage
                                             warpLocationsRevision++
                                         } finally { warpPreparing = false }
                                     }
@@ -283,13 +289,18 @@ internal fun FoxScreen(isRunning: Boolean, onDismiss: () -> Unit, onChanged: () 
                     }
                     if (ready) Box {
                         OutlinedButton(onClick = { expandedCountries = true }, modifier = Modifier.fillMaxWidth(), enabled = !busy) { Text(countryLabel(country)) }
-                        if (expandedCountries) FoxCountryDialog(countries, ::countryLabel, fa,
-                            onDismiss = { expandedCountries = false }, selected = country, onSelect = { value ->
-                                country = value; expandedCountries = false
-                                current.country = value
-                                FoxAccounts.save(context, current)
-                                FoxAccounts.sync(context, current)
-                            })
+                        if (expandedCountries) {
+                            val sortedCountries = remember(countries, locale) {
+                                countries.sortedBy { if (it == "REC") "" else countryLabel(it) }
+                            }
+                            FoxCountryDialog(sortedCountries, ::countryLabel, fa,
+                                onDismiss = { expandedCountries = false }, selected = country, onSelect = { value ->
+                                    country = value; expandedCountries = false
+                                    current.country = value
+                                    FoxAccounts.save(context, current)
+                                    FoxAccounts.sync(context, current)
+                                })
+                        }
                     }
                     if (ready) OutlinedButton(onClick = {
                         scope.launch {

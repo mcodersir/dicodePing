@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
@@ -41,7 +42,7 @@ internal fun foxAllowedNavigation(uri: Uri?): Boolean {
 internal fun FoxBrowserLogin(onDismiss: () -> Unit, onComplete: (String) -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    val fa = context.resources.configuration.locales[0].language == "fa"
+    val fa = LocalConfiguration.current.locales[0]?.language == "fa"
     val nonce = remember { UUID.randomUUID().toString() }
     var busy by remember { mutableStateOf(false) }
     var connectingRoute by remember { mutableStateOf(false) }

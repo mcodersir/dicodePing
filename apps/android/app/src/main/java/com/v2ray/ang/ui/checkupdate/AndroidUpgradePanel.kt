@@ -21,6 +21,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.core.content.FileProvider
@@ -56,6 +57,7 @@ internal fun supportsDirectUpgrade(packageName: String): Boolean =
 @Composable
 internal fun AndroidUpgradePanel(request: AndroidUpgradeRequest?) {
     val context = LocalContext.current
+    val resources = LocalResources.current
     if (!supportsDirectUpgrade(context.packageName)) return
     val downloadManager = context.getSystemService(DownloadManager::class.java) ?: return
     val preferences = remember(context) { context.getSharedPreferences("app-upgrade-download", Context.MODE_PRIVATE) }
@@ -82,7 +84,7 @@ internal fun AndroidUpgradePanel(request: AndroidUpgradeRequest?) {
         try {
             val fileName = "update-${UUID.randomUUID()}.apk"
             val id = downloadManager.enqueue(DownloadManager.Request(next.url.toUri())
-                .setTitle(context.getString(R.string.dicode_upgrade_for_version, next.version))
+                .setTitle(resources.getString(R.string.dicode_upgrade_for_version, next.version))
                 .setMimeType(ApkMime)
                 .setDestinationInExternalFilesDir(context, Environment.DIRECTORY_DOWNLOADS, fileName)
                 .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE))

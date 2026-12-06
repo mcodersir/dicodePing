@@ -7,6 +7,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.Dispatchers
@@ -44,7 +45,7 @@ internal fun parseSponsor(json: String, placement: String, fa: Boolean): Sponsor
 @Composable
 internal fun SponsorBanner(placement: String, fallbackPlacement: String? = null) {
     val context = LocalContext.current
-    val fa = context.resources.configuration.locales[0].language == "fa"
+    val fa = LocalConfiguration.current.locales[0]?.language == "fa"
     var ad by remember(placement) { mutableStateOf<SponsorAd?>(null) }
     LaunchedEffect(placement, fallbackPlacement, fa) {
         while (true) {
