@@ -53,7 +53,7 @@ class DialerWebviewServiceTest {
         queued.run()
         stop.get(5, TimeUnit.SECONDS)
         verify(view).stopLoading()
-        verify(view).pauseTimers()
+        verify(view, never()).pauseTimers()
         verify(view).onPause()
         verify(view).destroy()
     }
@@ -149,6 +149,57 @@ class DialerWebviewServiceTest {
         verify(view, never()).onResume()
         verify(view, never()).resumeTimers()
         verify(f.handler, never()).postDelayed(any(), any<Long>())
+    }
+
+    @Test
+    fun rendererExitDestroysOnlyCurrentViewAndCancelsKeepAlive(): Unit = Fixture().use { f ->
+        f.dialer.start(f.context, "127.0.0.1:10001")
+        val view = f.views.single()
+        val client = argumentCaptor<WebViewClient>()
+        verify(view).webViewClient = client.capture()
+        val keepAlive = f.keepAlives.single()
+        clearInvocations(view, f.handler)
+
+        assertTrue(client.firstValue.onRenderProcessGone(view, mock()))
+        assertTrue(client.firstValue.onRenderProcessGone(view, mock()))
+        client.firstValue.onPageFinished(view, null)
+        keepAlive.run()
+
+        verify(view, times(1)).destroy()
+        verify(view, never()).stopLoading()
+        verify(view, never()).onPause()
+        verify(view, never()).onResume()
+        verify(view, never()).pauseTimers()
+        verify(view, never()).resumeTimers()
+        verify(f.handler, times(1)).removeCallbacks(keepAlive)
+        verify(f.handler, never()).post(any())
+        verify(f.handler, never()).postDelayed(any(), any<Long>())
+        f.dialer.stop()
+        verify(view, times(1)).destroy()
+    }
+
+    @Test
+    fun replacedViewRendererExitLeavesNewDialerRunning(): Unit = Fixture().use { f ->
+        f.dialer.start(f.context, "127.0.0.1:10001")
+        val old = f.views.single()
+        val oldClient = argumentCaptor<WebViewClient>()
+        verify(old).webViewClient = oldClient.capture()
+        f.dialer.start(f.context, "127.0.0.1:10002")
+        val current = f.views.last()
+        val currentClient = argumentCaptor<WebViewClient>()
+        verify(current).webViewClient = currentClient.capture()
+        val keepAlive = f.keepAlives.last()
+        clearInvocations(f.handler, current)
+
+        assertTrue(oldClient.firstValue.onRenderProcessGone(old, mock()))
+        verify(old, times(1)).destroy()
+        verify(current, never()).destroy()
+        verify(f.handler, never()).removeCallbacks(keepAlive)
+        currentClient.firstValue.onPageFinished(current, null)
+        keepAlive.run()
+        verify(current, times(2)).onResume()
+        verify(current, never()).resumeTimers()
+        verify(f.handler).postDelayed(keepAlive, 30_000L)
     }
 
     @Test

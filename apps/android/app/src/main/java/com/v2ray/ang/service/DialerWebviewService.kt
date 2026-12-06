@@ -4,6 +4,7 @@ import android.annotation.SuppressLint
 import android.content.Context
 import android.os.Handler
 import android.os.Looper
+import android.webkit.RenderProcessGoneDetail
 import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
@@ -21,7 +22,6 @@ class DialerWebviewService : IDialerService {
     private val keepAliveRunnable = object : Runnable {
         override fun run() {
             val view = webView ?: return
-            view.resumeTimers()
             view.onResume()
             handler.postDelayed(this, keepAliveInterval)
         }
@@ -52,10 +52,21 @@ class DialerWebviewService : IDialerService {
                 }
 
                 webViewClient = object : WebViewClient() {
+                    override fun onRenderProcessGone(view: WebView, detail: RenderProcessGoneDetail): Boolean {
+                        if (view === webView) {
+                            webView = null
+                            handler.removeCallbacks(keepAliveRunnable)
+                            // A dead renderer cannot be resumed or paused. This unattached
+                            // WebView can be destroyed without affecting any other view.
+                            view.destroy()
+                        }
+                        // Replaced views have already been destroyed on this same looper.
+                        return true
+                    }
+
                     override fun onPageFinished(view: WebView?, url: String?) {
                         if (view === webView) {
                             view?.onResume()
-                            view?.resumeTimers()
                         }
                     }
                 }
@@ -82,8 +93,7 @@ class DialerWebviewService : IDialerService {
         view.apply {
             try {
                 stopLoading()
-                pauseTimers()
-                // Important to call onPause to stop internal Chromium threads properly
+                // pauseTimers() is process-wide; pause only this WebView.
                 onPause()
             } finally {
                 destroy()
