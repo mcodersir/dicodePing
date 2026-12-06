@@ -114,7 +114,7 @@ object CoreServiceManager {
     @Volatile private var isStarting = false
 
     /** Tun descriptor the core was started with, null in the proxy only and root run modes. */
-    private var currentVpnInterface: ParcelFileDescriptor? = null
+    @Volatile private var currentVpnInterface: ParcelFileDescriptor? = null
 
     var serviceControl: SoftReference<ServiceControl>? = null
         set(value) {
@@ -642,6 +642,7 @@ object CoreServiceManager {
             moduleLifecycle.invalidate()
             val reloadGeneration = automaticCheckAdmission.begin()
             moduleLifecycle.begin(reloadGeneration)
+            MessageHelper.sendMsg2UI(service, AppConfig.MSG_MODULE_RUNTIME_CHANGED, "")
             connectionTestScope.coroutineContext.cancelChildren()
             recordConnectionDiagnostic(ConnectionDiagnosticEvent.RELOAD_STARTED)
             LogUtil.i(AppConfig.TAG, "StartCore-Manager: Core reload start...")
@@ -661,6 +662,9 @@ object CoreServiceManager {
             }
         } finally {
             isReloading = false
+            if (isRunning() && networkMonitor === monitor && getService() === service && sessionOwner.owns(service)) {
+                MessageHelper.sendMsg2UI(service, AppConfig.MSG_MODULE_RUNTIME_CHANGED, "")
+            }
         }
 
         // No monitor at all means stopped and not started again; a new one belongs to a new start, which owns the cores.
@@ -1036,8 +1040,17 @@ object CoreServiceManager {
                     if (historyAllowed && intent.getIntExtra("key", 0) == AppConfig.MSG_MODULE_CHECK_HISTORY_CLEAR) {
                         moduleLifecycle.clearCheckHistory()
                     }
-                    val payload = AndroidModuleStatus514.encode(moduleLifecycle.snapshot(includeHistory = historyAllowed))
-                    MessageHelper.sendMsg2UI(serviceControl.getService(), AppConfig.MSG_MODULE_RUNTIME_RESPONSE, payload, nonce)
+                    val owner = serviceControl.getService()
+                    val payload = AndroidModuleStatus514.encode(moduleLifecycle.snapshot(includeHistory = historyAllowed) {
+                        val vpn = owner as? CoreVpnService ?: return@snapshot null
+                        val fd = currentVpnInterface ?: return@snapshot null
+                        // Saved settings, proxy-only mode, another service instance and a reload are not receipts.
+                        if (isReloading || !isRunning() || getService() !== vpn || !sessionOwner.owns(vpn)) return@snapshot null
+                        vpn.appliedSplitTunnelFor(fd)?.takeIf {
+                            currentVpnInterface === fd && getService() === vpn && sessionOwner.owns(vpn) && !isReloading
+                        }
+                    })
+                    MessageHelper.sendMsg2UI(owner, AppConfig.MSG_MODULE_RUNTIME_RESPONSE, payload, nonce)
                 }
 
                 AppConfig.MSG_MEASURE_DELAY -> {

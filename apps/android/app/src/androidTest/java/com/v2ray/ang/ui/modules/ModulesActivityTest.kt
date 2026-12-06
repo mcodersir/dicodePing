@@ -6,6 +6,8 @@ import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.test.core.app.ActivityScenario
 import androidx.test.platform.app.InstrumentationRegistry
+import androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry
+import androidx.test.runner.lifecycle.Stage
 import com.tencent.mmkv.MMKV
 import com.v2ray.ang.AppConfig
 import com.v2ray.ang.R
@@ -20,6 +22,7 @@ import com.v2ray.ang.core.ModulePreferenceRecord
 import com.v2ray.ang.handler.MmkvManager
 import com.v2ray.ang.dto.entities.ProfileItem
 import com.v2ray.ang.enums.EConfigType
+import com.v2ray.ang.ui.perappproxy.PerAppProxyActivity
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -29,6 +32,37 @@ import org.junit.Test
 
 class ModulesActivityTest {
     @get:Rule val compose = createEmptyComposeRule()
+
+    @Test fun splitTunnelSearchOpensExistingPerAppSettingsWithoutConnectingOrEditing() {
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        val request = LauncherManager.connectionRequestVersion()
+        val enabled = MmkvManager.decodeSettingsBool(AppConfig.PREF_PER_APP_PROXY)
+        val bypass = MmkvManager.decodeSettingsBool(AppConfig.PREF_BYPASS_APPS)
+        val selection = MmkvManager.decodeSettingsStringSet(AppConfig.PREF_PER_APP_PROXY_SET)?.toSet()
+        ActivityScenario.launch(ModulesActivity::class.java).use {
+            try {
+                compose.onNodeWithTag("modules-search").performTextInput("split tunneling")
+                clickReadySmartAction("module-open-split-tunnel", "open existing app selection")
+                compose.waitUntil(7_500) {
+                    var found = false
+                    instrumentation.runOnMainSync {
+                        found = ActivityLifecycleMonitorRegistry.getInstance().getActivitiesInStage(Stage.RESUMED)
+                            .any { activity -> activity is PerAppProxyActivity }
+                    }
+                    found
+                }
+                assertEquals(request, LauncherManager.connectionRequestVersion())
+                assertEquals(enabled, MmkvManager.decodeSettingsBool(AppConfig.PREF_PER_APP_PROXY))
+                assertEquals(bypass, MmkvManager.decodeSettingsBool(AppConfig.PREF_BYPASS_APPS))
+                assertEquals(selection, MmkvManager.decodeSettingsStringSet(AppConfig.PREF_PER_APP_PROXY_SET)?.toSet())
+            } finally {
+                instrumentation.runOnMainSync {
+                    ActivityLifecycleMonitorRegistry.getInstance().getActivitiesInStage(Stage.RESUMED)
+                        .filterIsInstance<PerAppProxyActivity>().forEach(PerAppProxyActivity::finish)
+                }
+            }
+        }
+    }
 
     @Test fun troubleshootingSearchAndExplicitInspectionUseTheCurrentSelectionWithoutStartingAConnection() {
         val settings = MMKV.mmkvWithID("SETTING", MMKV.MULTI_PROCESS_MODE)

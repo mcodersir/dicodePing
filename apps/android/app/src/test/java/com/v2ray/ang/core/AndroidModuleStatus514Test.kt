@@ -1,5 +1,7 @@
 package com.v2ray.ang.core
 
+import com.v2ray.ang.service.AppliedVpnSplitTunnel
+import com.v2ray.ang.service.VpnSplitMode
 import org.junit.jupiter.api.Assertions.*
 import org.junit.jupiter.api.Test
 import java.util.UUID
@@ -46,6 +48,49 @@ class AndroidModuleStatus514Test {
         assertThrows(IllegalArgumentException::class.java) {
             AndroidModuleStatus514.encode(x.copy(recentChecks = List(7) { checks[0] }))
         }
+    }
+
+    @Test fun splitReceiptRequiresReadyCurrentSessionAndIsAbsentAfterFailureOrStop() {
+        val life = AndroidModuleLifecycle514 { 0L }
+        val receipt = AppliedVpnSplitTunnel(VpnSplitMode.AllowSelected, 3, 1)
+        var reads = 0
+        fun snapshot() = life.snapshot(includeHistory = false) { reads++; receipt }
+        assertNull(snapshot().splitTunnel)
+        life.begin("first-session")
+        assertNull(snapshot().splitTunnel)
+        assertEquals(0, reads)
+        life.ready("first-session")
+        assertEquals(receipt, snapshot().splitTunnel)
+        assertEquals(1, reads)
+        life.begin("replacement-during-reload")
+        assertNull(snapshot().splitTunnel)
+        life.ready("replacement-during-reload")
+        assertEquals(receipt, snapshot().splitTunnel)
+        life.launchFailed("replacement-during-reload")
+        assertNull(snapshot().splitTunnel)
+        life.invalidate()
+        assertNull(snapshot().splitTunnel)
+        assertEquals(2, reads)
+    }
+
+    @Test fun splitWireAcceptsOnlyModeAndBoundedCountsAndLegacyIsUnknown() {
+        val x = AndroidModuleLifecycle514 { 0L }.snapshot()
+        val withSplit = x.copy(splitTunnel = AppliedVpnSplitTunnel(VpnSplitMode.AllowSelected, 3, 1))
+        val wire = AndroidModuleStatus514.encode(withSplit)
+        assertEquals(withSplit, AndroidModuleStatus514.decode(wire))
+        assertEquals(x, AndroidModuleStatus514.decode(AndroidModuleStatus514.encode(x)))
+        assertTrue(wire.endsWith("0,0,AllowSelected,3,1"))
+        assertNull(AndroidModuleStatus514.decode(wire.replace("DMR4", "DMR3")))
+        for ((payload, reason) in listOf(
+            "AllowSelected,0,1" to "no applied apps",
+            "BypassSelected,3,1" to "unavailable bypass exclusion",
+            "Disabled,3,1" to "disabled",
+            "AllowSelected,50000,1" to "count overflow",
+            "AllowSelected,03,1" to "noncanonical count",
+            "AllowSelected,3,-1" to "negative",
+            "AllowSelected,3,1,private.package" to "unexpected package",
+            "Development,3,1" to "unknown mode",
+        )) assertNull(AndroidModuleStatus514.decode(wire.replace("AllowSelected,3,1", payload)), reason)
     }
 
     @Test fun clientsAcceptOnlyCanonicalNonce() {

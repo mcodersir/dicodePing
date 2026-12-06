@@ -150,6 +150,7 @@ class ModuleRuntimeStatus514IntegrationTest {
                     compose.onNodeWithTag("module-runtime-connection_route_check")
                         .assertTextContains(optOutLabel, substring = true)
                     compose.onNodeWithTag("module-runtime-recent-check-0").assertDoesNotExist()
+                    compose.onNodeWithTag("module-runtime-split-tunnel").assertDoesNotExist()
 
                     // Model a transition in the UI while the owned old daemon can still answer.
                     // Neither the previous active row nor a history refresh may restore it.

@@ -1016,6 +1016,28 @@ static void VerifyMainModules()
             throw new Exception("Opening and closing the location lab alone must not count as a test");
         Console.WriteLine("PASS actual Modules location lab opens, closes and reopens without a false test receipt");
 
+        var moduleSearch = page.GetVisualDescendants().OfType<TextBox>().Single(x => x.Name == "modulesSearch");
+        moduleSearch.Text = "قوانین مسیریابی";
+        var openRouting = page.GetVisualDescendants().OfType<Button>().Single(x => x.Name == "modulesOpenManualRouting");
+        var routingReceipt = page.GetVisualDescendants().OfType<TextBlock>().Single(x => x.Name == "modulesManualRoutingSummary");
+        WaitFor(() => openRouting.IsEffectivelyVisible && openRouting.IsEnabled && !ads.IsEffectivelyVisible &&
+            routingReceipt.Text?.Contains("گزارشی از تولید قانون تأیید نشده است", StringComparison.Ordinal) == true,
+            "Manual routing is not searchable or claimed a generation receipt while disconnected");
+        var routingBaseline = cfg.GuiItem.ReadModulePreferences().Values;
+        var activeSession = CoreManager.Instance.SessionId;
+        openRouting.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
+        var settings = shell.FindControl<Panel>("pageSettings")!;
+        WaitFor(() => settings.IsVisible &&
+            settings.GetVisualDescendants().OfType<RoutingSettingView>().Single().IsEffectivelyVisible,
+            "The actual Modules routing button did not open the existing routing settings UI");
+        if (CoreManager.Instance.IsRunning || CoreManager.Instance.SessionId != activeSession ||
+            cfg.GuiItem.ReadModulePreferences().Values != routingBaseline)
+            throw new Exception("Opening the routing editor must not start a connection or change preferences");
+        shell.FindControl<RadioButton>("navModules")!.IsChecked = true;
+        moduleSearch.Text = "";
+        WaitFor(() => page.IsVisible && !settings.IsVisible, "Could not return from routing editor to Modules");
+        Console.WriteLine("PASS searchable Modules routing button opens the existing editor without applying or probing");
+
         var adsStatus = page.GetVisualDescendants().OfType<TextBlock>().Single(t => t.Name == "modulesStatusAdvertising");
         WaitFor(() => adsStatus.Text?.Contains("ابتدا یک پروفایل", StringComparison.Ordinal) == true && !ads.IsEnabled,
             "An unselected route should not enable the advertising module");

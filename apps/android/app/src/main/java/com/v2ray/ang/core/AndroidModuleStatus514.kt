@@ -1,11 +1,15 @@
 package com.v2ray.ang.core
 
+import com.v2ray.ang.service.AppliedVpnSplitTunnel
+import com.v2ray.ang.service.VpnSplitMode
 import java.util.UUID
 
 /** Small versioned IPC envelope. Fixed allowlisted enum tokens only; never profile IDs or config. */
 internal object AndroidModuleStatus514 {
     private val moduleIds = listOf("ad_block", "anti_tracking", "udp_443_block", "connection_route_check")
     private const val Header = "DMR3"
+    private const val SplitHeader = "DMR4"
+    private const val MaxApps = 50_000
     private const val MaxChars = 768
 
     const val MaxChecks = 6
@@ -23,9 +27,18 @@ internal object AndroidModuleStatus514 {
         val states: List<AndroidModuleLifecycle514.State>,
         val recentChecks: List<Check>,
         val newestIsCurrent: Boolean = false,
+        val splitTunnel: AppliedVpnSplitTunnel? = null,
     ) {
-        init { require(!newestIsCurrent || recentChecks.isNotEmpty()) }
+        init {
+            require(!newestIsCurrent || recentChecks.isNotEmpty())
+            require(splitTunnel == null || validSplitTunnel(splitTunnel))
+        }
     }
+
+    fun validSplitTunnel(split: AppliedVpnSplitTunnel): Boolean =
+        split.mode != VpnSplitMode.Disabled && split.appliedApps in 1..MaxApps &&
+            split.unavailableApps in 0..(MaxApps - split.appliedApps) &&
+            (split.mode == VpnSplitMode.AllowSelected || split.unavailableApps == 0)
 
     fun nonce(value: String): Boolean =
         value.length == 36 && runCatching { UUID.fromString(value).toString() == value }.getOrDefault(false)
@@ -33,7 +46,7 @@ internal object AndroidModuleStatus514 {
     fun encode(snapshot: Snapshot): String {
         require(snapshot.states.map { it.moduleId } == moduleIds && snapshot.recentChecks.size <= MaxChecks)
         return buildString {
-            appendLine(Header)
+            appendLine(if (snapshot.splitTunnel == null) Header else SplitHeader)
             for (row in snapshot.states) {
                 val desired = when (row.desired) {
                     true -> "1"
@@ -44,6 +57,9 @@ internal object AndroidModuleStatus514 {
                     .joinToString(","))
             }
             append(snapshot.recentChecks.size).append(',').append(if (snapshot.newestIsCurrent) '1' else '0')
+            snapshot.splitTunnel?.let { split ->
+                append(',').append(split.mode.name).append(',').append(split.appliedApps).append(',').append(split.unavailableApps)
+            }
             for (check in snapshot.recentChecks) {
                 append('\n')
                 append(check.result.name)
@@ -59,10 +75,17 @@ internal object AndroidModuleStatus514 {
             val fixedSize = moduleIds.size + 2
             require(lines.size in fixedSize..(fixedSize + MaxChecks))
             val count = (lines.size - fixedSize).toString()
+            var splitTunnel: AppliedVpnSplitTunnel? = null
             val newestIsCurrent = when (lines[0]) {
-                Header -> {
+                Header, SplitHeader -> {
                     val history = lines[fixedSize - 1].split(',')
-                    require(history.size == 2 && history[0] == count)
+                    val withSplit = lines[0] == SplitHeader
+                    require(history.size == (if (withSplit) 5 else 2) && history[0] == count)
+                    if (withSplit) {
+                        splitTunnel = AppliedVpnSplitTunnel(
+                            VpnSplitMode.valueOf(history[2]), canonicalInt(history[3]), canonicalInt(history[4]),
+                        )
+                    }
                     bit(history[1])
                 }
                 // During process replacement, an old receipt cannot prove the current owner.
@@ -97,9 +120,11 @@ internal object AndroidModuleStatus514 {
                     }
                 }
             }
-            Snapshot(rows, checks, newestIsCurrent)
+            Snapshot(rows, checks, newestIsCurrent, splitTunnel)
         }.getOrNull()
     }
+
+    private fun canonicalInt(value: String): Int = value.toInt().also { require(it.toString() == value) }
 
     private fun bit(value: String): Boolean = when (value) {
         "0" -> false

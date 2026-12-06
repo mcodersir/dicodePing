@@ -1,5 +1,6 @@
 package com.v2ray.ang.ui.modules
 
+import android.content.Intent
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
@@ -41,6 +42,7 @@ import com.v2ray.ang.ui.compose.AppTopBar
 import com.v2ray.ang.ui.compose.LocalGlassAppearance
 import com.v2ray.ang.ui.compose.appSwitchColors
 import com.v2ray.ang.ui.compose.glassPanel
+import com.v2ray.ang.ui.perappproxy.PerAppProxyActivity
 import com.v2ray.ang.ui.settings.MockLocationPreference
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.awaitCancellation
@@ -260,6 +262,8 @@ class ModulesActivity : BaseComponentActivity() {
             val showTroubleshooter = moduleMatches(query, stringResource(R.string.module_troubleshooter_title),
                 stringResource(R.string.module_troubleshooter_scope), "troubleshoot preflight")
             val showGps = moduleMatches(query, stringResource(R.string.dicode_mock_gps_title), stringResource(R.string.connection_modules_mock_summary), "GPS")
+            val showSplitTunnel = moduleMatches(query, stringResource(R.string.title_pref_per_app_proxy),
+                stringResource(R.string.summary_pref_per_app_proxy), "split tunneling per-app bypass allowlist")
             Column(
                 Modifier.fillMaxSize().padding(insets).verticalScroll(rememberScrollState())
                     .padding(horizontal = 12.dp, vertical = 10.dp),
@@ -334,6 +338,17 @@ class ModulesActivity : BaseComponentActivity() {
                         routing.forEach { row -> ModuleSwitchCard(row, saved.get(row.module), R.string.module_manager_next_connection, !saving) { saveForNextEvent(row, it) } }
                     }
                 }
+                if (showSplitTunnel) {
+                    ModuleCard {
+                        ModuleHeading(stringResource(R.string.title_pref_per_app_proxy))
+                        Text(stringResource(R.string.summary_pref_per_app_proxy), style = MaterialTheme.typography.bodyMedium)
+                        TextButton(onClick = {
+                            startActivity(Intent(this@ModulesActivity, PerAppProxyActivity::class.java))
+                        }, modifier = Modifier.testTag("module-open-split-tunnel")) {
+                            Text(stringResource(R.string.per_app_proxy_settings))
+                        }
+                    }
+                }
                 if (showCheck && saved != null) {
                     ModuleHeading(stringResource(R.string.module_manager_diagnostics))
                     ModuleSwitchCard(checkModule, saved.get(checkModule.module), R.string.module_manager_next_ready, !saving) { saveForNextEvent(checkModule, it) }
@@ -361,7 +376,8 @@ class ModulesActivity : BaseComponentActivity() {
                         )
                     }
                 }
-                if (routing.isEmpty() && !showCheck && !showGps && !showReport && !showJson) Text(stringResource(R.string.module_manager_empty))
+                if (routing.isEmpty() && !showCheck && !showGps && !showReport && !showJson &&
+                    !showTroubleshooter && !showSplitTunnel) Text(stringResource(R.string.module_manager_empty))
             }
         }
     }

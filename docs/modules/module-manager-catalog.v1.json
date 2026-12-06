@@ -882,9 +882,9 @@
       "version": 1,
       "category": "traffic",
       "lifecycle": "lazy",
-      "verification": "none",
+      "verification": "source_inventory",
       "permissions": [],
-      "effect": "unimplemented",
+      "effect": "local_lab",
       "reconnect": "none",
       "dependencies": [],
       "conflicts": [],
@@ -894,8 +894,29 @@
           "default": false
         }
       },
-      "support": [],
-      "notes": "Requested; no qualified Module Manager adapter."
+      "support": [
+        {
+          "platform": [
+            "windows",
+            "linux",
+            "macos"
+          ],
+          "mode": [
+            "local_lab"
+          ],
+          "ownership": null,
+          "core": null,
+          "capabilities": [
+            "existing_manual_routing_editor",
+            "owned_manual_routing_generation",
+            "explicit_module_action"
+          ],
+          "result": "code_backed",
+          "reason": "local_manual_routing_editor_only"
+        }
+      ],
+      "notes": "Desktop explicit navigation to the existing manual routing editor and bounded generation receipt on supported owned launches. This does not claim per-app routing, observed rule execution, or native traffic matching.",
+      "activation": "explicit_action"
     },
     {
       "id": "local_network_access",

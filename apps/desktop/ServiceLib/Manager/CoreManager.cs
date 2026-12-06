@@ -16,6 +16,7 @@ public class CoreManager
     private readonly DesktopCoreExitEvidence<ProcessService> _exitEvidence = new();
     private readonly DesktopAutomaticCheckLifetime<ProcessService> _automaticChecks = new();
     private DesktopManagedFilterSessionReceipt<ProcessService>? _managedFilterReceipt;
+    private DesktopManualRoutingSessionReceipt<ProcessService>? _manualRoutingReceipt;
     private ProcessService? _processPreService;
     private ProcessService? _foxProcess;
     private string? _activeConfigHash;
@@ -53,6 +54,16 @@ public class CoreManager
         var state = receipt.Read(Volatile.Read(ref _processService), SessionId, IsRunning);
         return ReferenceEquals(receipt, Volatile.Read(ref _managedFilterReceipt)) && IsRunning &&
             receipt.Session == SessionId ? state : default;
+    }
+
+    internal DesktopManualRoutingSummary? ReadManualRoutingSummary()
+    {
+        var receipt = Volatile.Read(ref _manualRoutingReceipt);
+        if (receipt is null) return null;
+        var state = receipt.Read(Volatile.Read(ref _processService), SessionId, IsRunning,
+            AppManager.Instance.Config);
+        return ReferenceEquals(receipt, Volatile.Read(ref _manualRoutingReceipt)) && SessionId == receipt.Session &&
+            IsRunning && receipt.IsCurrent(AppManager.Instance.Config) ? state : null;
     }
 
     internal DesktopAutomaticCheckLifetime<ProcessService>.Lease? ReadAutomaticCheckLease()
@@ -324,6 +335,12 @@ public class CoreManager
             if (prepared is { Core: ECoreType.Xray } && prepared.IsCurrent(AppManager.Instance.Config) &&
                 result.ManagedFilterStartup.IsKnown && IsRunning)
                 Volatile.Write(ref _managedFilterReceipt, new(_processService, session, result.ManagedFilterStartup));
+            // The generator only stamps attributable serialized rules. Retain numeric evidence solely
+            // when the same ordinary launch has exact app-owned source and prepared-primary evidence.
+            if (IsRunning && preContext is null && fox is null && prepared is not null &&
+                result.ManualRoutingGeneration is { } manual && result.Data is string manualSource)
+                Volatile.Write(ref _manualRoutingReceipt, DesktopManualRoutingSessionReceipt<ProcessService>.Capture(
+                    _processService, session, prepared, manualSource, generatedFile, manual, AppManager.Instance.Config));
             // BuildAll captured the exact requested profile before cloning.
             // Keep this selection even if already stale; dropping it would
             // turn an obsolete ready primary into an unproven legacy retry.
@@ -459,6 +476,7 @@ public class CoreManager
         _automaticChecks.Retire();
         _exitEvidence.RetirePrimary();
         Volatile.Write(ref _managedFilterReceipt, null);
+        Volatile.Write(ref _manualRoutingReceipt, null);
         _chainReady = false;
         _trafficVerified = false;
         ActiveProfileId = null;

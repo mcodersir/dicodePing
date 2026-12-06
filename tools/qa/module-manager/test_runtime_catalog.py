@@ -150,6 +150,19 @@ class RuntimeCatalog(unittest.TestCase):
                 self.assertFalse(plan.allowed)
                 self.assertEqual(dict(plan.decisions)["troubleshooter"].reason, "explicit_user_action_required")
 
+    def test_routing_editor_admission_is_desktop_local_only(self):
+        contract = Contract(projection(self.catalog))
+        caps = frozenset({"existing_manual_routing_editor", "owned_manual_routing_generation", "explicit_module_action"})
+        for platform in ("windows", "linux", "macos"):
+            local = Context(platform, "local_lab", "measurement", "none", caps)
+            self.assertEqual(contract.support("routing_rules", local).reason, "local_manual_routing_editor_only")
+            system = Context(platform, "system_proxy", "generated", "xray", caps)
+            self.assertEqual(contract.support("routing_rules", system).reason, "unsupported_path")
+            plan = contract.plan(Snapshot(0, frozenset()), local, {"routing_rules": True})
+            self.assertEqual(dict(plan.decisions)["routing_rules"].reason, "explicit_user_action_required")
+        android = Context("android", "local_lab", "measurement", "none", caps)
+        self.assertEqual(contract.support("routing_rules", android).reason, "unsupported_path")
+
     def test_invalid_module_cannot_enter_either_projection(self):
         broken = copy.deepcopy(self.catalog)
         broken["modules"].append(broken["modules"][0])

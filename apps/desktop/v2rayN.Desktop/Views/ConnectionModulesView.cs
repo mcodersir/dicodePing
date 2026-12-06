@@ -6,6 +6,7 @@ namespace v2rayN.Desktop.Views;
 internal sealed partial class ConnectionModulesView : UserControl
 {
     private readonly Config _config;
+    internal event Action? ManualRoutingEditorRequested;
     private readonly DesktopModuleManager _modules = DesktopModuleManager.Instance;
     private readonly CheckBox _basicCheck;
     private readonly TextBlock _basicCheckDetails;
@@ -185,6 +186,7 @@ internal sealed partial class ConnectionModulesView : UserControl
         reportButton.Click += async (_, _) => await ConnectionReportSave.SaveAsync(reportButton);
 
         var primaryLifecycle = BuildPrimaryLifecycleCard();
+        var manualRouting = BuildManualRoutingCard();
         var troubleshooter = BuildTroubleshooterCard();
         var structure = BuildConfigStructureCard();
         var exceptions = BuildManagedFilterExceptionsCard();
@@ -197,6 +199,7 @@ internal sealed partial class ConnectionModulesView : UserControl
         stack.Children.Add(routeHeading);
         foreach (var card in route) stack.Children.Add(card.Card);
         stack.Children.Add(primaryLifecycle);
+        stack.Children.Add(manualRouting);
         stack.Children.Add(troubleshooter);
         stack.Children.Add(report);
         stack.Children.Add(structure);
@@ -235,6 +238,8 @@ internal sealed partial class ConnectionModulesView : UserControl
                 (query.Length == 0 || SearchKey("وضعیت محلی هسته عیب یابی core health local lifecycle troubleshoot").Contains(query, StringComparison.OrdinalIgnoreCase));
             troubleshooter.IsVisible = _modules.CanInspectTroubleshooting && filters.SelectedIndex != 2 &&
                 (query.Length == 0 || SearchKey("عیب‌یابی محلی اتصال local connection troubleshooter").Contains(query, StringComparison.OrdinalIgnoreCase));
+            manualRouting.IsVisible = _modules.CanOpenManualRouting && filters.SelectedIndex != 2 &&
+                (query.Length == 0 || SearchKey("قوانین مسیریابی دستی manual routing rules").Contains(query, StringComparison.OrdinalIgnoreCase));
             report.IsVisible = filters.SelectedIndex != 2 &&
                 (query.Length == 0 || SearchKey("گزارش اتصال عیب یابی connection diagnostics report").Contains(query, StringComparison.OrdinalIgnoreCase));
             if (recovery is not null) recovery.IsVisible = filters.SelectedIndex == 0 &&
@@ -242,7 +247,7 @@ internal sealed partial class ConnectionModulesView : UserControl
             structure.IsVisible = filters.SelectedIndex != 2 &&
                 (query.Length == 0 || SearchKey("بررسی ساختار کانفیگ JSON configuration structure check").Contains(query, StringComparison.OrdinalIgnoreCase));
             empty.IsVisible = !privacyHeading.IsVisible && !routeHeading.IsVisible && !labHeading.IsVisible &&
-                !primaryLifecycle.IsVisible && !troubleshooter.IsVisible && !report.IsVisible && !structure.IsVisible && recovery?.IsVisible != true;
+                !primaryLifecycle.IsVisible && !troubleshooter.IsVisible && !manualRouting.IsVisible && !report.IsVisible && !structure.IsVisible && recovery?.IsVisible != true;
         }
 
         (DesktopConnectionModule Id, Border Card, string Search) Make(DesktopConnectionModule id, string icon,
@@ -496,6 +501,7 @@ internal sealed partial class ConnectionModulesView : UserControl
                 _ => FoxUi.T("برای این اتصال هنوز نتیجه‌ای ثبت نشده است.", "No completed check for this connection."),
             });
         UpdateRouteHistory();
+        UpdateManualRoutingSummary();
         var filterStartup = CoreManager.Instance.ReadManagedFilterStartup();
         foreach (var (module, badge) in _badges)
         {

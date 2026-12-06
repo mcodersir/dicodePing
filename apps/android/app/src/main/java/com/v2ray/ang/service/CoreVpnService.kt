@@ -41,8 +41,10 @@ class CoreVpnService : VpnService(), ServiceControl {
     private val tornDown = AtomicBoolean(false)
     private var foxWarpVpnLease: FoxWarpPreVpnGate.Lease? = null
     @Volatile private var splitTunnelReceipt: AppliedVpnSplitTunnel? = null
-    internal val appliedSplitTunnel: AppliedVpnSplitTunnel?
-        get() = splitTunnelReceipt?.takeUnless { stopRequested.get() || tornDown.get() }
+    internal fun appliedSplitTunnelFor(interfaceFd: ParcelFileDescriptor): AppliedVpnSplitTunnel? =
+        splitTunnelReceipt?.takeIf {
+            !stopRequested.get() && !tornDown.get() && ::mInterface.isInitialized && mInterface === interfaceFd
+        }
 
     override fun onCreate() {
         super.onCreate()

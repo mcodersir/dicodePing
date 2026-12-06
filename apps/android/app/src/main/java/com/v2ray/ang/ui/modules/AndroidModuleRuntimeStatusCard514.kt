@@ -35,6 +35,7 @@ import com.v2ray.ang.AppConfig
 import com.v2ray.ang.R
 import com.v2ray.ang.core.AndroidModuleStatus514
 import com.v2ray.ang.helper.MessageHelper
+import com.v2ray.ang.service.VpnSplitMode
 import com.v2ray.ang.ui.compose.LocalGlassAppearance
 import com.v2ray.ang.ui.compose.glassPanel
 import kotlinx.coroutines.awaitCancellation
@@ -146,6 +147,17 @@ internal fun AndroidModuleRuntimeStatusCard514() {
                     val state = androidModuleRuntimeCopy514(row.reason, row.moduleId).resource
                     Text(stringResource(R.string.module_runtime_status_row, stringResource(label), stringResource(state)),
                         Modifier.testTag("module-runtime-${row.moduleId}"), style = MaterialTheme.typography.bodyMedium)
+                }
+                live.splitTunnel?.let { split ->
+                    val note = when (split.mode) {
+                        VpnSplitMode.AllowSelected -> stringResource(
+                            R.string.module_split_live_allow, split.appliedApps, split.unavailableApps,
+                        )
+                        VpnSplitMode.BypassSelected -> stringResource(R.string.module_split_live_bypass, split.appliedApps)
+                        VpnSplitMode.Disabled -> null
+                    }
+                    if (note != null) Text(note, Modifier.testTag("module-runtime-split-tunnel"),
+                        style = MaterialTheme.typography.bodyMedium)
                 }
                 if (live.recentChecks.isNotEmpty()) {
                     Text(stringResource(R.string.module_runtime_recent_checks),

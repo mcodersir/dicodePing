@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="module_split_live_allow">آخرین رابط VPN تأییدشده: برنامه‌های انتخابی پذیرفته‌شده: %1$d؛ در دسترس نبودند: %2$d.</string>
+    <string name="module_split_live_bypass">آخرین رابط VPN تأییدشده: برنامه‌های مستثنا: %1$d.</string>
+</resources>

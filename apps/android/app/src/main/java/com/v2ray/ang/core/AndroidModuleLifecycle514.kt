@@ -1,5 +1,7 @@
 package com.v2ray.ang.core
 
+import com.v2ray.ang.service.AppliedVpnSplitTunnel
+
 /** Daemon-owned observation. No config, account, endpoint or preference is stored in history. */
 internal class AndroidModuleLifecycle514(private val clockMs: () -> Long) {
     data class Evidence(
@@ -182,13 +184,17 @@ internal class AndroidModuleLifecycle514(private val clockMs: () -> Long) {
         if (expected == null || active?.generation == expected) active = null
     }
 
-    @Synchronized fun snapshot(includeHistory: Boolean = true): AndroidModuleStatus514.Snapshot {
-        if (!includeHistory) return AndroidModuleStatus514.Snapshot(states(), emptyList())
+    @Synchronized fun snapshot(
+        includeHistory: Boolean = true,
+        getSplitTunnel: () -> AppliedVpnSplitTunnel? = { null },
+    ): AndroidModuleStatus514.Snapshot {
+        val current = active?.takeIf { it.ready && !it.failed }
+        val split = if (current == null) null else getSplitTunnel()?.takeIf(AndroidModuleStatus514::validSplitTunnel)
+        if (!includeHistory) return AndroidModuleStatus514.Snapshot(states(), emptyList(), splitTunnel = split)
         val recent = bounded.asReversed().asSequence().filter { it.check != null }
             .take(AndroidModuleStatus514.MaxChecks).toList()
-        val current = active?.takeIf { it.ready && !it.failed }
         return AndroidModuleStatus514.Snapshot(states(), recent.map { checkNotNull(it.check) },
-            current != null && recent.firstOrNull()?.sequence == current.sequence)
+            current != null && recent.firstOrNull()?.sequence == current.sequence, split)
     }
 
     @Synchronized fun history(): List<Outcome> = bounded.toList()

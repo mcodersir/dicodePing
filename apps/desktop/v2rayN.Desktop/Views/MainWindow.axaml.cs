@@ -106,6 +106,7 @@ public partial class MainWindow : WindowBase<MainWindowViewModel>
         menuDNSSetting.Click += (_, _) => OpenSettingsTab(4);
         _config = AppManager.Instance.Config;
         _connectionModules = new ConnectionModulesView(_config, simpleAutoCheck, simpleAutoCheckDetails);
+        _connectionModules.ManualRoutingEditorRequested += () => OpenSettingsTab(2);
         modulesHost.Content = _connectionModules;
         _manager = new WindowNotificationManager(TopLevel.GetTopLevel(this)) { MaxItems = 3, Position = NotificationPosition.TopRight };
 
