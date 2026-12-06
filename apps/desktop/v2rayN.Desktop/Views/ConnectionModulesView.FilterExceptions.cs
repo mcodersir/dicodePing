@@ -29,10 +29,10 @@ internal sealed partial class ConnectionModulesView
                 var route = SelectedRoute;
                 var baseline = _config.GuiItem.ReadModulePreferences();
                 var capability = await ReadCapability(route);
-                if (SelectedRoute != route || !ReferenceEquals(baseline, _config.GuiItem.ReadModulePreferences()) ||
+                if (!IsCurrentRoute(route) || !ReferenceEquals(baseline, _config.GuiItem.ReadModulePreferences()) ||
                     !ReferenceEquals(TopLevel.GetTopLevel(open), owner)) return;
 
-                bool SameSelection() => SelectedRoute == route;
+                bool SameSelection() => IsCurrentRoute(route);
                 async Task<bool> IsStillQualified()
                 {
                     if (!SameSelection()) return false;

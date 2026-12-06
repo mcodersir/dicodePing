@@ -32,18 +32,19 @@ internal sealed partial class ConnectionModulesView : UserControl
     private DesktopModuleCapability _capability = new(null, null, false, false, Unknown: true);
     private bool _syncing;
     private (DesktopModulePreferenceVersion Saved, DesktopSmartEnginePreferences Previous)? _undo;
-    private (string? Selected, bool Tun) _qualifiedRoute;
+    private DesktopModuleRouteObservation _qualifiedRoute;
     private long _capabilityRequest;
 
     private sealed record DisplayedProposal(
-        (string? Selected, bool Tun) Route, DesktopModuleCapability Capability,
+        DesktopModuleRouteObservation Route, DesktopModuleCapability Capability,
         DesktopModulePreferenceVersion Baseline, DesktopSmartEngineProposal Preview);
 
-    private (string? Selected, bool Tun) SelectedRoute =>
-        (_config.IndexId, _config.TunModeItem?.EnableTun == true);
+    private DesktopModuleRouteObservation SelectedRoute => DesktopModuleRouteObservation.Capture(_config);
+
+    private static bool IsCurrentRoute(DesktopModuleRouteObservation route) => route.IsCurrent(AppManager.Instance.Config);
 
     private DesktopModuleCapability CurrentCapability =>
-        _qualifiedRoute == SelectedRoute ? _capability : new(null, null, SelectedRoute.Tun, false, Unknown: true);
+        IsCurrentRoute(_qualifiedRoute) ? _capability : new(null, null, SelectedRoute.Tun, false, Unknown: true);
 
     public ConnectionModulesView(Config config, CheckBox basicCheck)
     {
@@ -292,7 +293,7 @@ internal sealed partial class ConnectionModulesView : UserControl
             var changed = false;
             try
             {
-                bool SameSelection() => !cancel.IsCancellationRequested && SelectedRoute == accepted.Route;
+                bool SameSelection() => !cancel.IsCancellationRequested && IsCurrentRoute(accepted.Route);
                 async Task<bool> IsStillQualified()
                 {
                     if (!SameSelection()) return false;
@@ -392,13 +393,15 @@ internal sealed partial class ConnectionModulesView : UserControl
         _qualifiedRoute = route;
         _capability = new(null, null, tun, false, Unknown: true);
         var capability = await ReadCapability(route);
-        if (request == _capabilityRequest && SelectedRoute == route)
+        if (request == _capabilityRequest && IsCurrentRoute(route))
             _capability = capability;
     }
 
-    private static async Task<DesktopModuleCapability> ReadCapability((string? Selected, bool Tun) route)
+    private static async Task<DesktopModuleCapability> ReadCapability(DesktopModuleRouteObservation route)
     {
-        var (selected, tun) = route;
+        var selected = route.Selected;
+        var tun = route.Tun;
+        if (!IsCurrentRoute(route)) return new(null, null, tun, false, Unknown: true);
         try
         {
             if (string.IsNullOrEmpty(selected))
@@ -410,7 +413,7 @@ internal sealed partial class ConnectionModulesView : UserControl
             var core = app.GetCoreType(item, item.ConfigType);
             var template = core is ECoreType.Xray or ECoreType.sing_box
                 ? await app.GetFullConfigTemplateItem(core).ConfigureAwait(false) : null;
-            if (app.GetCoreType(item, item.ConfigType) == core)
+            if (app.GetCoreType(item, item.ConfigType) == core && IsCurrentRoute(route))
                 return new(item.ConfigType, core, tun,
                     template is { Enabled: true } && !string.IsNullOrWhiteSpace(tun ? template.TunConfig : template.Config),
                     ManagedElsewhere: DesktopModuleManager.IsManagedFox(item) || app.Config.EntryHopItem.Applies(item),
@@ -496,19 +499,20 @@ internal sealed partial class ConnectionModulesView : UserControl
     {
         var expected = _config.GuiItem.ReadModulePreferences();
         if (_syncing || expected.Values.Get(module) == enabled) return;
+        var clickedRoute = _qualifiedRoute;
         _syncing = true;
         try
         {
             refreshView();
             await RefreshCapability();
-            if (!enabled || CurrentCapability.Evaluate(module) == DesktopModuleCompatibility.Supported)
+            if (!enabled || (IsCurrentRoute(clickedRoute) &&
+                CurrentCapability.Evaluate(module) == DesktopModuleCompatibility.Supported))
             {
-                var qualified = _qualifiedRoute;
                 var capability = CurrentCapability;
                 var proposed = _modules.ApplyChoice(expected.Values, module, enabled);
-                bool SameSelection() => qualified == SelectedRoute;
+                bool SameSelection() => IsCurrentRoute(clickedRoute);
                 async Task<bool> IsStillQualified() => SameSelection() &&
-                    await ReadCapability(qualified).ConfigureAwait(false) == capability && SameSelection();
+                    await ReadCapability(clickedRoute).ConfigureAwait(false) == capability && SameSelection();
                 var commit = await ConfigHandler.CommitDesktopModulePreferences(_config, expected, proposed,
                     capability, !enabled ? null : SameSelection, confirmBeforeCommit: !enabled ? null : IsStillQualified);
                 _error.IsVisible = commit is null;

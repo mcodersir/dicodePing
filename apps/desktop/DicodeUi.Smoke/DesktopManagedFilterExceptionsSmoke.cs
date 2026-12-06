@@ -12,7 +12,7 @@ internal static class DesktopManagedFilterExceptionsSmoke
 {
     internal static void Verify(Window owner, Button entry, TextBox search, MethodInfo language, Action<Func<bool>> wait)
     {
-        foreach (var fa in new[] { true, false })
+        foreach (var (fa, stale) in new[] { (true, true), (true, false), (false, false) })
         {
             var baseline = fa ? 0 : 32;
             var expected = fa ? 32 : 0;
@@ -41,6 +41,21 @@ internal static class DesktopManagedFilterExceptionsSmoke
                 throw new Exception("An unreviewed exception changed the real saved preference.");
             review.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             wait(() => save.IsEnabled && status.Text?.Contains("doubleclick.net", StringComparison.Ordinal) == true);
+            if (stale)
+            {
+                var config = AppManager.Instance.Config;
+                var selected = config.IndexId;
+                config.IndexId = "owned-test-profile-not-selected-before";
+                config.IndexId = selected;
+                save.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                wait(() => status.Text?.StartsWith("ذخیره نشد.", StringComparison.Ordinal) == true);
+                if (ConfigHandler.LoadConfig()?.GuiItem.ManagedFilterExceptionMask != baseline ||
+                    config.GuiItem.ManagedFilterExceptionMask != baseline || CoreManager.Instance.IsRunning)
+                    throw new Exception("Stale reviewed selection changed filter preferences or launched a core.");
+                Find<Button>("moduleExceptionsClose").RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                wait(() => entry.IsEnabled && !owner.OwnedWindows.Contains(dialog));
+                continue;
+            }
             save.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             var completed = fa ? "ذخیره شد. اتصال فعلی تغییری نکرد." : "Saved. The current connection was not changed.";
             wait(() => status.Text == completed);
@@ -52,6 +67,6 @@ internal static class DesktopManagedFilterExceptionsSmoke
         }
 
         search.Text = "";
-        Console.WriteLine("PASS managed filter exceptions UI: 14 bounded families, EN/FA keyboard entry, explicit review, persist and clear, no core launch");
+        Console.WriteLine("PASS managed filter exceptions UI: 14 bounded families, EN/FA keyboard entry, explicit review, stale ABA rejected, fresh persist and clear, no core launch");
     }
 }

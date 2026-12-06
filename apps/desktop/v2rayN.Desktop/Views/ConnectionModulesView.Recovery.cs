@@ -18,7 +18,7 @@ internal sealed partial class ConnectionModulesView
         var card = Card("↶", "بازیابی تنظیمات ماژول‌ها", "Module settings recovery",
             "فقط انتخاب‌های چهار ماژول در یک نقطهٔ محلی ذخیره می‌شوند. حساب، مسیر و کانفیگ در آن نیست. بازیابی اتصال فعلی را دوباره برقرار نمی‌کند.",
             "One local checkpoint stores only four module choices. No account, route or configuration is included. Restoring will not restart the current connection.", pane);
-        (DesktopModuleRecoveryPreview Plan, (string? Selected, bool Tun) Route,
+        (DesktopModuleRecoveryPreview Plan, DesktopModuleRouteObservation Route,
             DesktopModulePreferenceVersion Baseline)? approved = null;
         CancellationTokenSource? active = null;
         apply.IsEnabled = false;
@@ -36,7 +36,7 @@ internal sealed partial class ConnectionModulesView
             return button;
         }
 
-        bool IsApprovedCurrent() => approved is { } p && p.Route == SelectedRoute &&
+        bool IsApprovedCurrent() => approved is { } p && IsCurrentRoute(p.Route) &&
             ReferenceEquals(p.Baseline, _config.GuiItem.ReadModulePreferences());
 
         void ResetPreview()
@@ -112,7 +112,7 @@ internal sealed partial class ConnectionModulesView
             var baseline = _config.GuiItem.ReadModulePreferences();
             var capability = await ReadCapability(route).WaitAsync(TimeSpan.FromSeconds(4), token);
             var outcome = await service.PreviewAsync(_config, baseline, capability, token);
-            if (route != SelectedRoute || !ReferenceEquals(baseline, _config.GuiItem.ReadModulePreferences()))
+            if (!IsCurrentRoute(route) || !ReferenceEquals(baseline, _config.GuiItem.ReadModulePreferences()))
                 return DesktopModuleRecoveryStatus.Stale;
             if (outcome.Preview is { } item)
             {
@@ -130,7 +130,7 @@ internal sealed partial class ConnectionModulesView
                 return DesktopModuleRecoveryStatus.Stale;
             }
             var restored = await service.RestoreAsync(_config, entry.Plan,
-                () => entry.Route == SelectedRoute, () => ReadCapability(entry.Route), token);
+                () => IsCurrentRoute(entry.Route), () => ReadCapability(entry.Route), token);
             ResetPreview();
             if (restored.RestoredVersion is { } committed)
                 _undo = (committed, entry.Plan.Previous);
