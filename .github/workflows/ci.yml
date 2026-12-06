@@ -5,7 +5,7 @@ env:
 
 on:
   push:
-    branches: [main, 'codex/release-*', 'codex/desktop-*', 'codex/dev-5.1.3', 'codex/dev-5.1.4']
+    branches: [main, 'codex/release-*', 'codex/desktop-*', 'codex/dev-5.1.3', 'codex/dev-5.1.4', 'codex/dev-5.1.5']
   pull_request:
 
 jobs:
@@ -31,7 +31,7 @@ jobs:
           python -B tools/qa/module-manager/test_runtime_catalog.py
           python -B tools/qa/module-manager/generate_runtime_catalog.py --check
       - name: Verify offline privacy and performance harness
-        if: github.ref == 'refs/heads/codex/dev-5.1.4'
+        if: github.ref == 'refs/heads/codex/dev-5.1.4' || github.ref == 'refs/heads/codex/dev-5.1.5'
         run: python -B tools/qa/performance/test_offline.py
       - name: Verify download website publication guard
         run: python scripts/test-website-release.py
@@ -55,13 +55,13 @@ jobs:
         timeout-minutes: 30
         run: dotnet run --project apps/desktop/DicodeUi.Smoke -c Release
       - name: Verify 5.1.4 desktop onboarding and settings preservation
-        if: github.ref == 'refs/heads/codex/dev-5.1.4'
+        if: github.ref == 'refs/heads/codex/dev-5.1.4' || github.ref == 'refs/heads/codex/dev-5.1.5'
         run: dotnet run --project apps/desktop/DicodeUi.Smoke -c Release -- --desktop-onboarding-514
       - name: Verify 5.1.4 desktop module routing capability and settings safety
-        if: github.ref == 'refs/heads/codex/dev-5.1.4'
+        if: github.ref == 'refs/heads/codex/dev-5.1.4' || github.ref == 'refs/heads/codex/dev-5.1.5'
         run: dotnet run --project apps/desktop/DicodeUi.Smoke -c Release -- --desktop-module-capabilities
       - name: Use Desktop module checkpoint buttons and restore saved switches
-        if: github.ref == 'refs/heads/codex/dev-5.1.4'
+        if: github.ref == 'refs/heads/codex/dev-5.1.4' || github.ref == 'refs/heads/codex/dev-5.1.5'
         run: dotnet run --project apps/desktop/DicodeUi.Smoke -c Release -- --desktop-module-recovery
 
       - name: Install Linux browser smoke dependencies
@@ -128,7 +128,7 @@ jobs:
           if ($manifest -notmatch 'requireAdministrator') { throw 'TUN elevation manifest is missing' }
           if ((Get-Item isolated-publish/DicodePing.exe).Length -lt 1MB) { throw 'Published executable is unexpectedly small' }
       - name: Launch the desktop executable with clean settings on Windows
-        if: github.ref == 'refs/heads/codex/dev-5.1.3' || github.ref == 'refs/heads/codex/dev-5.1.4'
+        if: github.ref == 'refs/heads/codex/dev-5.1.3' || github.ref == 'refs/heads/codex/dev-5.1.4' || github.ref == 'refs/heads/codex/dev-5.1.5'
         timeout-minutes: 3
         shell: pwsh
         run: |
@@ -162,7 +162,7 @@ jobs:
           python-version: "3.15"
       - name: Check release version and Android UI source
         run: |
-          grep -Fq '?: "5.1.4"' apps/android/app/build.gradle.kts
+          grep -Fq '?: "5.1.5"' apps/android/app/build.gradle.kts
           test -f apps/android/app/src/main/java/com/v2ray/ang/ui/main/MainScreen.kt
           python scripts/test_elf_alignment.py
           python scripts/test-android-vpn-log-privacy.py

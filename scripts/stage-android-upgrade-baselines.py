@@ -22,7 +22,7 @@ APKS = {
     "primary-universal": "universal",
     LEGACY_ANDROID9_EDITION: LEGACY_ANDROID9_EDITION,
 }
-CANDIDATE_CODES = {"5.1.3": 55100300, "5.1.4": 55100400}
+CANDIDATE_CODES = {"5.1.3": 55100300, "5.1.4": 55100400, "5.1.5": 55100500}
 
 
 def baseline_map(config, candidate="5.1.3"):
@@ -39,7 +39,7 @@ def baseline_map(config, candidate="5.1.3"):
         if not match or label in selection or not VERS.fullmatch(version) or not label.startswith(version + "-"):
             raise ValueError("invalid or duplicate upgrade fixture label")
         release_tag = entry.get("release_tag", f"v{version}")
-        if (version == "5.1.3" and (candidate != "5.1.4" or release_tag != "v5.1.3-rc.1"
+        if (version == "5.1.3" and (candidate not in ("5.1.4", "5.1.5") or release_tag != "v5.1.3-rc.1"
                                        or match[1] not in ("arm64-v8a", "primary-universal", LEGACY_ANDROID9_EDITION))) or (
             version != "5.1.3" and (release_tag != f"v{version}" or match[1] in ("primary-universal", LEGACY_ANDROID9_EDITION))
         ):

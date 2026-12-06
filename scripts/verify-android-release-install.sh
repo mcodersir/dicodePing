@@ -6,8 +6,8 @@ abi=$2
 alternate=$3
 shift 3
 
-version=5.1.4
-version_code=55100400
+version=5.1.5
+version_code=55100500
 prefix="dist-android/DicodePing-$version"
 
 python3 scripts/verify-android-installation.py --version "$version" --code "$version_code" \

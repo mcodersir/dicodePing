@@ -368,6 +368,19 @@ public class DownloadService
     /// </summary>
     private async Task<bool> SocksPortCheck(string ip, int port, CancellationToken cancellationToken = default)
     {
+        try
+        {
+            var listeners = System.Net.NetworkInformation.IPGlobalProperties.GetIPGlobalProperties().GetActiveTcpListeners();
+            if (listeners.Any(ep => ep.Port == port))
+            {
+                return true;
+            }
+        }
+        catch
+        {
+            // Fall back to direct handshake check when passive socket inspection is unavailable.
+        }
+
         using var rootTimeOutCts = new CancellationTokenSource(Global.LocalFetch);
         using var rootCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, rootTimeOutCts.Token);
         var rootToken = rootCts.Token;

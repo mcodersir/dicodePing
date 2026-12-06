@@ -2,12 +2,39 @@ package com.v2ray.ang.core
 
 import com.google.gson.JsonArray
 import com.google.gson.JsonObject
+import com.v2ray.ang.AppConfig
+import com.v2ray.ang.dto.V2rayConfig
+import com.v2ray.ang.dto.V2rayConfig.RoutingBean.RulesBean
 
 /** App-owned Xray routing only. Imported Xray/sing-box JSON must retain its own behavior. */
 internal object ConnectionAdBlock {
     const val SETTING = "pref_connection_modules_ad_block"
     const val TRACKERS_SETTING = "pref_connection_modules_tracker_block"
     const val UDP443_SETTING = "pref_connection_modules_udp443_block"
+    const val THREAT_SETTING = "pref_connection_modules_threat_protection"
+    const val IPV6_GUARD_SETTING = "pref_connection_modules_ipv6_guard"
+    const val IRAN_ROUTING_SETTING = "pref_connection_modules_iran_routing"
+    const val LAN_ACCESS_SETTING = "pref_connection_modules_lan_access"
+
+    data class ExtraValues(
+        val threatProtection: Boolean = false,
+        val ipv6Guard: Boolean = false,
+        val iranRouting: Boolean = false,
+        val lanAccess: Boolean = false,
+    ) {
+        val anyEnabled: Boolean get() = threatProtection || ipv6Guard || iranRouting || lanAccess
+    }
+
+    val threatFamilies = listOf(
+        "authedmine.com", "coin-hive.com", "coinhive.com", "coinimp.com",
+        "crypto-loot.com", "cryptoloot.pro", "jsecoin.com", "minero.cc",
+        "ppoi.org", "webminepool.com",
+    )
+
+    val localPrivateCidrs = listOf(
+        "127.0.0.0/8", "10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16",
+        "169.254.0.0/16", "fc00::/7", "fe80::/10",
+    )
 
     enum class ProfilePath { BuiltInXray, ManagedFox, ImportedJson, Measurement }
 
@@ -86,5 +113,83 @@ internal object ConnectionAdBlock {
             rules.forEach { add(it) }
         })
         return active.domainRules
+    }
+
+    fun applyExtraModulesToGeneratedXray(
+        config: V2rayConfig,
+        scope: AndroidManagedModules.Scope,
+        extra: ExtraValues,
+    ) {
+        if (!extra.anyEnabled || scope.path != AndroidManagedModules.PathKind.GeneratedXray ||
+            !scope.blockRouteAvailable || scope.mode !in setOf(AndroidManagedModules.Mode.Vpn, AndroidManagedModules.Mode.ProxyOnly)
+        ) return
+        if (extra.threatProtection) {
+            val domains = threatFamilies.map { "domain:$it" }
+            config.dns?.let { dns -> dns.hosts = dns.hosts.orEmpty() + domains.associateWith { deny } }
+            config.routing.rules.add(0, RulesBean(domain = domains, outboundTag = AppConfig.TAG_BLOCKED))
+        }
+        if (extra.iranRouting) {
+            config.routing.rules.add(0, RulesBean(domain = listOf("domain:ir"), outboundTag = AppConfig.TAG_DIRECT))
+        }
+        if (extra.lanAccess) {
+            config.routing.rules.add(0, RulesBean(ip = localPrivateCidrs, outboundTag = AppConfig.TAG_DIRECT))
+        }
+        if (extra.ipv6Guard && config.routing.rules.none {
+                it.outboundTag == AppConfig.TAG_BLOCKED && it.ip?.contains("::/0") == true
+            }
+        ) {
+            config.routing.rules.add(RulesBean(ip = listOf("::/0"), outboundTag = AppConfig.TAG_BLOCKED))
+        }
+    }
+
+    fun applyExtraModulesToManagedBridge(
+        json: JsonObject,
+        scope: AndroidManagedModules.Scope,
+        extra: ExtraValues,
+        blockTag: String = AppConfig.TAG_BLOCKED,
+        directTag: String = AppConfig.TAG_DIRECT,
+    ) {
+        if (!extra.anyEnabled || scope.path != AndroidManagedModules.PathKind.ManagedFoxBridge ||
+            !scope.blockRouteAvailable || scope.mode !in setOf(AndroidManagedModules.Mode.Vpn, AndroidManagedModules.Mode.ProxyOnly)
+        ) return
+        val routing = json.getAsJsonObject("routing") ?: return
+        val rules = routing.getAsJsonArray("rules") ?: return
+        val updated = JsonArray()
+        if (extra.lanAccess) {
+            updated.add(JsonObject().apply {
+                addProperty("type", "field")
+                add("ip", JsonArray().apply { localPrivateCidrs.forEach { add(it) } })
+                addProperty("outboundTag", directTag)
+            })
+        }
+        if (extra.iranRouting) {
+            updated.add(JsonObject().apply {
+                addProperty("type", "field")
+                add("domain", JsonArray().apply { add("domain:ir") })
+                addProperty("outboundTag", directTag)
+            })
+        }
+        if (extra.threatProtection) {
+            val domains = threatFamilies.map { "domain:$it" }
+            json.getAsJsonObject("dns")?.let { dns ->
+                val hosts = dns.getAsJsonObject("hosts") ?: JsonObject()
+                domains.forEach { domain -> hosts.add(domain, JsonArray().apply { deny.forEach { add(it) } }) }
+                dns.add("hosts", hosts)
+            }
+            updated.add(JsonObject().apply {
+                addProperty("type", "field")
+                add("domain", JsonArray().apply { domains.forEach { add(it) } })
+                addProperty("outboundTag", blockTag)
+            })
+        }
+        rules.forEach { updated.add(it) }
+        if (extra.ipv6Guard) {
+            updated.add(JsonObject().apply {
+                addProperty("type", "field")
+                add("ip", JsonArray().apply { add("::/0") })
+                addProperty("outboundTag", blockTag)
+            })
+        }
+        routing.add("rules", updated)
     }
 }

@@ -13,11 +13,11 @@ https://t.me/dicodeping
 [![Release](https://img.shields.io/github/v/release/mcodersir/dicodePing)](https://github.com/mcodersir/dicodePing/releases/latest)
 [![License](https://img.shields.io/badge/license-GPL--3.0-blue.svg)](LICENSE)
 
-**[دریافت برنامه](https://mcodersir.github.io/dicodePing/#download)** · **[آخرین انتشار پایدار](https://github.com/mcodersir/dicodePing/releases/latest)** · **[راهنمای خط فرمان](https://github.com/mcodersir/dicodePing/blob/v5.1.4/docs/CLI.md)**
+**[دریافت برنامه](https://mcodersir.github.io/dicodePing/#download)** · **[آخرین انتشار پایدار](https://github.com/mcodersir/dicodePing/releases/latest)** · **[راهنمای خط فرمان](https://github.com/mcodersir/dicodePing/blob/v5.1.5/docs/CLI.md)**
 
-نسخهٔ پایدار فعلی: **۵.۱.۴**
+نسخهٔ پایدار فعلی: **۵.۱.۵**
 
-نسخهٔ ۵.۱.۴ مدیریت ماژول‌ها و Smart Engine، تاریخچهٔ محدود بررسی اتصال با حذف امن بدون قطع نشست فعال، حفاظت جایگزینی هسته و بازگردانی پراکسی ویندوز، و بسته‌های بهینهٔ اصلی را به همراه بستهٔ اختصاصی اندروید ۹ (ARM64) ارائه می‌دهد. [تغییرات کامل دسکتاپ و اندروید](https://github.com/mcodersir/dicodePing/releases/tag/v5.1.4).
+نسخهٔ ۵.۱.۵ بررسی خودکار پینگ و لوکیشن پس از اتصال را در دسکتاپ و اندروید به‌صورت پیش‌فرض فعال می‌کند، باگ نمایش لوکیشن دسکتاپ را رفع و دکمهٔ رفرش وضعیت و باکس مصرف ثبت‌شده را اضافه می‌کند، ماژول‌ها را با ۴ قابلیت مسیریابی جدید دسته‌بندی می‌کند و `sing-box` `1.14.8` را به همراه دیتابیس‌های Geo به‌روزرسانی می‌کند. [تغییرات کامل دسکتاپ و اندروید](https://github.com/mcodersir/dicodePing/releases/tag/v5.1.5).
 
 </div>
 

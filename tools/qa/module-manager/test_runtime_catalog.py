@@ -110,7 +110,7 @@ class RuntimeCatalog(unittest.TestCase):
     def test_no_default_enable_or_automatic_reconnect_policy(self):
         p = projection(self.catalog)
         self.assertEqual(p["policy"]["default_adaptive_mode"], "manual")
-        self.assertTrue(all(not row["settings"]["enabled"]["default"] for row in p["modules"]))
+        self.assertTrue(all((not row["settings"]["enabled"]["default"] or row["id"] == "connection_route_check") for row in p["modules"]))
 
 
 if __name__ == "__main__":

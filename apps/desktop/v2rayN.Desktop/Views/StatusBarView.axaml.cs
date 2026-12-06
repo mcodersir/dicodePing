@@ -55,6 +55,7 @@ public partial class StatusBarView : ReactiveUserControl<StatusBarViewModel>
             child.Width = Math.Floor(stacked ? width : (width - gap) / 2);
             child.Margin = new Thickness(0, 0, !stacked && index == 0 ? gap : 0, stacked && index == 0 ? 8 : 0);
         }
+        homeStoredUsageBox.Margin = glass ? new Thickness(0, 8, 0, 0) : new Thickness(0, 8, 0, 0);
     }
 
     public StatusBarView()
@@ -95,6 +96,7 @@ public partial class StatusBarView : ReactiveUserControl<StatusBarViewModel>
             this.BindCommand(ViewModel, vm => vm.ToggleConnectionCmd, v => v.btnToggleConnection).DisposeWith(disposables);
             this.BindCommand(ViewModel, vm => vm.SmartConnectionCmd, v => v.menuBestConnection).DisposeWith(disposables);
             this.BindCommand(ViewModel, vm => vm.QuickConnectionCmd, v => v.menuQuickConnection).DisposeWith(disposables);
+            this.BindCommand(ViewModel, vm => vm.RefreshAvailabilityCmd, v => v.btnRefreshConnectionHealth).DisposeWith(disposables);
             this.Bind(ViewModel, vm => vm.EnableTun, v => v.togEnableTun.IsChecked).DisposeWith(disposables);
 
             this.Bind(ViewModel, vm => vm.SystemProxySelected, v => v.cmbSystemProxy.SelectedIndex).DisposeWith(disposables);

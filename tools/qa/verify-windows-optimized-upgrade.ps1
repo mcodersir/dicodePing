@@ -10,8 +10,8 @@
 #>
 [CmdletBinding()]
 param(
-    [Parameter(Mandatory)][ValidateSet('5.0.2', '5.1.0', '5.1.1', '5.1.2', '5.1.3')][string] $BaselineVersion,
-    [ValidateSet('5.1.3', '5.1.4')][string] $CandidateVersion = '5.1.3',
+    [Parameter(Mandatory)][ValidateSet('5.0.2', '5.1.0', '5.1.1', '5.1.2', '5.1.3', '5.1.4')][string] $BaselineVersion,
+    [ValidateSet('5.1.3', '5.1.4', '5.1.5')][string] $CandidateVersion = '5.1.3',
     [Parameter(Mandatory)][string] $CandidateInstaller,
     [Parameter(Mandatory)][ValidatePattern('^[0-9a-fA-F]{64}$')][string] $CandidateInstallerSha256,
     [Parameter(Mandatory)][string] $CandidatePortable,
@@ -41,6 +41,7 @@ $baselinePins = @{
     '5.1.1' = '0d29b23607ee3c066bec9afc2c0d374c319b182d77b693e80f27a55f803c3b8e'
     '5.1.2' = 'baf08b2d0aec78b48a9b6124a9cae6808d30db3b47c379db57b1db6e08e7f495'
     '5.1.3' = 'b5076af8f257a6977ecdeaee64a4d17d4d07f02b432ab142be1fe24d9e1ab744'
+    '5.1.4' = '71a11e53dcdfb7dfde47f03905e29cce753aa3bab25df72fa58c6d17ed677d5a'
 }
 $fixture = [Guid]::NewGuid().ToString('N')
 $runner = Get-Item -LiteralPath $env:RUNNER_TEMP

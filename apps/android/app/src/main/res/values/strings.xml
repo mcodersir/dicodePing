@@ -930,4 +930,17 @@
     <string name="fox_auto_warp_prepare_description">While disconnected, prepare a separate Cloudflare WARP identity for Fox as a backup route. Your Fox sign-in is unchanged.</string>
     <string name="fox_auto_warp_prepared">WARP is prepared. You can now turn on automatic WARP.</string>
     <string name="fox_auto_warp_prepare_failed">Couldn’t prepare WARP. Disconnect any VPN and try again.</string>
+    <string name="module_cat_all">All</string>
+    <string name="module_cat_security">Security</string>
+    <string name="module_cat_connection">Connection</string>
+    <string name="module_cat_smart">Smart</string>
+    <string name="module_cat_diagnostics">Tools</string>
+    <string name="connection_modules_threat_title">Threat protection</string>
+    <string name="connection_modules_threat_summary">Block known cryptominer and malvertising domains.</string>
+    <string name="connection_modules_ipv6_guard_title">IPv6 leak guard</string>
+    <string name="connection_modules_ipv6_guard_summary">Block IPv6 egress to prevent dual-stack leaks.</string>
+    <string name="connection_modules_iran_routing_title">Iran smart routing</string>
+    <string name="connection_modules_iran_routing_summary">Route .ir domains directly without leaving VPN.</string>
+    <string name="connection_modules_lan_access_title">Local network (LAN)</string>
+    <string name="connection_modules_lan_access_summary">Keep local printers, routers and LAN devices reachable.</string>
 </resources>

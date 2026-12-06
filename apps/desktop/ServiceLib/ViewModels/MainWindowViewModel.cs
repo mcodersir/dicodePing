@@ -362,6 +362,17 @@ public partial class MainWindowViewModel : MyReactiveObject
         StatusBarViewModel.SmartConnectionRequested.AsObservable()
             .ObserveOn(RxSchedulers.MainThreadScheduler)
             .Subscribe(async _ => await ProfilesViewModel.ConnectBestAsync());
+        StatusBarViewModel.AvailabilityResultUpdated.AsObservable()
+            .ObserveOn(RxSchedulers.MainThreadScheduler)
+            .Subscribe(async update =>
+            {
+                await ProfilesViewModel.SetSpeedTestResult(new()
+                {
+                    IndexId = update.IndexId,
+                    Delay = update.Result.Time > 0 ? update.Result.Time.ToString() : null,
+                    IpInfo = update.Result.Ip.IsNotEmpty() ? update.Result.Ip : null
+                });
+            });
         ProfilesViewModel.WhenAnyValue(x => x.IsConnected, x => x.ConnectionStatusText, (connected, status) => (connected, status))
             .ObserveOn(RxSchedulers.MainThreadScheduler)
             .Subscribe(state =>
@@ -1032,8 +1043,8 @@ public partial class MainWindowViewModel : MyReactiveObject
                     await ProfilesViewModel.SetSpeedTestResult(new()
                     {
                         IndexId = profileItem.IndexId,
-                        // An automatic check is delay-only; retain already saved location.
-                        Delay = result.Time > 0 ? result.Time.ToString() : null
+                        Delay = result.Time > 0 ? result.Time.ToString() : null,
+                        IpInfo = result.Ip.IsNotEmpty() ? result.Ip : null
                     });
                 });
             }

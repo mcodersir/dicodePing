@@ -14,8 +14,8 @@ args = parser.parse_args()
 if not args.android and not args.rid: parser.error('--rid or --android is required')
 if args.release_build:
     pins = {
-        'version': '1.14.7',
-        'source_commit': '36c518d82febfc36a2ce65ab5557ab14948e9afa',
+        'version': '1.14.8',
+        'source_commit': 'b5576563db0e9cd475f2140d40c269e99dab0085',
     }
     if not args.android:
         version = pins['version']

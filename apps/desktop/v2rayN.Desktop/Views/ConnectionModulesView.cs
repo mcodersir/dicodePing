@@ -15,6 +15,12 @@ internal sealed partial class ConnectionModulesView : UserControl
     private readonly ToggleSwitch _routeCheck = new() { Name = "modulesRouteCheck" };
     private readonly ToggleSwitch _trackers = new() { Name = "modulesTrackerBlock" };
     private readonly ToggleSwitch _udp443 = new() { Name = "modulesUdp443" };
+    private readonly ToggleSwitch _threatProtection = new() { Name = "modulesThreatProtection" };
+    private readonly ToggleSwitch _ipv6Guard = new() { Name = "modulesIpv6Guard" };
+    private readonly ToggleSwitch _iranRouting = new() { Name = "modulesIranRouting" };
+    private readonly ToggleSwitch _lanAccess = new() { Name = "modulesLanAccess" };
+    private readonly ToggleSwitch[] _extraToggles;
+    private readonly TextBlock[] _extraBadges;
     private readonly TextBlock _error = new() { IsVisible = false, TextWrapping = TextWrapping.Wrap };
     private readonly Dictionary<DesktopConnectionModule, TextBlock> _badges = [];
     private readonly Dictionary<DesktopConnectionModule, ToggleSwitch> _switches;
@@ -71,13 +77,15 @@ internal sealed partial class ConnectionModulesView : UserControl
             [DesktopConnectionModule.Advertising] = _adBlock, [DesktopConnectionModule.Tracking] = _trackers,
             [DesktopConnectionModule.RouteCheck] = _routeCheck, [DesktopConnectionModule.Udp443] = _udp443,
         };
+        _extraToggles = [_threatProtection, _ipv6Guard, _iranRouting, _lanAccess];
+        _extraBadges = Enumerable.Range(0, 4).Select(_ => new TextBlock { TextWrapping = TextWrapping.Wrap, FontSize = 11.5, Opacity = 0.78 }).ToArray();
         var title = Text("ماژول‌ها", "Modules", 22);
         title.FontWeight = FontWeight.SemiBold;
         var locationLab = new Button
         {
             Name = "modulesLocationLab",
             IsEnabled = _modules.CanOpenLocalLab,
-            Content = FoxUi.T("باز کردن ابزار آزمایش", "Open location lab"),
+            Content = FoxUi.T("باز کردن آزمایشگاه موقعیت", "Open location lab"),
             HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Stretch,
             HorizontalContentAlignment = Avalonia.Layout.HorizontalAlignment.Center,
         };
@@ -94,10 +102,21 @@ internal sealed partial class ConnectionModulesView : UserControl
             }
         };
         var search = new TextBox { Name = "modulesSearch", PlaceholderText = FoxUi.T("جست‌وجوی ماژول‌ها", "Search modules"), MaxLength = 100 };
-        var filters = new ComboBox { Name = "modulesFilter", MinHeight = 40 };
-        filters.ItemsSource = new[] { FoxUi.T("همه", "All"), FoxUi.T("سازگار با مسیر انتخابی", "Compatible with selected route"), FoxUi.T("انتخاب‌شده", "Selected preferences") };
+        var filters = new ComboBox { Name = "modulesFilter", MinHeight = 38 };
+        filters.ItemsSource = new[] { FoxUi.T("همه وضعیت‌ها", "All statuses"), FoxUi.T("سازگار با مسیر انتخابی", "Compatible with route"), FoxUi.T("فعال‌شده‌ها", "Enabled only") };
         filters.SelectedIndex = 0;
-        var refresh = new Button { Name = "modulesRefresh", Content = FoxUi.T("به‌روزرسانی وضعیت و سازگاری", "Refresh status and compatibility") };
+        var categoryFilter = "all";
+        var categoryChips = new WrapPanel { Orientation = Avalonia.Layout.Orientation.Horizontal };
+        var chipDefinitions = new (string Key, string Fa, string En)[]
+        {
+            ("all", "همه", "All"),
+            ("security", "امنیت", "Security"),
+            ("connection", "اتصال", "Connection"),
+            ("smart", "هوشمند", "Smart"),
+            ("tools", "ابزارها", "Tools"),
+        };
+        var chipButtons = new List<(string Key, Button Button)>();
+        var refresh = new Button { Name = "modulesRefresh", Content = FoxUi.T("به‌روزرسانی وضعیت", "Refresh status") };
         Avalonia.Automation.AutomationProperties.SetName(search, search.PlaceholderText);
         Avalonia.Automation.AutomationProperties.SetName(filters, FoxUi.T("فیلتر ماژول‌ها", "Filter modules"));
         var smartProfiles = new (DesktopSmartEngineProfile Mode, string Name)[]
@@ -133,42 +152,80 @@ internal sealed partial class ConnectionModulesView : UserControl
         var smartResult = Text("", "");
         smartResult.Name = "modulesSmartResult";
         smartResult.IsVisible = false;
+        Action? refreshUi = null;
         DisplayedProposal? displayed = null;
         CancellationTokenSource? activeApply = null;
-        var smartCard = Card("◎", "پیشنهاد هوشمند ماژول‌ها", "Smart Engine preview",
-            "انتخاب حالت چیزی ذخیره نمی‌کند. برای پذیرش پیشنهادهای همین مسیر، دکمهٔ ذخیره را بزنید. اگر بررسی خودکار را روشن کنید، بعد از اتصال یک درخواست اندازه‌گیری به مقصد تست تأخیرِ تنظیم‌شده فرستاده می‌شود. اتصال فعلی دوباره برقرار نمی‌شود.",
-            "Choosing a profile saves nothing. Use Save to accept the shown suggestions for this route. Enabling the automatic check sends one delay request to the configured test destination after connecting. The current connection will not restart.",
+        var smartCard = Card("◎", "پروفایل هوشمند", "Smart preset",
+            "پیشنهاد آماده برای مسیر فعلی؛ تغییر فقط با ذخیره اعمال می‌شود.",
+            "Preset suggestions for this route. Nothing changes until saved.",
             smartMode);
         ((StackPanel)smartCard.Child!).Children.Add(smartSummary);
         ((StackPanel)smartCard.Child!).Children.Add(smartRows);
         ((StackPanel)smartCard.Child!).Children.Add(smartApply);
         ((StackPanel)smartCard.Child!).Children.Add(undo);
         ((StackPanel)smartCard.Child!).Children.Add(smartResult);
-        var privacyHeading = Text("حریم خصوصی", "Privacy", 17);
-        var routeHeading = Text("اتصال", "Connection", 17);
-        var labHeading = Text("ابزار آزمایشی", "Experimental tool", 17);
+        var privacyHeading = CategoryHeading("امنیت و حریم خصوصی", "Security & privacy");
+        var routeHeading = CategoryHeading("اتصال و مسیریابی", "Connection & routing");
+        var smartHeading = CategoryHeading("هوشمند و بازیابی", "Smart & recovery");
+        var toolsHeading = CategoryHeading("عیب‌یابی و ابزارها", "Diagnostics & tools");
         var empty = Text("ماژولی با این فیلتر پیدا نشد.", "No modules match these filters.");
         var privacy = new[]
         {
-            Make(DesktopConnectionModule.Advertising, "⊘", "مسدودسازی دامنه‌های تبلیغاتی", "Block advertising domains",
-                "چند دامنهٔ منتخب تبلیغاتی را می‌بندد. تبلیغات داخل ویدیو را تضمینی حذف نمی‌کند.",
-                "Blocks selected ad domains. This does not guarantee in-video ad removal."),
-            Make(DesktopConnectionModule.Tracking, "◇", "مسدودسازی ردیاب‌های منتخب", "Block selected trackers",
-                "فقط چند دامنهٔ تحلیلی منتخب مسدود می‌شوند.",
-                "Only selected analytics domains are blocked."),
+            Make(DesktopConnectionModule.Advertising, "⊘", "مسدودسازی تبلیغات", "Block ads",
+                "بستن دامنه‌های تبلیغاتی شناخته‌شده.",
+                "Blocks selected ad domains."),
+            Make(DesktopConnectionModule.Tracking, "◇", "ضدردیابی", "Anti-tracking",
+                "بستن ردیاب‌های آماری و تحلیلی.",
+                "Blocks selected analytics trackers."),
+        };
+        var extraPrivacy = new[]
+        {
+            MakeExtra(0, _threatProtection, "◈", "محافظت تهدیدات", "Threat protection",
+                "مسدودسازی دامنه‌های مخرب و ماینینگ.",
+                "Blocks known cryptominer and malware domains.",
+                () => _config.GuiItem.BlockThreatDomains, value => _config.GuiItem.BlockThreatDomains = value),
+            MakeExtra(1, _ipv6Guard, "⛨", "محافظت نشت IPv6", "IPv6 leak guard",
+                "بستن ترافیک خروجی IPv6 برای جلوگیری از نشت.",
+                "Blocks IPv6 ::/0 egress on managed routes.",
+                () => _config.GuiItem.ProtectIpv6Leak, value => _config.GuiItem.ProtectIpv6Leak = value),
         };
         var route = new[]
         {
-            Make(DesktopConnectionModule.RouteCheck, "◎", "بررسی خودکار مسیر", "Automatic route check",
-                "پس از اتصال یک درخواست از مسیر متصل به مقصد تست تأخیرِ تنظیم‌شده می‌فرستد. موقعیت IP را بررسی نمی‌کند. بررسی ضروری آغاز اتصال جداست.",
-                "Sends one delay request through the connected route to the configured test destination, without an IP location lookup. The mandatory startup health check is separate."),
-            Make(DesktopConnectionModule.Udp443, "⇥", "مسدودسازی UDP روی پورت ۴۴۳", "Block UDP 443",
-                "برای عیب‌یابی HTTP/3؛ ممکن است روی برنامه‌های وابسته به این پورت اثر بگذارد.",
-                "Troubleshoot HTTP/3. Apps that rely on this port may be affected."),
+            Make(DesktopConnectionModule.RouteCheck, "◎", "پینگ و لوکیشن خودکار", "Auto ping & location",
+                "دریافت پینگ و کشور خروجی پس از اتصال.",
+                "Checks ping and exit location right after connecting."),
+            Make(DesktopConnectionModule.Udp443, "⇥", "مسدودسازی UDP/443", "Block UDP 443",
+                "غیرفعال‌سازی QUIC برای پایداری بهتر.",
+                "Disables QUIC UDP/443 on proxy routes."),
         };
-        var lab = Card("⌖", "آزمایش موقعیت GPS", "GPS location lab",
-            "مختصات دلخواه را در صفحهٔ آزمایش داخلی امتحان کنید. این ابزار GPS سیستم، مرورگر اصلی یا IP را تغییر نمی‌دهد.",
-            "Test custom coordinates in a local browser fixture. This does not change system GPS, your main browser, or your IP.", locationLab);
+        var extraRoute = new[]
+        {
+            MakeExtra(2, _iranRouting, "⊕", "مسیریابی هوشمند ایران", "Iran smart routing",
+                "عبور مستقیم دامنه‌های ‎.ir‎ بدون نیاز به قطع VPN.",
+                "Routes .ir domains directly while connected.",
+                () => _config.GuiItem.EnableIranSmartRouting, value => _config.GuiItem.EnableIranSmartRouting = value),
+            MakeExtra(3, _lanAccess, "⊞", "دسترسی شبکه محلی (LAN)", "Local network (LAN)",
+                "دسترسی مستقیم به روتر و دستگاه‌های شبکه داخلی.",
+                "Keeps private LAN subnets direct.",
+                () => _config.GuiItem.AllowLocalNetworkAccess, value => _config.GuiItem.AllowLocalNetworkAccess = value),
+        };
+        var quickCheckButton = new Button
+        {
+            Name = "modulesQuickHealthCheck",
+            Content = FoxUi.T("بررسی فوری پینگ و لوکیشن اتصال", "Check active ping & location"),
+            HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Stretch,
+        };
+        quickCheckButton.Click += async (_, _) =>
+        {
+            if (CoreManager.Instance.IsRunning)
+                await StatusBarViewModel.Instance.TestServerAvailability();
+        };
+        var quickCheckCard = Card("↻", "سنجش دستی سلامت اتصال", "Active connection probe",
+            "پینگ و لوکیشن سرور متصل فعلی را الان آزمایش می‌کند.",
+            "Tests current connected server ping and location on demand.", quickCheckButton);
+        var lab = Card("⌖", "آزمایشگاه موقعیت GPS", "GPS location lab",
+            "تست مختصات دلخواه در صفحهٔ آزمایش داخلی.",
+            "Test custom coordinates in the local fixture.", locationLab);
         var reportButton = new Button
         {
             Name = "modulesConnectionReport",
@@ -176,8 +233,8 @@ internal sealed partial class ConnectionModulesView : UserControl
             HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Stretch,
         };
         var report = Card("▤", "گزارش اتصال", "Connection report",
-            "فقط نتایج بررسی‌های اخیر اتصال را به‌صورت ZIP ذخیره می‌کند؛ لاگ خام، آدرس و اطلاعات حساب ندارد. چیزی ارسال نمی‌شود.",
-            "Saves only recent connection checks to a ZIP, without raw logs, addresses, or account details. Nothing is sent.", reportButton);
+            "ذخیرهٔ نتایج اخیر بررسی اتصال در فایل ZIP بدون لاگ خام.",
+            "Exports recent checks to ZIP without raw logs or accounts.", reportButton);
         const string reportCaption = "DicodeLoc.DicodeExportConnectionReport";
         reportButton.Bind(Button.ContentProperty, new Avalonia.Markup.Xaml.MarkupExtensions.DynamicResourceExtension(reportCaption));
         reportButton.Bind(Avalonia.Automation.AutomationProperties.NameProperty,
@@ -189,28 +246,74 @@ internal sealed partial class ConnectionModulesView : UserControl
         var exceptions = BuildManagedFilterExceptionsCard();
         Border? recovery = null;
         recovery = BuildModuleRecoveryCard(UpdateAndFilter);
-        var stack = new StackPanel { MaxWidth = 720, Spacing = 10, Margin = new Thickness(4, 6, 8, 12),
-            Children = { title, _active, search, filters, refresh, smartCard, recovery, privacyHeading } };
+        var filterRow = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto"), ColumnSpacing = 8 };
+        Grid.SetColumn(filters, 0);
+        Grid.SetColumn(refresh, 1);
+        filterRow.Children.Add(filters);
+        filterRow.Children.Add(refresh);
+        var stack = new StackPanel { MaxWidth = 740, Spacing = 8, Margin = new Thickness(4, 6, 8, 12),
+            Children = { title, _active, search, categoryChips, filterRow, privacyHeading } };
         foreach (var card in privacy) stack.Children.Add(card.Card);
+        foreach (var card in extraPrivacy) stack.Children.Add(card.Card);
         stack.Children.Add(exceptions);
         stack.Children.Add(routeHeading);
         foreach (var card in route) stack.Children.Add(card.Card);
+        foreach (var card in extraRoute) stack.Children.Add(card.Card);
+        stack.Children.Add(smartHeading);
+        stack.Children.Add(smartCard);
+        if (recovery is not null) stack.Children.Add(recovery);
+        stack.Children.Add(toolsHeading);
+        stack.Children.Add(quickCheckCard);
         stack.Children.Add(primaryLifecycle);
         stack.Children.Add(report);
         stack.Children.Add(structure);
-        stack.Children.Add(labHeading); stack.Children.Add(lab); stack.Children.Add(empty); stack.Children.Add(_error);
+        stack.Children.Add(lab);
+        stack.Children.Add(empty);
+        stack.Children.Add(_error);
         Content = new ScrollViewer
         {
             HorizontalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Disabled,
             Content = stack,
         };
 
+        void UpdateCategoryChips()
+        {
+            foreach (var (key, button) in chipButtons)
+            {
+                var selected = string.Equals(key, categoryFilter, StringComparison.Ordinal);
+                button.FontWeight = selected ? FontWeight.SemiBold : FontWeight.Normal;
+                button.Opacity = selected ? 1.0 : 0.72;
+                button.BorderThickness = new Thickness(selected ? 1.5 : 1);
+            }
+        }
+        foreach (var (key, fa, en) in chipDefinitions)
+        {
+            var chip = new Button
+            {
+                Name = $"modulesCat_{key}",
+                Content = FoxUi.T(fa, en),
+                Margin = new Thickness(0, 0, 6, 4),
+                Padding = new Thickness(10, 5),
+                CornerRadius = new CornerRadius(12),
+            };
+            chip.Click += (_, _) =>
+            {
+                categoryFilter = key;
+                UpdateCategoryChips();
+                Filter();
+            };
+            chipButtons.Add((key, chip));
+            categoryChips.Children.Add(chip);
+        }
+        UpdateCategoryChips();
+
         _error.Text = FoxUi.T("ذخیرهٔ تنظیمات انجام نشد. دوباره امتحان کنید.", "Settings could not be saved. Try again.");
         void Filter()
         {
             var query = SearchKey(search.Text);
-            foreach (var item in privacy.Concat(route))
-                item.Card.IsVisible =
+            bool InCat(string cat) => categoryFilter == "all" || categoryFilter == cat;
+            foreach (var item in privacy)
+                item.Card.IsVisible = InCat("security") &&
                     (query.Length == 0 || item.Search.Contains(query, StringComparison.OrdinalIgnoreCase)) &&
                     (filters.SelectedIndex switch
                     {
@@ -220,25 +323,85 @@ internal sealed partial class ConnectionModulesView : UserControl
                         2 => Read(item.Id),
                         _ => true,
                     });
-            exceptions.IsVisible = (filters.SelectedIndex != 2 || _config.GuiItem.ReadModulePreferences().ManagedFilterExceptions != 0) &&
+            foreach (var item in route)
+                item.Card.IsVisible = InCat("connection") &&
+                    (query.Length == 0 || item.Search.Contains(query, StringComparison.OrdinalIgnoreCase)) &&
+                    (filters.SelectedIndex switch
+                    {
+                        1 => CurrentCapability.Evaluate(item.Id) is var availability &&
+                            (DesktopModuleCapability.AllowsPreference(availability) ||
+                                availability == DesktopModuleCompatibility.AlreadyEnforced),
+                        2 => Read(item.Id),
+                        _ => true,
+                    });
+            foreach (var item in extraPrivacy)
+                item.Card.IsVisible = InCat("security") &&
+                    (query.Length == 0 || item.Search.Contains(query, StringComparison.OrdinalIgnoreCase)) &&
+                    (filters.SelectedIndex switch
+                    {
+                        1 => CurrentCapability.Evaluate(DesktopConnectionModule.Advertising) == DesktopModuleCompatibility.Supported,
+                        2 => item.Read(),
+                        _ => true,
+                    });
+            foreach (var item in extraRoute)
+                item.Card.IsVisible = InCat("connection") &&
+                    (query.Length == 0 || item.Search.Contains(query, StringComparison.OrdinalIgnoreCase)) &&
+                    (filters.SelectedIndex switch
+                    {
+                        1 => CurrentCapability.Evaluate(DesktopConnectionModule.Advertising) == DesktopModuleCompatibility.Supported,
+                        2 => item.Read(),
+                        _ => true,
+                    });
+            exceptions.IsVisible = InCat("security") &&
+                (filters.SelectedIndex != 2 || _config.GuiItem.ReadModulePreferences().ManagedFilterExceptions != 0) &&
                 (filters.SelectedIndex != 1 || CurrentCapability.Evaluate(DesktopConnectionModule.Advertising) == DesktopModuleCompatibility.Supported ||
                     CurrentCapability.Evaluate(DesktopConnectionModule.Tracking) == DesktopModuleCompatibility.Supported) &&
                 (query.Length == 0 || SearchKey("استثناهای مسدودسازی تبلیغات و ردیاب‌ها filter exceptions advertising trackers")
                     .Contains(query, StringComparison.OrdinalIgnoreCase));
-            privacyHeading.IsVisible = exceptions.IsVisible || privacy.Any(item => item.Card.IsVisible);
-            routeHeading.IsVisible = route.Any(item => item.Card.IsVisible);
-            labHeading.IsVisible = lab.IsVisible = filters.SelectedIndex == 0 &&
-                (query.Length == 0 || "آزمایش موقعیت GPS Location lab".Contains(query, StringComparison.OrdinalIgnoreCase));
-            primaryLifecycle.IsVisible = filters.SelectedIndex != 2 &&
-                (query.Length == 0 || SearchKey("وضعیت محلی هسته عیب یابی core health local lifecycle troubleshoot").Contains(query, StringComparison.OrdinalIgnoreCase));
-            report.IsVisible = filters.SelectedIndex != 2 &&
-                (query.Length == 0 || SearchKey("گزارش اتصال عیب یابی connection diagnostics report").Contains(query, StringComparison.OrdinalIgnoreCase));
-            if (recovery is not null) recovery.IsVisible = filters.SelectedIndex == 0 &&
+            privacyHeading.IsVisible = exceptions.IsVisible || privacy.Any(item => item.Card.IsVisible) || extraPrivacy.Any(item => item.Card.IsVisible);
+            routeHeading.IsVisible = route.Any(item => item.Card.IsVisible) || extraRoute.Any(item => item.Card.IsVisible);
+            smartCard.IsVisible = InCat("smart") && filters.SelectedIndex != 2 &&
+                (query.Length == 0 || SearchKey("پیشنهاد هوشمند smart preset profile").Contains(query, StringComparison.OrdinalIgnoreCase));
+            if (recovery is not null) recovery.IsVisible = InCat("smart") && filters.SelectedIndex == 0 &&
                 (query.Length == 0 || SearchKey("بازیابی ذخیره نقطه بازگشت module settings recovery checkpoint").Contains(query, StringComparison.OrdinalIgnoreCase));
-            structure.IsVisible = filters.SelectedIndex != 2 &&
+            smartHeading.IsVisible = smartCard.IsVisible || recovery?.IsVisible == true;
+            quickCheckCard.IsVisible = InCat("tools") && filters.SelectedIndex != 2 &&
+                (query.Length == 0 || SearchKey("سنجش فوری سلامت پینگ لوکیشن active probe health ping location").Contains(query, StringComparison.OrdinalIgnoreCase));
+            lab.IsVisible = InCat("tools") && filters.SelectedIndex == 0 &&
+                (query.Length == 0 || "آزمایشگاه موقعیت GPS Location lab".Contains(query, StringComparison.OrdinalIgnoreCase));
+            primaryLifecycle.IsVisible = InCat("tools") && filters.SelectedIndex != 2 &&
+                (query.Length == 0 || SearchKey("وضعیت محلی هسته عیب یابی core health local lifecycle troubleshoot").Contains(query, StringComparison.OrdinalIgnoreCase));
+            report.IsVisible = InCat("tools") && filters.SelectedIndex != 2 &&
+                (query.Length == 0 || SearchKey("گزارش اتصال عیب یابی connection diagnostics report").Contains(query, StringComparison.OrdinalIgnoreCase));
+            structure.IsVisible = InCat("tools") && filters.SelectedIndex != 2 &&
                 (query.Length == 0 || SearchKey("بررسی ساختار کانفیگ JSON configuration structure check").Contains(query, StringComparison.OrdinalIgnoreCase));
-            empty.IsVisible = !privacyHeading.IsVisible && !routeHeading.IsVisible && !labHeading.IsVisible &&
-                !primaryLifecycle.IsVisible && !report.IsVisible && !structure.IsVisible && recovery?.IsVisible != true;
+            toolsHeading.IsVisible = quickCheckCard.IsVisible || lab.IsVisible || primaryLifecycle.IsVisible || report.IsVisible || structure.IsVisible;
+            empty.IsVisible = !privacyHeading.IsVisible && !routeHeading.IsVisible && !smartHeading.IsVisible && !toolsHeading.IsVisible;
+        }
+
+        (Border Card, string Search, Func<bool> Read) MakeExtra(int badgeIndex, ToggleSwitch toggle, string icon,
+            string fa, string en, string faInfo, string enInfo, Func<bool> getter, Action<bool> setter)
+        {
+            var badge = _extraBadges[badgeIndex];
+            var card = Card(icon, fa, en, faInfo, enInfo, toggle);
+            ((StackPanel)card.Child!).Children.Add(badge);
+            toggle.IsCheckedChanged += async (_, _) =>
+            {
+                if (_syncing) return;
+                var next = toggle.IsChecked == true;
+                if (getter() == next) return;
+                if (next && CurrentCapability.Evaluate(DesktopConnectionModule.Advertising) != DesktopModuleCompatibility.Supported)
+                {
+                    _syncing = true;
+                    toggle.IsChecked = false;
+                    _syncing = false;
+                    return;
+                }
+                setter(next);
+                await ConfigHandler.SaveConfig(_config);
+                refreshUi?.Invoke();
+            };
+            return (card, SearchKey($"{fa} {en} {faInfo} {enInfo}"), getter);
         }
 
         (DesktopConnectionModule Id, Border Card, string Search) Make(DesktopConnectionModule id, string icon,
@@ -298,6 +461,7 @@ internal sealed partial class ConnectionModulesView : UserControl
                 smartRows.Children.Add(line);
             }
         }
+        refreshUi = UpdateAndFilter;
 
         async Task RefreshAndUpdate()
         {
@@ -491,12 +655,10 @@ internal sealed partial class ConnectionModulesView : UserControl
         {
             var compatibility = CurrentCapability.Evaluate(module);
             var reason = module == DesktopConnectionModule.RouteCheck && compatibility == DesktopModuleCompatibility.Supported
-                ? FoxUi.T("در آخرین به‌روزرسانی، اتصال همین پروفایل برای سنجش آماده بود. این صفحه سنجش تازه‌ای اجرا نمی‌کند.",
-                    "At last refresh, this profile had a ready connection for measurement. This view does not run a new check.")
+                ? FoxUi.T("در این اتصال آمادهٔ سنجش بود.", "Ready on current connection.")
                 : CapabilityReason(compatibility);
             var saved = Read(module);
-            badge.Text = (saved ? FoxUi.T("تنظیم ذخیره‌شده: روشن", "Saved preference: on") :
-                FoxUi.T("تنظیم ذخیره‌شده: خاموش", "Saved preference: off")) + " · " + reason;
+            badge.Text = (saved ? FoxUi.T("روشن", "On") : FoxUi.T("خاموش", "Off")) + " · " + reason;
             if (module == DesktopConnectionModule.Advertising)
                 badge.Text += "\n" + FilterStartupDetails(filterStartup.Advertising, saved, advertising: true);
             if (module == DesktopConnectionModule.Tracking)
@@ -507,6 +669,21 @@ internal sealed partial class ConnectionModulesView : UserControl
             _switches[module].IsEnabled = canToggle;
             if (module == DesktopConnectionModule.RouteCheck)
                 UpdateBasicRouteCheck(canToggle, reason);
+        }
+        var extraStates = new[]
+        {
+            _config.GuiItem.BlockThreatDomains,
+            _config.GuiItem.ProtectIpv6Leak,
+            _config.GuiItem.EnableIranSmartRouting,
+            _config.GuiItem.AllowLocalNetworkAccess,
+        };
+        var extraCompat = CurrentCapability.Evaluate(DesktopConnectionModule.Advertising);
+        var extraReason = CapabilityReason(extraCompat);
+        for (var i = 0; i < _extraToggles.Length; i++)
+        {
+            var saved = extraStates[i];
+            _extraToggles[i].IsEnabled = !_syncing && (saved || extraCompat == DesktopModuleCompatibility.Supported);
+            _extraBadges[i].Text = (saved ? FoxUi.T("روشن", "On") : FoxUi.T("خاموش", "Off")) + " · " + extraReason;
         }
     }
 
@@ -559,10 +736,10 @@ internal sealed partial class ConnectionModulesView : UserControl
 
     private void UpdateBasicRouteCheck(bool canToggle, string reason)
     {
-        var caption = FoxUi.T("سنجش خودکار تأخیر پس از اتصال", "Automatically check latency after connecting");
+        var caption = FoxUi.T("سنجش خودکار پینگ و لوکیشن پس از اتصال", "Automatically check ping and location after connecting");
         var details = FoxUi.T(
-            "در اتصال سازگار بعدی، تأخیر مقصد تست یک بار سنجیده می‌شود. موقعیت IP بررسی نمی‌شود و ذخیرهٔ این گزینه اتصال را از نو برقرار نمی‌کند.",
-            "Measures delay to the configured test destination once on the next compatible connection. Does not look up IP location or reconnect when saved.");
+            "در اتصال سازگار بعدی، پینگ و موقعیت خروجی یک‌بار سنجیده می‌شوند؛ ذخیرهٔ این گزینه اتصال را از نو برقرار نمی‌کند.",
+            "Measures ping and exit location once on the next compatible connection; saving does not reconnect.");
         _basicCheck.IsEnabled = canToggle;
         _basicCheckCaption.Text = caption;
         _basicCheckDetails.Text = details + " " + reason;
@@ -606,6 +783,10 @@ internal sealed partial class ConnectionModulesView : UserControl
         _trackers.IsChecked = choices.Tracking;
         _udp443.IsChecked = choices.Udp443;
         _routeCheck.IsChecked = _basicCheck.IsChecked = choices.RouteCheck;
+        _threatProtection.IsChecked = _config.GuiItem.BlockThreatDomains;
+        _ipv6Guard.IsChecked = _config.GuiItem.ProtectIpv6Leak;
+        _iranRouting.IsChecked = _config.GuiItem.EnableIranSmartRouting;
+        _lanAccess.IsChecked = _config.GuiItem.AllowLocalNetworkAccess;
     }
 
     private async Task Change(DesktopConnectionModule module, bool enabled, Action refreshView)
@@ -688,23 +869,28 @@ internal sealed partial class ConnectionModulesView : UserControl
     private static string SearchKey(string? text) =>
         (text ?? "").Trim().Replace('ي', 'ی').Replace('ك', 'ک').Replace("\u200c", "", StringComparison.Ordinal);
 
-    private static TextBlock Text(string fa, string en, double size = 14) =>
+    private static TextBlock CategoryHeading(string fa, string en) =>
+        new() { Text = FoxUi.T(fa, en), FontSize = 15, FontWeight = FontWeight.SemiBold, Opacity = 0.85, Margin = new Thickness(2, 6, 2, 0), TextWrapping = TextWrapping.Wrap };
+
+    private static TextBlock Text(string fa, string en, double size = 13) =>
         new() { Text = FoxUi.T(fa, en), FontSize = size, TextWrapping = TextWrapping.Wrap };
 
     private static Border Card(string icon, string fa, string en, string faDescription, string enDescription, Control? accessory = null)
     {
-        var heading = new Grid { ColumnDefinitions = new ColumnDefinitions("24,*"), ColumnSpacing = 8 };
-        var title = Text(fa, en, 16);
+        var heading = new Grid { ColumnDefinitions = new ColumnDefinitions("22,*"), ColumnSpacing = 8 };
+        var title = Text(fa, en, 14.5);
         title.FontWeight = FontWeight.SemiBold;
         Grid.SetColumn(title, 1);
-        heading.Children.Add(new TextBlock { Text = icon, FontSize = 17 });
+        heading.Children.Add(new TextBlock { Text = icon, FontSize = 15, VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center });
         heading.Children.Add(title);
-        var body = new StackPanel { Spacing = 6, Children = { heading, Text(faDescription, enDescription) } };
+        var subtitle = Text(faDescription, enDescription, 12.5);
+        subtitle.Opacity = 0.78;
+        var body = new StackPanel { Spacing = 4, Children = { heading, subtitle } };
         if (accessory is not null)
         {
             Avalonia.Automation.AutomationProperties.SetName(accessory, title.Text);
             body.Children.Add(accessory);
         }
-        return new Border { Classes = { "DicodeCard" }, Padding = new Thickness(12), Child = body };
+        return new Border { Classes = { "DicodeCard" }, Padding = new Thickness(11), Child = body };
     }
 }

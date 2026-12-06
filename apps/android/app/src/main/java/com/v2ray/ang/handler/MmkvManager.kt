@@ -98,7 +98,9 @@ object MmkvManager {
         val epoch = moduleGate?.currentArchiveEpoch() ?: return null
         val key = ModulePreferenceRecord.KEY
         val saved = if (!settingsStorage.containsKey(key)) {
-            ModulePreferenceRecord.legacy(AndroidManagedModules.legacyValues { settingsStorage.decodeBool(it, false) })
+            ModulePreferenceRecord.legacy(AndroidManagedModules.legacyValues {
+                settingsStorage.decodeBool(it, it == AndroidManagedModules.LEGACY_DIAGNOSTIC_KEY)
+            })
         } else {
             settingsStorage.decodeString(key)?.let(ModulePreferenceRecord::decode)
         }

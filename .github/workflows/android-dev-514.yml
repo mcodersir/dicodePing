@@ -1,7 +1,7 @@
-name: Android development checks 5.1.4
+name: Android development checks 5.1.5
 on:
   push:
-    branches: [codex/dev-5.1.4]
+    branches: [codex/dev-5.1.4, codex/dev-5.1.5]
     paths: ['apps/android/**', 'apps/fox-helper/**', 'scripts/**', '.github/workflows/android-dev-514.yml']
 env:
   DICODE_GEODATA_PINS: scripts/geodata-pins-5.0.9.json
@@ -108,7 +108,7 @@ jobs:
     - name: Compile development APK and run Android tests
       id: develop_apk
       working-directory: apps/android
-      run: ./gradlew testFdroidDebugUnitTest assembleFdroidDebug --no-daemon -PdicodeVersion=5.1.4-dev -PdicodeDebugVersionCode=501004
+      run: ./gradlew testFdroidDebugUnitTest assembleFdroidDebug --no-daemon -PdicodeVersion=5.1.5-dev -PdicodeDebugVersionCode=501005
     - name: Build the exact v5.1.2 debug baseline
       shell: bash
       run: |
@@ -133,7 +133,7 @@ jobs:
       run: |
         work="$RUNNER_TEMP/dicode-debug-upgrade-apks"
         mkdir -p "$work"
-        candidate="$GITHUB_WORKSPACE/apps/android/app/build/outputs/apk/fdroid/debug/DicodePing-5.1.4-dev-x86_64.apk"
+        candidate="$GITHUB_WORKSPACE/apps/android/app/build/outputs/apk/fdroid/debug/DicodePing-5.1.5-dev-x86_64.apk"
         baseline="$RUNNER_TEMP/dicode-debug-512/apps/android/app/build/outputs/apk/fdroid/debug/DicodePing-5.1.2-x86_64.apk"
         signer="$ANDROID_HOME/build-tools/37.0.0/apksigner"
         for key in upgrade different; do
@@ -181,7 +181,7 @@ jobs:
         test ! -e "$primary_reports"
         mv "$reports/connected" "$primary_reports"
         status=0
-        ./gradlew connectedFdroidDebugAndroidTest --no-daemon -PdicodeVersion=5.1.4-dev -PdicodeDebugVersionCode=501004 \
+        ./gradlew connectedFdroidDebugAndroidTest --no-daemon -PdicodeVersion=5.1.5-dev -PdicodeDebugVersionCode=501005 \
           '-Pandroid.testInstrumentationRunnerArguments.class=com.v2ray.ang.core.FoxNativeTest#normalVlessVpnStartsPassesTrafficAndSurvivesASecondSession' || status=$?
         (adb logcat -d -s 'DicodeVlessProof514:I' '*:S' | grep -Eo \
           'HEV=(true|false) TLS=(true|false) hits=[0-9]{1,6} server=(true|false) vpn=(true|false) http=(true|false) kind=[A-Za-z0-9]{1,80} stage=(idle|connect|response) localSocks=(true|false)|fixtureRaw=[a-z0-9_]{1,35} generated=(unavailable|socks_(true|false)_peer_(true|false))' | tail -n 8) || true
@@ -212,8 +212,8 @@ jobs:
         ram-size: 4096M
         disable-animations: true
         script: |
-          cd "$GITHUB_WORKSPACE/apps/android" && ./gradlew connectedFdroidDebugAndroidTest --no-daemon -PdicodeVersion=5.1.4-dev -PdicodeDebugVersionCode=501004 -Pandroid.testInstrumentationRunnerArguments.class=com.v2ray.ang.ui.main.AppearanceSetupActivityTest,com.v2ray.ang.ui.modules.ModulesActivityTest,com.v2ray.ang.core.AndroidSmartRouteApplyIntegrationTest,com.v2ray.ang.ui.modules.ModuleRuntimeStatus514IntegrationTest,com.v2ray.ang.ui.modules.ModuleConnectionReport514Test,com.v2ray.ang.ui.modules.ModuleSettingsRecovery514IntegrationTest,com.v2ray.ang.ui.modules.ModuleJsonStructure514IntegrationTest,com.v2ray.ang.ui.modules.ModuleDomainExceptions514IntegrationTest,com.v2ray.ang.ui.main.MainGlassChromeTest,com.v2ray.ang.receiver.VpnNotificationActionNativeTest,com.v2ray.ang.ui.compose.GlassLoadingTest,com.v2ray.ang.ui.main.MainConnectionStatusTest,com.v2ray.ang.ui.settings.OptionalAndroidCoresTest,com.v2ray.ang.ui.settings.OptionalCoreSplitCatalogTest,com.v2ray.ang.ui.settings.LocalDeviceGpsCardTest,com.v2ray.ang.ui.settings.SettingsLanguageActivityTest,com.v2ray.ang.ui.main.FoxCountrySearchTest,com.v2ray.ang.ui.main.FoxLoginWebViewHostTest,com.v2ray.ang.ui.main.LivePingOrderTest,com.v2ray.ang.ui.main.RemoteNavigationTest,com.v2ray.ang.ui.main.MainActivityRemoteTest,com.v2ray.ang.ui.backup.LocalBackupMmkvNativeTest,com.v2ray.ang.ui.main.FoxAutomaticWarpCardTest,com.v2ray.ang.core.FoxGatewayProtectBrokerTest,com.v2ray.ang.core.FoxOwnedProviderUnixBridgeTest,com.v2ray.ang.core.FoxAutomaticWarpOwnerTest,com.v2ray.ang.core.FoxNativeTest#diagnosticArchiveContainsFailureDetailsWithoutCredentials
-          python "$GITHUB_WORKSPACE/scripts/verify-android-debug-upgrade.py" --baseline "$RUNNER_TEMP/dicode-debug-upgrade-apks/baseline.apk" --candidate "$RUNNER_TEMP/dicode-debug-upgrade-apks/candidate.apk" --wrong-signer "$RUNNER_TEMP/dicode-debug-upgrade-apks/wrong-signer.apk" --candidate-version-name 5.1.4-dev --candidate-version-code 55100400
+          cd "$GITHUB_WORKSPACE/apps/android" && ./gradlew connectedFdroidDebugAndroidTest --no-daemon -PdicodeVersion=5.1.5-dev -PdicodeDebugVersionCode=501005 -Pandroid.testInstrumentationRunnerArguments.class=com.v2ray.ang.ui.main.AppearanceSetupActivityTest,com.v2ray.ang.ui.modules.ModulesActivityTest,com.v2ray.ang.core.AndroidSmartRouteApplyIntegrationTest,com.v2ray.ang.ui.modules.ModuleRuntimeStatus514IntegrationTest,com.v2ray.ang.ui.modules.ModuleConnectionReport514Test,com.v2ray.ang.ui.modules.ModuleSettingsRecovery514IntegrationTest,com.v2ray.ang.ui.modules.ModuleJsonStructure514IntegrationTest,com.v2ray.ang.ui.modules.ModuleDomainExceptions514IntegrationTest,com.v2ray.ang.ui.main.MainGlassChromeTest,com.v2ray.ang.receiver.VpnNotificationActionNativeTest,com.v2ray.ang.ui.compose.GlassLoadingTest,com.v2ray.ang.ui.main.MainConnectionStatusTest,com.v2ray.ang.ui.settings.OptionalAndroidCoresTest,com.v2ray.ang.ui.settings.OptionalCoreSplitCatalogTest,com.v2ray.ang.ui.settings.LocalDeviceGpsCardTest,com.v2ray.ang.ui.settings.SettingsLanguageActivityTest,com.v2ray.ang.ui.main.FoxCountrySearchTest,com.v2ray.ang.ui.main.FoxLoginWebViewHostTest,com.v2ray.ang.ui.main.LivePingOrderTest,com.v2ray.ang.ui.main.RemoteNavigationTest,com.v2ray.ang.ui.main.MainActivityRemoteTest,com.v2ray.ang.ui.backup.LocalBackupMmkvNativeTest,com.v2ray.ang.ui.main.FoxAutomaticWarpCardTest,com.v2ray.ang.core.FoxGatewayProtectBrokerTest,com.v2ray.ang.core.FoxOwnedProviderUnixBridgeTest,com.v2ray.ang.core.FoxAutomaticWarpOwnerTest,com.v2ray.ang.core.FoxNativeTest#diagnosticArchiveContainsFailureDetailsWithoutCredentials
+          python "$GITHUB_WORKSPACE/scripts/verify-android-debug-upgrade.py" --baseline "$RUNNER_TEMP/dicode-debug-upgrade-apks/baseline.apk" --candidate "$RUNNER_TEMP/dicode-debug-upgrade-apks/candidate.apk" --wrong-signer "$RUNNER_TEMP/dicode-debug-upgrade-apks/wrong-signer.apk" --candidate-version-name 5.1.5-dev --candidate-version-code 55100500
           bash "$RUNNER_TEMP/dicode-vless-api36.sh"
     - name: Summarize Android emulator test results
       if: always()

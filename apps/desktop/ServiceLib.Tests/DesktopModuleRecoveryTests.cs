@@ -45,7 +45,7 @@ public sealed class DesktopModuleRecoveryTests : IDisposable
         config.GuiItem.AutoRun = true;
         var preview = await SaveThenChange(store, config);
         var savedCheckpoint = await File.ReadAllTextAsync(CheckpointPath, Token);
-        Assert.Equal("{\"schema\":1,\"modules\":{\"ad_block\":true,\"anti_tracking\":false,\"udp_443_block\":false,\"connection_route_check\":false}}", savedCheckpoint);
+        Assert.Equal("{\"schema\":1,\"modules\":{\"ad_block\":true,\"anti_tracking\":false,\"udp_443_block\":false,\"connection_route_check\":true}}", savedCheckpoint);
         Assert.DoesNotContain("sensitive-private-profile-id", savedCheckpoint);
         Assert.False(File.Exists(SettingsPath));       // Preview did not write the app config.
         Assert.False(config.GuiItem.BlockManagedAdvertisingDomains);

@@ -21,7 +21,7 @@ public sealed class DesktopModuleManagerTests
         Assert.Equal("connection_route_check", manager.Describe(DesktopConnectionModule.RouteCheck)!.Id);
         Assert.Equal("udp_443_block", manager.Describe(DesktopConnectionModule.Udp443)!.Id);
         Assert.Equal("location_fixture", manager.Describe(DesktopConnectionModule.LocationLab)!.Id);
-        Assert.False(manager.Describe(DesktopConnectionModule.RouteCheck)!.DefaultEnabled);
+        Assert.True(manager.Describe(DesktopConnectionModule.RouteCheck)!.DefaultEnabled);
         Assert.Equal(DesktopModuleCompatibility.Supported, manager.Resolve(DesktopConnectionModule.Advertising, Standard));
         Assert.Equal(DesktopModuleCompatibility.PermissionRequired, manager.Resolve(DesktopConnectionModule.Advertising,
             Standard with { Tun = true, TunPermission = false }));

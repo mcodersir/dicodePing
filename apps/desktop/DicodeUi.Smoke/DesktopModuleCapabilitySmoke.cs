@@ -57,30 +57,35 @@ internal static class DesktopModuleCapabilitySmoke
             throw new Exception("A stopped core must not present managed filter rule evidence");
 
         var baseline = config.GuiItem.ReadModulePreferences().Values;
-        if (baseline.RouteCheck) throw new Exception("Controlled initial automatic route check is already enabled");
+        if (!baseline.RouteCheck) throw new Exception("Default automatic route check must be enabled in 5.1.5");
         var session = CoreManager.Instance.SessionId;
         var routeBadge = Find<TextBlock>("modulesStatusRouteCheck");
         Wait(() => basic.IsEnabled && routeCheck.IsEnabled &&
+            basic.IsChecked == true && routeCheck.IsChecked == true &&
             basicDetails.Text?.Contains("اکنون مسیر آماده‌ای برای سنجش تأیید نشده") == true &&
             routeBadge.Text?.Contains("اکنون مسیر آماده‌ای برای سنجش تأیید نشده") == true);
         applyLanguage.Invoke(null, ["en"]);
         Wait(() => basicDetails.Text?.Contains("no ready route for measurement is confirmed now") == true &&
             routeBadge.Text?.Contains("Available for the next compatible connection") == true);
         applyLanguage.Invoke(null, ["fa"]);
+        basic.IsChecked = false;
+        Wait(() => basic.IsChecked != true && routeCheck.IsChecked != true &&
+            ConfigHandler.LoadConfig()?.GuiItem.ReadModulePreferences().Values.RouteCheck == false);
+        var offBaseline = config.GuiItem.ReadModulePreferences().Values;
         config.IndexId = raw;
         // A click on a once-valid checkbox must still be rejected if the selection just changed.
         basic.IsChecked = true;
         Wait(() => !basic.IsEnabled && !routeCheck.IsEnabled && basic.IsChecked != true &&
             routeCheck.IsChecked != true && basicDetails.Text?.Contains("JSON") == true);
-        if (config.GuiItem.ReadModulePreferences().Values != baseline ||
-            AutomationProperties.GetName(basic) != "سنجش خودکار تأخیر پس از اتصال" ||
+        if (config.GuiItem.ReadModulePreferences().Values != offBaseline ||
+            AutomationProperties.GetName(basic) != "سنجش خودکار پینگ و لوکیشن پس از اتصال" ||
             AutomationProperties.GetHelpText(basic) != basicDetails.Text ||
-            basicDetails.Text?.Contains("موقعیت IP بررسی نمی‌شود") != true)
+            basicDetails.Text?.Contains("پینگ و موقعیت خروجی") != true)
             throw new Exception("The Persian Basic settings control did not explain or reject an unsupported route");
         applyLanguage.Invoke(null, ["en"]);
-        Wait(() => AutomationProperties.GetName(basic) == "Automatically check latency after connecting" &&
+        Wait(() => AutomationProperties.GetName(basic) == "Automatically check ping and location after connecting" &&
             basicDetails.Text?.Contains("Imported JSON") == true &&
-            basicDetails.Text.Contains("Does not look up IP location") &&
+            basicDetails.Text.Contains("Measures ping and exit location") &&
             trackerDetails.Text?.Contains("At last refresh: The tracking rule was unverified") == true &&
             badge.Text?.Contains("At last refresh: The advertising rule was unverified") == true &&
             udpDetails.Text?.Contains("At last refresh: The app's UDP/443 rule was unverified") == true);
@@ -93,7 +98,7 @@ internal static class DesktopModuleCapabilitySmoke
         basic.IsChecked = true;
         Wait(() => basic.IsEnabled && routeCheck.IsEnabled && routeCheck.IsChecked == true);
         var persisted = ConfigHandler.LoadConfig()?.GuiItem.ReadModulePreferences().Values;
-        if (persisted != (baseline with { RouteCheck = true }))
+        if (persisted != (offBaseline with { RouteCheck = true }))
             throw new Exception("Basic settings must change only the saved automatic route check preference");
 
         config.IndexId = raw;
@@ -104,7 +109,8 @@ internal static class DesktopModuleCapabilitySmoke
             throw new Exception("Basic and Modules must let users turn off a saved preference on an unsupported route");
         basic.IsChecked = false;
         Wait(() => !basic.IsEnabled && !routeCheck.IsEnabled && routeCheck.IsChecked != true &&
-            ConfigHandler.LoadConfig()?.GuiItem.ReadModulePreferences().Values == baseline);
+            ConfigHandler.LoadConfig()?.GuiItem.ReadModulePreferences().Values == offBaseline);
+        baseline = config.GuiItem.ReadModulePreferences().Values;
         if (CoreManager.Instance.IsRunning || CoreManager.Instance.SessionId != session ||
             ConnectionHandler.ReadAutomaticRouteCheckStatus() != AutomaticRouteCheckStatus.NoActiveConnection)
             throw new Exception("Basic settings refresh or save must not start a connection or a measurement");
@@ -151,7 +157,7 @@ internal static class DesktopModuleCapabilitySmoke
         Wait(() => ad.IsEnabled);
         var automaticStatus = Find<TextBlock>("modulesAutomaticCheckStatus");
         if (automaticStatus.Text?.Contains("اتصال فعالی وجود نداشت.") != true ||
-            refresh.Content?.ToString() != "به‌روزرسانی وضعیت و سازگاری" ||
+            refresh.Content?.ToString() != "به‌روزرسانی وضعیت" ||
             ReferenceEquals(automaticStatus, Find<TextBlock>("modulesStatusRouteCheck")))
             throw new Exception("The last automatic check did not remain separate from the saved preference");
         var routeHistoryHeading = Find<TextBlock>("modulesRouteHistoryHeading");
@@ -229,11 +235,22 @@ internal static class DesktopModuleCapabilitySmoke
         config.IndexId = managed;
         config.TunModeItem.EnableTun = true;
         refresh.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-        Wait(() => Find<TextBlock>("modulesStatusUdp443").Text?.Contains(
-            "TUN سازگار از قبل UDP/443 را مسدود می‌کند", StringComparison.Ordinal) == true);
-        if (!ad.IsEnabled || !tracker.IsEnabled || udp.IsEnabled || udp.IsChecked == true ||
-            config.GuiItem.BlockManagedUdp443)
-            throw new Exception("Forced managed TUN policy was misrepresented as a saved switch");
+        if (OperatingSystem.IsWindows() && !ServiceLib.Common.Utils.IsAdministrator())
+        {
+            Wait(() => Find<TextBlock>("modulesStatusUdp443").Text?.Contains(
+                "برای TUN ویندوز دسترسی مدیر لازم است", StringComparison.Ordinal) == true);
+            if (ad.IsEnabled || tracker.IsEnabled || udp.IsEnabled || udp.IsChecked == true ||
+                config.GuiItem.BlockManagedUdp443)
+                throw new Exception("Windows non-admin TUN state was misrepresented");
+        }
+        else
+        {
+            Wait(() => Find<TextBlock>("modulesStatusUdp443").Text?.Contains(
+                "TUN سازگار از قبل UDP/443 را مسدود می‌کند", StringComparison.Ordinal) == true);
+            if (!ad.IsEnabled || !tracker.IsEnabled || udp.IsEnabled || udp.IsChecked == true ||
+                config.GuiItem.BlockManagedUdp443)
+                throw new Exception("Forced managed TUN policy was misrepresented as a saved switch");
+        }
         config.TunModeItem.EnableTun = false;
         DesktopManagedFilterExceptionsSmoke.Verify(window, Find<Button>("modulesFilterExceptions"), search, applyLanguage, Wait);
         window.Close();

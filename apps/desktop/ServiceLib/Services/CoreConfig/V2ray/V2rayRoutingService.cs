@@ -111,6 +111,46 @@ public partial class CoreConfigV2rayService
                         domain = ManagedConnectionAdBlock.XrayDomains(filterExceptions),
                         outboundTag = Global.BlockTag,
                     }, _coreConfig.routing.rules);
+                if (manager.CanApplyExtraManagedRouting(context))
+                {
+                    if (_config.GuiItem.AllowLocalNetworkAccess)
+                    {
+                        _coreConfig.routing.rules.Insert(0, new RulesItem4Ray
+                        {
+                            type = "field",
+                            ip = ManagedConnectionAdBlock.LocalPrivateCidrs(),
+                            outboundTag = Global.DirectTag,
+                        });
+                    }
+                    if (_config.GuiItem.BlockThreatDomains)
+                    {
+                        _coreConfig.routing.rules.Insert(0, new RulesItem4Ray
+                        {
+                            type = "field",
+                            domain = ManagedConnectionAdBlock.XrayThreatDomains(),
+                            outboundTag = Global.BlockTag,
+                        });
+                    }
+                    if (_config.GuiItem.EnableIranSmartRouting)
+                    {
+                        _coreConfig.routing.rules.Insert(0, new RulesItem4Ray
+                        {
+                            type = "field",
+                            domain = ["domain:ir"],
+                            outboundTag = Global.DirectTag,
+                        });
+                    }
+                    if (_config.GuiItem.ProtectIpv6Leak && !_coreConfig.routing.rules.Any(rule =>
+                        rule.outboundTag == Global.BlockTag && rule.ip?.Contains("::/0") == true))
+                    {
+                        _coreConfig.routing.rules.Add(new RulesItem4Ray
+                        {
+                            type = "field",
+                            ip = ["::/0"],
+                            outboundTag = Global.BlockTag,
+                        });
+                    }
+                }
                 AddDomainFilterRules();
                 var processDirect = (JsonUtils.Deserialize<List<RulesItem>>(context.RoutingItem?.RuleSet ?? "[]") ?? [])
                     .Where(x => x.Enabled && x.OutboundTag == Global.DirectTag && x.Process?.Count > 0)

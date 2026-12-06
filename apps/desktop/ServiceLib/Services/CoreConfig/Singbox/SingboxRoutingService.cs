@@ -319,6 +319,43 @@ public partial class CoreConfigSingboxService
                     domain_regex = ManagedConnectionAdBlock.SingboxDomains(filterExceptions),
                     action = "reject",
                 }, _coreConfig.route.rules);
+            if (manager.CanApplyExtraManagedRouting(context))
+            {
+                if (_config.GuiItem.AllowLocalNetworkAccess)
+                {
+                    var insertAt = _coreConfig.route.rules.FindIndex(rule => rule.action == "sniff");
+                    _coreConfig.route.rules.Insert(insertAt >= 0 ? insertAt + 1 : 0, new Rule4Sbox
+                    {
+                        ip_cidr = ManagedConnectionAdBlock.LocalPrivateCidrs(),
+                        outbound = Global.DirectTag,
+                    });
+                }
+                if (_config.GuiItem.BlockThreatDomains)
+                {
+                    _coreConfig.route.rules.Add(new Rule4Sbox
+                    {
+                        domain_regex = ManagedConnectionAdBlock.SingboxThreatDomains(),
+                        action = "reject",
+                    });
+                }
+                if (_config.GuiItem.EnableIranSmartRouting)
+                {
+                    _coreConfig.route.rules.Add(new Rule4Sbox
+                    {
+                        domain_suffix = [".ir"],
+                        outbound = Global.DirectTag,
+                    });
+                }
+                if (_config.GuiItem.ProtectIpv6Leak && !_coreConfig.route.rules.Any(rule =>
+                    rule.action == "reject" && rule.ip_cidr?.Contains("::/0") == true))
+                {
+                    _coreConfig.route.rules.Add(new Rule4Sbox
+                    {
+                        ip_cidr = ["::/0"],
+                        action = "reject",
+                    });
+                }
+            }
             var filterDomains = _config.RoutingBasicItem.DomainFilterList;
             if (filterDomains is { Count: > 0 } && domainFilterMode != "off")
             {

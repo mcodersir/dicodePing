@@ -980,11 +980,16 @@ static void VerifyMainModules()
         var route = toggles.Single(t => t.Name == "modulesRouteCheck");
         var trackers = toggles.Single(t => t.Name == "modulesTrackerBlock");
         var udp443 = toggles.Single(t => t.Name == "modulesUdp443");
+        var threat = toggles.Single(t => t.Name == "modulesThreatProtection");
+        var ipv6 = toggles.Single(t => t.Name == "modulesIpv6Guard");
+        var iran = toggles.Single(t => t.Name == "modulesIranRouting");
+        var lan = toggles.Single(t => t.Name == "modulesLanAccess");
         var locationLab = page.GetVisualDescendants().OfType<Button>().Single(t => t.Name == "modulesLocationLab");
         if (!locationLab.IsEnabled) throw new Exception("Desktop location lab is not available from modules");
         var basic = shell.FindControl<CheckBox>("simpleAutoCheck")!;
-        if (!page.IsVisible || shell.FindControl<Panel>("pageHome")!.IsVisible || toggles.Length != 4 ||
-            ads.IsChecked == true || trackers.IsChecked == true || udp443.IsChecked == true)
+        if (!page.IsVisible || shell.FindControl<Panel>("pageHome")!.IsVisible || toggles.Length != 8 ||
+            ads.IsChecked == true || trackers.IsChecked == true || udp443.IsChecked == true ||
+            threat.IsChecked == true || ipv6.IsChecked == true || iran.IsChecked == true || lan.IsChecked == true)
             throw new Exception("Modules navigation, default or Android-only scope is incorrect");
         void WaitFor(Func<bool> condition, string message)
         {
@@ -1029,11 +1034,23 @@ static void VerifyMainModules()
         if (seed.GetAwaiter().GetResult() != 1) throw new Exception("Could not write the module fixture profile");
         cfg.IndexId = record.IndexId;
         var refresh = page.GetVisualDescendants().OfType<Button>().Single(t => t.Name == "modulesRefresh");
-        refresh.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
-        WaitFor(() => ads.IsEnabled && trackers.IsEnabled && route.IsEnabled, "Managed TUN route did not qualify the available modules");
         var udpStatus = page.GetVisualDescendants().OfType<TextBlock>().Single(t => t.Name == "modulesStatusUdp443");
-        if (udp443.IsEnabled || cfg.GuiItem.BlockManagedUdp443 || udpStatus.Text?.Contains("TUN", StringComparison.Ordinal) != true)
-            throw new Exception("Managed TUN UDP is already enforced; it must not appear as a selectable preference");
+        refresh.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
+        if (OperatingSystem.IsWindows() && !ServiceLib.Common.Utils.IsAdministrator())
+        {
+            WaitFor(() => udpStatus.Text?.Contains("مدیر", StringComparison.Ordinal) == true && !ads.IsEnabled && !udp443.IsEnabled,
+                "Windows non-admin TUN route should report Administrator permission required");
+            cfg.TunModeItem.EnableTun = false;
+            refresh.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
+            WaitFor(() => ads.IsEnabled && trackers.IsEnabled && route.IsEnabled && udp443.IsEnabled,
+                "Managed proxy route did not qualify the available modules");
+        }
+        else
+        {
+            WaitFor(() => ads.IsEnabled && trackers.IsEnabled && route.IsEnabled, "Managed TUN route did not qualify the available modules");
+            if (udp443.IsEnabled || cfg.GuiItem.BlockManagedUdp443 || udpStatus.Text?.Contains("TUN", StringComparison.Ordinal) != true)
+                throw new Exception("Managed TUN UDP is already enforced; it must not appear as a selectable preference");
+        }
 
         ads.IsChecked = true;
         WaitFor(() => ads.IsEnabled && cfg.GuiItem.BlockManagedAdvertisingDomains, "Advertising setting did not save");

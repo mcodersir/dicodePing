@@ -223,6 +223,9 @@ public sealed class DesktopModuleManager
             saved.Udp443 && Resolve(DesktopConnectionModule.Udp443, route) == DesktopModuleCompatibility.Supported);
     }
 
+    internal bool CanApplyExtraManagedRouting(CoreConfigContext context) =>
+        Resolve(DesktopConnectionModule.Advertising, FromGeneration(context)) == DesktopModuleCompatibility.Supported;
+
     // One module materializes one rule, or nothing. No options/network are touched until enabled.
     internal void Materialize<T>(DesktopConnectionModule module, bool enabled, Func<T> make, List<T> rules)
     {

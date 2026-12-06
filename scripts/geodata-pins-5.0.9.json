@@ -2,30 +2,30 @@
   "desktop_geodata": [
     {
       "name": "geoip.dat",
-      "url": "https://github.com/Loyalsoldier/v2ray-rules-dat/releases/download/202611272204/geoip.dat",
-      "sha256": "9dc8e7de8db8300ce27b606f4a30632265713d2f33bcc568c0d2c44c825c8687"
+      "url": "https://github.com/Loyalsoldier/v2ray-rules-dat/releases/download/202612062204/geoip.dat",
+      "sha256": "00e3003d790c8e28cc5a177d296226dc0f630c296382abd00e6222064ecdc5a0"
     },
     {
       "name": "geosite.dat",
-      "url": "https://github.com/Loyalsoldier/v2ray-rules-dat/releases/download/202611272204/geosite.dat",
-      "sha256": "807f88fbdb144a41b3fc9fcb8a9d3fdbc45dee1e6c112a232cff91dda70f4055"
+      "url": "https://github.com/Loyalsoldier/v2ray-rules-dat/releases/download/202612062204/geosite.dat",
+      "sha256": "74b9bfa22098c8a248e20870cf7f2a720d30e6fb778a93a9dfeb57ddd2b2c450"
     }
   ],
   "android_geodata": [
     {
       "name": "geoip.dat",
-      "url": "https://github.com/Chocolate4U/Iran-v2ray-rules/releases/download/202611271415/geoip.dat",
-      "sha256": "2c8b3f92780e6d7409bd5b5ec9fd049cf3965c5c474ee8caed50715050b17bd4"
+      "url": "https://github.com/Chocolate4U/Iran-v2ray-rules/releases/download/202612040530/geoip.dat",
+      "sha256": "c8a53ac252ef03cfeb87cbf2fd8bca90a7c5ad55cdb30818cbd15c0bcfd3fc51"
     },
     {
       "name": "geosite.dat",
-      "url": "https://github.com/Chocolate4U/Iran-v2ray-rules/releases/download/202611271415/geosite.dat",
-      "sha256": "1ea5255b0b110aca3da839367b19d14a1c6c9ef257d4e26606e492e3062b67a5"
+      "url": "https://github.com/Chocolate4U/Iran-v2ray-rules/releases/download/202612040530/geosite.dat",
+      "sha256": "10fcc12c5e06d1207e8844aedbab99226d74ebeaa7eaf599336afab1f038e3f3"
     },
     {
       "name": "geoip-only-cn-private.dat",
-      "url": "https://github.com/Loyalsoldier/geoip/releases/download/202611260018/geoip-only-cn-private.dat",
-      "sha256": "1fa57f750a091a1d721c47ebd1292518da0cb2d7e7c2a422f5d240f98f833bdc"
+      "url": "https://github.com/Loyalsoldier/geoip/releases/download/202612030025/geoip-only-cn-private.dat",
+      "sha256": "c4f471822b8d3e94f9bcbaa48fea555850c032d0374592dbfa54b9af83a19489"
     }
   ]
 }

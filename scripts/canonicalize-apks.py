@@ -1,7 +1,7 @@
 """Canonical APK containers; application payload and signing identity stay unchanged."""
 import argparse,concurrent.futures,hashlib,json,os,pathlib,re,shutil,subprocess,urllib.request,zipfile
 from android_core_editions import (
- STABLE_514, is_optional_entry, stable_514_main_assets, validate_primary_target, validate_stable_514_payload,
+ STABLE_CODES, is_optional_entry, stable_514_main_assets, validate_primary_target, validate_stable_514_payload,
 )
 ROOT=pathlib.Path(__file__).resolve().parents[1];PIN={'certificate_sha256':'0a483317ee0bd0e2aea48d2be72c30f206d3cceb3f178ea18ca22a17d6cdfcc0'}
 INPUT=ROOT/'canonical-apk-input';OUT=ROOT/'dist-android';TOOLS=pathlib.Path(os.environ['ANDROID_HOME'])/'build-tools/37.0.0'
@@ -40,8 +40,8 @@ def rebuild(item, version, code, optimized=False, primary=False):
   assert after.getinfo('AndroidManifest.xml').compress_type==0 and after.getinfo('resources.arsc').compress_type==0
  badging=subprocess.run([str(TOOLS/'aapt2'),'dump','badging',str(target)],check=True,capture_output=True,text=True).stdout
  assert f"versionName='{version}'" in badging and f"versionCode='{code}'" in badging
- if version == STABLE_514:
-  validate_stable_514_payload(name, badging, names)
+ if version in STABLE_CODES:
+  validate_stable_514_payload(name, badging, names, version=version)
  print('PASS canonical ZIP, retained application payload verified, same signing key and V1/V2/V3:',name,flush=True)
  unsigned.unlink();aligned.unlink()
  return {'name':name,'original_sha256':expected,'sha256':sha(target),'size':target.stat().st_size}
@@ -58,13 +58,13 @@ def main():
   validate_primary_target(args.version, args.code, args.optimized_primary, complete_matrix=args.count==8)
  except ValueError as error:
   parser.error(str(error))
- if args.version == STABLE_514:
+ if args.version in STABLE_CODES:
   if {file.name for file in OUT.glob('*.apk')} != stable_514_main_assets(args.version):
-   parser.error("5.1.4 main input directory must contain exactly the eight phone/TV APKs")
+   parser.error(f"{args.version} main input directory must contain exactly the eight phone/TV APKs")
   for file in sorted(OUT.glob('*.apk')):
    badging=subprocess.run([str(TOOLS/'aapt2'),'dump','badging',str(file)],check=True,capture_output=True,text=True).stdout
    with zipfile.ZipFile(file) as archive:
-    validate_stable_514_payload(file.name, badging, archive.namelist())
+    validate_stable_514_payload(file.name, badging, archive.namelist(), version=args.version)
  INPUT.mkdir(exist_ok=True);OUT.mkdir(exist_ok=True)
  inputs={}
  for file in sorted(OUT.glob('*.apk')):
