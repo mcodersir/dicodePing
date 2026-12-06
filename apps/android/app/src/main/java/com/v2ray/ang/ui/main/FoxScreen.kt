@@ -67,7 +67,7 @@ internal fun FoxScreen(isRunning: Boolean, onDismiss: () -> Unit, onChanged: () 
     var browserLogin by remember { mutableStateOf(false) }
     var status by remember { mutableStateOf("") }; var busy by remember { mutableStateOf(false) }
     val current = accounts.firstOrNull { it.id == selected }
-    val locale = LocalConfiguration.current.locales[0] ?: java.util.Locale.getDefault()
+    val locale = LocalConfiguration.current.locales[0] ?: java.util.Locale.ROOT
     val recommended = stringResource(R.string.fox_recommended)
     fun countryLabel(value: String) = if (value == "REC") recommended
     else java.util.Locale.forLanguageTag("und-$value").getDisplayCountry(locale) + " · " + value

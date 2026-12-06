@@ -904,10 +904,13 @@ public partial class MainWindowViewModel : MyReactiveObject
         var intentVersion = retry?.Intent ?? Interlocked.Read(ref _connectionIntentVersion);
         var scopedReceipt = retry?.Exit.Primary.ReadyPrimary;
         var core = CoreManager.Instance;
-        bool RetryStillCurrent() => scopedReceipt is not null &&
+        bool RetryIntentAndSelectionCurrent() => scopedReceipt is not null &&
             _connectionDesired && intentVersion == Interlocked.Read(ref _connectionIntentVersion) &&
-            scopedReceipt.SelectedProfile?.IsCurrent(AppManager.Instance.Config) == true &&
+            scopedReceipt.SelectedProfile?.IsCurrent(AppManager.Instance.Config) == true;
+        bool RetryStillCurrent() => scopedReceipt is not null && RetryIntentAndSelectionCurrent() &&
             core.IsCurrentRecoveryReceipt(scopedReceipt) && !core.IsRunning;
+        var fence = retry.HasValue
+            ? new DesktopRecoveryStartFence(RetryStillCurrent, RetryIntentAndSelectionCurrent) : null;
 
         if (retry is { } known)
         {
@@ -980,10 +983,12 @@ public partial class MainWindowViewModel : MyReactiveObject
                 {
                     return;
                 }
+                if (!await core.LoadCoreFencedAsync(allResult.MainResult.Context, allResult.PreSocksResult?.Context, fence))
+                    return;
+                if (!_connectionDesired || intentVersion != Interlocked.Read(ref _connectionIntentVersion) ||
+                    fence?.IsCurrent() == false) return;
                 enteredLegacyLoad = true;
-                await LoadCore(allResult.MainResult.Context, allResult.PreSocksResult?.Context);
-                if (!_connectionDesired || intentVersion != Interlocked.Read(ref _connectionIntentVersion)) return;
-                if (!CoreManager.Instance.IsRunning) throw new IOException(CoreManager.Instance.LastStartupError ?? ResUI.DicodeTunFailedNotice);
+                if (!core.IsRunning) throw new IOException(core.LastStartupError ?? ResUI.DicodeTunFailedNotice);
                 await SysProxyHandler.UpdateSysProxy(_config, false);
                 using var probe = new CancellationTokenSource();
                 _connectionProbeCts = probe;
@@ -1046,7 +1051,8 @@ public partial class MainWindowViewModel : MyReactiveObject
         }
         catch (Exception error)
         {
-            if (intentVersion != Interlocked.Read(ref _connectionIntentVersion)) return;
+            if (intentVersion != Interlocked.Read(ref _connectionIntentVersion) ||
+                fence?.IsCurrent() == false) return;
             LastConnectionError = error.Message; _connectionDesired = false; _hasNextReloadJob = false;
             await CoreManager.Instance.CoreStop();
             await SysProxyHandler.UpdateSysProxy(_config, true);
@@ -1085,11 +1091,6 @@ public partial class MainWindowViewModel : MyReactiveObject
     private void SetReloadEnabled(bool enabled)
     {
         RxSchedulers.MainThreadScheduler.Schedule(() => BlReloadEnabled = enabled);
-    }
-
-    private async Task LoadCore(CoreConfigContext? mainContext, CoreConfigContext? preContext)
-    {
-        await CoreManager.Instance.LoadCore(mainContext, preContext);
     }
 
     #endregion core job

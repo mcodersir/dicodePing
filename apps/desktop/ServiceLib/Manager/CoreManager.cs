@@ -122,13 +122,25 @@ public class CoreManager
 
     /// <param name="mainContext">Resolved main context (with pre-socks ports already merged if applicable).</param>
     /// <param name="preContext">Optional pre-socks context passed to <see cref="CoreStartPreService"/>.</param>
-    public async Task LoadCore(CoreConfigContext? mainContext, CoreConfigContext? preContext)
+    public async Task LoadCore(CoreConfigContext? mainContext, CoreConfigContext? preContext) =>
+        _ = await LoadCoreFencedAsync(mainContext, preContext, null);
+
+    // Return false for a stale retry without treating it as a new user failure.
+    internal async Task<bool> LoadCoreFencedAsync(
+        CoreConfigContext? mainContext, CoreConfigContext? preContext, DesktopRecoveryStartFence? fence)
     {
         await _lifecycleGate.WaitAsync();
         try
         {
+            fence?.CheckBeforeRetiringPrimary();
             using var transition = OperatingSystem.IsWindows() ? await _foxEnrollmentGate.EnterVpnMutationAsync() : null;
-            await LoadCoreExclusive(mainContext, preContext);
+            fence?.CheckBeforeRetiringPrimary();
+            await LoadCoreExclusive(mainContext, preContext, fence);
+            return true;
+        }
+        catch (DesktopRecoveryStartFence.Obsolete) when (fence is not null)
+        {
+            return false;
         }
         finally { _lifecycleGate.Release(); }
     }
@@ -153,7 +165,7 @@ public class CoreManager
         finally { _lifecycleGate.Release(); }
     }
 
-    private async Task LoadCoreExclusive(CoreConfigContext? mainContext, CoreConfigContext? preContext)
+    private async Task LoadCoreExclusive(CoreConfigContext? mainContext, CoreConfigContext? preContext, DesktopRecoveryStartFence? fence)
     {
         if (mainContext == null)
         {
@@ -165,6 +177,7 @@ public class CoreManager
         Logging.SaveLog($"Core session={Guid.NewGuid():N} version={typeof(CoreManager).Assembly.GetName().Version} core={mainContext.RunCoreType} tun={mainContext.IsTunEnabled} requested_port={mainContext.RequestedLocalPort} actual_port={mainContext.AppConfig.Inbound.FirstOrDefault()?.LocalPort}");
         var fileName = Utils.GetBinConfigPath(Global.CoreConfigFileName);
         var result = await CoreConfigHandler.GenerateClientConfig(mainContext, fileName);
+        fence?.CheckBeforeRetiringPrimary();
         if (result.Success != true)
         {
             await UpdateFunc(true, result.Msg);
@@ -174,11 +187,13 @@ public class CoreManager
         var preFileName = Utils.GetBinConfigPath(Global.CorePreConfigFileName);
         if (preContext is not null) {
             var preResult = await CoreConfigHandler.GenerateClientConfig(preContext, preFileName);
+            fence?.CheckBeforeRetiringPrimary();
             if (!preResult.Success) throw new IOException(preResult.Msg ?? "Could not generate the TUN bridge configuration");
         }
         var preJson = preContext is null ? "" : await File.ReadAllTextAsync(preFileName);
         var fox = FoxProfiles.Read(mainContext.Node);
         var generatedFile = await File.ReadAllTextAsync(fileName);
+        fence?.CheckBeforeRetiringPrimary();
         var generatedConfigHash = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(
             generatedFile + "|bridge:" + preJson + (fox is null ? "" : $"|fox:{fox.AccountId}:{fox.Country}"))));
         if (IsRunning && string.Equals(_activeConfigHash, generatedConfigHash, StringComparison.Ordinal))
@@ -190,10 +205,13 @@ public class CoreManager
         await UpdateFunc(false, $"{node.GetSummary()}");
         await UpdateFunc(false, $"{Utils.GetRuntimeInfo()}");
         await UpdateFunc(false, string.Format(ResUI.StartService, DateTime.Now.ToString("yyyy/MM/dd HH:mm:ss")));
+        fence?.CheckBeforeRetiringPrimary();
         await CoreStopExclusive(keepEntryHop: true);
         try {
+        fence?.CheckAfterRetiringPrimary();
         await EntryHopService.EnsureReadyAsync(mainContext);
         await Task.Delay(250);
+        fence?.CheckAfterRetiringPrimary();
 
         if (fox is not null) {
             using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(165));
@@ -215,14 +233,18 @@ public class CoreManager
             try { await upstream.ConnectAsync(address, fox?.HelperPort ?? node.Port, deadline.Token); }
             catch (Exception error) { throw new IOException(string.Format(ResUI.DicodeLocalSocksMissing, node.Address, node.Port), error); }
         }
+        fence?.CheckAfterRetiringPrimary();
         var canCapture = fox is null && result.Data is string generated &&
             string.Equals(generated, generatedFile, StringComparison.Ordinal)
             && DesktopPreparedPrimaryConfig.IsEligible(mainContext, preContext, AppManager.Instance.Config);
-        var prepared = await CoreStart(mainContext, canCapture ? generatedFile : null);
+        var prepared = await CoreStart(mainContext, canCapture ? generatedFile : null, fence);
+        fence?.CheckAfterRetiringPrimary();
         if (_processService is null) { await CoreStopExclusive(); return; }
         if (_foxProcess is { HasExited: true }) { await CoreStopExclusive(); throw new FoxException("helper", "Firefox proxy stopped during startup"); }
         await WaitForProxyPort(preContext);
-        await CoreStartPreService(preContext);
+        fence?.CheckAfterRetiringPrimary();
+        await CoreStartPreService(preContext, fence);
+        fence?.CheckAfterRetiringPrimary();
 
         AppManager.Instance.RunningCoreType = mainContext.Node.ConfigType == EConfigType.Custom
             ? preContext?.RunCoreType ?? mainContext.RunCoreType : mainContext.RunCoreType;
@@ -245,8 +267,16 @@ public class CoreManager
                 prepared?.IsCurrent(AppManager.Instance.Config) == true ? prepared : null,
                 mainContext.OriginalActiveSelection);
             await UpdateFunc(true, $"{node.GetSummary()}");
+            fence?.CheckAfterRetiringPrimary();
         }
-        } catch { await CoreStopExclusive(); throw; }
+        }
+        catch (Exception failure) when (fence is not null &&
+            (failure is DesktopRecoveryStartFence.Obsolete || !fence.IsCurrent()))
+        {
+            await CoreStopExclusive(keepEntryHop: true);
+            throw new DesktopRecoveryStartFence.Obsolete();
+        }
+        catch { await CoreStopExclusive(); throw; }
     }
 
     public async Task<ProcessService?> LoadCoreConfigSpeedtest(List<ServerTestItem> selecteds, CancellationToken token = default)
@@ -405,7 +435,7 @@ public class CoreManager
 
     #region Private
 
-    private async Task<DesktopPreparedPrimaryConfig?> CoreStart(CoreConfigContext context, string? expectedFile)
+    private async Task<DesktopPreparedPrimaryConfig?> CoreStart(CoreConfigContext context, string? expectedFile, DesktopRecoveryStartFence? fence)
     {
         var node = context.Node;
         var coreType = AppManager.Instance.GetCoreType(node, node.ConfigType);
@@ -419,7 +449,7 @@ public class CoreManager
                 if (string.Equals(source, expectedFile, StringComparison.Ordinal)) launchedText = transformed;
             }
             : null;
-        var proc = await RunProcess(coreInfo, Global.CoreConfigFileName, displayLog, true, context.IsTunEnabled, observeWrite);
+        var proc = await RunProcess(coreInfo, Global.CoreConfigFileName, displayLog, true, context.IsTunEnabled, observeWrite, fence);
         if (proc is null) throw new IOException(LastStartupError ?? "Could not start the connection core");
         _processService = proc;
         _exitEvidence.BeginPrimary(proc);
@@ -438,7 +468,7 @@ public class CoreManager
             coreInfo?.CoreType == ECoreType.Xray ? expectedFile : launchedText, AppManager.Instance.Config);
     }
 
-    private async Task CoreStartPreService(CoreConfigContext? preContext)
+    private async Task CoreStartPreService(CoreConfigContext? preContext, DesktopRecoveryStartFence? fence)
     {
         if (_processService is { HasExited: false } && preContext != null)
         {
@@ -448,9 +478,10 @@ public class CoreManager
             if (File.Exists(fileName))
             {
                 var coreInfo = CoreInfoManager.Instance.GetCoreInfo(preCoreType);
-                var proc = await RunProcess(coreInfo, Global.CorePreConfigFileName, true, true, preContext.IsTunEnabled);
+                var proc = await RunProcess(coreInfo, Global.CorePreConfigFileName, true, true, preContext.IsTunEnabled, fence: fence);
                 if (proc is null)
                 {
+                    fence?.CheckAfterRetiringPrimary();
                     await CoreStopExclusive();
                     throw new IOException(LastStartupError ?? "Could not start the proxy/TUN bridge");
                 }
@@ -571,7 +602,7 @@ public class CoreManager
     }
 
     private async Task<ProcessService?> RunProcess(CoreInfo? coreInfo, string configPath, bool displayLog, bool mayNeedSudo, bool isTunLaunch = false,
-        Action<string, string>? observeSingBoxWrite = null)
+        Action<string, string>? observeSingBoxWrite = null, DesktopRecoveryStartFence? fence = null)
     {
         string fileName; string msg;
         try { fileName = CoreInfoManager.Instance.GetCoreExecFile(coreInfo, out msg); }
@@ -586,8 +617,10 @@ public class CoreManager
         try
         {
             NativeLaunchPolicy.Validate(fileName);
+            fence?.CheckAfterRetiringPrimary();
             if (Utils.IsWindows() && isTunLaunch && coreInfo?.CoreType is (ECoreType.Xray or ECoreType.sing_box)) {
                 WindowsTunRuntime.StageDriver(fileName, Utils.GetBinConfigPath());
+                fence?.CheckAfterRetiringPrimary();
                 WindowsTunRuntime.PrepareRetry(Utils.GetBinConfigPath(configPath));
             }
             if (isTunLaunch && coreInfo?.CoreType == ECoreType.Xray) {
@@ -597,6 +630,7 @@ public class CoreManager
                     if (log["loglevel"]?.ToString() is null or "none" or "error") log["loglevel"] = "warning";
                     log.Remove("error"); // Capture startup confirmation and failures in Reports.
                     root["log"] = log;
+                    fence?.CheckAfterRetiringPrimary();
                     await File.WriteAllTextAsync(path, root.ToJsonString());
                 }
             }
@@ -604,10 +638,12 @@ public class CoreManager
                 var path = Utils.GetBinConfigPath(configPath);
                 var source = await File.ReadAllTextAsync(path);
                 if (DesktopPreparedPrimaryConfig.PrepareSingBoxLaunchText(source) is { } transformed) {
+                    fence?.CheckAfterRetiringPrimary();
                     await File.WriteAllTextAsync(path, transformed);
                     observeSingBoxWrite?.Invoke(source, transformed);
                 }
             }
+            fence?.CheckAfterRetiringPrimary();
             if (mayNeedSudo
                 && ShouldRunAsSudo(isTunLaunch, coreInfo.CoreType, Utils.IsNonWindows())
                 && !Utils.IsAdministrator()
@@ -615,22 +651,25 @@ public class CoreManager
             {
                 _linuxSudo = true;
                 await CoreAdminManager.Instance.Init(_config, _updateFunc);
+                fence?.CheckAfterRetiringPrimary();
                 return await CoreAdminManager.Instance.RunProcessAsLinuxSudo(fileName, coreInfo, configPath);
             }
 
-            try { return await RunProcessNormal(fileName, coreInfo, configPath, displayLog, isTunLaunch); }
+            try { return await RunProcessNormal(fileName, coreInfo, configPath, displayLog, isTunLaunch, fence); }
             catch (Exception startup) when (Utils.IsWindows() && isTunLaunch
                 && ((coreInfo.CoreType == ECoreType.sing_box && WindowsTunRuntime.IsMissingInterfaceFailure(startup.Message))
                     || (coreInfo.CoreType == ECoreType.Xray && WindowsTunRuntime.IsWfpObjectInUseFailure(startup.Message)))) {
                 // RunProcessNormal has already stopped and disposed the failed process.
                 // Allow BFE to release its dynamic objects before ONE clean restart.
                 // Keep strict-route/WFP protection intact; a persistent failure remains an error.
+                fence?.CheckAfterRetiringPrimary();
                 if (!WindowsTunRuntime.PrepareRetry(Utils.GetBinConfigPath(configPath))) throw;
                 Logging.SaveLog("TUN startup recovery: failed process stopped; retry=1/1; leak protection retained; fresh owned interface.");
                 await Task.Delay(1000);
-                return await RunProcessNormal(fileName, coreInfo, configPath, displayLog, isTunLaunch);
+                return await RunProcessNormal(fileName, coreInfo, configPath, displayLog, isTunLaunch, fence);
             }
         }
+        catch (DesktopRecoveryStartFence.Obsolete) { throw; }
         catch (Exception ex)
         {
             LastStartupError = ex.Message;
@@ -642,7 +681,7 @@ public class CoreManager
         }
     }
 
-    private async Task<ProcessService?> RunProcessNormal(string fileName, CoreInfo? coreInfo, string configPath, bool displayLog, bool isTunLaunch = false)
+    private async Task<ProcessService?> RunProcessNormal(string fileName, CoreInfo? coreInfo, string configPath, bool displayLog, bool isTunLaunch, DesktopRecoveryStartFence? fence)
     {
         var environmentVars = new Dictionary<string, string>();
         foreach (var kv in coreInfo.Environment)
@@ -690,10 +729,13 @@ public class CoreManager
         );
 
         try {
+            fence?.CheckAfterRetiringPrimary();
             await procService.StartAsync();
+            fence?.CheckAfterRetiringPrimary();
             AddProcessJob(procService.Handle);
             if (coreInfo.CoreType == ECoreType.sing_box || (isTunLaunch && coreInfo.CoreType == ECoreType.Xray)) await procService.WaitForStartupAsync(TimeSpan.FromSeconds(30));
             else await Task.Delay(100);
+            fence?.CheckAfterRetiringPrimary();
             if (procService.HasExited) throw new IOException(ResUI.FailedToRunCore + Environment.NewLine + procService.RecentOutput);
         } catch { await procService.StopAsync(); procService.Dispose(); throw; }
         return procService;
