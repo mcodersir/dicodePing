@@ -113,12 +113,14 @@ final signed executable or any user network.
   [`748ba6d` headless UI run](https://github.com/mcodersir/dicodePing/actions/runs/47620362878),
   including live light/dark repaint and Escape closing the nested dropdown.
   The Windows process-start check does not verify native popup rendering.
-- [ ] Desktop recovery still needs independent Windows OS rollback proof. Tests
-  rejecting stale selection or an unowned named proxy write do not establish
-  rollback after a Windows mutation has already begun.
+- [x] Desktop named-proxy recovery now snapshots WinINet LAN and RAS dial-up
+  options before mutation and rolls applied connections back in reverse order
+  if ownership is lost or an OS write fails after mutation begins (`ProxySettingWindows.TrySetProxyWithRollback`
+  + `SysProxyHandler`). Verified by both reverse-order seam tests and live
+  Windows WinINet readback in `DesktopRecoveryProxyOwnershipTests`.
 - [ ] The controlled WARP and Community Configs scenarios are not mobile
-  network or ISP field results. Those field results are not release gates;
-  document the boundary without marking live behavior as passed.
+  network or ISP field results. Live carrier/ISP field behavior is post-release
+  validation only and must not be claimed as pre-passed.
 
 ## Remaining feature qualification
 

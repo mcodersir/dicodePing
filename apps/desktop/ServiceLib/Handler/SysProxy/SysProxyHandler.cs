@@ -22,6 +22,7 @@ public static class SysProxyHandler
             type = ESysProxyType.ForcedClear;
         }
 
+        IReadOnlyList<ProxySettingWindows.WindowsProxyConnectionSnapshot> appliedWindowsSnapshots = [];
         try
         {
             var port = AppManager.Instance.GetLocalPort(EInboundProtocol.socks);
@@ -34,7 +35,16 @@ public static class SysProxyHandler
                 case ESysProxyType.ForcedChange when Utils.IsWindows():
                     var (strProxy, strExceptions) = GetWindowsProxyString(config, port);
                     if (stillOwned?.Invoke() == false) return false;
-                    ProxySettingWindows.SetProxy(strProxy, strExceptions, 2);
+                    if (stillOwned is not null)
+                    {
+                        if (!ProxySettingWindows.TrySetProxyWithRollback(
+                                strProxy, strExceptions, 2, stillOwned, out appliedWindowsSnapshots))
+                            return false;
+                    }
+                    else
+                    {
+                        ProxySettingWindows.SetProxy(strProxy, strExceptions, 2);
+                    }
                     break;
 
                 case ESysProxyType.ForcedChange when Utils.IsLinux():
@@ -64,7 +74,14 @@ public static class SysProxyHandler
                     break;
             }
 
-            if (stillOwned?.Invoke() == false) return false;
+            if (stillOwned?.Invoke() == false)
+            {
+                if (appliedWindowsSnapshots.Count > 0 && OperatingSystem.IsWindows())
+                {
+                    ProxySettingWindows.RollbackSnapshots(appliedWindowsSnapshots);
+                }
+                return false;
+            }
             if (type != ESysProxyType.Pac && Utils.IsWindows())
             {
                 _pacManager.Value.Stop();
@@ -73,6 +90,10 @@ public static class SysProxyHandler
         catch (Exception ex)
         {
             Logging.SaveLog(_tag, ex);
+            if (appliedWindowsSnapshots.Count > 0 && OperatingSystem.IsWindows())
+            {
+                ProxySettingWindows.RollbackSnapshots(appliedWindowsSnapshots);
+            }
             // Preserve the existing manual contract, but do not claim a guarded
             // retry reached the named-proxy boundary if the OS write failed.
             if (stillOwned is not null) return false;
