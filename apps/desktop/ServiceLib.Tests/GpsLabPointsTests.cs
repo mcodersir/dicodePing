@@ -58,6 +58,7 @@ public sealed class GpsLabPointsTests
     [Fact]
     public async Task DiskWorkCoalescesToOneLatestSnapshotWithoutParallelWrites()
     {
+        var cancellation = TestContext.Current.CancellationToken;
         using var release = new ManualResetEventSlim();
         var started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var writes = new List<string>();
@@ -66,7 +67,7 @@ public sealed class GpsLabPointsTests
             writes.Add(points.Serialize());
             if (writes.Count != 1) return true;
             started.SetResult();
-            if (!release.Wait(TimeSpan.FromSeconds(5))) return false;
+            if (!release.Wait(TimeSpan.FromSeconds(5), cancellation)) return false;
             return false; // The obsolete first write reports failure.
         });
         var one = new GpsLabPoints();
@@ -74,7 +75,7 @@ public sealed class GpsLabPointsTests
         var first = persistence.QueueSave(one);
         try
         {
-            await started.Task.WaitAsync(TimeSpan.FromSeconds(5));
+            await started.Task.WaitAsync(TimeSpan.FromSeconds(5), cancellation);
             var two = new GpsLabPoints();
             two.ToggleFavorite(Point("3", "4"));
             var replaced = persistence.QueueSave(two);
@@ -82,13 +83,13 @@ public sealed class GpsLabPointsTests
             three.ToggleFavorite(Point("5", "6"));
             var latest = persistence.QueueSave(three);
             three.ToggleFavorite(Point("7", "8")); // Existing queued write owns an immutable snapshot.
-            Assert.Equal(GpsLabPersistence.SaveResult.Superseded, await replaced.WaitAsync(TimeSpan.FromSeconds(5)));
+            Assert.Equal(GpsLabPersistence.SaveResult.Superseded, await replaced.WaitAsync(TimeSpan.FromSeconds(5), cancellation));
             Assert.False(latest.IsCompleted);
-            var newWindow = await persistence.LoadAsync();
+            var newWindow = await persistence.LoadAsync(cancellation);
             Assert.Equal(Point("5", "6"), Assert.Single(newWindow.Favorites));
             release.Set();
-            Assert.Equal(GpsLabPersistence.SaveResult.Failed, await first.WaitAsync(TimeSpan.FromSeconds(5)));
-            Assert.Equal(GpsLabPersistence.SaveResult.Written, await latest.WaitAsync(TimeSpan.FromSeconds(5)));
+            Assert.Equal(GpsLabPersistence.SaveResult.Failed, await first.WaitAsync(TimeSpan.FromSeconds(5), cancellation));
+            Assert.Equal(GpsLabPersistence.SaveResult.Written, await latest.WaitAsync(TimeSpan.FromSeconds(5), cancellation));
             Assert.Equal(new[] { "F 1.00000 2.00000\n", "F 5.00000 6.00000\n" }, writes);
         }
         finally { release.Set(); }
@@ -97,22 +98,23 @@ public sealed class GpsLabPointsTests
     [Fact]
     public async Task CanceledWindowDoesNotAbortSharedReadAndLateReadCannotOverwriteNewerSnapshot()
     {
+        var cancellation = TestContext.Current.CancellationToken;
         using var release = new ManualResetEventSlim();
         var started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var persistence = new GpsLabPersistence(() =>
         {
             started.SetResult();
-            if (!release.Wait(TimeSpan.FromSeconds(5))) throw new IOException("Test timed out");
+            if (!release.Wait(TimeSpan.FromSeconds(5), cancellation)) throw new IOException("Test timed out");
             var old = new GpsLabPoints();
             old.ToggleFavorite(Point("1", "2"));
             return old;
         }, _ => true);
-        using var window = new CancellationTokenSource();
+        using var window = CancellationTokenSource.CreateLinkedTokenSource(cancellation);
         var closed = persistence.LoadAsync(window.Token);
         try
         {
-            await started.Task.WaitAsync(TimeSpan.FromSeconds(5));
-            var other = persistence.LoadAsync();
+            await started.Task.WaitAsync(TimeSpan.FromSeconds(5), cancellation);
+            var other = persistence.LoadAsync(cancellation);
             window.Cancel();
             await Assert.ThrowsAnyAsync<OperationCanceledException>(() => closed);
             var book = new GpsLabPoints();
@@ -120,8 +122,8 @@ public sealed class GpsLabPointsTests
             var queued = persistence.QueueSave(book);
             Assert.False(queued.IsCompleted);
             release.Set();
-            Assert.Equal(Point("3", "4"), Assert.Single((await other.WaitAsync(TimeSpan.FromSeconds(5))).Favorites));
-            Assert.Equal(GpsLabPersistence.SaveResult.Written, await queued.WaitAsync(TimeSpan.FromSeconds(5)));
+            Assert.Equal(Point("3", "4"), Assert.Single((await other.WaitAsync(TimeSpan.FromSeconds(5), cancellation)).Favorites));
+            Assert.Equal(GpsLabPersistence.SaveResult.Written, await queued.WaitAsync(TimeSpan.FromSeconds(5), cancellation));
         }
         finally { release.Set(); }
     }
