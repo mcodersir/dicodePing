@@ -1,4 +1,5 @@
 from pathlib import Path
+import subprocess
 import tempfile
 import unittest
 from unittest.mock import patch
@@ -42,6 +43,50 @@ class OwnedPairHostTest(unittest.TestCase):
              patch.object(Path, "is_file", lambda path: path.name != "system.img"):
             with self.assertRaisesRegex(ValueError, "system.img"):
                 gate.check_host(Path("/missing-sdk"), Path("/missing-jdk"), kvm=Path("/dev/null"))
+
+    def test_shell_guard_parses_late_positional_arguments_without_booting(self):
+        script = gate.HERE / "host_phone_namespace.sh"
+        with tempfile.TemporaryDirectory() as work:
+            folder = Path(work)
+            (folder / "avds").mkdir()
+            for kind in ("lockdown", "split"):
+                sandbox = folder / f"{kind}-home"
+                sandbox.mkdir()
+                args = ["bash", str(script), "intentional-unknown-mode", "net:[123]", "1000", "1000",
+                        work, work, str(folder / "avds"), work, work, str(sandbox), kind, "a" * 64]
+                proc = subprocess.run(args, capture_output=True, text=True, timeout=5)
+                self.assertEqual(1, proc.returncode)
+                self.assertIn("unknown mode", proc.stderr)
+                for index, value in ((-1, "11"), (-2, "10")):
+                    changed = list(args)
+                    changed[index] = value
+                    proc = subprocess.run(changed, capture_output=True, text=True, timeout=5)
+                    self.assertEqual(1, proc.returncode)
+                    self.assertIn("argument shape", proc.stderr)
+
+    def test_manifest_runner_and_target_are_exact_direct_same_node_values(self):
+        fixture = (
+            "N: android=http://schemas.android.com/apk/res/android (line=1)\n"
+            "  E: manifest (line=1)\n"
+            "      E: application (line=3)\n"
+            "      E: instrumentation (line=4)\n"
+            f'        A: http://schemas.android.com/apk/res/android:name(0x01010003)="{gate.TEST_RUNNER}"'
+            f' (Raw: "{gate.TEST_RUNNER}")\n'
+            f'        A: http://schemas.android.com/apk/res/android:targetPackage(0x01010021)="{gate.APP}"\n'
+        )
+        gate.verify_instrumentation_xmltree(fixture)
+        node = "      E: instrumentation (line=4)\n"
+        for changed in (
+            fixture.replace(gate.APP, "ir.dicode.bad"),
+            fixture.replace(gate.TEST_RUNNER, "ir.dicode.BadRunner"),
+            fixture.replace(node, "        E: instrumentation (line=4)\n"),
+            fixture.replace(node, node + node),
+            fixture.replace("targetPackage(0x01010021)", "targetPackage(0x01010003)"),
+            fixture.replace(node, "      E: uses-permission (line=4)\n"),
+            fixture + fixture.splitlines()[-1] + "\n",
+        ):
+            with self.subTest(xmltree=changed), self.assertRaises(ValueError):
+                gate.verify_instrumentation_xmltree(changed)
 
     def test_exact_workflow_commit_has_only_the_candidate_source_as_parent(self):
         pins = gate.admission(authorized())

@@ -170,6 +170,34 @@ def run(*command):
     return subprocess.check_output(list(map(str, command)), stderr=subprocess.STDOUT, text=True, timeout=30)
 
 
+def verify_instrumentation_xmltree(xmltree):
+    """Check one direct manifest instrumentation node; badging omits this node."""
+    elements = []
+    matches = []
+    for line in xmltree.splitlines():
+        element = re.fullmatch(r"( *)E: ([^ ]+)(?: \(line=[0-9]+\))?", line)
+        if element:
+            indent = len(element[1])
+            while elements and elements[-1][0] >= indent:
+                elements.pop()
+            node = (indent, element[2], [])
+            if [entry[1] for entry in elements] == ["manifest"] and element[2] == "instrumentation":
+                matches.append(node[2])
+            elements.append(node)
+            continue
+        if elements and (attr := re.fullmatch(r"( *)A: (.*)", line)) and len(attr[1]) > elements[-1][0]:
+            elements[-1][2].append(attr[2])
+    require(len(matches) == 1, "test APK must have one direct manifest instrumentation node")
+    for name, resource, expected in (("name", "01010003", TEST_RUNNER),
+                                      ("targetPackage", "01010021", APP)):
+        prefix = rf"(?:http://schemas\.android\.com/apk/res/android:|android:){name}\(0x{resource}\)="
+        candidates = [entry for entry in matches[0] if re.match(prefix, entry)]
+        value = re.escape(expected)
+        require(len(candidates) == 1 and
+                re.fullmatch(prefix + rf'"{value}"(?: \(Raw: "{value}"\))?', candidates[0]),
+                "test APK has a different target or Android instrumentation runner")
+
+
 def verify_actual_apks(sdk, target, signer):
     tools = sdk / "build-tools/35.0.0"
     for filename, app_id in (("debug.apk", APP), ("instrumentation.apk", TEST)):
@@ -184,8 +212,8 @@ def verify_actual_apks(sdk, target, signer):
             require(re.search(r"(?m)^native-code:.*'x86_64'", badging) is not None,
                     "x86_64 app payload missing")
         else:
-            require(f"instrumentation: name='{TEST_RUNNER}'" in badging and f"targetPackage='{APP}'" in badging,
-                    "test APK has a different target or Android instrumentation runner")
+            verify_instrumentation_xmltree(run(tools / "aapt2", "dump", "xmltree", apk,
+                                               "--file", "AndroidManifest.xml"))
 
 
 def clone_clean_avds(root):

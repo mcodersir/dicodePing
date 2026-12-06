@@ -13,11 +13,11 @@ offline() {
   [[ -z "$ipv4" && -z "$ipv6" ]]
 }
 
-mode=$1
 [[ "$#" == 12 ]] || fail 'argument count'
+mode=$1
 shift
 host_ns=$1 uid=$2 gid=$3 sdk=$4 java=$5 avd=$6 workspace=$7 root=$8 sandbox=$9
-kind=10 digest=11
+kind=${10} digest=${11}
 [[ "$host_ns" =~ ^net:\[[0-9]+\]$ && "$uid" =~ ^[1-9][0-9]*$ && "$gid" =~ ^[0-9]+$ &&
    "$digest" =~ ^[a-f0-9]{64}$ && ( "$kind" == split || "$kind" == lockdown ) ]] || fail 'argument shape'
 for path in "$sdk" "$java" "$avd" "$workspace" "$root" "$sandbox"; do
