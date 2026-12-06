@@ -54,8 +54,13 @@ public partial class CoreConfigV2rayService
             {
                 _coreConfig.routing.domainStrategy = _config.RoutingBasicItem.DomainStrategy;
 
-                manager.Materialize(DesktopConnectionModule.Tracking, modules.Tracking &&
-                    ManagedConnectionAdBlock.HasRemaining(filterExceptions, tracking: true), () => new RulesItem4Ray()
+                var hasTrackingDomains = modules.Tracking && ManagedConnectionAdBlock.HasRemaining(filterExceptions, tracking: true);
+                if (DesktopModuleManager.FromGeneration(context).Evaluate(DesktopConnectionModule.Tracking) ==
+                    DesktopModuleCompatibility.Supported)
+                    _trackingConfiguration = !modules.Tracking ? DesktopTrackingConfiguration.NotRequested :
+                        !hasTrackingDomains ? DesktopTrackingConfiguration.AllFamiliesExcepted : DesktopTrackingConfiguration.Unknown;
+                manager.Materialize(DesktopConnectionModule.Tracking, hasTrackingDomains,
+                    () => _managedTrackingRule = new RulesItem4Ray()
                     {
                         type = "field",
                         domain = ManagedConnectionAdBlock.XrayTrackingDomains(filterExceptions),

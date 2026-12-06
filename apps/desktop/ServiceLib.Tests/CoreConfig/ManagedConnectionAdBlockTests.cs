@@ -2,6 +2,7 @@ using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
 using ServiceLib.Enums;
 using ServiceLib.Handler;
+using ServiceLib.Manager;
 using ServiceLib.Services;
 using ServiceLib.Services.CoreConfig;
 using Xunit;
@@ -10,6 +11,46 @@ namespace ServiceLib.Tests.CoreConfig;
 
 public class ManagedConnectionAdBlockTests
 {
+    [Theory]
+    [InlineData(false, 0, false, DesktopTrackingConfiguration.NotRequested)]
+    [InlineData(true, 0, false, DesktopTrackingConfiguration.RuleIncluded)]
+    [InlineData(true, ManagedFilterExceptions.TrackingMask, false, DesktopTrackingConfiguration.AllFamiliesExcepted)]
+    [InlineData(true, 0, true, DesktopTrackingConfiguration.Unknown)]
+    public void TrackingReceiptMatchesGeneratedXrayRule(
+        bool enabled, int exceptions, bool tun, DesktopTrackingConfiguration expected)
+    {
+        var config = CoreConfigTestFactory.CreateConfig();
+        var node = CoreConfigTestFactory.CreateVmessNode(ECoreType.Xray);
+        CoreConfigTestFactory.BindAppManagerConfig(config);
+        config.GuiItem.BlockManagedTrackingDomains = enabled;
+        config.GuiItem.ManagedFilterExceptionMask = exceptions;
+        var context = CoreConfigTestFactory.CreateContext(config, node, ECoreType.Xray) with { IsTunEnabled = tun };
+
+        var result = new CoreConfigV2rayService(context).GenerateClientConfigContent();
+        Assert.True(result.Success, result.Msg);
+        Assert.Equal(expected, result.TrackingConfiguration);
+        if (!tun)
+        {
+            var rules = JsonNode.Parse((string)result.Data!)!["routing"]!["rules"]!.AsArray();
+            Assert.Equal(expected == DesktopTrackingConfiguration.RuleIncluded, rules.Any(rule =>
+                rule?["outboundTag"]?.GetValue<string>() == Global.BlockTag &&
+                rule?["domain"] is JsonArray domains && domains.Any(domain =>
+                    domain?.GetValue<string>() == "domain:app-measurement.com")));
+        }
+    }
+
+    [Fact]
+    public void TrackingReceiptRequiresTheExactReadyCoreOwnerAndSession()
+    {
+        var owner = new object();
+        var receipt = new DesktopTrackingSessionReceipt<object>(owner, 12, DesktopTrackingConfiguration.RuleIncluded);
+        Assert.Equal(DesktopTrackingConfiguration.RuleIncluded, receipt.Read(owner, 12, ready: true));
+        Assert.Equal(DesktopTrackingConfiguration.Unknown, receipt.Read(owner, 12, ready: false));
+        Assert.Equal(DesktopTrackingConfiguration.Unknown, receipt.Read(new object(), 12, ready: true));
+        Assert.Equal(DesktopTrackingConfiguration.Unknown, receipt.Read(owner, 13, ready: true));
+        Assert.Equal(DesktopTrackingConfiguration.Unknown, receipt.Read(null, 12, ready: true));
+    }
+
     [Theory]
     [InlineData(ECoreType.Xray)]
     [InlineData(ECoreType.sing_box)]

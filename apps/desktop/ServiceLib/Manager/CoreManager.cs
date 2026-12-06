@@ -14,6 +14,7 @@ public class CoreManager
 
     private ProcessService? _processService;
     private readonly DesktopCoreExitEvidence<ProcessService> _exitEvidence = new();
+    private DesktopTrackingSessionReceipt<ProcessService>? _trackingReceipt;
     private ProcessService? _processPreService;
     private ProcessService? _foxProcess;
     private string? _activeConfigHash;
@@ -42,6 +43,15 @@ public class CoreManager
     public bool IsRunning => _chainReady && _processService is { HasExited: false }
         && (_processPreService is null || !_processPreService.HasExited)
         && (_foxProcess is null || !_foxProcess.HasExited);
+    public DesktopTrackingConfiguration ReadTrackingConfiguration()
+    {
+        var receipt = Volatile.Read(ref _trackingReceipt);
+        var state = receipt?.Read(Volatile.Read(ref _processService), SessionId, IsRunning)
+            ?? DesktopTrackingConfiguration.Unknown;
+        return ReferenceEquals(receipt, Volatile.Read(ref _trackingReceipt)) && IsRunning &&
+            receipt?.Session == SessionId ? state : DesktopTrackingConfiguration.Unknown;
+    }
+
     public event Func<int, Task>? UnexpectedExit;
     internal event Func<DesktopRecoveryExit, Task>? RecoveryExit;
 
@@ -271,6 +281,9 @@ public class CoreManager
             RequestedLocalPort = mainContext.RequestedLocalPort;
             var session = Interlocked.Increment(ref _sessionId);
             _chainReady = true;
+            if (prepared is { Core: ECoreType.Xray } && prepared.IsCurrent(AppManager.Instance.Config) &&
+                result.TrackingConfiguration != DesktopTrackingConfiguration.Unknown && IsRunning)
+                Volatile.Write(ref _trackingReceipt, new(_processService, session, result.TrackingConfiguration));
             // BuildAll captured the exact requested profile before cloning.
             // Keep this selection even if already stale; dropping it would
             // turn an obsolete ready primary into an unproven legacy retry.
@@ -404,6 +417,7 @@ public class CoreManager
     private async Task CoreStopExclusive(bool keepEntryHop = false)
     {
         _exitEvidence.RetirePrimary();
+        Volatile.Write(ref _trackingReceipt, null);
         _chainReady = false;
         _trafficVerified = false;
         ActiveProfileId = null;

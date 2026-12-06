@@ -7,6 +7,8 @@ public partial class CoreConfigV2rayService(CoreConfigContext context)
     private readonly ProfileItem _node = context.Node;
 
     private V2rayConfig _coreConfig = new();
+    private RulesItem4Ray? _managedTrackingRule;
+    private DesktopTrackingConfiguration _trackingConfiguration;
 
     #region public gen function
 
@@ -19,6 +21,8 @@ public partial class CoreConfigV2rayService(CoreConfigContext context)
     public RetResult GenerateClientConfigContent()
     {
         var ret = new RetResult();
+        _managedTrackingRule = null;
+        _trackingConfiguration = DesktopTrackingConfiguration.Unknown;
         try
         {
             if (_node == null
@@ -104,6 +108,16 @@ public partial class CoreConfigV2rayService(CoreConfigContext context)
             ret.Msg = string.Format(ResUI.SuccessfulConfiguration, "");
             ret.Success = true;
             ret.Data = coreConfigContent;
+            if (context.RunCoreType == ECoreType.Xray && !context.IsTunEnabled &&
+                !context.UseEntryHop && context.FullConfigTemplate is not { Enabled: true } &&
+                context.CustomOutboundMap.Count == 0 && context.CustomOutboundContent.Count == 0 &&
+                context.EchOutbounds.Count == 0)
+            {
+                ret.TrackingConfiguration = _managedTrackingRule is
+                    { type: "field", outboundTag: Global.BlockTag, balancerTag: null, domain.Count: > 0 } observed &&
+                    _coreConfig.routing.rules.Any(rule => ReferenceEquals(rule, observed))
+                    ? DesktopTrackingConfiguration.RuleIncluded : _trackingConfiguration;
+            }
             return ret;
         }
         catch (Exception ex)

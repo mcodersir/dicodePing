@@ -13,4 +13,5 @@ public class RetResult(bool success, string? msg, object? data)
     public bool Success { get; set; } = success;
     public string? Msg { get; set; } = msg;
     public object? Data { get; set; } = data;
+    internal DesktopTrackingConfiguration TrackingConfiguration { get; set; }
 }

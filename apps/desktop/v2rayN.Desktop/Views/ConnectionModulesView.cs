@@ -457,6 +457,7 @@ internal sealed partial class ConnectionModulesView : UserControl
                 _ => FoxUi.T("برای این اتصال هنوز نتیجه‌ای ثبت نشده است.", "No completed check for this connection."),
             });
         UpdateRouteHistory();
+        var tracking = CoreManager.Instance.ReadTrackingConfiguration();
         foreach (var (module, badge) in _badges)
         {
             var compatibility = CurrentCapability.Evaluate(module);
@@ -464,11 +465,35 @@ internal sealed partial class ConnectionModulesView : UserControl
             var saved = Read(module);
             badge.Text = (saved ? FoxUi.T("تنظیم ذخیره‌شده: روشن", "Saved preference: on") :
                 FoxUi.T("تنظیم ذخیره‌شده: خاموش", "Saved preference: off")) + " · " + reason;
+            if (module == DesktopConnectionModule.Tracking)
+                badge.Text += "\n" + TrackingDetails(tracking, saved);
             var canToggle = !_syncing && (saved || compatibility == DesktopModuleCompatibility.Supported);
             _switches[module].IsEnabled = canToggle;
             if (module == DesktopConnectionModule.RouteCheck)
                 UpdateBasicRouteCheck(canToggle, reason);
         }
+    }
+
+    private static string TrackingDetails(DesktopTrackingConfiguration tracking, bool saved)
+    {
+        var details = FoxUi.T("در آخرین به‌روزرسانی وضعیت: ", "At last refresh: ") + (tracking switch
+        {
+            DesktopTrackingConfiguration.RuleIncluded => FoxUi.T(
+                "قانون ردیاب در کانفیگ آغاز این اتصال بود؛ مسدودشدن ترافیک آزمایش نشده.",
+                "The tracking rule was in this connection's startup config; traffic blocking was not tested."),
+            DesktopTrackingConfiguration.AllFamiliesExcepted => FoxUi.T(
+                "هنگام اتصال همهٔ خانواده‌ها در فهرست استثنا بودند؛ قانون ردیاب اضافه نشد.",
+                "At startup, all tracker families were excepted; no rule was added."),
+            DesktopTrackingConfiguration.NotRequested =>
+                FoxUi.T("هنگام اتصال این گزینه خاموش بود.", "This preference was off at startup."),
+            _ => FoxUi.T("وضعیت قانون ردیاب تأیید نشد.", "The tracking rule was unverified."),
+        });
+
+        if (tracking != DesktopTrackingConfiguration.Unknown &&
+            saved != (tracking != DesktopTrackingConfiguration.NotRequested))
+            details += " " + FoxUi.T("تغییر ذخیره‌شده در اتصال سازگار بعدی اعمال می‌شود.",
+                "The saved change applies on the next compatible connection.");
+        return details;
     }
 
     private void UpdateBasicRouteCheck(bool canToggle, string reason)
