@@ -168,6 +168,29 @@ internal static class DesktopModuleCapabilitySmoke
         Wait(() => routeHistoryHeading.Text == "Recent route checks" &&
             !clearRouteHistory.IsEnabled && clearRouteHistory.Content?.ToString() == "Clear check history" &&
             routeHistory.Children.OfType<TextBlock>().Single().Text == "No route check results yet.");
+        Wait(() => AutomationProperties.GetName(clearRouteHistory) == "Clear check history");
+        var moduleManager = DesktopModuleManager.Instance;
+        var existingMeasure = typeof(DesktopModuleManager).GetMethod("RunAutomaticCheckAsync",
+            System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!.MakeGenericMethod(typeof(int));
+        Func<CancellationToken, Task<int>> result = _ => Task.FromResult(117);
+        Func<int, int?> elapsed = ms => ms;
+        var existingOutcome = (Task<int>)existingMeasure.Invoke(moduleManager,
+            [1L, true, result, elapsed, -1, CancellationToken.None, null, null])!;
+        Wait(() => existingOutcome.IsCompleted);
+        if (existingOutcome.GetAwaiter().GetResult() != 117)
+            throw new Exception("Controlled pre-existing route check did not produce its result");
+        refresh.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        Wait(() => clearRouteHistory.IsEnabled &&
+            routeHistory.Children.OfType<TextBlock>().Single().Text == "Configured check response time: 117 ms");
+        search.Text = "connection quality history";
+        Wait(() => clearRouteHistory.IsEffectivelyVisible && !tracker.IsEffectivelyVisible);
+        clearRouteHistory.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        Wait(() => !clearRouteHistory.IsEnabled &&
+            routeHistory.Children.OfType<TextBlock>().Single().Text == "No route check results yet.");
+        if (moduleManager.ReadRecentRouteChecks().Count != 0 || CoreManager.Instance.SessionId != session ||
+            config.GuiItem.ReadModulePreferences().Values != baseline)
+            throw new Exception("Clearing the visible history must clear its manager projection only");
+        Console.WriteLine("PASS actual history refresh and Clear remove local results without starting another check");
         applyLanguage.Invoke(null, ["fa"]);
         search.Text = "ردياب";
         Wait(() => tracker.IsEffectivelyVisible && !ad.IsEffectivelyVisible);

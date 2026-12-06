@@ -15,7 +15,8 @@ CORES = {"xray", "sing_box", "mihomo", "aether", "fox", "other", "none"}
 CAPABILITIES = {"generated_route_editor", "tun_permission", "route_measurement_ready",
                 "embedded_local_browser", "developer_mock_location_permission",
                 "private_report_writer", "explicit_report_export", "module_checkpoint_ready",
-                "offline_structure_checker", "explicit_module_action", "owned_primary_lifecycle"}
+                "offline_structure_checker", "explicit_module_action", "owned_primary_lifecycle",
+                "qualified_route_history", "android_active_optional_check_receipt"}
 ID = re.compile(r"[a-z][a-z0-9_]{0,62}\Z")
 RECONNECT = {"none", "next_connection"}
 SUPPORT = {"code_backed", "already_enforced"}
@@ -25,7 +26,8 @@ EFFECTS = {"unimplemented", "managed_routing", "measurement", "local_lab"}
 PERMISSIONS = {"tun_permission", "developer_mock_location_permission"}
 SUPPORT_REASONS = {"existing_narrow_scope", "desktop_tun_udp443_already_blocked",
                    "offline_browser_only", "developer_mock_location_only", "local_private_report_only",
-                   "local_module_checkpoint_only", "offline_json_structure_only", "local_primary_lifecycle_only"}
+                   "local_module_checkpoint_only", "offline_json_structure_only", "local_primary_lifecycle_only",
+                   "existing_sanitized_check_results", "android_current_generation_optional_check_only"}
 APP_OWNED_ROUTING = {"generated", "managed_fox_bridge"}
 
 @dataclass(frozen=True)

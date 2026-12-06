@@ -23,4 +23,6 @@
     <string name="module_runtime_domain_rule_not_included">No domain-filter rule was added for this connection</string>
     <string name="module_runtime_clear_history">Clear check history</string>
     <string name="module_runtime_clear_history_confirmation">Delete the optional connection check results stored by the running service?</string>
+    <string name="module_runtime_current_check">Current connection: %1$s</string>
+    <string name="module_runtime_earlier_check">Earlier connection: %1$s</string>
 </resources>

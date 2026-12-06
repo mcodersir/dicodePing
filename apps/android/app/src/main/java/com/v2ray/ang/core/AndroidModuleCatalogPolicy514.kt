@@ -19,6 +19,7 @@ internal class AndroidModuleCatalogPolicy514 private constructor(private val ent
     private data class Entry(
         val dependencies: Set<String>, val conflicts: Set<String>, val support: List<Rule>,
         val reconnect: String, val offlineAction: Boolean, val developerLocationFixture: Boolean,
+        val checkHistoryAction: Boolean,
     )
 
     fun capability(scope: Scope, module: Module): Outcome {
@@ -83,6 +84,18 @@ internal class AndroidModuleCatalogPolicy514 private constructor(private val ent
             row.ownership == null && row.cores == null &&
             row.capabilities == setOf("developer_mock_location_permission") &&
             row.result == "code_backed"
+    }
+
+    fun supportsOptionalCheckHistory(): Boolean {
+        val entry = entries["connection_quality_history"] ?: return false
+        if (!entry.checkHistoryAction || entry.reconnect != "none" ||
+            entry.dependencies.isNotEmpty() || entry.conflicts.isNotEmpty()
+        ) return false
+        val row = entry.support.singleOrNull { "android" in it.platforms.orEmpty() &&
+            "local_lab" in it.modes.orEmpty() } ?: return false
+        return row.platforms == setOf("android") && row.modes == setOf("local_lab") &&
+            row.ownership == null && row.cores == null &&
+            row.capabilities == setOf("android_active_optional_check_receipt") && row.result == "code_backed"
     }
 
     private enum class ViolationKind { Unsupported, MissingDependency, Conflict }
@@ -170,8 +183,13 @@ internal class AndroidModuleCatalogPolicy514 private constructor(private val ent
                     row.get("effect")?.asString == "local_lab" &&
                     row.get("lifecycle")?.asString == "lazy" &&
                     row.get("permissions")?.strings() == setOf("developer_mock_location_permission")
+                val checkHistoryAction = id == "connection_quality_history" &&
+                    row.get("activation")?.asString == "explicit_action" &&
+                    row.get("effect")?.asString == "local_lab" &&
+                    row.get("lifecycle")?.asString == "lazy" &&
+                    row.get("permissions")?.strings() == emptySet<String>()
                 id to Entry(requireNotNull(row.values("dependencies")), requireNotNull(row.values("conflicts")),
-                    support, reconnect, offlineAction, developerLocationFixture)
+                    support, reconnect, offlineAction, developerLocationFixture, checkHistoryAction)
             }
             val entries = rows.toMap()
             require(entries.size == rows.size)

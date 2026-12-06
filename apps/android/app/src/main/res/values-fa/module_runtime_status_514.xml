@@ -23,4 +23,6 @@
     <string name="module_runtime_domain_rule_not_included">برای این اتصال هیچ قانون فیلتر دامنه‌ای اضافه نشد</string>
     <string name="module_runtime_clear_history">پاک کردن تاریخچهٔ بررسی‌ها</string>
     <string name="module_runtime_clear_history_confirmation">نتیجه‌های بررسی اختیاری اتصال که سرویس فعال نگه داشته پاک شوند؟</string>
+    <string name="module_runtime_current_check">اتصال فعلی: %1$s</string>
+    <string name="module_runtime_earlier_check">اتصال قبلی: %1$s</string>
 </resources>

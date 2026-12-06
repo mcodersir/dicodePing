@@ -26,18 +26,21 @@ class AndroidModuleStatus514Test {
             AndroidModuleStatus514.Check(AndroidModuleStatus514.CheckResult.NoResult),
             AndroidModuleStatus514.Check(AndroidModuleStatus514.CheckResult.Failed),
         )
-        val snapshot = x.copy(recentChecks = checks)
+        val snapshot = x.copy(recentChecks = checks, newestIsCurrent = true)
         val wire = AndroidModuleStatus514.encode(snapshot)
         assertEquals(snapshot, AndroidModuleStatus514.decode(wire))
+        val legacy = wire.replace("DMR3", "DMR2").replace("\n3,1\n", "\n3\n")
+        assertEquals(snapshot.copy(newestIsCurrent = false), AndroidModuleStatus514.decode(legacy))
         val changes = listOf(
             wire + "junk", wire.replace("Disabled", "UNKNOWN"), wire.replace("ad_block", "raw.profile"),
-            wire.replace("DMR2", "DMR1"), wire.replace("Passed,37", "Passed"),
+            wire.replace("DMR3", "DMR1"), wire.replace("DMR3", "DMR2"), wire.replace("Passed,37", "Passed"),
             wire.replace("Passed,37", "Passed,0"), wire.replace("Passed,37", "Passed,-1"),
             wire.replace("Passed,37", "Passed,+37"), wire.replace("Passed,37", "Passed,9000"),
             wire.replace("NoResult", "NoResult,420"), wire.replace("Failed", "Failed,37"),
             wire.replace("NoResult", "Throttled"), wire.replace("NoResult", "Superseded"),
-            wire.replace("\n3\n", "\n4\n"), wire.replace("\n3\n", "\n03\n"),
-            wire.substringBefore("\n3\n") + "\n7" + "\nPassed,37".repeat(7), "A".repeat(900),
+            wire.replace("\n3,1\n", "\n4,1\n"), wire.replace("\n3,1\n", "\n03,1\n"),
+            wire.replace("\n3,1\n", "\n3,2\n"), wire.substringBefore("\n3,1\n") + "\n0,1",
+            wire.substringBefore("\n3,1\n") + "\n7,1" + "\nPassed,37".repeat(7), "A".repeat(900),
         )
         for (tampered in changes) assertNull(AndroidModuleStatus514.decode(tampered), tampered)
         assertThrows(IllegalArgumentException::class.java) {

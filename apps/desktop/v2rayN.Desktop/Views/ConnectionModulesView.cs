@@ -252,18 +252,24 @@ internal sealed partial class ConnectionModulesView : UserControl
             if (id == DesktopConnectionModule.RouteCheck)
             {
                 content.Children.Add(_automaticCheck);
-                Avalonia.Automation.AutomationProperties.SetHeadingLevel(_routeHistoryTitle, 3);
-                content.Children.Add(_routeHistoryTitle);
-                content.Children.Add(_routeHistoryDescription);
-                content.Children.Add(_routeHistory);
-                _clearRouteHistory.Click += (_, _) =>
+                if (_modules.CanReadRouteHistory)
                 {
-                    _modules.ClearRecentRouteChecks();
-                    UpdateRouteHistory();
-                };
-                content.Children.Add(_clearRouteHistory);
+                    Avalonia.Automation.AutomationProperties.SetHeadingLevel(_routeHistoryTitle, 3);
+                    content.Children.Add(_routeHistoryTitle);
+                    content.Children.Add(_routeHistoryDescription);
+                    content.Children.Add(_routeHistory);
+                    _clearRouteHistory.Click += (_, _) =>
+                    {
+                        if (!_clearRouteHistory.IsEnabled) return;
+                        _modules.ClearRecentRouteChecks();
+                        UpdateRouteHistory();
+                    };
+                    content.Children.Add(_clearRouteHistory);
+                }
             }
-            return (id, card, SearchKey($"{fa} {en} {faInfo} {enInfo}"));
+            var terms = id == DesktopConnectionModule.RouteCheck && _modules.CanReadRouteHistory
+                ? " تاریخچهٔ کیفیت اتصال نتیجهٔ بررسی مسیر connection quality history recent route results" : "";
+            return (id, card, SearchKey($"{fa} {en} {faInfo} {enInfo}{terms}"));
         }
 
         void UpdateAndFilter()
@@ -572,11 +578,14 @@ internal sealed partial class ConnectionModulesView : UserControl
 
     private void UpdateRouteHistory()
     {
+        if (!_modules.CanReadRouteHistory) return;
         _routeHistoryTitle.Text = FoxUi.T("نتیجهٔ بررسی‌های اخیر مسیر", "Recent route checks");
         _routeHistoryDescription.Text = FoxUi.T(
             "تا ۶ بررسی خودکار اخیر، از تازه‌ترین. این زمان فقط برای مقصد تست تنظیم‌شده است، نه سرعت سایت‌ها. اینجا تست جدیدی اجرا نمی‌شود و تاریخچه با بستن برنامه پاک می‌شود.",
             "Up to six automatic checks, newest first. Times are for the configured check destination, not website speed. This view runs no new checks. History clears when the app closes.");
-        _clearRouteHistory.Content = FoxUi.T("پاک‌کردن تاریخچه", "Clear check history");
+        var clearCaption = FoxUi.T("پاک‌کردن تاریخچه", "Clear check history");
+        _clearRouteHistory.Content = clearCaption;
+        Avalonia.Automation.AutomationProperties.SetName(_clearRouteHistory, clearCaption);
         _routeHistory.Children.Clear();
         var rows = _modules.ReadRecentRouteChecks();
         _clearRouteHistory.IsEnabled = rows.Count != 0;

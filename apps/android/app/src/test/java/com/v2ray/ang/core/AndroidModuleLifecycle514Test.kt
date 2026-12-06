@@ -224,6 +224,38 @@ class AndroidModuleLifecycle514Test {
         assertFalse("420" in AndroidModuleStatus514.encode(x.snapshot()))
     }
 
+    @Test fun onlyAReadyOwnerCanLabelAReceiptCurrentEvenWhenTheGenerationKeyIsReused() {
+        var clock = 0L
+        val x = life(clock = { clock })
+        val first = x.claim("a")!!
+        assertNotNull(x.start(first, true))
+        assertTrue(x.finishMeasurement(first, 37, 420))
+        assertTrue(x.snapshot().newestIsCurrent)
+        assertTrue(x.snapshot(includeHistory = false).recentChecks.isEmpty())
+        assertFalse(x.snapshot(includeHistory = false).newestIsCurrent)
+        assertFalse("a,37" in AndroidModuleStatus514.encode(x.snapshot()))
+
+        x.begin("a")
+        assertFalse(x.snapshot().newestIsCurrent)
+        assertEquals(37L, x.snapshot().recentChecks.single().responseMs)
+        x.configure("a", AndroidModuleLifecycle514.Evidence(vpn, AndroidManagedModules.Values(postConnectCheck = true)), 10808)
+        assertTrue(x.ready("a"))
+        assertFalse(x.snapshot().newestIsCurrent)
+        clock += ModuleCatalogData514.MinProbeIntervalSeconds * 1_000L
+        val active = x.claim("a")!!
+        assertNotNull(x.start(active, true))
+        assertFalse(x.finishMeasurement(first, 39, 420))
+        assertFalse(x.snapshot().newestIsCurrent)
+        assertTrue(x.finishMeasurement(active, 38, 420))
+        assertTrue(x.snapshot().newestIsCurrent)
+        assertEquals(listOf(38L, 37L), x.snapshot().recentChecks.map { it.responseMs })
+        x.invalidate("a")
+        assertFalse(x.snapshot().newestIsCurrent)
+        assertEquals(2, x.snapshot().recentChecks.size)
+        x.clearCheckHistory()
+        assertTrue(x.snapshot().recentChecks.isEmpty())
+    }
+
     @Test fun startupFailureDoesNotPublishAnEffectiveState() {
         val x = life()
         x.launchFailed("a")

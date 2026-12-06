@@ -24,6 +24,24 @@ class AndroidModuleCatalogPolicy514Test {
         return AndroidModuleCatalogPolicy514.fromJson(root.toString())
     }
 
+    @Test fun historyAdmitsOnlyTheQualifiedExplicitAndroidReceiptRow() {
+        val root = com.google.gson.JsonParser.parseString(ModuleCatalogData514.Json).asJsonObject
+        val row = root.getAsJsonArray("modules").first {
+            it.asJsonObject.get("id").asString == "connection_quality_history"
+        }.asJsonObject
+        row.addProperty("activation", "explicit_action")
+        row.addProperty("effect", "local_lab")
+        row.add("support", com.google.gson.JsonParser.parseString(
+            """[{"platform":["android"],"mode":["local_lab"],"ownership":null,"core":null,"capabilities":["android_active_optional_check_receipt"],"result":"code_backed"}]"""
+        ))
+        assertTrue(AndroidModuleCatalogPolicy514.fromJson(root.toString()).supportsOptionalCheckHistory())
+        row.addProperty("reconnect", "next_connection")
+        assertFalse(AndroidModuleCatalogPolicy514.fromJson(root.toString()).supportsOptionalCheckHistory())
+        row.addProperty("reconnect", "none")
+        row.addProperty("activation", "preference")
+        assertFalse(AndroidModuleCatalogPolicy514.fromJson(root.toString()).supportsOptionalCheckHistory())
+    }
+
     @Test fun resolvesActualOwnershipAndIndependentDiagnostics() {
         val policy = AndroidModuleCatalogPolicy514.current
         assertEquals(Outcome.NextConnection, policy.capability(owned, Module.Ads))

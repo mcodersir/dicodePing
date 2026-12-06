@@ -1160,9 +1160,10 @@
       "version": 1,
       "category": "diagnostics",
       "lifecycle": "lazy",
-      "verification": "none",
+      "activation": "explicit_action",
+      "verification": "source_inventory",
       "permissions": [],
-      "effect": "unimplemented",
+      "effect": "local_lab",
       "reconnect": "none",
       "dependencies": [],
       "conflicts": [],
@@ -1172,8 +1173,42 @@
           "default": false
         }
       },
-      "support": [],
-      "notes": "Requested; no qualified Module Manager adapter."
+      "support": [
+        {
+          "platform": [
+            "windows",
+            "linux",
+            "macos"
+          ],
+          "mode": [
+            "local_lab"
+          ],
+          "ownership": null,
+          "core": null,
+          "capabilities": [
+            "qualified_route_history",
+            "explicit_module_action"
+          ],
+          "result": "code_backed",
+          "reason": "existing_sanitized_check_results"
+        },
+        {
+          "platform": [
+            "android"
+          ],
+          "mode": [
+            "local_lab"
+          ],
+          "ownership": null,
+          "core": null,
+          "capabilities": [
+            "android_active_optional_check_receipt"
+          ],
+          "result": "code_backed",
+          "reason": "android_current_generation_optional_check_only"
+        }
+      ],
+      "notes": "Explicit inspection and removal of bounded, already measured in-memory results only, neither a new probe nor a health guarantee. Android marks a result current only for the matching ready generation; earlier records may remain visible until explicitly cleared. No profile identity, raw config, persistence, reconnect, or network effects."
     },
     {
       "id": "diagnostic_report",

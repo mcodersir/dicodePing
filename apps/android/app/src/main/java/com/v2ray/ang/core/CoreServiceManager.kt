@@ -1030,10 +1030,11 @@ object CoreServiceManager {
                 AppConfig.MSG_MODULE_RUNTIME_REQUEST, AppConfig.MSG_MODULE_CHECK_HISTORY_CLEAR -> {
                     val nonce = intent.getStringExtra("content").orEmpty()
                     if (!AndroidModuleStatus514.nonce(nonce)) return
-                    if (intent.getIntExtra("key", 0) == AppConfig.MSG_MODULE_CHECK_HISTORY_CLEAR) {
+                    val historyAllowed = AndroidModuleCatalogPolicy514.current.supportsOptionalCheckHistory()
+                    if (historyAllowed && intent.getIntExtra("key", 0) == AppConfig.MSG_MODULE_CHECK_HISTORY_CLEAR) {
                         moduleLifecycle.clearCheckHistory()
                     }
-                    val payload = AndroidModuleStatus514.encode(moduleLifecycle.snapshot())
+                    val payload = AndroidModuleStatus514.encode(moduleLifecycle.snapshot(includeHistory = historyAllowed))
                     MessageHelper.sendMsg2UI(serviceControl.getService(), AppConfig.MSG_MODULE_RUNTIME_RESPONSE, payload, nonce)
                 }
 

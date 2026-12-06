@@ -5,7 +5,7 @@ import java.util.UUID
 /** Small versioned IPC envelope. Fixed allowlisted enum tokens only; never profile IDs or config. */
 internal object AndroidModuleStatus514 {
     private val moduleIds = listOf("ad_block", "anti_tracking", "udp_443_block", "connection_route_check")
-    private const val Header = "DMR2"
+    private const val Header = "DMR3"
     private const val MaxChars = 768
 
     const val MaxChecks = 6
@@ -19,7 +19,13 @@ internal object AndroidModuleStatus514 {
         }
     }
 
-    data class Snapshot(val states: List<AndroidModuleLifecycle514.State>, val recentChecks: List<Check>)
+    data class Snapshot(
+        val states: List<AndroidModuleLifecycle514.State>,
+        val recentChecks: List<Check>,
+        val newestIsCurrent: Boolean = false,
+    ) {
+        init { require(!newestIsCurrent || recentChecks.isNotEmpty()) }
+    }
 
     fun nonce(value: String): Boolean =
         value.length == 36 && runCatching { UUID.fromString(value).toString() == value }.getOrDefault(false)
@@ -37,7 +43,7 @@ internal object AndroidModuleStatus514 {
                 appendLine(listOf(row.moduleId, row.phase.name, row.reason.name, if (row.effective) "1" else "0", desired)
                     .joinToString(","))
             }
-            append(snapshot.recentChecks.size)
+            append(snapshot.recentChecks.size).append(',').append(if (snapshot.newestIsCurrent) '1' else '0')
             for (check in snapshot.recentChecks) {
                 append('\n')
                 append(check.result.name)
@@ -51,8 +57,21 @@ internal object AndroidModuleStatus514 {
         return runCatching {
             val lines = encoded.split('\n')
             val fixedSize = moduleIds.size + 2
-            require(lines.size in fixedSize..(fixedSize + MaxChecks) && lines[0] == Header)
-            require(lines[fixedSize - 1] == (lines.size - fixedSize).toString())
+            require(lines.size in fixedSize..(fixedSize + MaxChecks))
+            val count = (lines.size - fixedSize).toString()
+            val newestIsCurrent = when (lines[0]) {
+                Header -> {
+                    val history = lines[fixedSize - 1].split(',')
+                    require(history.size == 2 && history[0] == count)
+                    bit(history[1])
+                }
+                // During process replacement, an old receipt cannot prove the current owner.
+                "DMR2" -> {
+                    require(lines[fixedSize - 1] == count)
+                    false
+                }
+                else -> throw IllegalArgumentException()
+            }
             val rows = moduleIds.mapIndexed { i, expected ->
                 val row = lines[i + 1].split(',')
                 require(row.size == 5 && row[0] == expected)
@@ -78,7 +97,7 @@ internal object AndroidModuleStatus514 {
                     }
                 }
             }
-            Snapshot(rows, checks)
+            Snapshot(rows, checks, newestIsCurrent)
         }.getOrNull()
     }
 

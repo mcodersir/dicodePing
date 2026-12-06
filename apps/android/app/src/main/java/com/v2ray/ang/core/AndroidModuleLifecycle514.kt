@@ -176,9 +176,14 @@ internal class AndroidModuleLifecycle514(private val clockMs: () -> Long) {
         if (expected == null || active?.generation == expected) active = null
     }
 
-    @Synchronized fun snapshot(): AndroidModuleStatus514.Snapshot =
-        AndroidModuleStatus514.Snapshot(states(),
-            bounded.asReversed().asSequence().mapNotNull { it.check }.take(AndroidModuleStatus514.MaxChecks).toList())
+    @Synchronized fun snapshot(includeHistory: Boolean = true): AndroidModuleStatus514.Snapshot {
+        if (!includeHistory) return AndroidModuleStatus514.Snapshot(states(), emptyList())
+        val recent = bounded.asReversed().asSequence().filter { it.check != null }
+            .take(AndroidModuleStatus514.MaxChecks).toList()
+        val current = active?.takeIf { it.ready && !it.failed }
+        return AndroidModuleStatus514.Snapshot(states(), recent.map { checkNotNull(it.check) },
+            current != null && recent.firstOrNull()?.sequence == current.sequence)
+    }
 
     @Synchronized fun history(): List<Outcome> = bounded.toList()
 

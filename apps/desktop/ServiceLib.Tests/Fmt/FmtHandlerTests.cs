@@ -23,6 +23,22 @@ public class FmtHandlerTests
         resolved.GetProtocolExtra().AlterId.Should().Be(source.GetProtocolExtra().AlterId);
     }
 
+    [Theory]
+    [InlineData("&encryption=aes-128-gcm", "aes-128-gcm")]
+    [InlineData("&encryption=chacha20-poly1305", "chacha20-poly1305")]
+    [InlineData("&encryption=unsupported", "auto")]
+    [InlineData("&encryption=", "auto")]
+    [InlineData("", "auto")]
+    public void ResolveConfig_StandardVmess_SeparatesPayloadCipherFromTls(string encryption, string expected)
+    {
+        const string prefix = "vmess://00000000-0000-0000-0000-000000000001@example.invalid:443?security=tls&type=ws";
+        var profile = FmtHandler.ResolveConfig(prefix + encryption, out _);
+        profile.Should().NotBeNull();
+        profile!.ConfigType.Should().Be(EConfigType.VMess);
+        profile.GetProtocolExtra().VmessSecurity.Should().Be(expected);
+        profile.StreamSecurity.Should().Be("tls");
+    }
+
     [Fact]
     public void GetShareUriAndResolveConfig_Vless_ShouldRoundTripBasicFields()
     {

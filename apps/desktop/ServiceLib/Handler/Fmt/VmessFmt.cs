@@ -171,12 +171,16 @@ public class VmessFmt : BaseFmt
         item.Remarks = url.GetComponents(UriComponents.Fragment, UriFormat.Unescaped);
         item.Password = Utils.UrlDecode(url.UserInfo);
 
+        var query = Utils.ParseQueryString(url.Query);
+        // The VMess payload cipher is independent from the stream security (TLS) option.
+        var encryption = query["encryption"];
         item.SetProtocolExtra(new ProtocolExtraItem
         {
-            VmessSecurity = Global.DefaultSecurity,
+            VmessSecurity = encryption is not null && Global.VmessSecurities.Contains(encryption)
+                ? encryption
+                : Global.DefaultSecurity,
         });
 
-        var query = Utils.ParseQueryString(url.Query);
         ResolveUriQuery(query, ref item);
 
         return item;

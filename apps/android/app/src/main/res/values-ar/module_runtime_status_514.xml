@@ -21,4 +21,6 @@
     <string name="module_runtime_check_cancelled">أُلغي الفحص</string>
     <string name="module_runtime_check_throttled">لم يُنفَّذ: بدأ فحص آخر منذ وقت قريب</string>
     <string name="module_runtime_domain_rule_not_included">لم تُضف قاعدة لتصفية النطاقات لهذا الاتصال</string>
+    <string name="module_runtime_current_check">الاتصال الحالي: %1$s</string>
+    <string name="module_runtime_earlier_check">اتصال سابق: %1$s</string>
 </resources>

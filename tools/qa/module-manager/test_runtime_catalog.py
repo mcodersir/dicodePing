@@ -101,6 +101,33 @@ class RuntimeCatalog(unittest.TestCase):
         android = Context("android", "local_lab", "measurement", "none", requested)
         self.assertEqual(contract.support("core_health_monitor", android).reason, "unsupported_path")
 
+    def test_history_is_local_explicit_and_uses_platform_specific_evidence(self):
+        contract = Contract(projection(self.catalog))
+        desktop = frozenset({"qualified_route_history", "explicit_module_action"})
+        android = frozenset({"android_active_optional_check_receipt"})
+        cases = [
+            ("windows", desktop, android, "existing_sanitized_check_results"),
+            ("linux", desktop, android, "existing_sanitized_check_results"),
+            ("macos", desktop, android, "existing_sanitized_check_results"),
+            ("android", android, desktop, "android_current_generation_optional_check_only"),
+        ]
+        for platform, correct, wrong, reason in cases:
+            with self.subTest(platform=platform):
+                local = Context(platform, "local_lab", "measurement", "none", correct)
+                wrong_claim = Context(platform, "local_lab", "measurement", "none", wrong)
+                network = Context(platform, "tun", "generated", "xray", correct)
+                decision = contract.support("connection_quality_history", local)
+                self.assertEqual((decision.state, decision.reason, decision.reconnect),
+                                 ("code_backed", reason, "none"))
+                self.assertEqual(contract.support("connection_quality_history", wrong_claim).reason,
+                                 "required_capability_missing")
+                self.assertEqual(contract.support("connection_quality_history", network).reason,
+                                 "unsupported_path")
+                plan = contract.plan(Snapshot(0, frozenset()), local, {"connection_quality_history": True})
+                self.assertFalse(plan.allowed)
+                self.assertEqual(dict(plan.decisions)["connection_quality_history"].reason,
+                                 "explicit_user_action_required")
+
     def test_invalid_module_cannot_enter_either_projection(self):
         broken = copy.deepcopy(self.catalog)
         broken["modules"].append(broken["modules"][0])

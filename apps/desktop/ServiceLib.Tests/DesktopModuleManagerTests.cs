@@ -272,6 +272,38 @@ public sealed class DesktopModuleManagerTests
         Assert.Equal(65, Assert.Single(manager.ReadRecentRouteChecks()).ResponseTimeMs);
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task InvalidHistoryCapabilityCannotReadOrClearButLeavesTheCheckIntact(bool invalidActivation)
+    {
+        var clock = new TestClock();
+        var catalog = System.Text.Json.Nodes.JsonNode.Parse(ModuleCatalogData514.Json)!;
+        var history = catalog["modules"]!.AsArray().Single(module =>
+            module?["id"]?.GetValue<string>() == "connection_quality_history")!;
+        if (invalidActivation) history["activation"] = "automatic";
+        else history["support"]![0]!["capabilities"] =
+            new System.Text.Json.Nodes.JsonArray(System.Text.Json.Nodes.JsonValue.Create("explicit_module_action"));
+        var manager = new DesktopModuleManager(catalog.ToJsonString(), clock);
+        Assert.False(manager.CanReadRouteHistory);
+        Assert.Equal(44, await manager.RunAutomaticCheckAsync(1, true, _ => Task.FromResult(44), r => r, -1,
+            TestContext.Current.CancellationToken));
+        manager.ClearRecentRouteChecks();
+        Assert.Equal(44, Assert.Single(manager.ReadHealth(1)).ObservedRttMs);
+        Assert.Empty(manager.ReadRecentRouteChecks());
+    }
+
+    [Fact]
+    public void ConnectionHistoryCapabilityIsDesktopLocalAndIsNotAPreference()
+    {
+        var manager = New(new TestClock());
+        Assert.True(manager.CanReadRouteHistory);
+        Assert.Equal(DesktopModuleCompatibility.UnknownContext,
+            manager.Resolve(DesktopConnectionModule.ConnectionQualityHistory, new(null, null, false, false, Platform: "android")));
+        Assert.Throws<ArgumentOutOfRangeException>(() => manager.ApplyChoice(default,
+            DesktopConnectionModule.ConnectionQualityHistory, true));
+    }
+
     [Fact]
     public async Task RecentRouteChecksExcludeDeclinedSkippedCancelledAndSupersededWork()
     {

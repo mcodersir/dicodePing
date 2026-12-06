@@ -1,6 +1,6 @@
 namespace ServiceLib.Services;
 
-public enum DesktopConnectionModule { Advertising, Tracking, RouteCheck, Udp443, LocationLab, ConfigValidator, DiagnosticReport, CoreHealthMonitor }
+public enum DesktopConnectionModule { Advertising, Tracking, RouteCheck, Udp443, LocationLab, ConfigValidator, DiagnosticReport, CoreHealthMonitor, ConnectionQualityHistory }
 public enum DesktopModuleCompatibility
 {
     Supported, NoSelection, ImportedJson, ComplexRoute, OtherCore, UnknownContext, AlreadyEnforced, PermissionRequired, NextConnection,

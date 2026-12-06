@@ -42,6 +42,7 @@ public sealed class DesktopModuleManager
             [DesktopConnectionModule.ConfigValidator] = "config_validator",
             [DesktopConnectionModule.DiagnosticReport] = "diagnostic_report",
             [DesktopConnectionModule.CoreHealthMonitor] = "core_health_monitor",
+            [DesktopConnectionModule.ConnectionQualityHistory] = "connection_quality_history",
         });
     private static readonly DesktopConnectionModule[] PersistentChoices =
     [
@@ -104,13 +105,14 @@ public sealed class DesktopModuleManager
             return route.LocalLabReady
                 ? Match(binding, platform, "local_lab", null, null, ["embedded_local_browser"])
                 : DesktopModuleCompatibility.UnknownContext;
-        if (module is DesktopConnectionModule.ConfigValidator or DesktopConnectionModule.DiagnosticReport or DesktopConnectionModule.CoreHealthMonitor)
+        if (module is DesktopConnectionModule.ConfigValidator or DesktopConnectionModule.DiagnosticReport or DesktopConnectionModule.CoreHealthMonitor or DesktopConnectionModule.ConnectionQualityHistory)
         {
             string[] required = module switch
             {
                 DesktopConnectionModule.ConfigValidator => ["offline_structure_checker", "explicit_module_action"],
                 DesktopConnectionModule.DiagnosticReport => ["private_report_writer", "explicit_report_export"],
-                _ => ["owned_primary_lifecycle", "explicit_module_action"],
+                DesktopConnectionModule.CoreHealthMonitor => ["owned_primary_lifecycle", "explicit_module_action"],
+                _ => ["qualified_route_history", "explicit_module_action"],
             };
             return binding.Support.Any(row => row.Platform.Contains(platform, StringComparer.Ordinal) &&
                 row.Mode.Contains("local_lab", StringComparer.Ordinal) && row.Ownership is null && row.Core is null &&
@@ -248,13 +250,18 @@ public sealed class DesktopModuleManager
             .Select(item => item.Value).ToArray() ?? [];
     }
 
+    public bool CanReadRouteHistory =>
+        Resolve(DesktopConnectionModule.ConnectionQualityHistory, default) == DesktopModuleCompatibility.Supported;
+
     public IReadOnlyList<DesktopRouteCheckResult> ReadRecentRouteChecks()
     {
+        if (!CanReadRouteHistory) return [];
         lock (_sync) return _recentRouteChecks?.Reverse().ToArray() ?? [];
     }
 
     public void ClearRecentRouteChecks()
     {
+        if (!CanReadRouteHistory) return;
         lock (_sync)
         {
             _routeCheckHistoryGeneration++;
@@ -276,7 +283,7 @@ public sealed class DesktopModuleManager
             var history = _history ??= new Queue<ScopedEntry>();
             while (history.Count >= caps.History) history.Dequeue();
             history.Enqueue(new(session, new(module, status, _clock.GetElapsedTime(start), rttMs)));
-            if (!includeInRouteHistory || module != DesktopConnectionModule.RouteCheck || session != _lastSession)
+            if (!includeInRouteHistory || module != DesktopConnectionModule.RouteCheck || session != _lastSession || !CanReadRouteHistory)
                 return;
             DesktopRouteCheckResult? recent = status switch
             {
@@ -507,7 +514,7 @@ public sealed class DesktopModuleManager
             if (matches.Length != 1) continue;
             var item = matches[0];
             string Read(string key) => item.GetProperty(key).GetString() ?? throw new FormatException("Missing catalogue string.");
-            bool explicitAction = module is DesktopConnectionModule.ConfigValidator or DesktopConnectionModule.DiagnosticReport or DesktopConnectionModule.CoreHealthMonitor;
+            bool explicitAction = module is DesktopConnectionModule.ConfigValidator or DesktopConnectionModule.DiagnosticReport or DesktopConnectionModule.CoreHealthMonitor or DesktopConnectionModule.ConnectionQualityHistory;
             if (explicitAction &&
                 (!item.TryGetProperty("activation", out var activation) || activation.ValueKind != JsonValueKind.String ||
                  activation.GetString() != "explicit_action")) continue;

@@ -158,7 +158,10 @@ internal fun AndroidModuleRuntimeStatusCard514() {
                             AndroidModuleStatus514.CheckResult.NoResult -> stringResource(R.string.module_runtime_check_no_result)
                             AndroidModuleStatus514.CheckResult.Failed -> stringResource(R.string.module_runtime_check_failed)
                         }
-                        Text(label, Modifier.testTag("module-runtime-recent-check-$index"),
+                        val scope = if (index == 0 && live.newestIsCurrent) {
+                            R.string.module_runtime_current_check
+                        } else R.string.module_runtime_earlier_check
+                        Text(stringResource(scope, label), Modifier.testTag("module-runtime-recent-check-$index"),
                             style = MaterialTheme.typography.bodySmall)
                     }
                     TextButton(onClick = { confirmClear = true }, enabled = clearHistory != null,
