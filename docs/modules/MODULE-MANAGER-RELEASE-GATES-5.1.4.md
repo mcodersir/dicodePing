@@ -100,6 +100,11 @@ final signed executable or any user network.
   Skip, and both foreground GPS tests passed in the
   [`efe2875` emulator and receipt stages](https://github.com/mcodersir/dicodePing/actions/runs/47620098085).
   The full Android job still failed Lint. GPS readings are synthetic.
+- [x] On Android, the running daemon reported the included Ads rule and an
+  omitted Tracking rule when all tracker families were excepted. The named
+  emulator test on [`5714ae2`](https://github.com/mcodersir/dicodePing/actions/runs/47623043192)
+  also verified stop clears the status. This measures rule inclusion, not
+  observed traffic blocking or full module compatibility. Lint remained open.
 - [x] The isolated Android 9 x86_64 emulator exercised the owned Xray HTTP
   fixture, two successive VLESS VPN sessions and the API 28 ownership fallback.
   The ARM64 debug job verified only package contents and native binary format.
