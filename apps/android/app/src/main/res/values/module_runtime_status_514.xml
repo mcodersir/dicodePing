@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="module_runtime_saved_separate">This is the active connection. The switches below are saved preferences.</string>
+    <string name="module_runtime_status_row">%1$s: %2$s</string>
+    <string name="module_runtime_active">Active</string>
+    <string name="module_runtime_mandatory">Required by this route</string>
+    <string name="module_runtime_unavailable">Unavailable on this connection type or with the current local listener settings</string>
+    <string name="module_runtime_disabled">Off for this connection</string>
+    <string name="module_runtime_waiting">Waiting for connection readiness or permission</string>
+    <string name="module_runtime_measuring">Checking this route</string>
+    <string name="module_runtime_verified">Route check passed</string>
+    <string name="module_runtime_failed">Check or connection startup failed</string>
+    <string name="module_runtime_skipped">Check skipped</string>
+    <string name="module_runtime_results">Recent optional checks: %1$d passed, %2$d failed.</string>
+</resources>

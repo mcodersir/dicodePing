@@ -4,6 +4,7 @@ public static class ConnectionHandler
 {
     private static readonly string _tag = "ConnectionHandler";
     private static readonly AutomaticRouteCheckHistory AutomaticChecks = new();
+    internal const int AutomaticSkippedDelay = int.MinValue;
 
     // Read only: refreshing the Modules view never sends a probe.
     public static AutomaticRouteCheckStatus ReadAutomaticRouteCheckStatus()
@@ -104,7 +105,26 @@ public static class ConnectionHandler
     public static Task<(int Delay, IpInfoResult? Location)> RunAvailabilityCheckDetailed() =>
         RunAvailabilityCheckDetailed(ConnectionHealthTrigger.Manual);
 
-    internal static async Task<(int Delay, IpInfoResult? Location)> RunAvailabilityCheckDetailed(ConnectionHealthTrigger trigger)
+    internal static Task<(int Delay, IpInfoResult? Location)> RunAvailabilityCheckDetailed(ConnectionHealthTrigger trigger)
+    {
+        if (trigger != ConnectionHealthTrigger.AutoCheck)
+            return RunAvailabilityCheckCoreAsync(trigger, null, CancellationToken.None);
+
+        var core = CoreManager.Instance;
+        if (!IsRunningForAutomaticHistory(core)) return Task.FromResult<(int, IpInfoResult?)>((AutomaticSkippedDelay, null));
+        var session = core.SessionId;
+        bool CanCheck() => CanMeasureAutomaticRoute(core, session);
+        return DesktopModuleManager.Instance.RunAutomaticCheckAsync<(int Delay, IpInfoResult? Location)>(
+            session, CanCheck(), token => RunAvailabilityCheckCoreAsync(trigger, session, token),
+            result => result.Delay, (AutomaticSkippedDelay, null), currentConsent: CanCheck);
+    }
+
+    private static bool CanMeasureAutomaticRoute(CoreManager core, long session) =>
+        core.SessionId == session && AppManager.Instance.Config.GuiItem.ReadModulePreferences().Values.RouteCheck &&
+        IsRunningForAutomaticHistory(core) && core.SessionId == session;
+
+    private static async Task<(int Delay, IpInfoResult? Location)> RunAvailabilityCheckCoreAsync(
+        ConnectionHealthTrigger trigger, long? expectedSession, CancellationToken cancellationToken)
     {
         var core = CoreManager.Instance;
         if (!core.IsRunning)
@@ -115,6 +135,9 @@ public static class ConnectionHandler
         }
 
         var session = core.SessionId;
+        if (expectedSession.HasValue && (!CanMeasureAutomaticRoute(core, expectedSession.Value) ||
+            expectedSession.Value != session)) return (AutomaticSkippedDelay, null);
+        cancellationToken.ThrowIfCancellationRequested();
         var attempt = AutomaticChecks.Begin(trigger, true, session);
         var route = ConnectionHealthDiagnostics.ClassifyRoute(core.ActiveFoxAccountId is not null, core.ActiveFoxEntryRoute);
         var started = Stopwatch.GetTimestamp();
@@ -122,10 +145,19 @@ public static class ConnectionHandler
         try
         {
             var webProxy = await GetWebProxy();
+            if (expectedSession.HasValue && !CanMeasureAutomaticRoute(core, session))
+            {
+                outcome = ConnectionHealthOutcome.SessionChanged;
+                return (AutomaticSkippedDelay, null);
+            }
             var ping = ConnectionHealthDiagnostics.ObserveAsync(trigger, ConnectionHealthStage.ProxiedHttp, route,
-                () => GetRealPingTime(webProxy), delay => delay > 0);
-            var location = ConnectionHealthDiagnostics.ObserveAsync(trigger, ConnectionHealthStage.ExitLookup, route,
-                () => GetIPInfo(webProxy), info => info is not null);
+                () => trigger == ConnectionHealthTrigger.AutoCheck
+                    ? MeasureAutomaticDelayAsync(webProxy, cancellationToken)
+                    : GetRealPingTime(webProxy, cancellationToken), delay => delay > 0);
+            // The optional module measures delay only. A country/IP lookup is a separate manual action.
+            var location = trigger == ConnectionHealthTrigger.AutoCheck ? Task.FromResult<IpInfoResult?>(null) :
+                ConnectionHealthDiagnostics.ObserveAsync(trigger, ConnectionHealthStage.ExitLookup, route,
+                    () => GetIPInfo(webProxy, cancellationToken), info => info is not null);
             await Task.WhenAll(ping, location);
             if (session != core.SessionId || !core.IsRunning)
             {
@@ -143,11 +175,25 @@ public static class ConnectionHandler
         }
         finally
         {
-            if (attempt.HasValue)
+            if (attempt.HasValue && CanMeasureAutomaticRoute(core, session))
                 AutomaticChecks.Complete(attempt, IsRunningForAutomaticHistory(core), core.SessionId, outcome);
             ConnectionHealthDiagnostics.Record(trigger, ConnectionHealthStage.Availability, route, outcome,
                 (long)Stopwatch.GetElapsedTime(started).TotalMilliseconds);
         }
+    }
+
+    internal static bool IsSafeAutomaticTestUrl(string candidate) =>
+        Uri.TryCreate(candidate, UriKind.Absolute, out var uri) && uri.Scheme is "http" or "https" &&
+        string.IsNullOrEmpty(uri.UserInfo) && string.IsNullOrEmpty(uri.Query) && string.IsNullOrEmpty(uri.Fragment);
+
+    private static Task<int> MeasureAutomaticDelayAsync(IWebProxy? webProxy, CancellationToken token)
+    {
+        var url = AppManager.Instance.Config.SpeedTestItem.SpeedPingTestUrl;
+        if (string.IsNullOrWhiteSpace(url)) url = Global.SpeedPingTestUrls.FirstOrDefault() ?? "";
+        // One explicit, already configured endpoint; no parallel IP service or unsolicited fallback targets.
+        return IsSafeAutomaticTestUrl(url)
+            ? ProxyHealthProbe.MeasureAsync(url, webProxy, TimeSpan.FromSeconds(ModuleCatalogData514.HealthTimeoutSeconds), token, 1)
+            : Task.FromResult(-1);
     }
 
     /// <summary>

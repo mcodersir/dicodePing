@@ -1305,21 +1305,15 @@ class MainViewModel(
     private fun scheduleAutomaticConnectionCheck(version: String, generation: String) {
         automaticConnectionCheckJob?.cancel()
         automaticConnectionCheckJob = viewModelScope.launch {
-            // Keep both preference reads in the job cancelled by stop, connecting, and explicit tests.
-            if (!automaticConnectionCheckEnabled()) return@launch
-            // Let explicit tests triggered from the same Connect action take precedence.
+            // The daemon supplies a ready token only for the eligible session and
+            // independently checks again before network I/O. The UI never infers
+            // authorization from the global settings of a distinct saved route.
             delay(300)
-            val stillEnabled = automaticConnectionCheckEnabled()
             val state = uiState.value
             if (!state.isRunning || state.status is MainStatus.Connecting || testRequests.isTesting ||
-                speedTestJob?.isActive == true || !dataSource.isConnectionRequestCurrent(version) ||
-                !stillEnabled) return@launch
+                speedTestJob?.isActive == true || !dataSource.isConnectionRequestCurrent(version)) return@launch
             runCurrentServerRealPing(AutomaticConnectionCheck.requestId(version, generation))
         }
-    }
-
-    private suspend fun automaticConnectionCheckEnabled(): Boolean = withContext(ioDispatcher) {
-        MmkvManager.readModulePreferences(300)?.values?.postConnectCheck == true
     }
 
     fun testCurrentServerRealPing() {

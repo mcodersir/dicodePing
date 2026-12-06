@@ -153,6 +153,7 @@ internal static class DesktopSmartEnginePreviewSmoke
                 throw new Exception("A superseded preference revision was accepted");
 
             Wait(() => apply.IsEnabled);
+            var priorRevision = config.GuiItem.ReadModulePreferences().Values;
             apply.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             apply.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             Wait(() => result.IsVisible && (result.Text ?? "").Contains("Suggestions saved"));
@@ -161,13 +162,21 @@ internal static class DesktopSmartEnginePreviewSmoke
                 !reloaded.GuiItem.AutoCheckConnectedRoute || !reloaded.GuiItem.BlockManagedUdp443 ||
                 !config.GuiItem.ReadModulePreferences().Values.Advertising || apply.IsEnabled || CoreManager.Instance.IsRunning)
                 throw new Exception("Confirmed suggestions did not persist safely or affected the running core");
+            var undo = Find<Button>("modulesUndo");
+            if (!undo.IsEnabled) throw new Exception("The saved revision cannot be undone");
+            undo.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            Wait(() => result.IsVisible && (result.Text ?? "").Contains("Last change undone"));
+            reloaded = System.Text.Json.JsonSerializer.Deserialize<ServiceLib.Models.Configs.Config>(File.ReadAllText(path))!;
+            if (reloaded.GuiItem.ReadModulePreferences().Values != priorRevision ||
+                config.GuiItem.ReadModulePreferences().Values != priorRevision || undo.IsEnabled || CoreManager.Instance.IsRunning)
+                throw new Exception("Undo failed to restore the prior choices without a reconnect");
         }
         finally
         {
             ResUI.Culture = previousCulture;
             window.Close();
         }
-        Console.WriteLine("PASS Smart Engine explicit apply: Custom no-op, raw/stale refusal, re-confirmation and persisted module preferences");
+        Console.WriteLine("PASS Smart Engine explicit apply: Custom no-op, raw/stale refusal, re-confirmation, persisted module preferences and exact revision Undo");
     }
 
     private static string AddFixture(EConfigType type)

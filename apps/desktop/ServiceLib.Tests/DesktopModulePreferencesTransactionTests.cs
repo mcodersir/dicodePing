@@ -18,6 +18,28 @@ public sealed class DesktopModulePreferencesTransactionTests : IDisposable
     private static string Encode(Config config) => JsonSerializer.Serialize(config);
 
     [Fact]
+    public async Task UndoOnlyOwnExactCommitAndDoesNotRewindNewerChanges()
+    {
+        var config = LegacyConfig();
+        var service = new DesktopModulePreferencesTransaction(new AtomicConfigFile());
+        var baseline = config.GuiItem.ReadModulePreferences();
+        var applied = await service.WriteVersionAsync(SettingsPath, config, baseline, baseline.Values with { Advertising = true },
+            Encode, cancellationToken: TestContext.Current.CancellationToken);
+        Assert.NotNull(applied);
+        Assert.Same(applied, config.GuiItem.ReadModulePreferences());
+        var undone = await service.WriteVersionAsync(SettingsPath, config, applied, baseline.Values,
+            Encode, cancellationToken: TestContext.Current.CancellationToken);
+        Assert.NotNull(undone);
+        Assert.Equal(baseline.Values, undone.Values);
+        var newer = await service.WriteVersionAsync(SettingsPath, config, undone, undone.Values with { Tracking = true },
+            Encode, cancellationToken: TestContext.Current.CancellationToken);
+        Assert.NotNull(newer);
+        Assert.Null(await service.WriteVersionAsync(SettingsPath, config, applied, baseline.Values, Encode,
+            cancellationToken: TestContext.Current.CancellationToken));
+        Assert.Same(newer, config.GuiItem.ReadModulePreferences());
+    }
+
+    [Fact]
     public async Task LegacySettingsCommitOnTheSameKeysAndKeepOtherValues()
     {
         var config = LegacyConfig("""
@@ -26,7 +48,8 @@ public sealed class DesktopModulePreferencesTransactionTests : IDisposable
         var gui = config.GuiItem;
         var old = gui.ReadModulePreferences();
         Assert.Equal(new DesktopSmartEnginePreferences(false, true, false, false), old.Values);
-        Assert.True(LegacyConfig().GuiItem.ReadModulePreferences().Values.RouteCheck);
+        Assert.False(LegacyConfig().GuiItem.ReadModulePreferences().Values.RouteCheck);
+        Assert.True(LegacyConfig("""{"AutoCheckConnectedRoute":true}""").GuiItem.ReadModulePreferences().Values.RouteCheck);
         var desired = old.Values with { Advertising = true, Tracking = false, Udp443 = true };
         var service = new DesktopModulePreferencesTransaction(new AtomicConfigFile());
         Assert.True(await service.WriteAsync(SettingsPath, config, old, desired, Encode, cancellationToken: TestContext.Current.CancellationToken));

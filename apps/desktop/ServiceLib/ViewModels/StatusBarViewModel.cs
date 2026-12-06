@@ -383,11 +383,19 @@ public partial class StatusBarViewModel : MyReactiveObject
 
         var session = CoreManager.Instance.SessionId;
         var result = await Task.Run(() => ConnectionHandler.RunAvailabilityCheckDetailed(trigger));
-        if (!CoreManager.Instance.IsRunning || session != CoreManager.Instance.SessionId) return null;
+        if (!CoreManager.Instance.IsRunning || session != CoreManager.Instance.SessionId ||
+            result.Delay == ConnectionHandler.AutomaticSkippedDelay)
+        {
+            await TestServerAvailabilitySub(string.Empty);
+            return null;
+        }
         var country = result.Location?.Country;
         PingDisplay = result.Delay > 0 ? $"{ResUI.DicodePingLabel}: {result.Delay} ms" : ResUI.DicodePingFailed;
-        LocationCountry = country.IsNotEmpty() ? country : string.Empty;
-        LocationDisplay = country.IsNotEmpty() ? country! : ResUI.DicodeNoLocation;
+        if (trigger != ConnectionHealthTrigger.AutoCheck)
+        {
+            LocationCountry = country.IsNotEmpty() ? country : string.Empty;
+            LocationDisplay = country.IsNotEmpty() ? country! : ResUI.DicodeNoLocation;
+        }
         var msg = $"{PingDisplay} · {LocationDisplay}";
         NoticeManager.Instance.SendMessageEx(msg);
         await TestServerAvailabilitySub(string.Empty);

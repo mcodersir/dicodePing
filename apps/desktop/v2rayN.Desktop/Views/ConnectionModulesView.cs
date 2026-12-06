@@ -5,6 +5,7 @@ namespace v2rayN.Desktop.Views;
 internal sealed class ConnectionModulesView : UserControl
 {
     private readonly Config _config;
+    private readonly DesktopModuleManager _modules = DesktopModuleManager.Instance;
     private readonly CheckBox _basicCheck;
     private readonly ToggleSwitch _adBlock = new() { Name = "modulesAdBlock" };
     private readonly ToggleSwitch _routeCheck = new() { Name = "modulesRouteCheck" };
@@ -20,6 +21,7 @@ internal sealed class ConnectionModulesView : UserControl
     };
     private DesktopModuleCapability _capability = new(null, null, false, false, Unknown: true);
     private bool _syncing;
+    private (DesktopModulePreferenceVersion Saved, DesktopSmartEnginePreferences Previous)? _undo;
     private (string? Selected, bool Tun) _qualifiedRoute;
     private long _capabilityRequest;
 
@@ -54,7 +56,7 @@ internal sealed class ConnectionModulesView : UserControl
         locationLab.Click += async (_, _) =>
         {
             if (TopLevel.GetTopLevel(this) is Window owner)
-                await new LocationSimulationWindow().ShowDialog(owner);
+                await _modules.OpenLocalLabAsync(() => new LocationSimulationWindow().ShowDialog(owner));
         };
         var search = new TextBox { Name = "modulesSearch", PlaceholderText = FoxUi.T("جست‌وجوی ماژول‌ها", "Search modules"), MaxLength = 100 };
         var filters = new ComboBox { Name = "modulesFilter", MinHeight = 40 };
@@ -88,18 +90,24 @@ internal sealed class ConnectionModulesView : UserControl
             HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Stretch,
         };
         Avalonia.Automation.AutomationProperties.SetName(smartApply, smartApply.Content?.ToString());
+        var undo = new Button
+        {
+            Name = "modulesUndo", Content = FoxUi.T("بازگردانی آخرین تغییر", "Undo last change"),
+            HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Stretch,
+        };
         var smartResult = Text("", "");
         smartResult.Name = "modulesSmartResult";
         smartResult.IsVisible = false;
         DisplayedProposal? displayed = null;
         CancellationTokenSource? activeApply = null;
         var smartCard = Card("◎", "پیشنهاد هوشمند ماژول‌ها", "Smart Engine preview",
-            "انتخاب حالت چیزی ذخیره نمی‌کند. برای پذیرش پیشنهادهای همین مسیر، دکمهٔ ذخیره را بزنید. اتصال فعلی دوباره برقرار نمی‌شود.",
-            "Choosing a profile saves nothing. Use Save to accept the shown suggestions for this route. The current connection will not restart.",
+            "انتخاب حالت چیزی ذخیره نمی‌کند. برای پذیرش پیشنهادهای همین مسیر، دکمهٔ ذخیره را بزنید. اگر بررسی خودکار را روشن کنید، بعد از اتصال یک درخواست اندازه‌گیری به مقصد تست تأخیرِ تنظیم‌شده فرستاده می‌شود. اتصال فعلی دوباره برقرار نمی‌شود.",
+            "Choosing a profile saves nothing. Use Save to accept the shown suggestions for this route. Enabling the automatic check sends one delay request to the configured test destination after connecting. The current connection will not restart.",
             smartMode);
         ((StackPanel)smartCard.Child!).Children.Add(smartSummary);
         ((StackPanel)smartCard.Child!).Children.Add(smartRows);
         ((StackPanel)smartCard.Child!).Children.Add(smartApply);
+        ((StackPanel)smartCard.Child!).Children.Add(undo);
         ((StackPanel)smartCard.Child!).Children.Add(smartResult);
         var privacyHeading = Text("حریم خصوصی", "Privacy", 17);
         var routeHeading = Text("اتصال", "Connection", 17);
@@ -117,8 +125,8 @@ internal sealed class ConnectionModulesView : UserControl
         var route = new[]
         {
             Make(DesktopConnectionModule.RouteCheck, "◎", "بررسی خودکار مسیر", "Automatic route check",
-                "پس از اتصال تأخیر مسیر را اندازه می‌گیرد. با خاموش کردن آن، بررسی ضروری آغاز اتصال همچنان انجام می‌شود.",
-                "Measures route delay after connecting. Disabling this does not remove the startup health check."),
+                "پس از اتصال یک درخواست از مسیر متصل به مقصد تست تأخیرِ تنظیم‌شده می‌فرستد. موقعیت IP را بررسی نمی‌کند. بررسی ضروری آغاز اتصال جداست.",
+                "Sends one delay request through the connected route to the configured test destination, without an IP location lookup. The mandatory startup health check is separate."),
             Make(DesktopConnectionModule.Udp443, "⇥", "مسدودسازی UDP روی پورت ۴۴۳", "Block UDP 443",
                 "برای عیب‌یابی HTTP/3؛ ممکن است روی برنامه‌های وابسته به این پورت اثر بگذارد.",
                 "Troubleshoot HTTP/3. Apps that rely on this port may be affected."),
@@ -183,6 +191,7 @@ internal sealed class ConnectionModulesView : UserControl
             var preview = DesktopSmartEnginePlanner.Preview(mode, baseline.Values, capability);
             displayed = new(SelectedRoute, capability, baseline, preview);
             smartApply.IsEnabled = !_syncing && preview.Rows.Any(row => row.EligibleChange.HasValue);
+            undo.IsEnabled = !_syncing && _undo is { } history && ReferenceEquals(history.Saved, baseline);
 
             smartSummary.Text = preview.Rows.Any(row => row.EligibleChange.HasValue)
                 ? FoxUi.T("پیشنهادهای قابل تغییر برای مسیر بررسی‌شده. وضعیت فعلی اتصال اندازه‌گیری نشده است.",
@@ -256,10 +265,12 @@ internal sealed class ConnectionModulesView : UserControl
                     var choices = accepted.Baseline.Values;
                     foreach (var row in accepted.Preview.Rows)
                         if (row.EligibleChange is { } value && row.Compatibility == DesktopModuleCompatibility.Supported)
-                            choices = WithChoice(choices, row.Module, value);
+                            choices = _modules.ApplyChoice(choices, row.Module, value);
 
-                    saved = await ConfigHandler.SaveDesktopModulePreferences(
-                        _config, accepted.Baseline, choices, SameSelection, cancel.Token, IsStillQualified);
+                    var commit = await ConfigHandler.CommitDesktopModulePreferences(
+                        _config, accepted.Baseline, choices, accepted.Capability, SameSelection, cancel.Token, IsStillQualified);
+                    saved = commit is not null;
+                    if (commit is not null) _undo = (commit, accepted.Baseline.Values);
                 }
                 changed = !saved && (!SameBaseline() || !await IsStillQualified());
             }
@@ -277,6 +288,29 @@ internal sealed class ConnectionModulesView : UserControl
                             : FoxUi.T("تنظیمات ذخیره نشد. دوباره امتحان کنید.", "Settings could not be saved. Try again.");
                     smartResult.IsVisible = true;
                 }
+                _syncing = false;
+                UpdateAndFilter();
+            }
+        };
+        undo.Click += async (_, _) =>
+        {
+            if (_syncing || _undo is not { } entry ||
+                !ReferenceEquals(entry.Saved, _config.GuiItem.ReadModulePreferences())) return;
+            _syncing = true;
+            UpdateAndFilter();
+            try
+            {
+                var restored = await ConfigHandler.CommitDesktopModulePreferences(
+                    _config, entry.Saved, entry.Previous, route: null);
+                if (restored is not null) _undo = null;
+                smartResult.Text = restored is not null
+                    ? FoxUi.T("آخرین تغییر برگردانده شد؛ اتصال فعلی تغییری نکرد.", "Last change undone; the current connection was not changed.")
+                    : FoxUi.T("بازگردانی انجام نشد. وضعیت تازه را بررسی کنید.", "Undo did not complete. Review the current settings.");
+                smartResult.IsVisible = true;
+            }
+            finally
+            {
+                SyncControls();
                 _syncing = false;
                 UpdateAndFilter();
             }
@@ -321,7 +355,12 @@ internal sealed class ConnectionModulesView : UserControl
                 ? await app.GetFullConfigTemplateItem(core).ConfigureAwait(false) : null;
             if (app.GetCoreType(item, item.ConfigType) == core)
                 return new(item.ConfigType, core, tun,
-                    template is { Enabled: true } && !string.IsNullOrWhiteSpace(tun ? template.TunConfig : template.Config));
+                    template is { Enabled: true } && !string.IsNullOrWhiteSpace(tun ? template.TunConfig : template.Config),
+                    ManagedElsewhere: DesktopModuleManager.IsManagedFox(item) || app.Config.EntryHopItem.Applies(item),
+                    RouteMeasurementReady: CoreManager.Instance.IsRunning &&
+                        CoreManager.Instance.ActiveProfileId == selected &&
+                        core is ECoreType.Xray or ECoreType.sing_box,
+                    TunPermission: tun && OperatingSystem.IsWindows() ? Utils.IsAdministrator() : null);
         }
         catch (Exception)
         {
@@ -332,16 +371,6 @@ internal sealed class ConnectionModulesView : UserControl
 
     private bool Read(DesktopConnectionModule module) => _config.GuiItem.ReadModulePreferences().Values.Get(module);
 
-    private static DesktopSmartEnginePreferences WithChoice(
-        DesktopSmartEnginePreferences saved, DesktopConnectionModule module, bool enabled) => module switch
-    {
-        DesktopConnectionModule.Advertising => saved with { Advertising = enabled },
-        DesktopConnectionModule.Tracking => saved with { Tracking = enabled },
-        DesktopConnectionModule.RouteCheck => saved with { RouteCheck = enabled },
-        DesktopConnectionModule.Udp443 => saved with { Udp443 = enabled },
-        _ => throw new ArgumentOutOfRangeException(nameof(module)),
-    };
-
     private void UpdateStatus()
     {
         _active.Text = CoreManager.Instance.IsRunning
@@ -349,6 +378,8 @@ internal sealed class ConnectionModulesView : UserControl
                 "At last check the current connection was running. Effective module rules have not been verified; saving does not restart it.")
             : FoxUi.T("اتصال فعال نیست. تنظیم‌ها مربوط به اتصال سازگار بعدی‌اند.",
                 "No active connection. Preferences apply to the next compatible connection.");
+        var activeSession = CoreManager.Instance.SessionId;
+        var routeChecks = _modules.ReadHealth(activeSession);
         _automaticCheck.Text = FoxUi.T("آخرین بررسی خودکار هنگام به‌روزرسانی وضعیت: ", "Last automatic check at refresh: ")
             + (ConnectionHandler.ReadAutomaticRouteCheckStatus() switch
             {
@@ -359,6 +390,10 @@ internal sealed class ConnectionModulesView : UserControl
                 AutomaticRouteCheckStatus.Error => FoxUi.T("بررسی کامل نشد.", "The check did not complete."),
                 _ => FoxUi.T("برای این اتصال هنوز نتیجه‌ای ثبت نشده است.", "No completed check for this connection."),
             });
+        if (ConnectionHandler.ReadAutomaticRouteCheckStatus() == AutomaticRouteCheckStatus.Replied &&
+            CoreManager.Instance.SessionId == activeSession &&
+            routeChecks.LastOrDefault().ObservedRttMs is int delay)
+            _automaticCheck.Text += FoxUi.T($" · زمان پاسخ این اتصال: {delay} میلی‌ثانیه", $" · Measured RTT for this connection: {delay} ms");
         foreach (var (module, badge) in _badges)
         {
             var compatibility = CurrentCapability.Evaluate(module);
@@ -390,9 +425,15 @@ internal sealed class ConnectionModulesView : UserControl
             if (!enabled || CurrentCapability.Evaluate(module) == DesktopModuleCompatibility.Supported)
             {
                 var qualified = _qualifiedRoute;
-                var proposed = WithChoice(expected.Values, module, enabled);
-                _error.IsVisible = !await ConfigHandler.SaveDesktopModulePreferences(_config, expected, proposed,
-                    !enabled ? null : () => qualified == SelectedRoute);
+                var capability = CurrentCapability;
+                var proposed = _modules.ApplyChoice(expected.Values, module, enabled);
+                bool SameSelection() => qualified == SelectedRoute;
+                async Task<bool> IsStillQualified() => SameSelection() &&
+                    await ReadCapability(qualified).ConfigureAwait(false) == capability && SameSelection();
+                var commit = await ConfigHandler.CommitDesktopModulePreferences(_config, expected, proposed,
+                    capability, !enabled ? null : SameSelection, confirmBeforeCommit: !enabled ? null : IsStillQualified);
+                _error.IsVisible = commit is null;
+                if (commit is not null) _undo = (commit, expected.Values);
             }
         }
         finally
@@ -411,6 +452,7 @@ internal sealed class ConnectionModulesView : UserControl
         DesktopModuleCompatibility.OtherCore => FoxUi.T("فقط مسیرهای داخلی Xray و sing-box پشتیبانی می‌شوند.", "Only app-generated Xray and sing-box routes are supported."),
         DesktopModuleCompatibility.AlreadyEnforced => FoxUi.T("TUN سازگار از قبل UDP/443 را مسدود می‌کند؛ این گزینه در TUN تغییری ایجاد نمی‌کند.",
             "The managed TUN route already blocks UDP/443; this preference does not change it."),
+        DesktopModuleCompatibility.PermissionRequired => FoxUi.T("برای TUN ویندوز دسترسی مدیر لازم است.", "Windows TUN requires Administrator permission."),
         DesktopModuleCompatibility.UnknownContext => FoxUi.T("سازگاری مسیر مشخص نیست. دوباره بررسی کنید.", "Selected-route compatibility is unknown. Refresh to try again."),
         _ => FoxUi.T("مسیر انتخابی برای اتصال بعدی سازگار است.", "Selected route is compatible for the next connection."),
     };

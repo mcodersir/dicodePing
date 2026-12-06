@@ -3,8 +3,12 @@ namespace ServiceLib.Services;
 /// <summary>A bounded HTTP transaction through the requested proxy, with no direct fallback.</summary>
 public static class ProxyHealthProbe
 {
-    public static async Task<int> MeasureAsync(string url, IWebProxy? proxy, TimeSpan timeout, CancellationToken token = default)
+    public static Task<int> MeasureAsync(string url, IWebProxy? proxy, TimeSpan timeout, CancellationToken token = default) =>
+        MeasureAsync(url, proxy, timeout, token, 2);
+
+    internal static async Task<int> MeasureAsync(string url, IWebProxy? proxy, TimeSpan timeout, CancellationToken token, int requestCount)
     {
+        if (requestCount is not (1 or 2)) return -1;
         token.ThrowIfCancellationRequested();
         if (proxy is null || !Uri.TryCreate(url, UriKind.Absolute, out var uri)
             || uri.Scheme is not ("http" or "https") || proxy.IsBypassed(uri)) return -1;
@@ -21,7 +25,7 @@ public static class ProxyHealthProbe
         var best = int.MaxValue;
         try
         {
-            for (var i = 0; i < 2; i++)
+            for (var i = 0; i < requestCount; i++)
             {
                 using var request = new HttpRequestMessage(HttpMethod.Get, uri);
                 request.Headers.CacheControl = new() { NoCache = true, NoStore = true };

@@ -6,7 +6,14 @@ namespace ServiceLib.Handler;
 /// </summary>
 internal sealed class DesktopModulePreferencesTransaction(AtomicConfigFile file)
 {
-    internal Task<bool> WriteAsync(
+    internal async Task<bool> WriteAsync(
+        string path, Config config, DesktopModulePreferenceVersion expected, DesktopSmartEnginePreferences proposed,
+        Func<Config, string> serialize, Func<bool>? sameSelection = null, CancellationToken cancellationToken = default,
+        Func<Task<bool>>? confirmBeforeCommit = null)
+        => (await WriteVersionAsync(path, config, expected, proposed, serialize, sameSelection, cancellationToken,
+            confirmBeforeCommit).ConfigureAwait(false)) is not null;
+
+    internal async Task<DesktopModulePreferenceVersion?> WriteVersionAsync(
         string path, Config config, DesktopModulePreferenceVersion expected, DesktopSmartEnginePreferences proposed,
         Func<Config, string> serialize, Func<bool>? sameSelection = null, CancellationToken cancellationToken = default,
         Func<Task<bool>>? confirmBeforeCommit = null)
@@ -15,8 +22,9 @@ internal sealed class DesktopModulePreferencesTransaction(AtomicConfigFile file)
         var next = proposed == expected.Values ? expected : new DesktopModulePreferenceVersion(proposed);
         bool IsCurrent() => ReferenceEquals(gui, config.GuiItem) &&
             ReferenceEquals(expected, gui.ReadModulePreferences()) && (sameSelection?.Invoke() ?? true);
-        return file.WriteAsync(path,
+        var saved = await file.WriteAsync(path,
             () => IsCurrent() ? serialize(config.DraftWithModulePreferences(next)) : null,
-            cancellationToken, IsCurrent, () => gui.PublishModulePreferences(next), confirmBeforeCommit);
+            cancellationToken, IsCurrent, () => gui.PublishModulePreferences(next), confirmBeforeCommit).ConfigureAwait(false);
+        return saved ? next : null;
     }
 }

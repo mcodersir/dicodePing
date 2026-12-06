@@ -7,9 +7,11 @@ import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.test.core.app.ActivityScenario
 import androidx.test.platform.app.InstrumentationRegistry
 import com.tencent.mmkv.MMKV
+import com.v2ray.ang.AppConfig
 import com.v2ray.ang.R
 import com.v2ray.ang.core.AndroidManagedModules.Module
 import com.v2ray.ang.core.AndroidManagedModules.Values
+import com.v2ray.ang.core.AndroidSmartRuntime514
 import com.v2ray.ang.core.ConnectionAdBlock
 import com.v2ray.ang.core.CoreConfigManager
 import com.v2ray.ang.core.ModulePreferenceRecord
@@ -109,11 +111,17 @@ class ModulesActivityTest {
         }
     }
 
-    @Test fun smartPresetsPreviewSavedAndSuggestedValuesWithoutApplying() {
+    @Test fun importedProfileSmartPresetsPreviewWithoutOfferingApply() {
         val settings = MMKV.mmkvWithID("SETTING", MMKV.MULTI_PROCESS_MODE)
         val previousRecord = settings.decodeString(ModulePreferenceRecord.KEY)
+        val previousSelected = MmkvManager.getSelectServer()
+        val imported = MmkvManager.encodeServerConfigWithRaw(
+            "", ProfileItem(configType = EConfigType.CUSTOM, remarks = "Preview-only fixture"),
+            """{"outbounds":[{"protocol":"freedom","tag":"untouched"}]}""",
+        )
         val seeded = requireNotNull(ModulePreferenceRecord.legacy(Values()).next(mapOf(Module.Udp443 to true)))
         try {
+            MmkvManager.setSelectServer(imported)
             assertTrue(settings.encode(ModulePreferenceRecord.KEY, seeded.encode()))
             ActivityScenario.launch(ModulesActivity::class.java).use { scenario ->
                 compose.waitUntil(5_000) {
@@ -141,14 +149,81 @@ class ModulesActivityTest {
                         .assertTextEquals(if (preset == "Balanced" || preset == "Security") adsOn else adsUnchanged)
                     compose.onNodeWithTag("smart-comparison-Udp443").performScrollTo().assertTextEquals(udpUnchanged)
                     assertEquals(seeded.encode(), settings.decodeString(ModulePreferenceRecord.KEY))
+                    compose.onNodeWithTag("smart-apply").assertDoesNotExist()
                 }
                 scenario.recreate()
                 compose.onNodeWithTag("smart-profile-Security").performScrollTo().assertIsSelected()
                 assertEquals(seeded.encode(), settings.decodeString(ModulePreferenceRecord.KEY))
             }
         } finally {
+            MmkvManager.tryRemoveServer(imported)
+            previousSelected?.let(MmkvManager::setSelectServer)
             if (previousRecord == null) settings.removeValueForKey(ModulePreferenceRecord.KEY)
             else settings.encode(ModulePreferenceRecord.KEY, previousRecord)
+        }
+    }
+
+    @Test fun smartApplyReviewCancellationConfirmationAndUndoUseActualButtons() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val settings = MMKV.mmkvWithID("SETTING", MMKV.MULTI_PROCESS_MODE)
+        val previousRecord = settings.decodeString(ModulePreferenceRecord.KEY)
+        val previousSelected = MmkvManager.getSelectServer()
+        val previousMode = settings.decodeString(AppConfig.PREF_MODE)
+        val previousRoot = settings.decodeBool(AppConfig.PREF_ROOT_MODE_ENABLE)
+        val originalSmart = requireNotNull(MmkvManager.withSmartRoutePreferences { _, store -> store.read() })
+        val selected = MmkvManager.encodeServerConfig(
+            "", ProfileItem(configType = EConfigType.SOCKS, remarks = "Smart apply UI fixture",
+                server = "127.0.0.1", serverPort = "39002"),
+        )
+        val seeded = requireNotNull(ModulePreferenceRecord.legacy(Values()).next(mapOf(Module.Udp443 to true)))
+        try {
+            assertTrue(settings.encode(ModulePreferenceRecord.KEY, seeded.encode()))
+            assertTrue(MmkvManager.encodeSettings(AppConfig.PREF_MODE, AppConfig.VPN))
+            assertTrue(MmkvManager.encodeSettings(AppConfig.PREF_ROOT_MODE_ENABLE, false))
+            MmkvManager.setSelectServer(selected)
+            ActivityScenario.launch(ModulesActivity::class.java).use {
+                val security = compose.onNodeWithTag("smart-profile-Security")
+                security.performScrollTo().performClick()
+                compose.waitUntil(5_000) {
+                    compose.onAllNodesWithTag("smart-apply").fetchSemanticsNodes().isNotEmpty()
+                }
+                val apply = compose.onNodeWithTag("smart-apply")
+                apply.performScrollTo().performClick()
+                compose.onNodeWithTag("smart-cancel").performClick()
+                compose.onNodeWithTag("smart-confirm").assertDoesNotExist()
+                val unchanged = AndroidSmartRuntime514.read(context) as AndroidSmartRuntime514.State.Ready
+                assertEquals(originalSmart, unchanged.version)
+                apply.performScrollTo().performClick()
+                compose.onNodeWithTag("smart-confirm").performClick()
+                compose.waitUntil(5_000) {
+                    compose.onAllNodesWithTag("smart-undo").fetchSemanticsNodes().isNotEmpty()
+                }
+                val saved = AndroidSmartRuntime514.read(context) as AndroidSmartRuntime514.State.Ready
+                assertTrue(saved.version.choice?.values?.ads == true)
+                assertTrue(saved.version.choice?.values?.trackers == true)
+                assertTrue(saved.version.choice?.values?.udp443 == true)
+                assertEquals(seeded.encode(), settings.decodeString(ModulePreferenceRecord.KEY))
+                compose.onNodeWithTag("smart-undo").performScrollTo().performClick()
+                compose.waitUntil(5_000) {
+                    compose.onAllNodesWithTag("smart-undo").fetchSemanticsNodes().isEmpty()
+                }
+                val restored = AndroidSmartRuntime514.read(context) as AndroidSmartRuntime514.State.Ready
+                assertEquals(originalSmart.choice, restored.version.choice)
+                assertEquals(seeded.encode(), settings.decodeString(ModulePreferenceRecord.KEY))
+            }
+        } finally {
+            MmkvManager.withSmartRoutePreferences { _, store ->
+                val latest = store.read()
+                if (latest != null && latest.choice != originalSmart.choice) {
+                    store.replace(latest, originalSmart.choice) { true }
+                }
+            }
+            MmkvManager.tryRemoveServer(selected)
+            previousSelected?.let(MmkvManager::setSelectServer)
+            if (previousRecord == null) settings.removeValueForKey(ModulePreferenceRecord.KEY)
+            else settings.encode(ModulePreferenceRecord.KEY, previousRecord)
+            MmkvManager.encodeSettings(AppConfig.PREF_MODE, previousMode)
+            MmkvManager.encodeSettings(AppConfig.PREF_ROOT_MODE_ENABLE, previousRoot)
         }
     }
 

@@ -1,0 +1,331 @@
+namespace ServiceLib.Services;
+
+public enum DesktopModuleHealth { Materialized, Completed, NoResult, Cancelled, Failed }
+
+public sealed record DesktopModuleDescriptor(
+    string Id, int Version, string Category, string Effect, string Reconnect,
+    IReadOnlyList<string> Permissions, IReadOnlyList<string> Dependencies, IReadOnlyList<string> Conflicts,
+    bool DefaultEnabled);
+
+public readonly record struct DesktopModuleHealthEntry(
+    DesktopConnectionModule Module, DesktopModuleHealth Status, TimeSpan Elapsed, int? ObservedRttMs = null);
+
+/// <summary>Single metadata, compatibility, preference validation and runtime boundary for desktop modules.
+/// Qualified rules only hold in-memory boolean choices and never touch imported JSON or OS settings.</summary>
+public sealed class DesktopModuleManager
+{
+    private static readonly IReadOnlyDictionary<DesktopConnectionModule, string> Ids =
+        new ReadOnlyDictionary<DesktopConnectionModule, string>(new Dictionary<DesktopConnectionModule, string>
+        {
+            [DesktopConnectionModule.Advertising] = "ad_block",
+            [DesktopConnectionModule.Tracking] = "anti_tracking",
+            [DesktopConnectionModule.RouteCheck] = "connection_route_check",
+            [DesktopConnectionModule.Udp443] = "udp_443_block",
+            [DesktopConnectionModule.LocationLab] = "location_fixture",
+        });
+    private static readonly Lazy<DesktopModuleManager> Singleton = new(
+        () => new(ModuleCatalogData514.Json, TimeProvider.System));
+    public static DesktopModuleManager Instance => Singleton.Value;
+
+    private sealed record Support(string[] Platform, string[] Mode, string[]? Ownership,
+        string[]? Core, string[] Capabilities, string Result);
+    private sealed record Binding(DesktopModuleDescriptor Definition, Support[] Support);
+    private sealed record Limits(int Work, int Queue, int History, TimeSpan Interval, TimeSpan Timeout);
+
+    private readonly Dictionary<DesktopConnectionModule, Binding> _bindings;
+    private readonly Limits? _limits;
+    private readonly TimeProvider _clock;
+    private readonly object _sync = new();
+    private readonly record struct ScopedEntry(long? Session, DesktopModuleHealthEntry Value);
+    private Queue<ScopedEntry>? _history;
+    private SemaphoreSlim? _probeSlots;
+    private int _probeCount;
+    private long _lastSession;
+    private long? _lastProbe;
+    private int _labRunning;
+
+    internal DesktopModuleManager(string json, TimeProvider clock)
+    {
+        _clock = clock;
+        try
+        {
+            (_bindings, _limits) = ReadCatalog(json);
+        }
+        catch (Exception ex) when (ex is JsonException or InvalidOperationException or
+            KeyNotFoundException or ArgumentException or FormatException or OverflowException)
+        {
+            // Corrupt local metadata cannot make a capability eligible or block app startup.
+            _bindings = [];
+            _limits = null;
+        }
+    }
+
+    public DesktopModuleDescriptor? Describe(DesktopConnectionModule module) =>
+        _bindings.GetValueOrDefault(module)?.Definition;
+
+    internal DesktopModuleCompatibility Resolve(DesktopConnectionModule module, DesktopModuleCapability route)
+    {
+        if (!_bindings.TryGetValue(module, out var binding)) return DesktopModuleCompatibility.UnknownContext;
+        var platform = route.Platform ?? (OperatingSystem.IsWindows() ? "windows" :
+            OperatingSystem.IsLinux() ? "linux" : OperatingSystem.IsMacOS() ? "macos" : "");
+        if (platform is not ("windows" or "linux" or "macos"))
+            return DesktopModuleCompatibility.UnknownContext;
+        if (module == DesktopConnectionModule.LocationLab)
+            return route.LocalLabReady
+                ? Match(binding, platform, "local_lab", null, null, ["embedded_local_browser"])
+                : DesktopModuleCompatibility.UnknownContext;
+        if (route.Unknown) return DesktopModuleCompatibility.UnknownContext;
+        if (route.ProfileType is null) return DesktopModuleCompatibility.NoSelection;
+        var mode = route.Tun ? "tun" : "system_proxy";
+
+        // Independent, consented measurement needs an actual ready local route, not a mutable JSON file.
+        if (module == DesktopConnectionModule.RouteCheck && route.RouteMeasurementReady)
+            return Match(binding, platform, mode, null, null, ["route_measurement_ready"]);
+
+        if (route.ProfileType is EConfigType.Custom or EConfigType.Outbound || route.UsesFullTemplate)
+            return DesktopModuleCompatibility.ImportedJson;
+        if (route.ProfileType is EConfigType.ProxyChain or EConfigType.PolicyGroup || route.ManagedElsewhere)
+            return DesktopModuleCompatibility.ComplexRoute;
+        var core = route.Core switch
+        {
+            ECoreType.Xray when Global.XraySupportConfigType.Contains(route.ProfileType.Value) => "xray",
+            ECoreType.sing_box when Global.SingboxSupportConfigType.Contains(route.ProfileType.Value) => "sing_box",
+            _ => null,
+        };
+        if (core is null) return DesktopModuleCompatibility.OtherCore;
+        if (route.Tun && route.TunPermission == false) return DesktopModuleCompatibility.PermissionRequired;
+
+        if (module == DesktopConnectionModule.RouteCheck)
+            return Match(binding, platform, mode, null, null, ["route_measurement_ready"]);
+        string[] capabilities = route.Tun ? ["generated_route_editor", "tun_permission"] : ["generated_route_editor"];
+        return Match(binding, platform, mode, "generated", core, capabilities);
+    }
+
+    private static DesktopModuleCompatibility Match(Binding binding, string platform, string mode,
+        string? ownership, string? core, string[] capabilities)
+    {
+        var match = binding.Support.FirstOrDefault(row => row.Platform.Contains(platform, StringComparer.Ordinal) &&
+            row.Mode.Contains(mode, StringComparer.Ordinal) &&
+            (row.Ownership is null || row.Ownership.Contains(ownership, StringComparer.Ordinal)) &&
+            (row.Core is null || row.Core.Contains(core, StringComparer.Ordinal)) &&
+            row.Capabilities.All(c => capabilities.Contains(c, StringComparer.Ordinal)));
+        return match?.Result switch
+        {
+            "code_backed" => DesktopModuleCompatibility.Supported,
+            "already_enforced" => DesktopModuleCompatibility.AlreadyEnforced,
+            _ => DesktopModuleCompatibility.UnknownContext,
+        };
+    }
+
+    public DesktopSmartEnginePreferences ApplyChoice(DesktopSmartEnginePreferences saved, DesktopConnectionModule module,
+        bool enabled) => module switch
+    {
+        DesktopConnectionModule.Advertising => saved with { Advertising = enabled },
+        DesktopConnectionModule.Tracking => saved with { Tracking = enabled },
+        DesktopConnectionModule.RouteCheck => saved with { RouteCheck = enabled },
+        DesktopConnectionModule.Udp443 => saved with { Udp443 = enabled },
+        _ => throw new ArgumentOutOfRangeException(nameof(module)),
+    };
+
+    internal bool ValidatePreferences(DesktopSmartEnginePreferences prior, DesktopSmartEnginePreferences next,
+        DesktopModuleCapability? route = null)
+    {
+        var modules = Ids.Keys.Where(module => module != DesktopConnectionModule.LocationLab).ToArray();
+        var enabled = modules.Where(next.Get).Select(module => Ids[module]).ToHashSet(StringComparer.Ordinal);
+        return modules.All(module =>
+        {
+            if (prior.Get(module) == next.Get(module) && !next.Get(module)) return true;
+            if (!_bindings.TryGetValue(module, out var bound)) return prior.Get(module) == next.Get(module) || !next.Get(module);
+            if (!next.Get(module)) return true;
+            if (!prior.Get(module) && route.HasValue && Resolve(module, route.Value) != DesktopModuleCompatibility.Supported)
+                return false;
+            return bound.Definition.Dependencies.All(enabled.Contains) && !bound.Definition.Conflicts.Any(enabled.Contains);
+        });
+    }
+
+    internal static DesktopModuleCapability FromGeneration(CoreConfigContext context) => new(
+        context.Node.ConfigType, context.RunCoreType, context.IsTunEnabled,
+        context.FullConfigTemplate is { Enabled: true } template &&
+            !string.IsNullOrWhiteSpace(context.IsTunEnabled ? template.TunConfig : template.Config),
+        ManagedElsewhere: context.UseEntryHop || IsManagedFox(context.Node),
+        Platform: context.IsWindows ? "windows" : context.IsMacOS ? "macos" : context.IsLinux ? "linux" : null);
+
+    public static bool IsManagedFox(ProfileItem node) =>
+        node.ConfigType == EConfigType.SOCKS && node.GetProtocolExtra().FoxAccountId is not null;
+
+    internal DesktopSmartEnginePreferences QualifiedRules(CoreConfigContext context)
+    {
+        var saved = context.AppConfig.GuiItem.ReadModulePreferences().Values;
+        if (!(saved.Advertising || saved.Tracking || saved.Udp443)) return default;
+        var route = FromGeneration(context);
+        return new(
+            saved.Advertising && Resolve(DesktopConnectionModule.Advertising, route) == DesktopModuleCompatibility.Supported,
+            saved.Tracking && Resolve(DesktopConnectionModule.Tracking, route) == DesktopModuleCompatibility.Supported,
+            false,
+            saved.Udp443 && Resolve(DesktopConnectionModule.Udp443, route) == DesktopModuleCompatibility.Supported);
+    }
+
+    // One module materializes one rule, or nothing. No options/network are touched until enabled.
+    internal void Materialize<T>(DesktopConnectionModule module, bool enabled, Func<T> make, List<T> rules)
+    {
+        if (!enabled) return;
+        var start = _clock.GetTimestamp();
+        try
+        {
+            var rule = make();
+            if (rule is null) throw new InvalidOperationException("Module rule was null.");
+            rules.Add(rule);
+            Record(module, DesktopModuleHealth.Materialized, start);
+        }
+        catch (Exception ex) when (ex is not (OutOfMemoryException or StackOverflowException))
+        {
+            Record(module, DesktopModuleHealth.Failed, start);
+        }
+    }
+
+    public IReadOnlyList<DesktopModuleHealthEntry> ReadHealth(long? session = null)
+    {
+        lock (_sync) return _history?
+            .Where(item => !session.HasValue || item.Session == session)
+            .Select(item => item.Value).ToArray() ?? [];
+    }
+
+    private void Record(DesktopConnectionModule module, DesktopModuleHealth status, long start, int? rttMs = null,
+        long? session = null, Func<bool>? scope = null)
+    {
+        if (_limits is not { } caps) return;
+        lock (_sync)
+        {
+            if (scope is not null && !scope()) return;
+            var history = _history ??= new Queue<ScopedEntry>();
+            while (history.Count >= caps.History) history.Dequeue();
+            history.Enqueue(new(session, new(module, status, _clock.GetElapsedTime(start), rttMs)));
+        }
+    }
+
+    public async Task<bool> OpenLocalLabAsync(Func<Task> run)
+    {
+        var route = new DesktopModuleCapability(null, null, false, false, LocalLabReady: true);
+        if (Resolve(DesktopConnectionModule.LocationLab, route) != DesktopModuleCompatibility.Supported ||
+            Interlocked.CompareExchange(ref _labRunning, 1, 0) != 0) return false;
+        var start = _clock.GetTimestamp();
+        try
+        {
+            await run();
+            Record(DesktopConnectionModule.LocationLab, DesktopModuleHealth.Completed, start);
+            return true;
+        }
+        catch (OperationCanceledException)
+        {
+            Record(DesktopConnectionModule.LocationLab, DesktopModuleHealth.Cancelled, start);
+            return false;
+        }
+        catch (Exception ex) when (ex is not (OutOfMemoryException or StackOverflowException))
+        {
+            Record(DesktopConnectionModule.LocationLab, DesktopModuleHealth.Failed, start);
+            return false;
+        }
+        finally { Volatile.Write(ref _labRunning, 0); }
+    }
+
+    internal async Task<T> RunAutomaticCheckAsync<T>(long session, bool consented, Func<CancellationToken, Task<T>> run,
+        Func<T, int?> observedRtt, T fallback, CancellationToken cancellationToken = default,
+        Func<bool>? currentConsent = null)
+    {
+        bool StillAllowed() => !cancellationToken.IsCancellationRequested && (currentConsent?.Invoke() ?? true);
+        if (!consented || session <= 0 || !_bindings.ContainsKey(DesktopConnectionModule.RouteCheck) ||
+            _limits is not { } caps || !StillAllowed())
+            return fallback;
+        var start = _clock.GetTimestamp();
+        SemaphoreSlim slots;
+        lock (_sync)
+        {
+            if (session <= _lastSession || _probeCount >= caps.Work + caps.Queue ||
+                _lastProbe is long previous && _clock.GetElapsedTime(previous, start) < caps.Interval)
+                return fallback;
+            _lastSession = session;
+            _lastProbe = start;
+            _probeCount++;
+            slots = _probeSlots ??= new SemaphoreSlim(caps.Work, caps.Work);
+        }
+        var entered = false;
+        try
+        {
+            using var timeout = new CancellationTokenSource(caps.Timeout, _clock);
+            using var cancel = CancellationTokenSource.CreateLinkedTokenSource(timeout.Token, cancellationToken);
+            await slots.WaitAsync(cancel.Token).ConfigureAwait(false);
+            entered = true;
+            // An earlier approval/active session may have changed while waiting for a slot.
+            if (!StillAllowed()) return fallback;
+            // Do not release a slot until the cancellation-aware callback actually exits.
+            var result = await run(cancel.Token).ConfigureAwait(false);
+            cancel.Token.ThrowIfCancellationRequested();
+            if (!StillAllowed()) return fallback;
+            var delay = observedRtt(result);
+            if (delay is <= 0) delay = null;
+            Record(DesktopConnectionModule.RouteCheck, delay.HasValue ? DesktopModuleHealth.Completed :
+                DesktopModuleHealth.NoResult, start, delay, session, StillAllowed);
+            return result;
+        }
+        catch (OperationCanceledException)
+        {
+            Record(DesktopConnectionModule.RouteCheck, DesktopModuleHealth.Cancelled, start,
+                session: session, scope: currentConsent);
+            return fallback;
+        }
+        catch (Exception ex) when (ex is not (OutOfMemoryException or StackOverflowException))
+        {
+            Record(DesktopConnectionModule.RouteCheck, DesktopModuleHealth.Failed, start,
+                session: session, scope: currentConsent);
+            return fallback;
+        }
+        finally
+        {
+            if (entered) slots.Release();
+            lock (_sync) _probeCount--;
+        }
+    }
+
+    private static (Dictionary<DesktopConnectionModule, Binding>, Limits) ReadCatalog(string json)
+    {
+        using var doc = JsonDocument.Parse(json);
+        var root = doc.RootElement;
+        if (root.GetProperty("schema_version").GetInt32() != 1) throw new FormatException("Unexpected catalogue schema.");
+        var caps = root.GetProperty("policy");
+        int Bounded(string key, int max)
+        {
+            var value = caps.GetProperty(key).GetInt32();
+            return value > 0 && value <= max ? value : throw new FormatException("Unbounded policy value.");
+        }
+        var limits = new Limits(Bounded("max_health_work", 2), Bounded("max_health_queue", 8),
+            Bounded("decision_history_max", 100), TimeSpan.FromSeconds(Math.Max(30, Bounded("min_probe_interval_seconds", 60))),
+            TimeSpan.FromSeconds(Bounded("health_timeout_seconds", 5)));
+        var all = root.GetProperty("modules").EnumerateArray().ToArray();
+        var bindings = new Dictionary<DesktopConnectionModule, Binding>();
+        foreach (var (module, id) in Ids)
+        {
+            var matches = all.Where(item => item.GetProperty("id").GetString() == id).ToArray();
+            if (matches.Length != 1) continue;
+            var item = matches[0];
+            string Read(string key) => item.GetProperty(key).GetString() ?? throw new FormatException("Missing catalogue string.");
+            var settings = item.GetProperty("settings").GetProperty("enabled");
+            if (settings.GetProperty("type").GetString() != "boolean" || Read("lifecycle") != "lazy") continue;
+            var definition = new DesktopModuleDescriptor(id, item.GetProperty("version").GetInt32(), Read("category"),
+                Read("effect"), Read("reconnect"), Array.AsReadOnly(Strings(item, "permissions")),
+                Array.AsReadOnly(Strings(item, "dependencies")), Array.AsReadOnly(Strings(item, "conflicts")),
+                settings.GetProperty("default").GetBoolean());
+            var rows = item.GetProperty("support").EnumerateArray().Select(row => new Support(
+                Strings(row, "platform"), Strings(row, "mode"), OptionalStrings(row, "ownership"),
+                OptionalStrings(row, "core"), Strings(row, "capabilities"), row.GetProperty("result").GetString() ?? "")).ToArray();
+            if (definition.Version == 1) bindings.Add(module, new(definition, rows));
+        }
+        return (bindings, limits);
+    }
+
+    private static string[]? OptionalStrings(JsonElement item, string key) =>
+        item.GetProperty(key).ValueKind == JsonValueKind.Null ? null : Strings(item, key);
+
+    private static string[] Strings(JsonElement item, string key) =>
+        item.GetProperty(key).EnumerateArray().Select(element =>
+            element.GetString() ?? throw new FormatException("Missing catalogue string.")).ToArray();
+}

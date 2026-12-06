@@ -6,7 +6,8 @@ public partial class CoreConfigV2rayService
     {
         try
         {
-            var modules = _config.GuiItem.ReadModulePreferences().Values;
+            var manager = DesktopModuleManager.Instance;
+            var modules = manager.QualifiedRules(context);
             if (context.IsTunEnabled)
             {
                 var tunRules = JsonUtils.Deserialize<List<RulesItem4Ray>>(EmbedUtils.GetEmbedText(Global.V2raySampleTunRules));
@@ -53,24 +54,17 @@ public partial class CoreConfigV2rayService
             {
                 _coreConfig.routing.domainStrategy = _config.RoutingBasicItem.DomainStrategy;
 
-                if (modules.Tracking)
-                {
-                    _coreConfig.routing.rules.Add(new()
+                manager.Materialize(DesktopConnectionModule.Tracking, modules.Tracking, () => new RulesItem4Ray()
                     {
                         type = "field",
                         domain = ManagedConnectionAdBlock.XrayTrackingDomains(),
                         outboundTag = Global.BlockTag,
-                    });
-                }
-                if (modules.Udp443 && !_coreConfig.routing.rules.Any(rule =>
+                    }, _coreConfig.routing.rules);
+                manager.Materialize(DesktopConnectionModule.Udp443, modules.Udp443 && !_coreConfig.routing.rules.Any(rule =>
                     rule.network == "udp" && rule.port == "443" && rule.outboundTag == Global.BlockTag &&
-                    rule.inboundTag is not { Count: > 0 } && rule.domain is not { Count: > 0 } && rule.ip is not { Count: > 0 }))
-                {
-                    _coreConfig.routing.rules.Add(new()
-                    {
-                        type = "field", network = "udp", port = "443", outboundTag = Global.BlockTag,
-                    });
-                }
+                    rule.inboundTag is not { Count: > 0 } && rule.domain is not { Count: > 0 } && rule.ip is not { Count: > 0 }),
+                    () => new RulesItem4Ray { type = "field", network = "udp", port = "443", outboundTag = Global.BlockTag },
+                    _coreConfig.routing.rules);
 
                 var routing = context.RoutingItem;
                 if (routing != null)
@@ -96,15 +90,12 @@ public partial class CoreConfigV2rayService
                         GenRoutingUserRule(item2);
                     }
                 }
-                if (modules.Advertising)
-                {
-                    _coreConfig.routing.rules.Add(new()
+                manager.Materialize(DesktopConnectionModule.Advertising, modules.Advertising, () => new RulesItem4Ray()
                     {
                         type = "field",
                         domain = ManagedConnectionAdBlock.XrayDomains(),
                         outboundTag = Global.BlockTag,
-                    });
-                }
+                    }, _coreConfig.routing.rules);
                 AddDomainFilterRules();
                 var processDirect = (JsonUtils.Deserialize<List<RulesItem>>(context.RoutingItem?.RuleSet ?? "[]") ?? [])
                     .Where(x => x.Enabled && x.OutboundTag == Global.DirectTag && x.Process?.Count > 0)

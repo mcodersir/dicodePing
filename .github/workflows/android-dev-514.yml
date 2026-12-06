@@ -211,7 +211,7 @@ jobs:
         ram-size: 4096M
         disable-animations: true
         script: |
-          cd "$GITHUB_WORKSPACE/apps/android" && ./gradlew connectedFdroidDebugAndroidTest --no-daemon -PdicodeVersion=5.1.4-dev -PdicodeDebugVersionCode=501004 -Pandroid.testInstrumentationRunnerArguments.class=com.v2ray.ang.ui.main.AppearanceSetupActivityTest,com.v2ray.ang.ui.modules.ModulesActivityTest,com.v2ray.ang.ui.main.MainGlassChromeTest,com.v2ray.ang.receiver.VpnNotificationActionNativeTest,com.v2ray.ang.ui.compose.GlassLoadingTest,com.v2ray.ang.ui.main.MainConnectionStatusTest,com.v2ray.ang.ui.settings.OptionalAndroidCoresTest,com.v2ray.ang.ui.settings.OptionalCoreSplitCatalogTest,com.v2ray.ang.ui.settings.LocalDeviceGpsCardTest,com.v2ray.ang.ui.settings.SettingsLanguageActivityTest,com.v2ray.ang.ui.main.FoxCountrySearchTest,com.v2ray.ang.ui.main.LivePingOrderTest,com.v2ray.ang.ui.main.RemoteNavigationTest,com.v2ray.ang.ui.main.MainActivityRemoteTest,com.v2ray.ang.ui.backup.LocalBackupMmkvNativeTest,com.v2ray.ang.ui.main.FoxAutomaticWarpCardTest,com.v2ray.ang.core.FoxGatewayProtectBrokerTest,com.v2ray.ang.core.FoxOwnedProviderUnixBridgeTest,com.v2ray.ang.core.FoxAutomaticWarpOwnerTest,com.v2ray.ang.core.FoxNativeTest#diagnosticArchiveContainsFailureDetailsWithoutCredentials
+          cd "$GITHUB_WORKSPACE/apps/android" && ./gradlew connectedFdroidDebugAndroidTest --no-daemon -PdicodeVersion=5.1.4-dev -PdicodeDebugVersionCode=501004 -Pandroid.testInstrumentationRunnerArguments.class=com.v2ray.ang.ui.main.AppearanceSetupActivityTest,com.v2ray.ang.ui.modules.ModulesActivityTest,com.v2ray.ang.core.AndroidSmartRouteApplyIntegrationTest,com.v2ray.ang.ui.modules.ModuleRuntimeStatus514IntegrationTest,com.v2ray.ang.ui.main.MainGlassChromeTest,com.v2ray.ang.receiver.VpnNotificationActionNativeTest,com.v2ray.ang.ui.compose.GlassLoadingTest,com.v2ray.ang.ui.main.MainConnectionStatusTest,com.v2ray.ang.ui.settings.OptionalAndroidCoresTest,com.v2ray.ang.ui.settings.OptionalCoreSplitCatalogTest,com.v2ray.ang.ui.settings.LocalDeviceGpsCardTest,com.v2ray.ang.ui.settings.SettingsLanguageActivityTest,com.v2ray.ang.ui.main.FoxCountrySearchTest,com.v2ray.ang.ui.main.LivePingOrderTest,com.v2ray.ang.ui.main.RemoteNavigationTest,com.v2ray.ang.ui.main.MainActivityRemoteTest,com.v2ray.ang.ui.backup.LocalBackupMmkvNativeTest,com.v2ray.ang.ui.main.FoxAutomaticWarpCardTest,com.v2ray.ang.core.FoxGatewayProtectBrokerTest,com.v2ray.ang.core.FoxOwnedProviderUnixBridgeTest,com.v2ray.ang.core.FoxAutomaticWarpOwnerTest,com.v2ray.ang.core.FoxNativeTest#diagnosticArchiveContainsFailureDetailsWithoutCredentials
           python "$GITHUB_WORKSPACE/scripts/verify-android-debug-upgrade.py" --baseline "$RUNNER_TEMP/dicode-debug-upgrade-apks/baseline.apk" --candidate "$RUNNER_TEMP/dicode-debug-upgrade-apks/candidate.apk" --wrong-signer "$RUNNER_TEMP/dicode-debug-upgrade-apks/wrong-signer.apk" --candidate-version-name 5.1.4-dev --candidate-version-code 55100400
           bash "$RUNNER_TEMP/dicode-vless-api36.sh"
     - name: Summarize Android emulator test results
@@ -225,6 +225,12 @@ jobs:
         primary = pathlib.Path(os.environ["RUNNER_TEMP"]) / "dicode-primary-api36-xml"
         files = sorted(path for folder in (root, primary) for path in folder.rglob("TEST-*.xml"))
         print(f"Android test result files: {len(files)}")
+        expected_module_cases = {
+            "com.v2ray.ang.core.AndroidSmartRouteApplyIntegrationTest.acceptedPresetChangesNextGeneratedConfigNotExportReloadOrUnrelatedProfile",
+            "com.v2ray.ang.ui.modules.ModulesActivityTest.smartApplyReviewCancellationConfirmationAndUndoUseActualButtons",
+            "com.v2ray.ang.ui.modules.ModuleRuntimeStatus514IntegrationTest.activeModuleReportedByDaemonAndClearedOnStop",
+        }
+        module_results = {name: [] for name in expected_module_cases}
         for path in files:
             try:
                 result = ET.parse(path).getroot()
@@ -236,6 +242,8 @@ jobs:
                 if failure is None:
                     failure = case.find("error")
                 name = f"{case.get('classname', '')}.{case.get('name', '')}"
+                if name in module_results:
+                    module_results[name].append(failure is None and case.find("skipped") is None)
                 if failure is not None and name == "com.v2ray.ang.core.FoxNativeTest.normalVlessVpnStartsPassesTrafficAndSurvivesASecondSession":
                     print(f"FAIL {name}: see bounded controlled-fixture checkpoint above")
                 elif failure is not None:
@@ -243,5 +251,9 @@ jobs:
                     print(f"FAIL {name}: {line[:600]}")
                 else:
                     print(f"{'SKIP' if case.find('skipped') is not None else 'PASS'} {name}")
+        failed_module_checks = sorted(name for name, result in module_results.items() if result != [True])
+        if failed_module_checks:
+            raise SystemExit("Expected exactly one successful native Module Manager test per case: " +
+                             ", ".join(failed_module_checks))
         PY
     timeout-minutes: 60

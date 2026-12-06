@@ -20,6 +20,7 @@ import com.v2ray.ang.AppConfig.PREF_ROUTING_RULESET
 import com.v2ray.ang.AppConfig.TAG
 import com.v2ray.ang.BuildConfig
 import com.v2ray.ang.core.AndroidManagedModules
+import com.v2ray.ang.core.AndroidSmartRoutePolicy
 import com.v2ray.ang.core.ModulePreferenceRecord
 import com.v2ray.ang.core.ModulePreferenceGate
 import com.v2ray.ang.dto.entities.AssetUrlCache
@@ -85,6 +86,7 @@ object MmkvManager {
     private val settingsStorage by lazy { MMKV.mmkvWithID(ID_SETTING, MMKV.MULTI_PROCESS_MODE) }
 
     @Volatile private var moduleGate: ModulePreferenceGate? = null
+    @Volatile private var smartRouteStore: AndroidSmartRoutePolicy.Store? = null
 
     private fun <T> withModuleGate(waitMillis: Long, block: () -> T): T? = moduleGate?.run(waitMillis, block)
 
@@ -111,6 +113,13 @@ object MmkvManager {
         if (expected != null && before != expected) return@withModuleGate null
         val after = before.next(changes) ?: return@withModuleGate null
         if (after == before || settingsStorage.encode(ModulePreferenceRecord.KEY, after.encode())) after else null
+    }
+
+    internal fun <T> withSmartRoutePreferences(
+        block: (readBase: () -> ModulePreferenceRecord?, store: AndroidSmartRoutePolicy.Store) -> T,
+    ): T? = withModuleGate(300) {
+        val store = smartRouteStore ?: return@withModuleGate null
+        block(::readModulePreferencesLocked, store)
     }
 
     /** Restore one acknowledged change only if its exact committed snapshot remains current. */
@@ -226,6 +235,7 @@ object MmkvManager {
             logLevel,
             recoveryHandler
         )
+        smartRouteStore = AndroidSmartRoutePolicy.Store(context.noBackupFilesDir)
         moduleGate = ModulePreferenceGate(context.noBackupFilesDir.resolve("connection-module-preferences.lock"))
     }
 

@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="module_runtime_saved_separate">این بخش وضعیت اتصال فعلی را نشان می‌دهد. کلیدهای پایین تنظیمات ذخیره‌شده‌اند.</string>
+    <string name="module_runtime_status_row">%1$s: %2$s</string>
+    <string name="module_runtime_active">فعال</string>
+    <string name="module_runtime_mandatory">لازم برای این مسیر</string>
+    <string name="module_runtime_unavailable">با نوع اتصال یا تنظیمات فعلی پروکسی محلی در دسترس نیست</string>
+    <string name="module_runtime_disabled">در این اتصال خاموش است</string>
+    <string name="module_runtime_waiting">منتظر آماده‌شدن اتصال یا اجازهٔ بررسی</string>
+    <string name="module_runtime_measuring">در حال بررسی مسیر</string>
+    <string name="module_runtime_verified">بررسی مسیر موفق بود</string>
+    <string name="module_runtime_failed">بررسی مسیر یا راه‌اندازی اتصال ناموفق بود</string>
+    <string name="module_runtime_skipped">بررسی انجام نشد</string>
+    <string name="module_runtime_results">بررسی‌های اختیاری اخیر: %1$d موفق، %2$d ناموفق.</string>
+</resources>

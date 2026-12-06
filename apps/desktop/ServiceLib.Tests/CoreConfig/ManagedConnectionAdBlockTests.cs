@@ -2,6 +2,7 @@ using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
 using ServiceLib.Enums;
 using ServiceLib.Handler;
+using ServiceLib.Services;
 using ServiceLib.Services.CoreConfig;
 using Xunit;
 
@@ -114,6 +115,39 @@ public class ManagedConnectionAdBlockTests
     [Theory]
     [InlineData(ECoreType.Xray)]
     [InlineData(ECoreType.sing_box)]
+    public void FullCustomTemplateDoesNotReceiveManagedModuleRules(ECoreType core)
+    {
+        var config = CoreConfigTestFactory.CreateConfig(core);
+        var node = CoreConfigTestFactory.CreateVmessNode(core);
+        CoreConfigTestFactory.BindAppManagerConfig(config);
+        var property = core == ECoreType.Xray ? "routing" : "route";
+        var context = CoreConfigTestFactory.CreateContext(config, node, core) with
+        {
+            FullConfigTemplate = new()
+            {
+                Enabled = true,
+                Config = "{\"outbounds\":[],\"" + property + "\":{\"rules\":[]}}",
+            },
+        };
+        JsonNode Render()
+        {
+            var generated = core == ECoreType.Xray
+                ? new CoreConfigV2rayService(context).GenerateClientConfigContent()
+                : new CoreConfigSingboxService(context).GenerateClientConfigContent();
+            Assert.True(generated.Success, generated.Msg);
+            return JsonNode.Parse((string)generated.Data!)!;
+        }
+        var original = Render();
+        config.GuiItem.BlockManagedAdvertisingDomains = true;
+        config.GuiItem.BlockManagedTrackingDomains = true;
+        config.GuiItem.BlockManagedUdp443 = true;
+        Assert.True(JsonNode.DeepEquals(original, Render()));
+        Assert.Equal(default, DesktopModuleManager.Instance.QualifiedRules(context));
+    }
+
+    [Theory]
+    [InlineData(ECoreType.Xray)]
+    [InlineData(ECoreType.sing_box)]
     public async Task RawCustomRoute_IsUnchanged(ECoreType core)
     {
         var config = CoreConfigTestFactory.CreateConfig(core);
@@ -129,6 +163,7 @@ public class ManagedConnectionAdBlockTests
                 "{\"domain\":[\"example.org\"],\"outbound\":\"direct\"}";
             await File.WriteAllTextAsync(node.Address, "{\"inbounds\":[],\"" + property + "\":{\"rules\":[" + rule + "]}}", TestContext.Current.CancellationToken);
             var context = CoreConfigTestFactory.CreateContext(config, node, core);
+            var original = await File.ReadAllBytesAsync(node.Address, TestContext.Current.CancellationToken);
             var normal = await CoreConfigHandler.GenerateClientConfig(context, output);
             Assert.True(normal.Success, normal.Msg);
             var baseline = JsonNode.Parse(await File.ReadAllTextAsync(output, TestContext.Current.CancellationToken))![property];
@@ -138,6 +173,7 @@ public class ManagedConnectionAdBlockTests
             var filtered = await CoreConfigHandler.GenerateClientConfig(context, output);
             Assert.True(filtered.Success, filtered.Msg);
             Assert.True(JsonNode.DeepEquals(baseline, JsonNode.Parse(await File.ReadAllTextAsync(output, TestContext.Current.CancellationToken))![property]));
+            Assert.Equal(original, await File.ReadAllBytesAsync(node.Address, TestContext.Current.CancellationToken));
         }
         finally
         {

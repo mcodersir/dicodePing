@@ -1,0 +1,106 @@
+package com.v2ray.ang.ui.modules
+
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
+import androidx.compose.ui.test.assertTextContains
+import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.core.content.ContextCompat
+import androidx.test.core.app.ActivityScenario
+import androidx.test.platform.app.InstrumentationRegistry
+import com.tencent.mmkv.MMKV
+import com.v2ray.ang.AppConfig
+import com.v2ray.ang.R
+import com.v2ray.ang.core.AndroidManagedModules
+import com.v2ray.ang.core.LauncherManager
+import com.v2ray.ang.core.ModulePreferenceRecord
+import com.v2ray.ang.dto.entities.ProfileItem
+import com.v2ray.ang.enums.EConfigType
+import com.v2ray.ang.handler.MmkvManager
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import java.net.InetAddress
+import java.net.ServerSocket
+import java.util.concurrent.LinkedBlockingQueue
+import java.util.concurrent.TimeUnit
+
+/** Owned emulator only: actual proxy daemon and Compose UI, neither sends an upstream probe. */
+class ModuleRuntimeStatus514IntegrationTest {
+    @get:Rule val compose = createEmptyComposeRule()
+
+    @Test fun activeModuleReportedByDaemonAndClearedOnStop() {
+        val ctx = InstrumentationRegistry.getInstrumentation().targetContext
+        val settings = MMKV.mmkvWithID("SETTING", MMKV.MULTI_PROCESS_MODE)
+        val oldRecord = settings.decodeString(ModulePreferenceRecord.KEY)
+        val oldMode = MmkvManager.decodeSettingsString(AppConfig.PREF_MODE)
+        val oldRoot = if (settings.containsKey(AppConfig.PREF_ROOT_MODE_ENABLE)) settings.decodeBool(AppConfig.PREF_ROOT_MODE_ENABLE) else null
+        val oldPort = MmkvManager.decodeSettingsString(AppConfig.PREF_SOCKS_PORT)
+        val oldSelected = MmkvManager.getSelectServer()
+        val events = LinkedBlockingQueue<Int>()
+        val receiver = object : BroadcastReceiver() {
+            override fun onReceive(context: Context?, intent: Intent?) {
+                events.offer(intent?.getIntExtra("key", 0) ?: 0)
+            }
+        }
+        fun awaitEvent(expected: Int) {
+            val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(20)
+            while (System.nanoTime() < deadline) {
+                val event = events.poll(250, TimeUnit.MILLISECONDS)
+                if (event == expected) return
+                check(event != AppConfig.MSG_STATE_START_FAILURE) { "Fixture daemon failed to start" }
+            }
+            error("Expected daemon lifecycle notification not received")
+        }
+        ContextCompat.registerReceiver(ctx, receiver, IntentFilter(AppConfig.BROADCAST_ACTION_ACTIVITY),
+            ContextCompat.RECEIVER_NOT_EXPORTED)
+        var guid: String? = null
+        try {
+            settings.removeValueForKey(ModulePreferenceRecord.KEY)
+            val snapshot = checkNotNull(MmkvManager.readModulePreferences(300))
+            assertTrue(MmkvManager.updateModulePreferences(
+                mapOf(AndroidManagedModules.Module.Ads to true, AndroidManagedModules.Module.PostConnectCheck to false),
+                snapshot,
+            ) != null)
+            MmkvManager.encodeSettings(AppConfig.PREF_MODE, "PROXY")
+            MmkvManager.encodeSettings(AppConfig.PREF_ROOT_MODE_ENABLE, false)
+            val port = ServerSocket(0, 1, InetAddress.getByName("127.0.0.1")).use { it.localPort }
+            MmkvManager.encodeSettings(AppConfig.PREF_SOCKS_PORT, port.toString())
+            // The upstream merely occupies a loopback port. The test makes no data-path connection.
+            ServerSocket(0, 1, InetAddress.getByName("127.0.0.1")).use { upstream ->
+                val key = MmkvManager.encodeServerConfig("", ProfileItem(configType = EConfigType.SOCKS,
+                    remarks = "Module status fixture", server = "127.0.0.1", serverPort = upstream.localPort.toString()))
+                guid = key
+                ActivityScenario.launch(ModulesActivity::class.java).use { scenario ->
+                    val tag = "module-runtime-ad_block"
+                    compose.onNodeWithTag(tag).assertDoesNotExist()
+                    var activeLabel = ""
+                    scenario.onActivity {
+                        activeLabel = it.getString(R.string.module_runtime_active)
+                        LauncherManager.startService(it, key)
+                    }
+                    awaitEvent(AppConfig.MSG_STATE_START_SUCCESS)
+                    compose.waitUntil(7_500) { compose.onAllNodesWithTag(tag).fetchSemanticsNodes().isNotEmpty() }
+                    compose.onNodeWithTag(tag).assertTextContains(activeLabel, substring = true)
+                    LauncherManager.stopService(ctx)
+                    awaitEvent(AppConfig.MSG_STATE_STOP_SUCCESS)
+                    compose.waitUntil(5_000) { compose.onAllNodesWithTag(tag).fetchSemanticsNodes().isEmpty() }
+                }
+            }
+        } finally {
+            LauncherManager.stopService(ctx)
+            ctx.unregisterReceiver(receiver)
+            guid?.takeIf { it.isNotBlank() }?.let(MmkvManager::removeServer)
+            oldSelected?.let(MmkvManager::setSelectServer)
+            MmkvManager.encodeSettings(AppConfig.PREF_MODE, oldMode)
+            MmkvManager.encodeSettings(AppConfig.PREF_SOCKS_PORT, oldPort)
+            if (oldRoot == null) settings.removeValueForKey(AppConfig.PREF_ROOT_MODE_ENABLE)
+            else MmkvManager.encodeSettings(AppConfig.PREF_ROOT_MODE_ENABLE, oldRoot)
+            if (oldRecord == null) settings.removeValueForKey(ModulePreferenceRecord.KEY)
+            else settings.encode(ModulePreferenceRecord.KEY, oldRecord)
+        }
+    }
+}

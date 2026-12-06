@@ -1,6 +1,8 @@
 package com.v2ray.ang.dto
 
 import com.v2ray.ang.core.AetherCore
+import com.v2ray.ang.core.AndroidModuleLifecycle514
+import com.v2ray.ang.core.AndroidSmartRoutePolicy
 
 data class ConfigResult(
     var status: Boolean,
@@ -16,4 +18,8 @@ data class ConfigResult(
     var foxPort: Int = 0,
     var singBoxConfig: String? = null,
     var singBoxPort: Int = 0,
-)
+) {
+    /** Daemon-only launch attestations; never part of imported or exported config. */
+    @Transient internal var moduleRuntimeEvidence: AndroidModuleLifecycle514.Evidence? = null
+    @Transient internal var smartRuntime: AndroidSmartRoutePolicy.Runtime? = null
+}

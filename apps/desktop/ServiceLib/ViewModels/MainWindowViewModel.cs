@@ -983,7 +983,7 @@ public partial class MainWindowViewModel : MyReactiveObject
                     await ProfilesViewModel.SetSpeedTestResult(new()
                     {
                         IndexId = profileItem.IndexId,
-                        IpInfo = result.Ip,
+                        // An automatic check is delay-only; retain already saved location.
                         Delay = result.Time > 0 ? result.Time.ToString() : null
                     });
                 });

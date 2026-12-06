@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="smart_apply_button">الحفظ للاتصال التالي</string>
+    <string name="smart_apply_review_title">مراجعة تغييرات المحرك الذكي</string>
+    <string name="smart_apply_local_only">يُحفظ الإعداد المسبق لهذا الملف الشخصي ووضع الاتصال فقط ويحل محل آخر إعداد ذكي. لا يتغير الاتصال الحالي أو المفاتيح اليدوية؛ وللتعديل اليدوي اللاحق الأولوية.</string>
+    <string name="smart_apply_detail">%1$s: %2$s</string>
+    <string name="smart_apply_loading">جارٍ التحقق من الملف الشخصي المحدد…</string>
+    <string name="smart_apply_saved">تم الحفظ للاتصال التالي بهذا الملف. لم يتغير الاتصال الحالي.</string>
+    <string name="smart_apply_undone">تمت استعادة الإعداد المسبق السابق.</string>
+    <string name="smart_apply_stale">تغير الملف الشخصي أو الاتصال أو الإعدادات. راجع الحالة المحدثة قبل الحفظ.</string>
+    <string name="smart_apply_unsupported_mode">تدعم الإعدادات الذكية مسارات Xray العادية في وضع VPN أو الوكيل فقط، ولا تدعم وضع الجذر أو الأوضاع غير المعروفة.</string>
+    <string name="smart_apply_complex">لا تعدّل الإعدادات الذكية السلاسل أو المجموعات أو الملفات ذات وجهات التوجيه الإضافية.</string>
+    <string name="smart_apply_additional_core">لا يستخدم هذا الملف مسار Xray عادياً ومدعوماً.</string>
+    <string name="smart_apply_invalid_route">تعذر التحقق من مسار Xray مُنشأ بالتطبيق وقابل للحظر الآمن.</string>
+    <string name="smart_apply_diagnostic_unavailable">يتطلب الفحص الاختياري مستمع SOCKS محلياً خاصاً دون مصادقة. عند تفعيله، يتصل بعنوان اختبار التأخير المحدد فقط.</string>
+</resources>

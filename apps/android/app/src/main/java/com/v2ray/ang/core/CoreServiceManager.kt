@@ -30,6 +30,9 @@ import com.v2ray.ang.handler.NotificationManager
 import com.v2ray.ang.handler.SettingsManager
 import com.v2ray.ang.handler.SpeedtestManager
 import com.v2ray.ang.helper.MessageHelper
+import com.v2ray.ang.service.CoreProxyOnlyService
+import com.v2ray.ang.service.CoreRootService
+import com.v2ray.ang.service.CoreVpnService
 import com.v2ray.ang.service.DialerNativeService
 import com.v2ray.ang.service.DialerWebviewService
 import com.v2ray.ang.service.NetworkMonitor
@@ -94,6 +97,8 @@ object CoreServiceManager {
     private var networkMonitor: NetworkMonitor? = null
     private val connectionTestScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val automaticCheckAdmission = DaemonAutomaticCheckAdmission()
+    private val moduleLifecycle = AndroidModuleLifecycle514(android.os.SystemClock::elapsedRealtime)
+    @Volatile private var smartModuleRuntime: AndroidSmartRoutePolicy.Runtime? = null
 
     /** Owns the Aether warm-up wait; cancelled on every start and stop so a stale wait cannot report. */
     private val aetherScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
@@ -167,11 +172,15 @@ object CoreServiceManager {
             sessionOwner.claim(service)
             val generation = automaticCheckAdmission.begin()
             automaticGeneration = generation
+            moduleLifecycle.begin(generation)
             isStarting = true
             doStartCoreLoop(service, vpnInterface, requestVersion, generation)
             return true
         } catch (e: Exception) {
-            automaticGeneration?.let(automaticCheckAdmission::invalidate)
+            automaticGeneration?.let {
+                automaticCheckAdmission.invalidate(it)
+                moduleLifecycle.launchFailed(it)
+            }
             if (LauncherManager.isConnectionRequestCurrent(requestVersion))
                 MmkvManager.getSelectServer()?.let(AetherTransportDiscovery::recordFailure)
             val message = e.message?.takeUnless { it.isBlank() } ?: e.javaClass.simpleName
@@ -227,7 +236,16 @@ object CoreServiceManager {
         val config = prepared?.profile ?: MmkvManager.decodeServerConfig(guid) ?: error("Failed to decode server config")
 
         LogUtil.i(AppConfig.TAG, "StartCore-Manager: Starting core loop")
-        val result = CoreConfigManager.getV2rayConfig(service, guid, prepared, config)
+        val mode = when (service) {
+            is CoreVpnService -> AndroidManagedModules.Mode.Vpn
+            is CoreProxyOnlyService -> AndroidManagedModules.Mode.ProxyOnly
+            is CoreRootService -> AndroidManagedModules.Mode.Root
+            else -> AndroidManagedModules.Mode.Unknown
+        }
+        val result = CoreConfigManager.getV2rayConfig(
+            service, guid, prepared, config, smartMode = mode,
+            previousSmart = smartModuleRuntime, reuseSmart = isReload, smartSession = startVersion,
+        )
         if (!result.status) {
             if (result.localizedError) throw StartFailure(result.errorMessage)
             error(result.errorMessage.ifBlank { "Failed to get V2Ray config" })
@@ -304,6 +322,13 @@ object CoreServiceManager {
                 result.content = bridge.toString()
             }
 
+            smartModuleRuntime = result.smartRuntime
+            automaticGeneration?.let {
+                val evidence = result.moduleRuntimeEvidence
+                val port = if (evidence?.appliedModuleValues?.postConnectCheck != true || aether != null) null
+                    else ActiveRouteDiagnostic514.eligiblePort(result.content)
+                moduleLifecycle.configure(it, evidence, port)
+            }
             launchNativeCore(
                 service, guid, config, aether, result.content, vpnInterface, isReload,
                 startVersion, coreLaunchStartedAt, automaticGeneration,
@@ -317,6 +342,8 @@ object CoreServiceManager {
             foxProcess?.close(); foxProcess = null
             singBoxProcess?.close(); singBoxProcess = null
             FoxAutomaticWarpActivation.publishActiveRoute(service, null)
+            if (sessionOwner.owns(service)) smartModuleRuntime = null
+            automaticGeneration?.let(moduleLifecycle::launchFailed)
             throw e
         }
     }
@@ -447,11 +474,14 @@ object CoreServiceManager {
             runCatching { RouteShortcutStore.recordReady(guid) }
         }
         NotificationManager.setStatusLine(null)
+        val readyToken = automaticGeneration?.takeIf {
+            currentIntent && moduleLifecycle.ready(it) && !isReload
+        }?.let(automaticCheckAdmission::markReady)
         MessageHelper.sendMsg2UI(
             service,
             if (isReload) AppConfig.MSG_STATE_RUNNING else AppConfig.MSG_STATE_START_SUCCESS,
             if (isReload) "" else startVersion,
-            requestId = if (!isReload && currentIntent) automaticGeneration?.let(automaticCheckAdmission::markReady) else null,
+            requestId = readyToken,
         )
     }
 
@@ -493,6 +523,8 @@ object CoreServiceManager {
         // An old teardown must never kill its successor or broadcast a false disconnect.
         if (owner != null && !sessionOwner.release(owner)) return false
         automaticCheckAdmission.invalidate()
+        moduleLifecycle.invalidate()
+        smartModuleRuntime = null
         if (isServiceRunning()) recordConnectionDiagnostic(ConnectionDiagnosticEvent.STOPPING)
         isStarting = false
         foxProcess?.close(); foxProcess = null
@@ -604,12 +636,16 @@ object CoreServiceManager {
         try {
             isReloading = true
             automaticCheckAdmission.invalidate()
+            moduleLifecycle.invalidate()
+            val reloadGeneration = automaticCheckAdmission.begin()
+            moduleLifecycle.begin(reloadGeneration)
             connectionTestScope.coroutineContext.cancelChildren()
             recordConnectionDiagnostic(ConnectionDiagnosticEvent.RELOAD_STARTED)
             LogUtil.i(AppConfig.TAG, "StartCore-Manager: Core reload start...")
 
             coreController.stopLoop()
-            launchCore(service, tunFd, isReload = true, startVersion = startVersion, prepared = prepared)
+            launchCore(service, tunFd, isReload = true, startVersion = startVersion, prepared = prepared,
+                automaticGeneration = reloadGeneration)
 
             LogUtil.i(AppConfig.TAG, "StartCore-Manager: Core reload finished")
         } catch (e: Exception) {
@@ -737,25 +773,64 @@ object CoreServiceManager {
             cancel()
             return
         }
-        val generation = if (manual) null else AutomaticConnectionCheck.requestGeneration(requestId)
-        if (!manual && (
-                connectionTestScope.coroutineContext[Job]?.children?.any { it.isActive } == true ||
-                !automaticCheckAdmission.claim(generation)
-            )) {
-            cancel()
+        if (!manual) {
+            val generation = AutomaticConnectionCheck.requestGeneration(requestId)
+            if (generation == null || connectionTestScope.coroutineContext[Job]?.children?.any { it.isActive } == true ||
+                !automaticCheckAdmission.claim(generation)) {
+                cancel()
+                return
+            }
+            val ticket = moduleLifecycle.claim(generation)
+            if (ticket == null) {
+                cancel()
+                return
+            }
+            fun current(): Boolean = !isReloading && isRunning() && moduleLifecycle.isCurrent(ticket) &&
+                automaticCheckAdmission.isCurrent(generation) && LauncherManager.isConnectionRequestCurrent(automaticVersion)
+            val actualSmartRuntime = smartModuleRuntime
+            connectionTestScope.launch {
+                try {
+                    val enabled = AndroidSmartRuntime514.optionalCheckEnabled(actualSmartRuntime)
+                    ensureActive()
+                    if (!current()) {
+                        cancel()
+                        return@launch
+                    }
+                    val port = moduleLifecycle.start(ticket, enabled)
+                    if (port == null) {
+                        cancel()
+                        return@launch
+                    }
+                    MessageHelper.sendMsg2UI(service, AppConfig.MSG_MODULE_RUNTIME_CHANGED, "")
+                    val checkStarted = android.os.SystemClock.elapsedRealtime()
+                    val time = ActiveRouteDiagnostic514.measure(port, SettingsManager.getDelayTestUrl())
+                    ensureActive()
+                    if (current() && moduleLifecycle.finish(ticket,
+                            if (time >= 0L) AndroidModuleLifecycle514.Reason.Verified else AndroidModuleLifecycle514.Reason.ProbeFailed,
+                            android.os.SystemClock.elapsedRealtime() - checkStarted)) {
+                        withContext(Dispatchers.Main.immediate) {
+                            if (current()) MessageHelper.sendMsg2UI(service, AppConfig.MSG_MEASURE_DELAY_RESULT,
+                                ConnectionTestResult(delayMillis = time), requestId)
+                        }
+                    }
+                } catch (cancelled: CancellationException) {
+                    moduleLifecycle.finish(ticket, AndroidModuleLifecycle514.Reason.Superseded)
+                    // Don't deliver any result from a revoked generation.
+                    if (current()) cancel()
+                    throw cancelled
+                } catch (_: Exception) {
+                    moduleLifecycle.finish(ticket, AndroidModuleLifecycle514.Reason.ProbeFailed)
+                    if (current()) cancel()
+                } finally {
+                    if (current()) MessageHelper.sendMsg2UI(service, AppConfig.MSG_MODULE_RUNTIME_CHANGED, "")
+                }
+            }
             return
         }
-        fun automaticIsCurrent(): Boolean = manual || (!isReloading && isRunning() &&
-            automaticCheckAdmission.isCurrent(generation) && LauncherManager.isConnectionRequestCurrent(automaticVersion))
 
         // Manual checks still supersede all earlier work. Optional ones must never cancel a manual check.
-        if (manual) connectionTestScope.coroutineContext.cancelChildren()
+        connectionTestScope.coroutineContext.cancelChildren()
         connectionTestScope.launch {
-            if (!manual && (!automaticIsCurrent() ||
-                    MmkvManager.readModulePreferences(300)?.values?.postConnectCheck != true)) {
-                cancel()
-                return@launch
-            }
             ensureActive()
             val checkStarted = android.os.SystemClock.elapsedRealtime()
             // The same budget every other profile's probe gets; a tunnel still scanning past it is reported, not waited for.
@@ -763,27 +838,18 @@ object CoreServiceManager {
                 val reason = if (AetherCoreManager.isRunning) R.string.aether_core_connecting else R.string.aether_core_stopped
                 val stalled = ConnectionTestResult(delayMillis = -1L, errorMessage = service.getString(reason))
                 ensureActive()
-                if (manual) recordConnectionDiagnostic(ConnectionDiagnosticEvent.MANUAL_DELAY_CORE_NOT_READY, android.os.SystemClock.elapsedRealtime() - checkStarted)
+                recordConnectionDiagnostic(ConnectionDiagnosticEvent.MANUAL_DELAY_CORE_NOT_READY, android.os.SystemClock.elapsedRealtime() - checkStarted)
                 withContext(Dispatchers.Main.immediate) {
-                    if (automaticIsCurrent()) MessageHelper.sendMsg2UI(service, AppConfig.MSG_MEASURE_DELAY_RESULT, stalled, requestId)
-                    else cancel()
+                    MessageHelper.sendMsg2UI(service, AppConfig.MSG_MEASURE_DELAY_RESULT, stalled, requestId)
                 }
                 return@launch
             }
 
-            // The opt-in automatic check only contacts the configured delay-test URL.
-            // Keep the manual diagnostic's existing IP/location lookup unchanged.
-            val exitLookup = if (automaticVersion == null) async(Dispatchers.IO) {
-                SpeedtestManager.getRemoteIPInfo()
-            } else null
+            val exitLookup = async(Dispatchers.IO) { SpeedtestManager.getRemoteIPInfo() }
             var time = -1L
             var errorStr = ""
 
             ensureActive()
-            if (!automaticIsCurrent()) {
-                cancel()
-                return@launch
-            }
             val probeStarted = android.os.SystemClock.elapsedRealtime()
             try {
                 time = coreController.measureDelay(SettingsManager.getDelayTestUrl())
@@ -793,11 +859,11 @@ object CoreServiceManager {
             }
 
             ensureActive()
-            if (manual) recordConnectionDiagnostic(
+            recordConnectionDiagnostic(
                 if (time >= 0L) ConnectionDiagnosticEvent.MANUAL_DELAY_SUCCEEDED else ConnectionDiagnosticEvent.MANUAL_DELAY_FAILED,
                 android.os.SystemClock.elapsedRealtime() - probeStarted,
             )
-            val endpoint = exitLookup?.await()
+            val endpoint = exitLookup.await()
             val result = ConnectionTestResult(
                 delayMillis = time,
                 errorMessage = if (time >= 0) "" else errorStr,
@@ -805,7 +871,7 @@ object CoreServiceManager {
                 ipAddress = endpoint?.ipAddress,
             )
             withContext(Dispatchers.Main.immediate) {
-                if (isRunning() && automaticIsCurrent()) {
+                if (isRunning()) {
                     MessageHelper.sendMsg2UI(service, AppConfig.MSG_MEASURE_DELAY_RESULT, result, requestId)
                 } else {
                     MessageHelper.sendMsg2UI(service, AppConfig.MSG_MEASURE_DELAY_CANCEL, "", requestId)
@@ -956,6 +1022,13 @@ object CoreServiceManager {
                     pendingRestarts[serviceControl.getService()] = requestVersion
                     serviceControl.stopService()
 
+                }
+
+                AppConfig.MSG_MODULE_RUNTIME_REQUEST -> {
+                    val nonce = intent.getStringExtra("content").orEmpty()
+                    if (!AndroidModuleStatus514.nonce(nonce)) return
+                    val payload = AndroidModuleStatus514.encode(moduleLifecycle.snapshot())
+                    MessageHelper.sendMsg2UI(serviceControl.getService(), AppConfig.MSG_MODULE_RUNTIME_RESPONSE, payload, nonce)
                 }
 
                 AppConfig.MSG_MEASURE_DELAY -> {

@@ -12,6 +12,7 @@ import com.v2ray.ang.dto.V2rayConfig
 import com.v2ray.ang.dto.entities.ProfileItem
 import com.v2ray.ang.dto.entities.RulesetItem
 import com.v2ray.ang.enums.BalancerStrategyType
+import com.v2ray.ang.enums.BrowserDialerMode
 import com.v2ray.ang.enums.CoreResolvedType
 import com.v2ray.ang.enums.EConfigType
 import com.v2ray.ang.extension.isNotNullEmpty
@@ -41,6 +42,7 @@ object CoreConfigManager {
         private val moduleAdmission: ModuleLaunchAdmission.Ready?,
     ) {
         val modules = moduleAdmission?.snapshot
+        val moduleBase = moduleAdmission?.record
 
         // Detect a settings edit or a restore (even if it restored byte-identical settings).
         fun modulePreferencesStillCurrent(): Boolean =
@@ -65,12 +67,17 @@ object CoreConfigManager {
 
     internal fun getV2rayConfig(
         context: Context, guid: String, prepared: RuntimeLaunchPreferences?, selectedProfile: ProfileItem? = null,
+        smartMode: AndroidManagedModules.Mode? = null, previousSmart: AndroidSmartRoutePolicy.Runtime? = null,
+        reuseSmart: Boolean = false, smartSession: String? = null,
     ): ConfigResult {
         try {
             require(prepared == null || prepared.guid == guid)
             val launch = prepared ?: (selectedProfile ?: MmkvManager.decodeServerConfig(guid))
                 ?.let { prepareRuntimeLaunch(context, guid, it) }
                 ?: return ConfigResult(status = false, guid = guid, errorMessage = "Failed to load selected profile")
+            val smartStamp = smartMode?.takeIf {
+                smartSession != null && launch.managedFox == null && launch.profile.configType in smartProtocols
+            }?.let { mode -> runCatching { AndroidSmartRuntime514.routeStamp(guid, launch.profile, mode) }.getOrNull() }
             val configContext = CoreConfigContextBuilder.buildForProfile(context, guid, launch.profile)
                 ?: return ConfigResult(
                     status = false,
@@ -79,7 +86,7 @@ object CoreConfigManager {
                 )
             if (configContext.isCustom || launch.managedFox != null) {
                 return buildV2rayCustomConfig(configContext, routeAether = true,
-                    managedFox = launch.managedFox, modules = launch.modules)
+                    managedFox = launch.managedFox, modules = launch.modules, actualMode = smartMode)
             }
             val unresolved = configContext.resolvedOutbounds.firstNotNullOfOrNull { it.unresolvedHop } ?: configContext.unresolvedTarget
             unresolvedNameFailure(context, guid, unresolved)?.let { return it }
@@ -88,7 +95,22 @@ object CoreConfigManager {
             if (takesExitNodeName(dependency, configContext.resolvedOutbounds)) return exitNodeNameFailure(context, guid)
             val v2rayConfig = buildUnifiedConfig(configContext)
             if (lacksMainOutbound(v2rayConfig)) return mainOutboundFailure(context, guid)
-            applyConnectionModulesToBuiltInConfig(v2rayConfig, checkNotNull(launch.modules))
+            val hasBlockRoute = ownsBlackhole(v2rayConfig)
+            val runtimeScope = moduleRuntimeScope(AndroidManagedModules.PathKind.GeneratedXray, hasBlockRoute,
+                actualMode = smartMode)
+            val smart = if (smartMode != null && smartSession != null && smartStamp != null) {
+                val diagnostic = hasDiagnosticSocks(v2rayConfig)
+                // A Smart read fault must not abort an otherwise compatible connection.
+                runCatching {
+                    AndroidSmartRuntime514.admit(guid, launch.profile, smartMode, checkNotNull(launch.moduleBase),
+                        Utils.isXray() && ordinarySmartGraph(configContext, launch.profile), hasBlockRoute, diagnostic,
+                        previousSmart, reuseSmart, smartSession, smartStamp)
+                }.getOrNull()
+            } else null
+            val moduleSnapshot = checkNotNull(launch.modules).let { base ->
+                smart?.let { base.copy(values = it.values) } ?: base
+            }
+            applyConnectionModulesToBuiltInConfig(v2rayConfig, moduleSnapshot, runtimeScope)
             unbuiltRoutingTarget(v2rayConfig)?.let { return routingTargetFailure(context, guid, it) }
             unbuiltGroupFallback(v2rayConfig)?.let { return groupFallbackFailure(context, guid, it) }
             // PattNG: what the Aether core sends out leaves through Xray.
@@ -104,7 +126,12 @@ object CoreConfigManager {
                 // The key of the exit-node carries the content of that profile, so that a test tells it from a changed one.
                 withNodeContent(routed, node)
             }
-            return toConfigResult(context, configContext, v2rayConfig, core)
+            return toConfigResult(context, configContext, v2rayConfig, core).also { result ->
+                if (result.status && smartMode != null) {
+                    result.smartRuntime = smart
+                    result.moduleRuntimeEvidence = AndroidModuleLifecycle514.Evidence(runtimeScope, moduleSnapshot.values)
+                }
+            }
         } catch (_: ModulePreferencesUnavailable) {
             return ConfigResult(
                 status = false, guid = guid, localizedError = true,
@@ -182,6 +209,7 @@ object CoreConfigManager {
             configContext.context, MmkvManager.decodeServerConfig(configContext.guid),
         ),
         modules: AndroidManagedModules.Snapshot? = null,
+        actualMode: AndroidManagedModules.Mode? = null,
     ): ConfigResult {
         val context = configContext.context
         val raw = managedFox?.let { FoxAccounts.template(it.accountId, it.country) } ?: MmkvManager.decodeServerRaw(configContext.guid)
@@ -247,7 +275,10 @@ object CoreConfigManager {
                     }
                 } == true,
                 udp443AlreadyEnforced = true, // The generated bridge unconditionally adds this rule above.
+                actualMode = actualMode,
             )
+            if (actualMode != null) result.moduleRuntimeEvidence =
+                AndroidModuleLifecycle514.Evidence(scope, checkNotNull(modules).values)
             AndroidModuleRuntimePolicy.managedFoxCopy(
                 scope, checkNotNull(modules), json, AppConfig.TAG_BLOCKED,
             )?.let { json = it }
@@ -415,20 +446,57 @@ object CoreConfigManager {
         path: AndroidManagedModules.PathKind,
         hasBlockRoute: Boolean,
         udp443AlreadyEnforced: Boolean = false,
+        actualMode: AndroidManagedModules.Mode? = null,
     ) =
         AndroidManagedModules.Scope(
             generation = 0L, // This read-only runtime adapter does not issue or commit setting transactions.
-            mode = AndroidModuleRuntimePolicy.mode(SettingsManager.isVpnMode(), SettingsManager.isRootMode()),
+            mode = actualMode ?: AndroidModuleRuntimePolicy.mode(SettingsManager.isVpnMode(), SettingsManager.isRootMode()),
             path = path,
             blockRouteAvailable = hasBlockRoute,
             udp443AlreadyEnforced = udp443AlreadyEnforced,
         )
 
-    private fun applyConnectionModulesToBuiltInConfig(config: V2rayConfig, modules: AndroidManagedModules.Snapshot) {
-        // Only this app-generated outer Xray config is edited. A locally generated
-        // outbound graph follows the same existing policy; imported raw JSON is excluded.
-        val hasBlockRoute = config.outbounds.any { it.tag == AppConfig.TAG_BLOCKED && it.protocol == "blackhole" }
-        val scope = moduleRuntimeScope(AndroidManagedModules.PathKind.GeneratedXray, hasBlockRoute)
+    private fun ownsBlackhole(config: V2rayConfig) =
+        config.outbounds.singleOrNull { it.tag == AppConfig.TAG_BLOCKED }?.protocol == "blackhole"
+
+    private fun hasDiagnosticSocks(config: V2rayConfig): Boolean {
+        val inbound = config.inbounds.singleOrNull { it.tag == "socks" } ?: return false
+        val port = inbound.port ?: return false
+        return inbound.protocol == "socks" && inbound.listen == AppConfig.LOOPBACK &&
+            inbound.settings?.auth == "noauth" && port in 1..65535 &&
+            port == SettingsManager.getSocksPort() && config.inbounds.count { it.port == port } == 1
+    }
+
+    private val smartProtocols = setOf(EConfigType.VLESS, EConfigType.VMESS, EConfigType.TROJAN,
+        EConfigType.SHADOWSOCKS, EConfigType.SOCKS, EConfigType.HTTP)
+
+    private fun ordinarySmartGraph(graph: CoreConfigContext, profile: ProfileItem): Boolean {
+        if (graph.isCustom || graph.unresolvedTarget != null || profile.configType !in smartProtocols ||
+            !profile.echOutbound.isNullOrBlank() || !profile.foxAccountId.isNullOrBlank() ||
+            BrowserDialerMode.from(profile.browserDialerMode) != null) return false
+        val primary = graph.resolvedOutbounds.singleOrNull() ?: return false
+        return primary.tag == AppConfig.TAG_PROXY && primary.resolvedType == CoreResolvedType.NORMAL &&
+            primary.unresolvedHop == null && primary.resolvedProfiles == listOf(profile)
+    }
+
+    /** Settings-only inspection: no service startups, port allocation, or outbound DNS. */
+    internal fun reviewSmartRoute(context: Context, guid: String, profile: ProfileItem, mode: AndroidManagedModules.Mode):
+        AndroidSmartRuntime514.Reason? {
+        if (mode !in setOf(AndroidManagedModules.Mode.Vpn, AndroidManagedModules.Mode.ProxyOnly)) return AndroidSmartRuntime514.Reason.UnsupportedMode
+        if (profile.configType == EConfigType.CUSTOM) return AndroidSmartRuntime514.Reason.Imported
+        if (profile.configType in setOf(EConfigType.PROXYCHAIN, EConfigType.POLICYGROUP)) return AndroidSmartRuntime514.Reason.Complex
+        if (profile.configType !in smartProtocols || !Utils.isXray()) return AndroidSmartRuntime514.Reason.AdditionalCore
+        if (!LauncherManager.hasUsableServer(profile)) return AndroidSmartRuntime514.Reason.InvalidGraph
+        val graph = CoreConfigContextBuilder.buildForProfile(context, guid, profile) ?: return AndroidSmartRuntime514.Reason.InvalidGraph
+        if (!ordinarySmartGraph(graph, profile)) return AndroidSmartRuntime514.Reason.Complex
+        val template = runCatching { initV2rayConfig(graph) }.getOrNull() ?: return AndroidSmartRuntime514.Reason.InvalidGraph
+        if (!ownsBlackhole(template)) return AndroidSmartRuntime514.Reason.NoBlockRoute
+        return null
+    }
+
+    private fun applyConnectionModulesToBuiltInConfig(
+        config: V2rayConfig, modules: AndroidManagedModules.Snapshot, scope: AndroidManagedModules.Scope,
+    ) {
         val active = AndroidModuleRuntimePolicy.generatedXray(scope, modules) ?: return
         if (active.domainRules.isNotEmpty()) {
             config.dns?.let { dns -> dns.hosts = dns.hosts.orEmpty() + active.dnsHosts }

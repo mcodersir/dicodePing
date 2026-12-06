@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="smart_apply_button">ذخیره برای اتصال بعدی</string>
+    <string name="smart_apply_review_title">مرور تغییرات موتور هوشمند</string>
+    <string name="smart_apply_local_only">پیش‌تنظیم فقط برای همین پروفایل و روش اتصال ذخیره و جایگزین آخرین پیش‌تنظیم هوشمند می‌شود. اتصال فعلی و کلیدهای دستی دست‌نخورده می‌مانند. تغییر دستی بعدی اولویت دارد.</string>
+    <string name="smart_apply_detail">%1$s: %2$s</string>
+    <string name="smart_apply_loading">در حال بررسی پروفایل انتخاب‌شده…</string>
+    <string name="smart_apply_saved">برای اتصال بعدی همین پروفایل ذخیره شد. اتصال فعلی تغییری نکرد.</string>
+    <string name="smart_apply_undone">پیش‌تنظیم ذخیره‌شدهٔ قبلی برگشت.</string>
+    <string name="smart_apply_stale">پروفایل، اتصال یا تنظیمات تغییر کرد. پیش از ذخیره، وضعیت تازه را مرور کن.</string>
+    <string name="smart_apply_unsupported_mode">این پیش‌تنظیم‌ها فقط با مسیر معمولی Xray در حالت VPN یا فقط پروکسی سازگارند، نه حالت روت یا ناشناخته.</string>
+    <string name="smart_apply_complex">پیش‌تنظیم هوشمند زنجیره‌ها، گروه‌ها یا پروفایل‌های دارای مقصد مسیریابی اضافی را تغییر نمی‌دهد.</string>
+    <string name="smart_apply_additional_core">این پروفایل از مسیر معمولی و سازگار Xray استفاده نمی‌کند.</string>
+    <string name="smart_apply_invalid_route">مسیر تولیدشدهٔ Xray با امکان مسدودسازی ایمن تأیید نشد.</string>
+    <string name="smart_apply_diagnostic_unavailable">بررسی اختیاری به SOCKS محلیِ خصوصی و بدون ورود نیاز دارد. در صورت فعال بودن، فقط به نشانی تست تأخیرِ تنظیم‌شده درخواست می‌فرستد.</string>
+</resources>

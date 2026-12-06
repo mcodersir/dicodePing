@@ -268,26 +268,35 @@ public static class ConfigHandler
         }
     }
 
-    /// <summary>Persist only the app-owned module choices; publish them in memory only after replacement.</summary>
+    /// <summary>Store startup choices without implying they are effective on the current route.</summary>
     public static async Task<bool> SaveDesktopModulePreferences(
         Config config, DesktopModulePreferenceVersion expected, DesktopSmartEnginePreferences proposed,
         Func<bool>? sameSelection = null, CancellationToken cancellationToken = default,
         Func<Task<bool>>? confirmBeforeCommit = null)
+        => await CommitDesktopModulePreferences(config, expected, proposed, null, sameSelection,
+            cancellationToken, confirmBeforeCommit).ConfigureAwait(false) is not null;
+
+    /// <summary>Persist a reviewed transition; return the exact committed revision for conditional undo.</summary>
+    public static async Task<DesktopModulePreferenceVersion?> CommitDesktopModulePreferences(
+        Config config, DesktopModulePreferenceVersion expected, DesktopSmartEnginePreferences proposed,
+        DesktopModuleCapability? route, Func<bool>? sameSelection = null, CancellationToken cancellationToken = default,
+        Func<Task<bool>>? confirmBeforeCommit = null)
     {
+        if (!DesktopModuleManager.Instance.ValidatePreferences(expected.Values, proposed, route)) return null;
         try
         {
-            return await _modulePreferences.WriteAsync(Utils.GetConfigPath(_configRes), config, expected, proposed,
+            return await _modulePreferences.WriteVersionAsync(Utils.GetConfigPath(_configRes), config, expected, proposed,
                 draft => JsonSerializer.Serialize((object)draft, _configSaveJson), sameSelection, cancellationToken,
                 confirmBeforeCommit).ConfigureAwait(false);
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
-            return false;
+            return null;
         }
         catch (Exception)
         {
             Logging.SaveLog("Could not save desktop module preferences.");
-            return false;
+            return null;
         }
     }
 

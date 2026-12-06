@@ -77,9 +77,9 @@ public class GUIItem
     public bool EnableHWA { get; set; } = false;
     public bool EnableLog { get; set; } = true;
     public bool AutoTestDefaultSubscription { get; set; } = true;
-    private DesktopModulePreferenceVersion _desktopModules = new(new(false, false, true, false));
+    private DesktopModulePreferenceVersion _desktopModules = new(new(false, false, false, false));
 
-    // Keep the existing JSON keys and defaults so old settings/backup readers still work.
+    // Keep the existing JSON keys for upgrades. Fresh optional network checks are opt-in.
     public bool BlockManagedAdvertisingDomains
     {
         get => ReadModulePreferences().Values.Advertising;

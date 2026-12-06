@@ -27,6 +27,8 @@ import com.v2ray.ang.R
 import com.v2ray.ang.core.AndroidManagedModules.Module
 import com.v2ray.ang.core.AndroidManagedModules.Snapshot
 import com.v2ray.ang.core.AndroidSmartEnginePlanner
+import com.v2ray.ang.core.AndroidSmartRoutePolicy
+import com.v2ray.ang.core.AndroidSmartRuntime514
 import com.v2ray.ang.core.AndroidSmartEnginePlanner.Profile
 import com.v2ray.ang.core.ModulePreferenceRecord
 import com.v2ray.ang.enums.EConfigType
@@ -41,6 +43,8 @@ import com.v2ray.ang.ui.compose.glassPanel
 import com.v2ray.ang.ui.settings.MockLocationPreference
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.launch
 
@@ -81,11 +85,58 @@ class ModulesActivity : BaseComponentActivity() {
         var smartProfile by rememberSaveable { mutableStateOf(Profile.Custom) }
         var query by rememberSaveable { mutableStateOf("") }
         var saveFailed by remember { mutableStateOf(false) }
+        var smartState by remember { mutableStateOf<AndroidSmartRuntime514.State?>(null) }
+        var smartReview by remember { mutableStateOf<AndroidSmartRoutePolicy.Review?>(null) }
+        var smartUndo by remember { mutableStateOf<AndroidSmartRoutePolicy.Saved?>(null) }
+        var smartMessage by remember { mutableStateOf<Int?>(null) }
+
+        suspend fun refreshSmart() {
+            smartState = withContext(Dispatchers.IO) { AndroidSmartRuntime514.read(this@ModulesActivity) }
+        }
+
+        fun commitSmart(review: AndroidSmartRoutePolicy.Review) {
+            if (saving) return
+            smartReview = null
+            saving = true
+            uiScope.launch {
+                try {
+                    val updated = withContext(Dispatchers.IO) {
+                        val coroutine = currentCoroutineContext()
+                        AndroidSmartRuntime514.apply(this@ModulesActivity, review, coroutine::ensureActive)
+                    }
+                    smartUndo = updated
+                    smartMessage = if (updated != null) R.string.smart_apply_saved else R.string.smart_apply_stale
+                    refreshSmart()
+                } finally {
+                    saving = false
+                }
+            }
+        }
+
+        fun undoSmart(saved: AndroidSmartRoutePolicy.Saved) {
+            if (saving) return
+            saving = true
+            uiScope.launch {
+                try {
+                    val restored = withContext(Dispatchers.IO) {
+                        val coroutine = currentCoroutineContext()
+                        AndroidSmartRuntime514.undo(saved, coroutine::ensureActive)
+                    }
+                    smartUndo = null
+                    smartMessage = if (restored) R.string.smart_apply_undone else R.string.smart_apply_stale
+                    refreshSmart()
+                } finally {
+                    saving = false
+                }
+            }
+        }
+
         LaunchedEffect(Unit) {
             lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
                 val note = withContext(Dispatchers.IO) { runCatching(::selectedRouteNote).getOrDefault(ModuleRouteNote.Unverified) }
                 compatibility = note
                 snapshot = withContext(Dispatchers.IO) { MmkvManager.readModulePreferences(300) }
+                refreshSmart()
                 awaitCancellation()
             }
         }
@@ -102,6 +153,8 @@ class ModulesActivity : BaseComponentActivity() {
                     saveFailed = updated == null
                     undo = updated?.takeIf { it != expected }?.let { expected to it }
                     snapshot = updated ?: withContext(Dispatchers.IO) { MmkvManager.readModulePreferences(300) }
+                    smartUndo = null
+                    refreshSmart()
                 } finally {
                     saving = false
                 }
@@ -118,10 +171,42 @@ class ModulesActivity : BaseComponentActivity() {
                     val restored = withContext(Dispatchers.IO) { MmkvManager.undoModulePreferences(previous, committed) }
                     saveFailed = restored == null
                     snapshot = restored ?: withContext(Dispatchers.IO) { MmkvManager.readModulePreferences(300) }
+                    smartUndo = null
+                    refreshSmart()
                 } finally {
                     saving = false
                 }
             }
+        }
+
+        smartReview?.let { review ->
+            AlertDialog(
+                onDismissRequest = { smartReview = null },
+                title = { Text(stringResource(R.string.smart_apply_review_title)) },
+                text = {
+                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text(stringResource(R.string.smart_apply_local_only))
+                        AndroidSmartRoutePolicy.proposal(review).rows.filter { it.eligibleChange != null }.forEach { row ->
+                            val module = (trafficModules + checkModule).first { it.module == row.module }
+                            val state = if (row.eligibleChange == true) R.string.smart_preview_target_on else R.string.smart_preview_target_off
+                            Text(stringResource(R.string.smart_apply_detail, stringResource(module.title), stringResource(state)))
+                            if (row.module == Module.PostConnectCheck && row.eligibleChange == true) {
+                                Text(stringResource(checkModule.summary), style = MaterialTheme.typography.bodySmall)
+                            }
+                        }
+                    }
+                },
+                confirmButton = {
+                    TextButton(onClick = { commitSmart(review) }, modifier = Modifier.testTag("smart-confirm")) {
+                        Text(stringResource(R.string.smart_apply_button))
+                    }
+                },
+                dismissButton = {
+                    TextButton(onClick = { smartReview = null }, modifier = Modifier.testTag("smart-cancel")) {
+                        Text(stringResource(android.R.string.cancel))
+                    }
+                },
+            )
         }
 
         AppScaffold(topBar = {
@@ -146,14 +231,17 @@ class ModulesActivity : BaseComponentActivity() {
                     } else null,
                     singleLine = true,
                 )
-                ModuleCard {
-                    Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        ModuleHeading(stringResource(R.string.module_manager_live_title))
-                        Text(stringResource(R.string.module_manager_live_unknown), style = MaterialTheme.typography.bodyMedium)
-                    }
-                }
+                AndroidModuleRuntimeStatusCard514()
                 if (query.isBlank()) {
-                    SmartEnginePreview(smartProfile, snapshot) { smartProfile = it }
+                    SmartEnginePreview(smartProfile, snapshot, smartState, !saving,
+                        onApply = { smartReview = it }, onProfile = { smartProfile = it })
+                    smartMessage?.let { Text(stringResource(it), modifier = Modifier.testTag("smart-apply-status")) }
+                    smartUndo?.let { last ->
+                        TextButton(onClick = { undoSmart(last) }, enabled = !saving,
+                            modifier = Modifier.testTag("smart-undo")) {
+                            Text(stringResource(R.string.module_manager_undo_preference))
+                        }
+                    }
                 }
                 if (snapshot == null) {
                     Text(stringResource(R.string.connection_modules_unavailable), color = MaterialTheme.colorScheme.error,
@@ -233,19 +321,25 @@ private fun Profile.labelRes(): Int = when (this) {
 private fun SmartEnginePreview(
     profile: Profile,
     record: ModulePreferenceRecord?,
+    smartState: AndroidSmartRuntime514.State?,
+    enabled: Boolean,
+    onApply: (AndroidSmartRoutePolicy.Review) -> Unit,
     onProfile: (Profile) -> Unit,
 ) {
-    // A selected profile is not immutable runtime capability evidence. Do not offer Apply
-    // without an atomic store + route admission; this preview never opens or changes a route.
     val baseline = remember(record) { record?.let { Snapshot(it.revision, it.values) } }
-    val proposal = remember(profile, baseline) { AndroidSmartEnginePlanner.preview(profile, baseline, null) }
+    val review = (smartState as? AndroidSmartRuntime514.State.Ready)?.review(profile)
+    val proposal = remember(profile, baseline, review) {
+        review?.let(AndroidSmartRoutePolicy::proposal) ?: AndroidSmartEnginePlanner.preview(profile, baseline, null)
+    }
     ModuleCard {
         Column(
             Modifier.fillMaxWidth().padding(14.dp).testTag("smart-preview"),
             verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             ModuleHeading(stringResource(R.string.smart_preview_title))
-            Text(stringResource(R.string.smart_preview_read_only), style = MaterialTheme.typography.bodyMedium)
+            val reason = (smartState as? AndroidSmartRuntime514.State.Unavailable)?.reason
+            Text(stringResource(reason?.smartRes() ?: if (review == null) R.string.smart_apply_loading else R.string.smart_apply_local_only),
+                style = MaterialTheme.typography.bodyMedium)
             Column(Modifier.fillMaxWidth().selectableGroup()) {
                 Profile.entries.forEach { option ->
                     val selected = option == profile
@@ -283,10 +377,30 @@ private fun SmartEnginePreview(
                         style = MaterialTheme.typography.bodySmall,
                         modifier = Modifier.testTag("smart-comparison-${row.module.name}"),
                     )
+                    if (row.capability == com.v2ray.ang.core.AndroidManagedModules.Outcome.DiagnosticPathUnavailable) {
+                        Text(stringResource(R.string.smart_apply_diagnostic_unavailable), style = MaterialTheme.typography.bodySmall)
+                    }
+                }
+            }
+            if (review != null && proposal.rows.any { it.eligibleChange != null }) {
+                TextButton(onClick = { onApply(review) }, enabled = enabled, modifier = Modifier.testTag("smart-apply")) {
+                    Text(stringResource(R.string.smart_apply_button))
                 }
             }
         }
     }
+}
+
+private fun AndroidSmartRuntime514.Reason.smartRes(): Int = when (this) {
+    AndroidSmartRuntime514.Reason.NoSelection -> R.string.module_manager_no_profile
+    AndroidSmartRuntime514.Reason.UnknownSelection -> R.string.module_manager_profile_unknown
+    AndroidSmartRuntime514.Reason.UnsupportedMode -> R.string.smart_apply_unsupported_mode
+    AndroidSmartRuntime514.Reason.Imported -> R.string.module_manager_raw_readonly
+    AndroidSmartRuntime514.Reason.Complex -> R.string.smart_apply_complex
+    AndroidSmartRuntime514.Reason.AdditionalCore -> R.string.smart_apply_additional_core
+    AndroidSmartRuntime514.Reason.InvalidGraph, AndroidSmartRuntime514.Reason.NoBlockRoute -> R.string.smart_apply_invalid_route
+    AndroidSmartRuntime514.Reason.Storage -> R.string.connection_modules_unavailable
+    AndroidSmartRuntime514.Reason.Stale -> R.string.smart_apply_stale
 }
 
 @Composable

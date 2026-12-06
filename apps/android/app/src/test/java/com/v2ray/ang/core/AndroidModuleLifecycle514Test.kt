@@ -1,0 +1,118 @@
+package com.v2ray.ang.core
+
+import org.junit.jupiter.api.Assertions.*
+import org.junit.jupiter.api.Test
+
+class AndroidModuleLifecycle514Test {
+    private val vpn = AndroidManagedModules.Scope(0L, AndroidManagedModules.Mode.Vpn,
+        AndroidManagedModules.PathKind.GeneratedXray, blockRouteAvailable = true)
+    private fun life(scope: AndroidManagedModules.Scope = vpn, values: AndroidManagedModules.Values = AndroidManagedModules.Values(postConnectCheck = true),
+                     port: Int? = 10808, clock: () -> Long = { 0L }): AndroidModuleLifecycle514 =
+        AndroidModuleLifecycle514(clock).also { x ->
+            x.begin("a")
+            x.configure("a", AndroidModuleLifecycle514.Evidence(scope, values), port)
+            x.ready("a")
+        }
+
+    @Test fun activeAndDesiredAreNotConflated() {
+        val x = life(values = AndroidManagedModules.Values(trackers = true))
+        val states = x.states(AndroidManagedModules.Values(ads = true)).associateBy { it.moduleId }
+        val ads = states.getValue("ad_block")
+        assertTrue(ads.desired == true)
+        assertFalse(ads.effective)
+        assertEquals(AndroidModuleLifecycle514.Reason.NextConnection, ads.reason)
+        val trackers = states.getValue("anti_tracking")
+        assertTrue(trackers.effective)
+        assertTrue(trackers.desired == false)
+    }
+
+    @Test fun foxUdpMandatoryReportsActualBehaviorEvenWithoutOptIn() {
+        val x = life(vpn.copy(path = AndroidManagedModules.PathKind.ManagedFoxBridge, udp443AlreadyEnforced = true))
+        val state = x.states().single { it.moduleId == "udp_443_block" }
+        assertTrue(state.effective)
+        assertEquals(AndroidModuleLifecycle514.Reason.MandatoryRule, state.reason)
+    }
+
+    @Test fun wrongModeOwnershipAndUnknownInboundRejectOptionalCheck() {
+        for (invalid in listOf(
+            life(vpn.copy(mode = AndroidManagedModules.Mode.Root)),
+            life(vpn.copy(path = AndroidManagedModules.PathKind.ImportedJson)),
+            life(port = null),
+        )) assertNull(invalid.claim("a"))
+    }
+
+    @Test fun lateOptInCannotAuthorizeAnAlreadyReadyGeneration() {
+        val x = life(values = AndroidManagedModules.Values(postConnectCheck = false), port = null)
+        assertFalse(x.ready("a"))
+        assertNull(x.claim("a")) // No ticket to pass to start, regardless of current preference.
+        val state = x.states(AndroidManagedModules.Values(postConnectCheck = true))
+            .single { it.moduleId == "connection_route_check" }
+        assertFalse(state.effective)
+        assertTrue(x.history().isEmpty())
+    }
+
+    @Test fun optOutAndRepeatedOrLateReadyDoNotScheduleAnything() {
+        val x = life()
+        val claim = x.claim("a")!!
+        assertNull(x.start(claim, false))
+        x.ready("a")
+        assertNull(x.claim("a"))
+        assertNull(x.start(claim, true))
+        x.invalidate()
+        assertFalse(x.isCurrent(claim))
+        assertTrue(x.history().isEmpty())
+    }
+
+    @Test fun lateResultCannotModifyCurrentGenerationOrHistory() {
+        val x = life()
+        val prior = x.claim("a")!!
+        assertEquals(10808, x.start(prior, true))
+        x.begin("b")
+        x.configure("b", AndroidModuleLifecycle514.Evidence(vpn, AndroidManagedModules.Values(postConnectCheck = true)), 10808)
+        x.ready("b")
+        assertFalse(x.finish(prior, AndroidModuleLifecycle514.Reason.Verified))
+        assertTrue(x.history().isEmpty())
+        val next = x.claim("b")!!
+        assertNull(x.start(next, true))
+        assertEquals(AndroidModuleLifecycle514.Reason.Throttled, x.history().single().reason)
+    }
+
+    @Test fun historyBoundsAndOneFinishPerTicket() {
+        var now = 0L
+        val x = AndroidModuleLifecycle514 { now }
+        repeat(ModuleCatalogData514.DecisionHistoryMax + 6) { i ->
+            val g = i.toString()
+            x.begin(g)
+            x.configure(g, AndroidModuleLifecycle514.Evidence(vpn, AndroidManagedModules.Values(postConnectCheck = true)), 10808)
+            x.ready(g)
+            val t = x.claim(g)!!
+            assertNotNull(x.start(t, true))
+            assertTrue(x.finish(t, AndroidModuleLifecycle514.Reason.Verified, 10L))
+            assertFalse(x.finish(t, AndroidModuleLifecycle514.Reason.Verified, 10L))
+            now += ModuleCatalogData514.MinProbeIntervalSeconds * 1000L
+        }
+        assertEquals(ModuleCatalogData514.DecisionHistoryMax, x.history().size)
+        assertEquals(7L, x.history().first().sequence)
+        assertEquals(10L, x.statistics().successfulMeanMs)
+        assertEquals(ModuleCatalogData514.DecisionHistoryMax, x.statistics().completed)
+    }
+
+    @Test fun startupFailureDoesNotPublishAnEffectiveState() {
+        val x = life()
+        x.launchFailed("a")
+        assertTrue(x.states().all { it.phase == AndroidModuleLifecycle514.Phase.Failed && !it.effective })
+        assertNull(x.claim("a"))
+        assertEquals(AndroidModuleLifecycle514.Reason.LaunchFailed, x.history().single().reason)
+    }
+
+    @Test fun diagnosticRequiresExactlyOneUnauthenticatedLoopbackSocksListener() {
+        val open = """{"tag":"socks","protocol":"socks","listen":"127.0.0.1","port":10808,"settings":{"auth":"noauth"}}"""
+        assertEquals(10808, ActiveRouteDiagnostic514.eligiblePort("""{"inbounds":[$open]}"""))
+        assertEquals(10808, ActiveRouteDiagnostic514.eligiblePort("""{"inbounds":[${open.replace("\"protocol\":\"socks\"", "\"protocol\":\"mixed\"")}]}"""))
+        assertNull(ActiveRouteDiagnostic514.eligiblePort("""{"inbounds":[$open,$open]}"""))
+        assertNull(ActiveRouteDiagnostic514.eligiblePort("""{"inbounds":[${open.replace("127.0.0.1","0.0.0.0")}]}"""))
+        assertNull(ActiveRouteDiagnostic514.eligiblePort("""{"inbounds":[${open.replace("noauth","password")}]}"""))
+        assertNull(ActiveRouteDiagnostic514.eligiblePort("""{"inbounds":[${open.replace("10808","0")}]}"""))
+        assertNull(ActiveRouteDiagnostic514.eligiblePort("""{"inbounds":[]}"""))
+    }
+}
