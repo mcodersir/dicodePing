@@ -1,4 +1,5 @@
 using Avalonia;
+using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
 using Avalonia.Media;
@@ -9,6 +10,7 @@ using ServiceLib.Handler;
 using ServiceLib.Helper;
 using ServiceLib.Manager;
 using ServiceLib.Models.Entities;
+using ServiceLib.Services;
 using v2rayN.Desktop.Views;
 
 internal static class DesktopModuleCapabilitySmoke
@@ -24,9 +26,18 @@ internal static class DesktopModuleCapabilitySmoke
             .GetMethod("Apply", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static)!;
         applyLanguage.Invoke(null, ["fa"]);
         var modulesType = typeof(MainWindow).Assembly.GetType("v2rayN.Desktop.Views.ConnectionModulesView")!;
-        var control = (UserControl)Activator.CreateInstance(modulesType, config, new CheckBox())!;
-        var size = new Size(320, 440);
-        var window = new Window { Width = size.Width, Height = size.Height, FlowDirection = FlowDirection.RightToLeft, Content = control };
+        var basic = new CheckBox();
+        var basicDetails = new TextBlock { TextWrapping = TextWrapping.Wrap };
+        var control = (UserControl)Activator.CreateInstance(modulesType, config, basic, basicDetails)!;
+        var refreshBasic = modulesType.GetMethod("RefreshForBasicSettingsAsync",
+            System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!;
+        var size = new Size(320, 540);
+        var layout = new DockPanel();
+        var basicSettings = new StackPanel { Children = { basic, basicDetails } };
+        DockPanel.SetDock(basicSettings, Dock.Top);
+        layout.Children.Add(basicSettings);
+        layout.Children.Add(control);
+        var window = new Window { Width = size.Width, Height = size.Height, FlowDirection = FlowDirection.RightToLeft, Content = layout };
         window.Show(); window.Measure(size); window.Arrange(new Rect(size));
         var ad = Find<ToggleSwitch>("modulesAdBlock");
         var tracker = Find<ToggleSwitch>("modulesTrackerBlock");
@@ -36,6 +47,55 @@ internal static class DesktopModuleCapabilitySmoke
         var filter = Find<ComboBox>("modulesFilter");
         var refresh = Find<Button>("modulesRefresh");
         var report = Find<Button>("modulesConnectionReport");
+        var routeCheck = Find<ToggleSwitch>("modulesRouteCheck");
+
+        var baseline = config.GuiItem.ReadModulePreferences().Values;
+        if (baseline.RouteCheck) throw new Exception("Controlled initial automatic route check is already enabled");
+        var session = CoreManager.Instance.SessionId;
+        Wait(() => basic.IsEnabled && routeCheck.IsEnabled);
+        config.IndexId = raw;
+        // A click on a once-valid checkbox must still be rejected if the selection just changed.
+        basic.IsChecked = true;
+        Wait(() => !basic.IsEnabled && !routeCheck.IsEnabled && basic.IsChecked != true &&
+            routeCheck.IsChecked != true && basicDetails.Text?.Contains("JSON") == true);
+        if (config.GuiItem.ReadModulePreferences().Values != baseline ||
+            AutomationProperties.GetName(basic) != "سنجش خودکار تأخیر پس از اتصال" ||
+            AutomationProperties.GetHelpText(basic) != basicDetails.Text ||
+            basicDetails.Text?.Contains("موقعیت IP بررسی نمی‌شود") != true)
+            throw new Exception("The Persian Basic settings control did not explain or reject an unsupported route");
+        applyLanguage.Invoke(null, ["en"]);
+        Wait(() => AutomationProperties.GetName(basic) == "Automatically check latency after connecting" &&
+            basicDetails.Text?.Contains("Imported JSON") == true &&
+            basicDetails.Text.Contains("Does not look up IP location"));
+        applyLanguage.Invoke(null, ["fa"]);
+
+        config.IndexId = managed;
+        var openedBasic = (Task)refreshBasic.Invoke(control, null)!;
+        Wait(() => openedBasic.IsCompleted && basic.IsEnabled && routeCheck.IsEnabled);
+        openedBasic.GetAwaiter().GetResult();
+        basic.IsChecked = true;
+        Wait(() => basic.IsEnabled && routeCheck.IsEnabled && routeCheck.IsChecked == true);
+        var persisted = ConfigHandler.LoadConfig()?.GuiItem.ReadModulePreferences().Values;
+        if (persisted != (baseline with { RouteCheck = true }))
+            throw new Exception("Basic settings must change only the saved automatic route check preference");
+
+        config.IndexId = raw;
+        openedBasic = (Task)refreshBasic.Invoke(control, null)!;
+        Wait(() => openedBasic.IsCompleted && basicDetails.Text?.Contains("JSON") == true);
+        openedBasic.GetAwaiter().GetResult();
+        if (!basic.IsEnabled || !routeCheck.IsEnabled || basic.IsChecked != true || routeCheck.IsChecked != true)
+            throw new Exception("Basic and Modules must let users turn off a saved preference on an unsupported route");
+        basic.IsChecked = false;
+        Wait(() => !basic.IsEnabled && !routeCheck.IsEnabled && routeCheck.IsChecked != true &&
+            ConfigHandler.LoadConfig()?.GuiItem.ReadModulePreferences().Values == baseline);
+        if (CoreManager.Instance.IsRunning || CoreManager.Instance.SessionId != session ||
+            ConnectionHandler.ReadAutomaticRouteCheckStatus() != AutomaticRouteCheckStatus.NoActiveConnection)
+            throw new Exception("Basic settings refresh or save must not start a connection or a measurement");
+        config.IndexId = managed;
+        openedBasic = (Task)refreshBasic.Invoke(control, null)!;
+        Wait(() => openedBasic.IsCompleted && basic.IsEnabled && routeCheck.IsEnabled);
+        openedBasic.GetAwaiter().GetResult();
+        Console.WriteLine("PASS Basic and Modules share route-check compatibility, localization, and reversible opt-in without reconnect");
 
         Wait(() => report.Content?.ToString() == "ذخیرهٔ گزارش اتصال بدون اطلاعات شخصی");
         if (!report.IsEnabled || !report.Focusable

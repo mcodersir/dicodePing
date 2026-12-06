@@ -8,6 +8,9 @@ internal sealed partial class ConnectionModulesView : UserControl
     private readonly Config _config;
     private readonly DesktopModuleManager _modules = DesktopModuleManager.Instance;
     private readonly CheckBox _basicCheck;
+    private readonly TextBlock _basicCheckDetails;
+    private readonly TextBlock _basicCheckCaption = new() { TextWrapping = TextWrapping.Wrap };
+    private readonly Func<Task> _refreshCapabilityUi;
     private readonly ToggleSwitch _adBlock = new() { Name = "modulesAdBlock" };
     private readonly ToggleSwitch _routeCheck = new() { Name = "modulesRouteCheck" };
     private readonly ToggleSwitch _trackers = new() { Name = "modulesTrackerBlock" };
@@ -46,10 +49,12 @@ internal sealed partial class ConnectionModulesView : UserControl
     private DesktopModuleCapability CurrentCapability =>
         IsCurrentRoute(_qualifiedRoute) ? _capability : new(null, null, SelectedRoute.Tun, false, Unknown: true);
 
-    public ConnectionModulesView(Config config, CheckBox basicCheck)
+    public ConnectionModulesView(Config config, CheckBox basicCheck, TextBlock basicCheckDetails)
     {
         _config = config;
         _basicCheck = basicCheck;
+        _basicCheckDetails = basicCheckDetails;
+        _basicCheck.Content = _basicCheckCaption;
         _switches = new()
         {
             [DesktopConnectionModule.Advertising] = _adBlock, [DesktopConnectionModule.Tracking] = _trackers,
@@ -366,14 +371,15 @@ internal sealed partial class ConnectionModulesView : UserControl
                 UpdateAndFilter();
             }
         };
-        IDisposable? historyLocale = null;
-        AttachedToVisualTree += (_, _) => historyLocale ??= DesktopLiveLanguage.WatchCaptions(this, UpdateRouteHistory);
+        IDisposable? statusLocale = null;
+        AttachedToVisualTree += (_, _) => statusLocale ??= DesktopLiveLanguage.WatchCaptions(this, UpdateStatus);
         DetachedFromVisualTree += (_, _) =>
         {
-            historyLocale?.Dispose();
-            historyLocale = null;
+            statusLocale?.Dispose();
+            statusLocale = null;
             activeApply?.Cancel();
         };
+        _refreshCapabilityUi = RefreshAndUpdate;
         refresh.Click += async (_, _) => await RefreshAndUpdate();
         AttachedToVisualTree += async (_, _) => await RefreshAndUpdate();
         foreach (var (module, control) in _switches)
@@ -384,6 +390,8 @@ internal sealed partial class ConnectionModulesView : UserControl
         _syncing = false;
         UpdateAndFilter();
     }
+
+    internal Task RefreshForBasicSettingsAsync() => _refreshCapabilityUi();
 
     private async Task RefreshCapability()
     {
@@ -453,10 +461,27 @@ internal sealed partial class ConnectionModulesView : UserControl
         {
             var compatibility = CurrentCapability.Evaluate(module);
             var reason = CapabilityReason(compatibility);
-            badge.Text = (Read(module) ? FoxUi.T("تنظیم ذخیره‌شده: روشن", "Saved preference: on") :
+            var saved = Read(module);
+            badge.Text = (saved ? FoxUi.T("تنظیم ذخیره‌شده: روشن", "Saved preference: on") :
                 FoxUi.T("تنظیم ذخیره‌شده: خاموش", "Saved preference: off")) + " · " + reason;
-            _switches[module].IsEnabled = !_syncing && (Read(module) || compatibility == DesktopModuleCompatibility.Supported);
+            var canToggle = !_syncing && (saved || compatibility == DesktopModuleCompatibility.Supported);
+            _switches[module].IsEnabled = canToggle;
+            if (module == DesktopConnectionModule.RouteCheck)
+                UpdateBasicRouteCheck(canToggle, reason);
         }
+    }
+
+    private void UpdateBasicRouteCheck(bool canToggle, string reason)
+    {
+        var caption = FoxUi.T("سنجش خودکار تأخیر پس از اتصال", "Automatically check latency after connecting");
+        var details = FoxUi.T(
+            "در اتصال سازگار بعدی، تأخیر مقصد تست یک بار سنجیده می‌شود. موقعیت IP بررسی نمی‌شود و ذخیرهٔ این گزینه اتصال را از نو برقرار نمی‌کند.",
+            "Measures delay to the configured test destination once on the next compatible connection. Does not look up IP location or reconnect when saved.");
+        _basicCheck.IsEnabled = canToggle;
+        _basicCheckCaption.Text = caption;
+        _basicCheckDetails.Text = details + " " + reason;
+        Avalonia.Automation.AutomationProperties.SetName(_basicCheck, caption);
+        Avalonia.Automation.AutomationProperties.SetHelpText(_basicCheck, _basicCheckDetails.Text);
     }
 
     private void UpdateRouteHistory()

@@ -299,7 +299,10 @@
                                         <Button Tag="5" Click="OpenSettingsLink" Content="{DynamicResource DicodeLoc.DicodeCheckUpdates}" />
                                         <Button Tag="6" Click="OpenSettingsLink" Content="{DynamicResource DicodeLoc.menuBackupAndRestore}" />
                                     </WrapPanel>
-                                    <CheckBox x:Name="simpleAutoCheck" />
+                                    <StackPanel x:Name="simpleAutoCheckSettings" Spacing="3">
+                                        <CheckBox x:Name="simpleAutoCheck" />
+                                        <TextBlock x:Name="simpleAutoCheckDetails" FontSize="12" TextWrapping="Wrap" />
+                                    </StackPanel>
                                     <WrapPanel x:Name="advancedSettingsLinks" Orientation="Horizontal" ItemSpacing="6" LineSpacing="6">
                                         <Button Tag="0" Click="OpenSettingsLink" Content="{DynamicResource DicodeLoc.menuOptionSetting}" />
                                         <Button Tag="2" Click="OpenSettingsLink" Content="{DynamicResource DicodeLoc.menuRoutingSetting}" />
