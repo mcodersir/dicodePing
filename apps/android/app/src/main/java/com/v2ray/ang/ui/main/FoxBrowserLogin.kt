@@ -185,8 +185,12 @@ internal fun FoxBrowserLogin(onDismiss: () -> Unit, onComplete: (String) -> Unit
                             WebViewCompat.addWebMessageListener(this, "dicodeFox", setOf("https://accounts.firefox.com")) { view, message, origin, mainFrame, _ ->
                                 if (mainFrame && foxTrustedOrigin(origin)) runCatching { message.data }.getOrNull()?.let { payload -> view.post { receive(view, payload) } }
                             }
-                            val documentStart = WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)
-                            if (documentStart) WebViewCompat.addDocumentStartJavaScript(this, script, setOf("https://accounts.firefox.com"))
+                            val documentStart = if (WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)) {
+                                WebViewCompat.addDocumentStartJavaScript(this, script, setOf("https://accounts.firefox.com"))
+                                true
+                            } else {
+                                false
+                            }
                             webViewClient = object : WebViewClient() {
                                 override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean = request.isForMainFrame && !foxAllowedNavigation(request.url)
                                 override fun onPageStarted(view: WebView, url: String?, icon: android.graphics.Bitmap?) {

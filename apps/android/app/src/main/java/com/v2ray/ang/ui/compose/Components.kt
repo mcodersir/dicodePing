@@ -247,7 +247,7 @@ fun NavigationBarsSpacer(modifier: Modifier = Modifier) {
 }
 
 @Composable
-fun NavigationBarsBottomPadding(): PaddingValues {
+fun navigationBarsBottomPadding(): PaddingValues {
     val bottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     return PaddingValues(bottom = bottom)
 }
