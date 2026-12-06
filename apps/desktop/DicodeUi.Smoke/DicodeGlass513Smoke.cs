@@ -3,6 +3,7 @@ using Avalonia.Controls;
 using Avalonia.Controls.Notifications;
 using Avalonia.Controls.Presenters;
 using Avalonia.Controls.Primitives;
+using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Media;
 using Avalonia.Threading;
@@ -151,6 +152,37 @@ internal static class DicodeGlass513Smoke
                     throw new Exception($"Open chooser uses a stale surface for {scene}");
                 colors.Add(color);
             }
+            languages.IsDropDownOpen = true;
+            Dispatcher.UIThread.RunJobs();
+            var languagePopup = languages.GetVisualDescendants().OfType<Popup>().Single(x => x.Name == "PART_Popup");
+            var menu = languagePopup.Child!.GetSelfAndVisualDescendants().OfType<Border>().Single(x => x.Name == "PopupBorder");
+            Color BrushColor(IBrush? brush) => (brush as ISolidColorBrush)?.Color
+                ?? throw new Exception("Glass dropdown must use its solid material token");
+            Color CheckOpenMenu()
+            {
+                if (!languages.IsDropDownOpen || !languagePopup.IsOpen || TopLevel.GetTopLevel(menu) is null
+                    || !menu.ClipToBounds || menu.CornerRadius != new CornerRadius(14)
+                    || menu.Bounds.Width <= 0 || menu.Bounds.Width > 320
+                    || BrushColor(menu.BorderBrush) != BrushColor((IBrush)App.Resources["DicodeSurfaceEdge"]!)
+                    || BrushColor(menu.Background) != BrushColor((IBrush)App.Resources["DicodeChooserSurface"]!))
+                    throw new Exception($"Open language dropdown did not retain the bounded, rounded Glass surface: {menu.Bounds}");
+                return BrushColor(menu.Background);
+            }
+            Palette.Invoke(null, new object[] { App, "Light", false });
+            Dispatcher.UIThread.RunJobs();
+            var light = CheckOpenMenu();
+            Palette.Invoke(null, new object[] { App, "Dark", false });
+            Dispatcher.UIThread.RunJobs();
+            if (light == CheckOpenMenu()
+                || !menu.GetVisualDescendants().OfType<ComboBoxItem>().Any(item =>
+                    item.GetVisualDescendants().OfType<TextBlock>().Any(x => x.Text == "en")
+                    && item.GetVisualDescendants().OfType<CountryFlagIcon>().Any(icon => icon.SourceText == "GB")))
+                throw new Exception("The actual popup did not repaint or render a language row with code and marker");
+            languages.RaiseEvent(new KeyEventArgs { RoutedEvent = InputElement.KeyDownEvent, Key = Key.Escape });
+            Dispatcher.UIThread.RunJobs();
+            if (languagePopup.IsOpen || languages.IsDropDownOpen || !flyout.IsOpen)
+                throw new Exception("Escape must close only the nested dropdown");
+            Console.WriteLine("PASS 514: actual nested language dropdown uses live rounded Glass, renders code and flag, and closes with Escape at 320px");
             var before = Avalonia.Automation.AutomationProperties.GetName(languages);
             languages.SelectedValue = "fa";
             Dispatcher.UIThread.RunJobs();
