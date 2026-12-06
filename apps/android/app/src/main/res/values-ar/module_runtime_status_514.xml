@@ -11,5 +11,8 @@
     <string name="module_runtime_verified">نجح فحص المسار</string>
     <string name="module_runtime_failed">تعذر الفحص أو بدء الاتصال</string>
     <string name="module_runtime_skipped">تم تخطي الفحص</string>
-    <string name="module_runtime_results">الفحوصات الاختيارية الأخيرة: %1$d نجحت و%2$d لم تنجح.</string>
+    <string name="module_runtime_recent_checks">الفحوصات الاختيارية الأخيرة (الأحدث أولًا)</string>
+    <string name="module_runtime_check_response">زمن استجابة الفحص المُعدّ: %1$d مللي ثانية</string>
+    <string name="module_runtime_check_no_result">لم يُرجع الفحص المُعدّ استجابة قابلة للاستخدام</string>
+    <string name="module_runtime_check_failed">فشل الفحص المُعدّ</string>
 </resources>

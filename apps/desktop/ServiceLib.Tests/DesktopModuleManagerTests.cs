@@ -162,6 +162,71 @@ public sealed class DesktopModuleManagerTests
         Assert.Empty(manager.ReadHealth(3));
     }
 
+    [Fact]
+    public async Task RecentRouteChecksAreBoundedNewestFirstAndUseReturnedResponseTimeOnly()
+    {
+        var clock = new TestClock();
+        var manager = New(clock);
+        var token = TestContext.Current.CancellationToken;
+        Assert.Empty(manager.ReadRecentRouteChecks());
+        for (var session = 1; session <= 8; session++)
+        {
+            var response = session;
+            await manager.RunAutomaticCheckAsync(session, true, _ =>
+            {
+                clock.Advance(TimeSpan.FromMilliseconds(900));
+                return Task.FromResult(response);
+            }, r => r, -1, token);
+            clock.Advance(TimeSpan.FromSeconds(31));
+        }
+        Assert.Equal(900, manager.ReadHealth(8).Single().Elapsed.TotalMilliseconds);
+        var rows = manager.ReadRecentRouteChecks();
+        Assert.Equal(new int?[] { 8, 7, 6, 5, 4, 3 }, rows.Select(row => row.ResponseTimeMs));
+        Assert.All(rows, row => Assert.Equal(DesktopRouteCheckOutcome.Responded, row.Outcome));
+        // Noise in internal module decisions cannot evict this purpose-specific, passive history.
+        for (var i = 0; i < 110; i++)
+            manager.Materialize(DesktopConnectionModule.Advertising, true, () => "private route", new List<string>());
+        Assert.Equal(rows, manager.ReadRecentRouteChecks());
+        Assert.Equal(new[] { "Outcome", "ResponseTimeMs" }, typeof(DesktopRouteCheckResult).GetProperties().Select(p => p.Name).Order());
+    }
+
+    [Fact]
+    public async Task RecentRouteChecksExcludeDeclinedSkippedCancelledAndSupersededWork()
+    {
+        var clock = new TestClock();
+        var manager = New(clock);
+        var token = TestContext.Current.CancellationToken;
+        await manager.RunAutomaticCheckAsync(1, false, _ => Task.FromResult(101), r => r, -1, token);
+        var late = new TaskCompletionSource<int>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var superseded = manager.RunAutomaticCheckAsync(1, true, ct => late.Task.WaitAsync(ct), r => r, -1, token);
+        await manager.RunAutomaticCheckAsync(2, true, _ => Task.FromResult(102), r => r, -1, token); // throttled
+        clock.Advance(TimeSpan.FromSeconds(31));
+        await manager.RunAutomaticCheckAsync(3, true, _ => Task.FromResult(0), r => r, -1, token);
+        late.TrySetResult(103); // completed after a new session was accepted
+        await superseded;
+        clock.Advance(TimeSpan.FromSeconds(31));
+        await manager.RunAutomaticCheckAsync(4, true, _ => Task.FromResult(int.MinValue), r => r, -1, token,
+            includeResultInHistory: r => r != int.MinValue);
+        clock.Advance(TimeSpan.FromSeconds(31));
+        using var cancel = new CancellationTokenSource();
+        var cancelled = manager.RunAutomaticCheckAsync(5, true, async ct =>
+        {
+            await Task.Delay(Timeout.Infinite, ct);
+            return 104;
+        }, r => r, -1, cancel.Token);
+        cancel.Cancel();
+        await cancelled;
+        clock.Advance(TimeSpan.FromSeconds(31));
+        await manager.RunAutomaticCheckAsync<int>(6, true, _ => throw new IOException("private https://192.0.2.3/"),
+            r => r, -1, token);
+
+        Assert.Equal(new[]
+        {
+            new DesktopRouteCheckResult(DesktopRouteCheckOutcome.Failed, null),
+            new DesktopRouteCheckResult(DesktopRouteCheckOutcome.NoResult, null),
+        }, manager.ReadRecentRouteChecks());
+    }
+
     [Theory]
     [InlineData("https://example.test/generate_204", true)]
     [InlineData("https://example.test/path?secret=token", false)]

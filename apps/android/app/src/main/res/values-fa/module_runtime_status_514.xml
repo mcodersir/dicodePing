@@ -11,5 +11,8 @@
     <string name="module_runtime_verified">بررسی مسیر موفق بود</string>
     <string name="module_runtime_failed">بررسی مسیر یا راه‌اندازی اتصال ناموفق بود</string>
     <string name="module_runtime_skipped">بررسی انجام نشد</string>
-    <string name="module_runtime_results">بررسی‌های اختیاری اخیر: %1$d موفق، %2$d ناموفق.</string>
+    <string name="module_runtime_recent_checks">بررسی‌های اختیاری اخیر (جدیدترین در بالا)</string>
+    <string name="module_runtime_check_response">زمان پاسخ بررسی تنظیم‌شده: %1$d میلی‌ثانیه</string>
+    <string name="module_runtime_check_no_result">بررسی تنظیم‌شده پاسخ قابل‌استفاده‌ای نداشت</string>
+    <string name="module_runtime_check_failed">بررسی تنظیم‌شده ناموفق بود</string>
 </resources>

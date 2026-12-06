@@ -70,11 +70,12 @@ class AndroidModuleLifecycle514Test {
         x.begin("b")
         x.configure("b", AndroidModuleLifecycle514.Evidence(vpn, AndroidManagedModules.Values(postConnectCheck = true)), 10808)
         x.ready("b")
-        assertFalse(x.finish(prior, AndroidModuleLifecycle514.Reason.Verified))
+        assertFalse(x.finishMeasurement(prior, 37, 420))
         assertTrue(x.history().isEmpty())
         val next = x.claim("b")!!
         assertNull(x.start(next, true))
         assertEquals(AndroidModuleLifecycle514.Reason.Throttled, x.history().single().reason)
+        assertTrue(x.snapshot().recentChecks.isEmpty())
     }
 
     @Test fun historyBoundsAndOneFinishPerTicket() {
@@ -87,14 +88,46 @@ class AndroidModuleLifecycle514Test {
             x.ready(g)
             val t = x.claim(g)!!
             assertNotNull(x.start(t, true))
-            assertTrue(x.finish(t, AndroidModuleLifecycle514.Reason.Verified, 10L))
-            assertFalse(x.finish(t, AndroidModuleLifecycle514.Reason.Verified, 10L))
+            assertTrue(x.finishMeasurement(t, i.toLong() + 1L, 420))
+            assertFalse(x.finishMeasurement(t, i.toLong() + 1L, 420))
             now += ModuleCatalogData514.MinProbeIntervalSeconds * 1000L
         }
         assertEquals(ModuleCatalogData514.DecisionHistoryMax, x.history().size)
         assertEquals(7L, x.history().first().sequence)
-        assertEquals(10L, x.statistics().successfulMeanMs)
+        assertEquals(420L, x.history().last().wallDurationMs)
+        assertEquals((ModuleCatalogData514.DecisionHistoryMax + 6L downTo
+            ModuleCatalogData514.DecisionHistoryMax + 1L).toList(), x.snapshot().recentChecks.map { it.responseMs })
         assertEquals(ModuleCatalogData514.DecisionHistoryMax, x.statistics().completed)
+    }
+
+    @Test fun projectedRowsUseActualResponseOnlyAndExcludeCancellation() {
+        var clock = 0L
+        val x = life(clock = { clock })
+        val successful = x.claim("a")!!
+        assertNotNull(x.start(successful, true))
+        assertTrue(x.finishMeasurement(successful, 37, 420))
+        assertEquals(420L, x.history().single().wallDurationMs)
+        fun next(): AndroidModuleLifecycle514.Ticket {
+            clock += ModuleCatalogData514.MinProbeIntervalSeconds * 1_000L
+            val key = "route-$clock"
+            x.begin(key)
+            x.configure(key, AndroidModuleLifecycle514.Evidence(vpn, AndroidManagedModules.Values(postConnectCheck = true)), 10808)
+            x.ready(key)
+            return x.claim(key)!!.also { assertNotNull(x.start(it, true)) }
+        }
+        assertTrue(x.finishMeasurement(next(), -1L, 420))
+        assertTrue(x.finishFailure(next()))
+        assertTrue(x.finishCancelled(next()))
+        assertTrue(x.finishMeasurement(next(), 0L, 420))
+        assertTrue(x.finishMeasurement(next(), AndroidModuleStatus514.MaxResponseMs + 1L, 420))
+        assertEquals(listOf(
+            AndroidModuleStatus514.Check(AndroidModuleStatus514.CheckResult.NoResult),
+            AndroidModuleStatus514.Check(AndroidModuleStatus514.CheckResult.NoResult),
+            AndroidModuleStatus514.Check(AndroidModuleStatus514.CheckResult.Failed),
+            AndroidModuleStatus514.Check(AndroidModuleStatus514.CheckResult.NoResult),
+            AndroidModuleStatus514.Check(AndroidModuleStatus514.CheckResult.Passed, 37L),
+        ), x.snapshot().recentChecks)
+        assertFalse("420" in AndroidModuleStatus514.encode(x.snapshot()))
     }
 
     @Test fun startupFailureDoesNotPublishAnEffectiveState() {

@@ -116,7 +116,8 @@ public static class ConnectionHandler
         bool CanCheck() => CanMeasureAutomaticRoute(core, session);
         return DesktopModuleManager.Instance.RunAutomaticCheckAsync<(int Delay, IpInfoResult? Location)>(
             session, CanCheck(), token => RunAvailabilityCheckCoreAsync(trigger, session, token),
-            result => result.Delay, (AutomaticSkippedDelay, null), currentConsent: CanCheck);
+            result => result.Delay, (AutomaticSkippedDelay, null), currentConsent: CanCheck,
+            includeResultInHistory: result => result.Delay != AutomaticSkippedDelay);
     }
 
     private static bool CanMeasureAutomaticRoute(CoreManager core, long session) =>
@@ -142,6 +143,7 @@ public static class ConnectionHandler
         var route = ConnectionHealthDiagnostics.ClassifyRoute(core.ActiveFoxAccountId is not null, core.ActiveFoxEntryRoute);
         var started = Stopwatch.GetTimestamp();
         var outcome = ConnectionHealthOutcome.Error;
+        var skippedBeforeRequest = false;
         try
         {
             var webProxy = await GetWebProxy();
@@ -165,6 +167,7 @@ public static class ConnectionHandler
                 return (-1, null);
             }
             var results = (Delay: await ping, Location: await location);
+            skippedBeforeRequest = results.Delay == AutomaticSkippedDelay;
             outcome = results.Delay > 0 ? ConnectionHealthOutcome.Passed : ConnectionHealthOutcome.NoResult;
             return results;
         }
@@ -175,7 +178,7 @@ public static class ConnectionHandler
         }
         finally
         {
-            if (attempt.HasValue && CanMeasureAutomaticRoute(core, session))
+            if (!skippedBeforeRequest && attempt.HasValue && CanMeasureAutomaticRoute(core, session))
                 AutomaticChecks.Complete(attempt, IsRunningForAutomaticHistory(core), core.SessionId, outcome);
             ConnectionHealthDiagnostics.Record(trigger, ConnectionHealthStage.Availability, route, outcome,
                 (long)Stopwatch.GetElapsedTime(started).TotalMilliseconds);
@@ -191,9 +194,9 @@ public static class ConnectionHandler
         var url = AppManager.Instance.Config.SpeedTestItem.SpeedPingTestUrl;
         if (string.IsNullOrWhiteSpace(url)) url = Global.SpeedPingTestUrls.FirstOrDefault() ?? "";
         // One explicit, already configured endpoint; no parallel IP service or unsolicited fallback targets.
-        return IsSafeAutomaticTestUrl(url)
-            ? ProxyHealthProbe.MeasureAsync(url, webProxy, TimeSpan.FromSeconds(ModuleCatalogData514.HealthTimeoutSeconds), token, 1)
-            : Task.FromResult(-1);
+        if (webProxy is null || !IsSafeAutomaticTestUrl(url) || webProxy.IsBypassed(new Uri(url)))
+            return Task.FromResult(AutomaticSkippedDelay);
+        return ProxyHealthProbe.MeasureAsync(url, webProxy, TimeSpan.FromSeconds(ModuleCatalogData514.HealthTimeoutSeconds), token, 1);
     }
 
     /// <summary>

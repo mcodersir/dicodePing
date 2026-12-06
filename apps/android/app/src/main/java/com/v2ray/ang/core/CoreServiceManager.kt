@@ -805,8 +805,7 @@ object CoreServiceManager {
                     val checkStarted = android.os.SystemClock.elapsedRealtime()
                     val time = ActiveRouteDiagnostic514.measure(port, SettingsManager.getDelayTestUrl())
                     ensureActive()
-                    if (current() && moduleLifecycle.finish(ticket,
-                            if (time >= 0L) AndroidModuleLifecycle514.Reason.Verified else AndroidModuleLifecycle514.Reason.ProbeFailed,
+                    if (current() && moduleLifecycle.finishMeasurement(ticket, time,
                             android.os.SystemClock.elapsedRealtime() - checkStarted)) {
                         withContext(Dispatchers.Main.immediate) {
                             if (current()) MessageHelper.sendMsg2UI(service, AppConfig.MSG_MEASURE_DELAY_RESULT,
@@ -814,13 +813,15 @@ object CoreServiceManager {
                         }
                     }
                 } catch (cancelled: CancellationException) {
-                    moduleLifecycle.finish(ticket, AndroidModuleLifecycle514.Reason.Superseded)
+                    moduleLifecycle.finishCancelled(ticket)
                     // Don't deliver any result from a revoked generation.
                     if (current()) cancel()
                     throw cancelled
                 } catch (_: Exception) {
-                    moduleLifecycle.finish(ticket, AndroidModuleLifecycle514.Reason.ProbeFailed)
-                    if (current()) cancel()
+                    if (current()) {
+                        moduleLifecycle.finishFailure(ticket)
+                        cancel()
+                    }
                 } finally {
                     if (current()) MessageHelper.sendMsg2UI(service, AppConfig.MSG_MODULE_RUNTIME_CHANGED, "")
                 }

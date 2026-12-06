@@ -19,14 +19,30 @@ class AndroidModuleStatus514Test {
         assertEquals(x.snapshot(), AndroidModuleStatus514.decode(response))
     }
 
-    @Test fun malformedWireCannotIntroduceArbitraryStatesOrCounters() {
-        val wire = AndroidModuleStatus514.encode(AndroidModuleLifecycle514 { 0L }.snapshot())
+    @Test fun malformedWireCannotIntroduceArbitraryStatesOrMeasurements() {
+        val x = AndroidModuleLifecycle514 { 0L }.snapshot()
+        val checks = listOf(
+            AndroidModuleStatus514.Check(AndroidModuleStatus514.CheckResult.Passed, 37L),
+            AndroidModuleStatus514.Check(AndroidModuleStatus514.CheckResult.NoResult),
+            AndroidModuleStatus514.Check(AndroidModuleStatus514.CheckResult.Failed),
+        )
+        val snapshot = x.copy(recentChecks = checks)
+        val wire = AndroidModuleStatus514.encode(snapshot)
+        assertEquals(snapshot, AndroidModuleStatus514.decode(wire))
         val changes = listOf(
             wire + "junk", wire.replace("Disabled", "UNKNOWN"), wire.replace("ad_block", "raw.profile"),
-            wire.replace("0,0,0,0,-1", "101,0,0,0,-1"), wire.replace("0,0,0,0,-1", "0,0,0,0,9000"),
-            wire.replace("0,0,0,0,-1", "100,100,0,0,-1"), "A".repeat(900),
+            wire.replace("DMR2", "DMR1"), wire.replace("Passed,37", "Passed"),
+            wire.replace("Passed,37", "Passed,0"), wire.replace("Passed,37", "Passed,-1"),
+            wire.replace("Passed,37", "Passed,+37"), wire.replace("Passed,37", "Passed,9000"),
+            wire.replace("NoResult", "NoResult,420"), wire.replace("Failed", "Failed,37"),
+            wire.replace("NoResult", "Throttled"), wire.replace("NoResult", "Superseded"),
+            wire.replace("\n3\n", "\n4\n"), wire.replace("\n3\n", "\n03\n"),
+            wire.substringBefore("\n3\n") + "\n7" + "\nPassed,37".repeat(7), "A".repeat(900),
         )
-        for (tampered in changes) assertNull(AndroidModuleStatus514.decode(tampered))
+        for (tampered in changes) assertNull(AndroidModuleStatus514.decode(tampered), tampered)
+        assertThrows(IllegalArgumentException::class.java) {
+            AndroidModuleStatus514.encode(x.copy(recentChecks = List(7) { checks[0] }))
+        }
     }
 
     @Test fun clientsAcceptOnlyCanonicalNonce() {

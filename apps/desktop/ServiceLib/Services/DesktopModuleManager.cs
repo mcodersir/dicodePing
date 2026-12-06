@@ -2,6 +2,11 @@ namespace ServiceLib.Services;
 
 public enum DesktopModuleHealth { Materialized, Completed, NoResult, Cancelled, Failed }
 
+public enum DesktopRouteCheckOutcome { Responded, NoResult, Failed }
+
+// Public projection intentionally omits session, targets and internal wall-clock work time.
+public readonly record struct DesktopRouteCheckResult(DesktopRouteCheckOutcome Outcome, int? ResponseTimeMs);
+
 public sealed record DesktopModuleDescriptor(
     string Id, int Version, string Category, string Effect, string Reconnect,
     IReadOnlyList<string> Permissions, IReadOnlyList<string> Dependencies, IReadOnlyList<string> Conflicts,
@@ -38,6 +43,8 @@ public sealed class DesktopModuleManager
     private readonly object _sync = new();
     private readonly record struct ScopedEntry(long? Session, DesktopModuleHealthEntry Value);
     private Queue<ScopedEntry>? _history;
+    private const int RecentRouteCheckLimit = 6;
+    private Queue<DesktopRouteCheckResult>? _recentRouteChecks;
     private SemaphoreSlim? _probeSlots;
     private int _probeCount;
     private long _lastSession;
@@ -190,8 +197,13 @@ public sealed class DesktopModuleManager
             .Select(item => item.Value).ToArray() ?? [];
     }
 
+    public IReadOnlyList<DesktopRouteCheckResult> ReadRecentRouteChecks()
+    {
+        lock (_sync) return _recentRouteChecks?.Reverse().ToArray() ?? [];
+    }
+
     private void Record(DesktopConnectionModule module, DesktopModuleHealth status, long start, int? rttMs = null,
-        long? session = null, Func<bool>? scope = null)
+        long? session = null, Func<bool>? scope = null, bool includeInRouteHistory = false)
     {
         if (_limits is not { } caps) return;
         lock (_sync)
@@ -200,6 +212,19 @@ public sealed class DesktopModuleManager
             var history = _history ??= new Queue<ScopedEntry>();
             while (history.Count >= caps.History) history.Dequeue();
             history.Enqueue(new(session, new(module, status, _clock.GetElapsedTime(start), rttMs)));
+            if (!includeInRouteHistory || module != DesktopConnectionModule.RouteCheck || session != _lastSession)
+                return;
+            DesktopRouteCheckResult? recent = status switch
+            {
+                DesktopModuleHealth.Completed when rttMs is > 0 => new(DesktopRouteCheckOutcome.Responded, rttMs),
+                DesktopModuleHealth.NoResult => new(DesktopRouteCheckOutcome.NoResult, null),
+                DesktopModuleHealth.Failed => new(DesktopRouteCheckOutcome.Failed, null),
+                _ => null,
+            };
+            if (recent is not { } result) return;
+            var routeHistory = _recentRouteChecks ??= new Queue<DesktopRouteCheckResult>(RecentRouteCheckLimit);
+            if (routeHistory.Count == RecentRouteCheckLimit) routeHistory.Dequeue();
+            routeHistory.Enqueue(result);
         }
     }
 
@@ -230,7 +255,7 @@ public sealed class DesktopModuleManager
 
     internal async Task<T> RunAutomaticCheckAsync<T>(long session, bool consented, Func<CancellationToken, Task<T>> run,
         Func<T, int?> observedRtt, T fallback, CancellationToken cancellationToken = default,
-        Func<bool>? currentConsent = null)
+        Func<bool>? currentConsent = null, Func<T, bool>? includeResultInHistory = null)
     {
         bool StillAllowed() => !cancellationToken.IsCancellationRequested && (currentConsent?.Invoke() ?? true);
         if (!consented || session <= 0 || !_bindings.ContainsKey(DesktopConnectionModule.RouteCheck) ||
@@ -249,6 +274,7 @@ public sealed class DesktopModuleManager
             slots = _probeSlots ??= new SemaphoreSlim(caps.Work, caps.Work);
         }
         var entered = false;
+        var invoked = false;
         try
         {
             using var timeout = new CancellationTokenSource(caps.Timeout, _clock);
@@ -258,13 +284,14 @@ public sealed class DesktopModuleManager
             // An earlier approval/active session may have changed while waiting for a slot.
             if (!StillAllowed()) return fallback;
             // Do not release a slot until the cancellation-aware callback actually exits.
+            invoked = true;
             var result = await run(cancel.Token).ConfigureAwait(false);
             cancel.Token.ThrowIfCancellationRequested();
             if (!StillAllowed()) return fallback;
             var delay = observedRtt(result);
             if (delay is <= 0) delay = null;
             Record(DesktopConnectionModule.RouteCheck, delay.HasValue ? DesktopModuleHealth.Completed :
-                DesktopModuleHealth.NoResult, start, delay, session, StillAllowed);
+                DesktopModuleHealth.NoResult, start, delay, session, StillAllowed, includeResultInHistory?.Invoke(result) ?? true);
             return result;
         }
         catch (OperationCanceledException)
@@ -276,7 +303,7 @@ public sealed class DesktopModuleManager
         catch (Exception ex) when (ex is not (OutOfMemoryException or StackOverflowException))
         {
             Record(DesktopConnectionModule.RouteCheck, DesktopModuleHealth.Failed, start,
-                session: session, scope: currentConsent);
+                session: session, scope: StillAllowed, includeInRouteHistory: invoked);
             return fallback;
         }
         finally

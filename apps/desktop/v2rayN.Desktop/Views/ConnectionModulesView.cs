@@ -20,6 +20,15 @@ internal sealed partial class ConnectionModulesView : UserControl
     {
         Name = "modulesAutomaticCheckStatus", TextWrapping = TextWrapping.Wrap, FontSize = 12,
     };
+    private readonly TextBlock _routeHistoryTitle = new()
+    {
+        Name = "modulesRouteHistoryHeading", TextWrapping = TextWrapping.Wrap, FontWeight = FontWeight.SemiBold,
+    };
+    private readonly TextBlock _routeHistoryDescription = new()
+    {
+        Name = "modulesRouteHistoryDescription", TextWrapping = TextWrapping.Wrap, FontSize = 12,
+    };
+    private readonly StackPanel _routeHistory = new() { Name = "modulesRouteHistory", Spacing = 5 };
     private DesktopModuleCapability _capability = new(null, null, false, false, Unknown: true);
     private bool _syncing;
     private (DesktopModulePreferenceVersion Saved, DesktopSmartEnginePreferences Previous)? _undo;
@@ -201,7 +210,14 @@ internal sealed partial class ConnectionModulesView : UserControl
             var card = Card(icon, fa, en, faInfo, enInfo, _switches[id]);
             var content = (StackPanel)card.Child!;
             content.Children.Add(badge);
-            if (id == DesktopConnectionModule.RouteCheck) content.Children.Add(_automaticCheck);
+            if (id == DesktopConnectionModule.RouteCheck)
+            {
+                content.Children.Add(_automaticCheck);
+                Avalonia.Automation.AutomationProperties.SetHeadingLevel(_routeHistoryTitle, 3);
+                content.Children.Add(_routeHistoryTitle);
+                content.Children.Add(_routeHistoryDescription);
+                content.Children.Add(_routeHistory);
+            }
             return (id, card, SearchKey($"{fa} {en} {faInfo} {enInfo}"));
         }
 
@@ -342,7 +358,14 @@ internal sealed partial class ConnectionModulesView : UserControl
                 UpdateAndFilter();
             }
         };
-        DetachedFromVisualTree += (_, _) => activeApply?.Cancel();
+        IDisposable? historyLocale = null;
+        AttachedToVisualTree += (_, _) => historyLocale ??= DesktopLiveLanguage.WatchCaptions(this, UpdateRouteHistory);
+        DetachedFromVisualTree += (_, _) =>
+        {
+            historyLocale?.Dispose();
+            historyLocale = null;
+            activeApply?.Cancel();
+        };
         refresh.Click += async (_, _) => await RefreshAndUpdate();
         AttachedToVisualTree += async (_, _) => await RefreshAndUpdate();
         foreach (var (module, control) in _switches)
@@ -405,8 +428,6 @@ internal sealed partial class ConnectionModulesView : UserControl
                 "At last check the current connection was running. Effective module rules have not been verified; saving does not restart it.")
             : FoxUi.T("اتصال فعال نیست. تنظیم‌ها مربوط به اتصال سازگار بعدی‌اند.",
                 "No active connection. Preferences apply to the next compatible connection.");
-        var activeSession = CoreManager.Instance.SessionId;
-        var routeChecks = _modules.ReadHealth(activeSession);
         _automaticCheck.Text = FoxUi.T("آخرین بررسی خودکار هنگام به‌روزرسانی وضعیت: ", "Last automatic check at refresh: ")
             + (ConnectionHandler.ReadAutomaticRouteCheckStatus() switch
             {
@@ -417,10 +438,7 @@ internal sealed partial class ConnectionModulesView : UserControl
                 AutomaticRouteCheckStatus.Error => FoxUi.T("بررسی کامل نشد.", "The check did not complete."),
                 _ => FoxUi.T("برای این اتصال هنوز نتیجه‌ای ثبت نشده است.", "No completed check for this connection."),
             });
-        if (ConnectionHandler.ReadAutomaticRouteCheckStatus() == AutomaticRouteCheckStatus.Replied &&
-            CoreManager.Instance.SessionId == activeSession &&
-            routeChecks.LastOrDefault().ObservedRttMs is int delay)
-            _automaticCheck.Text += FoxUi.T($" · زمان پاسخ این اتصال: {delay} میلی‌ثانیه", $" · Measured RTT for this connection: {delay} ms");
+        UpdateRouteHistory();
         foreach (var (module, badge) in _badges)
         {
             var compatibility = CurrentCapability.Evaluate(module);
@@ -428,6 +446,33 @@ internal sealed partial class ConnectionModulesView : UserControl
             badge.Text = (Read(module) ? FoxUi.T("تنظیم ذخیره‌شده: روشن", "Saved preference: on") :
                 FoxUi.T("تنظیم ذخیره‌شده: خاموش", "Saved preference: off")) + " · " + reason;
             _switches[module].IsEnabled = !_syncing && (Read(module) || compatibility == DesktopModuleCompatibility.Supported);
+        }
+    }
+
+    private void UpdateRouteHistory()
+    {
+        _routeHistoryTitle.Text = FoxUi.T("نتیجهٔ بررسی‌های اخیر مسیر", "Recent route checks");
+        _routeHistoryDescription.Text = FoxUi.T(
+            "تا ۶ بررسی خودکار اخیر، از تازه‌ترین. این زمان فقط برای مقصد تست تنظیم‌شده است، نه سرعت سایت‌ها. اینجا تست جدیدی اجرا نمی‌شود و تاریخچه با بستن برنامه پاک می‌شود.",
+            "Up to six automatic checks, newest first. Times are for the configured check destination, not website speed. This view runs no new checks. History clears when the app closes.");
+        _routeHistory.Children.Clear();
+        var rows = _modules.ReadRecentRouteChecks();
+        if (rows.Count == 0)
+        {
+            _routeHistory.Children.Add(Text("هنوز نتیجه‌ای از بررسی مسیر ثبت نشده است.", "No route check results yet.", 12));
+            return;
+        }
+        foreach (var row in rows)
+        {
+            var label = row switch
+            {
+                { Outcome: DesktopRouteCheckOutcome.Responded, ResponseTimeMs: int ms } =>
+                    Text($"زمان پاسخ مقصد تست تنظیم‌شده: {ms} میلی‌ثانیه", $"Configured check response time: {ms} ms", 12),
+                { Outcome: DesktopRouteCheckOutcome.Failed } =>
+                    Text("بررسی کامل نشد.", "The check did not complete.", 12),
+                _ => Text("بررسی نتیجه‌ای نداشت.", "The check returned no result.", 12),
+            };
+            _routeHistory.Children.Add(label);
         }
     }
 

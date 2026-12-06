@@ -119,10 +119,20 @@ internal fun AndroidModuleRuntimeStatusCard514() {
                     Text(stringResource(R.string.module_runtime_status_row, stringResource(label), stringResource(state)),
                         Modifier.testTag("module-runtime-${row.moduleId}"), style = MaterialTheme.typography.bodyMedium)
                 }
-                with(live.stats) {
-                    if (completed + failed > 0) Text(
-                        stringResource(R.string.module_runtime_results, completed, failed), style = MaterialTheme.typography.bodySmall,
-                    )
+                if (live.recentChecks.isNotEmpty()) {
+                    Text(stringResource(R.string.module_runtime_recent_checks),
+                        Modifier.semantics { heading() }, style = MaterialTheme.typography.titleSmall)
+                    live.recentChecks.forEachIndexed { index, check ->
+                        val label = when (check.result) {
+                            AndroidModuleStatus514.CheckResult.Passed -> stringResource(
+                                R.string.module_runtime_check_response, check.responseMs!!,
+                            )
+                            AndroidModuleStatus514.CheckResult.NoResult -> stringResource(R.string.module_runtime_check_no_result)
+                            AndroidModuleStatus514.CheckResult.Failed -> stringResource(R.string.module_runtime_check_failed)
+                        }
+                        Text(label, Modifier.testTag("module-runtime-recent-check-$index"),
+                            style = MaterialTheme.typography.bodySmall)
+                    }
                 }
             }
         }

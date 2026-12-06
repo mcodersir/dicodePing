@@ -88,6 +88,7 @@ class ModuleRuntimeStatus514IntegrationTest {
                     awaitEvent(AppConfig.MSG_STATE_START_SUCCESS)
                     compose.waitUntil(7_500) { compose.onAllNodesWithTag(tag).fetchSemanticsNodes().isNotEmpty() }
                     compose.onNodeWithTag(tag).assertTextContains(activeLabel, substring = true)
+                    compose.onNodeWithTag("module-runtime-recent-check-0").assertDoesNotExist()
                     LauncherManager.stopService(ctx)
                     awaitEvent(AppConfig.MSG_STATE_STOP_SUCCESS)
                     compose.waitUntil(5_000) { compose.onAllNodesWithTag(tag).fetchSemanticsNodes().isEmpty() }

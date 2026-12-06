@@ -21,9 +21,9 @@ internal class AndroidModuleLifecycle514(private val clockMs: () -> Long) {
 
     data class State(val moduleId: String, val phase: Phase, val reason: Reason, val effective: Boolean,
                      val desired: Boolean?)
-    data class Outcome(val sequence: Long, val reason: Reason, val durationMs: Long?)
-    data class Statistics(val completed: Int, val failed: Int, val cancelled: Int, val throttled: Int,
-                          val successfulMeanMs: Long?)
+    data class Outcome(val sequence: Long, val reason: Reason, val wallDurationMs: Long?,
+                       val check: AndroidModuleStatus514.Check?)
+    data class Statistics(val completed: Int, val failed: Int, val cancelled: Int, val throttled: Int)
     class Ticket internal constructor(val sequence: Long, internal val generation: String)
     private data class Active(val generation: String, val sequence: Long, var evidence: Evidence? = null,
                               var diagnosticPort: Int? = null, var ready: Boolean = false, var claimed: Boolean = false,
@@ -103,8 +103,21 @@ internal class AndroidModuleLifecycle514(private val clockMs: () -> Long) {
 
     @Synchronized fun isCurrent(ticket: Ticket): Boolean = current(ticket) != null
 
-    @Synchronized fun finish(ticket: Ticket, reason: Reason, durationMs: Long? = null): Boolean {
-        require(reason in setOf(Reason.Verified, Reason.ProbeFailed, Reason.Superseded))
+    @Synchronized fun finishMeasurement(ticket: Ticket, responseMs: Long, wallDurationMs: Long): Boolean {
+        val check = if (responseMs in 1..AndroidModuleStatus514.MaxResponseMs) {
+            AndroidModuleStatus514.Check(AndroidModuleStatus514.CheckResult.Passed, responseMs)
+        } else AndroidModuleStatus514.Check(AndroidModuleStatus514.CheckResult.NoResult)
+        return finish(ticket, if (check.responseMs != null) Reason.Verified else Reason.ProbeFailed, wallDurationMs, check)
+    }
+
+    @Synchronized fun finishFailure(ticket: Ticket): Boolean =
+        finish(ticket, Reason.ProbeFailed, check = AndroidModuleStatus514.Check(AndroidModuleStatus514.CheckResult.Failed))
+
+    @Synchronized fun finishCancelled(ticket: Ticket): Boolean =
+        finish(ticket, Reason.Superseded)
+
+    private fun finish(ticket: Ticket, reason: Reason, wallDurationMs: Long? = null,
+                       check: AndroidModuleStatus514.Check? = null): Boolean {
         val slot = current(ticket)?.takeIf { it.diagnostic?.phase == Phase.Running } ?: return false
         val phase = when (reason) {
             Reason.Verified -> Phase.Finished
@@ -112,7 +125,7 @@ internal class AndroidModuleLifecycle514(private val clockMs: () -> Long) {
             else -> Phase.Waiting
         }
         slot.diagnostic = State(DiagnosticId, phase, reason, false, true)
-        record(slot.sequence, reason, durationMs)
+        record(slot.sequence, reason, wallDurationMs, check)
         return true
     }
 
@@ -130,15 +143,15 @@ internal class AndroidModuleLifecycle514(private val clockMs: () -> Long) {
     }
 
     @Synchronized fun snapshot(): AndroidModuleStatus514.Snapshot =
-        AndroidModuleStatus514.Snapshot(states(), statistics())
+        AndroidModuleStatus514.Snapshot(states(),
+            bounded.asReversed().asSequence().mapNotNull { it.check }.take(AndroidModuleStatus514.MaxChecks).toList())
 
     @Synchronized fun history(): List<Outcome> = bounded.toList()
 
     @Synchronized fun statistics(): Statistics {
         fun count(reason: Reason) = bounded.count { it.reason == reason }
-        val durations = bounded.filter { it.reason == Reason.Verified }.mapNotNull { it.durationMs }
         return Statistics(count(Reason.Verified), count(Reason.ProbeFailed), count(Reason.Superseded),
-            count(Reason.Throttled), durations.takeIf { it.isNotEmpty() }?.let { it.sum() / it.size })
+            count(Reason.Throttled))
     }
 
     @Synchronized fun states(desiredNow: AndroidManagedModules.Values? = null): List<State> {
@@ -174,10 +187,11 @@ internal class AndroidModuleLifecycle514(private val clockMs: () -> Long) {
         it.generation == ticket.generation && it.sequence == ticket.sequence && it.ready && it.claimed
     }
 
-    private fun record(sequence: Long, reason: Reason, durationMs: Long? = null) {
+    private fun record(sequence: Long, reason: Reason, wallDurationMs: Long? = null,
+                       check: AndroidModuleStatus514.Check? = null) {
         if (bounded.size == ModuleCatalogData514.DecisionHistoryMax) bounded.removeFirst()
         bounded.addLast(Outcome(sequence, reason,
-            durationMs?.takeIf { it in 0..(ModuleCatalogData514.HealthTimeoutSeconds * 1_000L) }))
+            wallDurationMs?.takeIf { it in 0..AndroidModuleStatus514.MaxResponseMs }, check))
     }
 
     private fun supported(slot: Active, id: String, diagnostic: Boolean = false): Boolean {

@@ -11,5 +11,8 @@
     <string name="module_runtime_verified">Route check passed</string>
     <string name="module_runtime_failed">Check or connection startup failed</string>
     <string name="module_runtime_skipped">Check skipped</string>
-    <string name="module_runtime_results">Recent optional checks: %1$d passed, %2$d failed.</string>
+    <string name="module_runtime_recent_checks">Recent optional checks (newest first)</string>
+    <string name="module_runtime_check_response">Configured check response time: %1$d ms</string>
+    <string name="module_runtime_check_no_result">No usable response from the configured check</string>
+    <string name="module_runtime_check_failed">Configured check failed</string>
 </resources>
