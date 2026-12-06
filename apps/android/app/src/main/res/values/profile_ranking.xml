@@ -1,4 +1,4 @@
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools" tools:locale="en">
     <string name="profile_sort_lowest_latency">Lowest latency</string>
     <string name="profile_sort_highest_speed">Highest speed</string>
 </resources>

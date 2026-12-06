@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools" tools:locale="en">
     <string name="gps_lab_device_heading">Device GPS (one-time reading)</string>
     <string name="gps_lab_mock_heading">Test position (simulated)</string>
     <string name="gps_lab_device_privacy">Reads one new satellite fix only when you tap. The app does not save it, copy it or send it. This is separate from your IP or browser location.</string>

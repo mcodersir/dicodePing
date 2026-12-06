@@ -56,9 +56,9 @@ does not qualify changes to the module manager or executable packages.
 
 ## Narrow checks already verified in development
 
-Use this evidence to triage what's left, not to skip the release rerun. These
-checks cover development commit `7b7f0b218b9aa103465d75bf1abbcf3fe34feb27`,
-not the final executable or any user network.
+Use this evidence to triage what's left, not to skip the release rerun. Each
+check refers to the linked development source and its test environment, not the
+final signed executable or any user network.
 
 - [x] Desktop Modules: review/save/restore exactly four app-owned switches;
   read-only structure check uses the explicitly selected core. Tested by
@@ -90,9 +90,27 @@ not the final executable or any user network.
 - [x] Desktop Persian and English module review rejects a stale profile
   selection after an A → B → A switch. The setting does not start a core.
   [Desktop CI](https://github.com/mcodersir/dicodePing/actions/runs/47596339223).
-- [ ] Desktop recovery still needs independent Windows proof. The prepared
-  configuration checks and ready-selection refusals are not proof that network
-  changes already in flight can be rolled back.
+- [x] On Desktop, the tracking card distinguishes a saved preference from the
+  rule in the startup configuration of an eligible, app-owned Xray session.
+  It reports the last refresh, not measured traffic blocking. The generation,
+  owner and UI fixtures passed on
+  [Desktop Verify for `71153a2`](https://github.com/mcodersir/dicodePing/actions/runs/47618409783).
+- [x] Android module rows discarded stale active status during reconnect and on
+  start failure. Re-entry and data-preserving test-signer upgrade, onboarding
+  Skip, and both foreground GPS tests passed in the
+  [`efe2875` emulator and receipt stages](https://github.com/mcodersir/dicodePing/actions/runs/47620098085).
+  The full Android job still failed Lint. GPS readings are synthetic.
+- [x] The isolated Android 9 x86_64 emulator exercised the owned Xray HTTP
+  fixture, two successive VLESS VPN sessions and the API 28 ownership fallback.
+  The ARM64 debug job verified only package contents and native binary format.
+  [API 28 development proof](https://github.com/mcodersir/dicodePing/actions/runs/47607951777).
+- [x] The desktop Glass language dropdown was opened at 320px in the
+  [`748ba6d` headless UI run](https://github.com/mcodersir/dicodePing/actions/runs/47620362878),
+  including live light/dark repaint and Escape closing the nested dropdown.
+  The Windows process-start check does not verify native popup rendering.
+- [ ] Desktop recovery still needs independent Windows OS rollback proof. Tests
+  rejecting stale selection or an unowned named proxy write do not establish
+  rollback after a Windows mutation has already begun.
 - [ ] The controlled WARP and Community Configs scenarios are not mobile
   network or ISP field results. Those field results are not release gates;
   document the boundary without marking live behavior as passed.

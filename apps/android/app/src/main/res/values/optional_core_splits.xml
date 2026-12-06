@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools" tools:locale="en">
     <string name="optional_split_description">Aether is optional. Your main connection engines are already part of the app.</string>
     <string name="optional_split_updates_summary">Aether is separate from app updates. Adding it does not change the app version.</string>
     <string name="optional_split_installed">Aether · Installed</string>

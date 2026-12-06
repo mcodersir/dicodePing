@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools" tools:locale="en">
     <string name="module_checkpoint_title">Module settings checkpoint</string>
     <string name="module_checkpoint_summary">Save one local copy of the four module switches. Profiles, account information and connection settings are not included.</string>
     <string name="module_checkpoint_loading">Reading the checkpoint…</string>

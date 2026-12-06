@@ -1,4 +1,4 @@
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools" tools:locale="en">
     <string name="module_connection_report_title">Private connection report</string>
     <string name="module_connection_report_summary">Prepare a report with limited connection events. It excludes raw logs, addresses, URLs and account data. Nothing is sent until you choose where to share it.</string>
 </resources>

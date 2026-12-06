@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools" tools:locale="en">
     <string name="gps_lab_real_not_read">Real location: not read or saved</string>
     <string name="gps_lab_synthetic_scope">Test location: Android marks it as mock. Apps using the GPS test provider may receive it; it does not change your IP address.</string>
     <string name="gps_lab_show_map">Pick a point on the offline map</string>

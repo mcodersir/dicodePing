@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools" tools:locale="en">
     <string name="subscription_hide_tab">Hide tab</string>
     <string name="subscription_show_tab">Show tab</string>
     <string name="subscription_tab_visibility_explainer">Hide an individual tab without deleting its profiles or changing updates. Profiles remain in All. Use Show tab here to restore it.</string>

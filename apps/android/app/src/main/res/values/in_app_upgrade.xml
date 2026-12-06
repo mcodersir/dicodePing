@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools" tools:locale="en">
     <string name="dicode_upgrade_for_version">App version %1$s</string>
     <string name="dicode_upgrade_rejected">This package did not match the app, expected version, or release signer. It was not opened.</string>
     <string name="dicode_upgrade_download_failed">Could not download the app update.</string>

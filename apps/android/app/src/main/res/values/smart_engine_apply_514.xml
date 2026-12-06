@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools" tools:locale="en">
     <string name="smart_apply_button">Save for next connection</string>
     <string name="smart_apply_review_title">Review Smart Engine changes</string>
     <string name="smart_apply_local_only">Save a preset for this profile and connection mode only. It replaces the last saved Smart preset. Your current connection and manual switches do not change; a later manual edit takes precedence.</string>

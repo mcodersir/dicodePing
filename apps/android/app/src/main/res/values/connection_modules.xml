@@ -1,4 +1,4 @@
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools" tools:locale="en">
     <string name="connection_modules_title">Modules</string>
     <string name="connection_modules_intro">Choose what you want to use before connecting. Reconnect after changing the ad filter.</string>
     <string name="connection_modules_ad_block_title">Block common ad domains</string>

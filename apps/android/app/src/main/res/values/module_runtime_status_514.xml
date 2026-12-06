@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools" tools:locale="en">
     <string name="module_runtime_saved_separate">This is the active connection. The switches below are saved preferences.</string>
     <string name="module_runtime_status_row">%1$s: %2$s</string>
     <string name="module_runtime_active">Active</string>

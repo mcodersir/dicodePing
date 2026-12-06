@@ -1,4 +1,4 @@
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools" tools:locale="en">
     <string name="module_manager_search">Search modules</string>
     <string name="module_manager_clear">Clear</string>
     <string name="module_manager_live_title">Connection status</string>

@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools" tools:locale="en">
     <string name="module_json_title">JSON structure check</string>
     <string name="module_json_scope">Check pasted JSON offline. This checks structure only. It does not import, change, test a connection, or run either core.</string>
     <string name="module_json_open">Open structure check</string>

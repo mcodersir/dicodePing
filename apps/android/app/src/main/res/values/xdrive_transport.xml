@@ -1,4 +1,4 @@
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools" tools:locale="en">
     <string name="xdrive_private_settings">Private XDrive settings (JSON)</string>
     <string name="xdrive_private_help">Enter the xdriveSettings object from your provider. Cloud credentials are private: this transport cannot be copied as a link, QR code, or full configuration.</string>
     <string name="xdrive_show_settings">Show private settings</string>

@@ -1,4 +1,4 @@
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools" tools:locale="en">
     <string name="onboarding_step">Step %1$d of 2</string>
     <string name="onboarding_appearance">Welcome to DicodePing</string>
     <string name="onboarding_modules">Set up your modules</string>

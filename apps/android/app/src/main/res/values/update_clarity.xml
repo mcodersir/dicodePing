@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools" tools:locale="en">
     <string name="dicode_optional_full_installed">The full edition is installed. No extra APK is needed.</string>
     <string name="dicode_optional_install_explainer">sing-box and Aether are bundled together in the signed full APK. This Android build cannot download them individually. To add them, install the full APK over the current app without uninstalling it.</string>
     <string name="dicode_optional_open_installer">Open Android installer</string>

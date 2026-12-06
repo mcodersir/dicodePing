@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools" tools:locale="en">
     <string name="module_manager_undo_preference">Undo last module setting</string>
     <string name="connection_modules_unavailable">Module settings are unavailable. Review them under Modules, then retry.</string>
     <string name="connection_modules_reload_deferred">Reload deferred: module settings are unavailable or changed. Existing connection was not restarted.</string>

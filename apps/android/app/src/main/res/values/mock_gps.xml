@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools" tools:locale="en">
     <string name="dicode_mock_gps_title">GPS test location</string>
     <string name="dicode_mock_gps_summary">Set a temporary mock GPS position for app testing.</string>
     <string name="dicode_mock_gps_instructions">In Android Developer options, select DicodePing under Select mock location app. Choose a duration. The test stops when time runs out or this screen goes into the background. Android marks the location as mock.</string>
