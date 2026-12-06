@@ -18,7 +18,7 @@ internal class AndroidModuleCatalogPolicy514 private constructor(private val ent
     )
     private data class Entry(
         val dependencies: Set<String>, val conflicts: Set<String>, val support: List<Rule>,
-        val reconnect: String,
+        val reconnect: String, val offlineAction: Boolean,
     )
 
     fun capability(scope: Scope, module: Module): Outcome {
@@ -57,6 +57,18 @@ internal class AndroidModuleCatalogPolicy514 private constructor(private val ent
             return Outcome.AlreadyEnforced
         }
         return if (entry.reconnect == "next_connection") Outcome.NextConnection else Outcome.NextReadyEvent
+    }
+
+    fun supportsOfflineConfigCheck(): Boolean {
+        val entry = entries["config_validator"] ?: return false
+        if (!entry.offlineAction || entry.reconnect != "none" ||
+            entry.dependencies.isNotEmpty() || entry.conflicts.isNotEmpty()
+        ) return false
+        val row = entry.support.singleOrNull { "android" in it.platforms.orEmpty() &&
+            "local_lab" in it.modes.orEmpty() } ?: return false
+        return row.modes == setOf("local_lab") && row.ownership == null && row.cores == null &&
+            row.capabilities == setOf("offline_structure_checker", "explicit_module_action") &&
+            row.result == "code_backed"
     }
 
     private enum class ViolationKind { Unsupported, MissingDependency, Conflict }
@@ -135,7 +147,13 @@ internal class AndroidModuleCatalogPolicy514 private constructor(private val ent
                 require(reconnect in setOf("none", "next_connection"))
                 val enabled = row.getAsJsonObject("settings").getAsJsonObject("enabled")
                 require(enabled.get("type").asString == "boolean" && !enabled.get("default").asBoolean)
-                id to Entry(requireNotNull(row.values("dependencies")), requireNotNull(row.values("conflicts")), support, reconnect)
+                val offlineAction = id == "config_validator" &&
+                    row.get("activation")?.asString == "explicit_action" &&
+                    row.get("effect")?.asString == "local_lab" &&
+                    row.get("lifecycle")?.asString == "lazy" &&
+                    row.get("permissions")?.strings() == emptySet<String>()
+                id to Entry(requireNotNull(row.values("dependencies")), requireNotNull(row.values("conflicts")),
+                    support, reconnect, offlineAction)
             }
             val entries = rows.toMap()
             require(entries.size == rows.size)

@@ -26,4 +26,6 @@
     <string name="module_json_inbound_kind">یک ورودی protocol غیرخالی برای Xray یا type غیرخالی برای sing-box ندارد.</string>
     <string name="module_json_tag_type">اگر tag وجود دارد، باید متن باشد.</string>
     <string name="module_json_duplicate_tag">یک tag غیرخالی در همان جهت تکرار شده است.</string>
+    <string name="module_json_busy">یک بررسی ساختار دیگر در حال اجراست. برای تلاش دوباره، متن را دوباره بچسبانید.</string>
+    <string name="module_json_unavailable">این بررسی آفلاین ساختار در دسترس نیست. هیچ داده‌ای بررسی نشد.</string>
 </resources>

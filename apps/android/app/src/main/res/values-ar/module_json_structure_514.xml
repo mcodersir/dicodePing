@@ -26,4 +26,6 @@
     <string name="module_json_inbound_kind">يفتقد أحد المداخل إلى protocol غير فارغ لـ Xray أو type غير فارغ لـ sing-box.</string>
     <string name="module_json_tag_type">يجب أن يكون tag نصاً إن وُجد.</string>
     <string name="module_json_duplicate_tag">تكررت قيمة tag غير فارغة في الاتجاه نفسه.</string>
+    <string name="module_json_busy">يجري فحص آخر للبنية. ألصق النص مجددًا لإعادة المحاولة.</string>
+    <string name="module_json_unavailable">فحص البنية دون اتصال غير متاح. لم تُفحص أي بيانات.</string>
 </resources>

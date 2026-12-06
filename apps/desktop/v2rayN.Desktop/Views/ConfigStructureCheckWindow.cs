@@ -76,17 +76,22 @@ internal sealed class ConfigStructureCheckWindow : Window
         };
 
         bool working = false, closed = false;
+        var modules = DesktopModuleManager.Instance;
+        CancellationTokenSource? activeCheck = null;
+        var available = modules.CanCheckConfigStructure;
+        var unavailable = FoxUi.T("بررسی ساختار اکنون در دسترس نیست.", "The structure check is currently unavailable.");
         int revision = 0;
         Core? ReadCore() => core.SelectedIndex switch { 0 => Core.Xray, 1 => Core.SingBox, _ => null };
         void Update()
         {
-            check.IsEnabled = !working && !closed && ReadCore().HasValue && !string.IsNullOrEmpty(input.Text);
+            check.IsEnabled = available && !working && !closed && ReadCore().HasValue && !string.IsNullOrEmpty(input.Text);
             clear.IsEnabled = !string.IsNullOrEmpty(input.Text);
         }
         void Changed()
         {
             revision++;
-            result.Text = null;
+            activeCheck?.Cancel();
+            result.Text = available ? null : unavailable;
             Update();
         }
         core.SelectionChanged += (_, _) => Changed();
@@ -97,15 +102,19 @@ internal sealed class ConfigStructureCheckWindow : Window
         {
             if (!check.IsEnabled || ReadCore() is not { } selected || input.Text is not { Length: > 0 } source) return;
             var run = revision;
+            using var cancel = new CancellationTokenSource();
+            activeCheck = cancel;
             working = true;
             Update();
             try
             {
-                var outcome = await Task.Run(() => Check(source, selected));
-                if (!closed && run == revision) result.Text = Caption(outcome);
+                var outcome = await modules.CheckConfigStructureAsync(source, selected, cancel.Token);
+                if (!closed && run == revision && !cancel.IsCancellationRequested)
+                    result.Text = outcome is { } verdict ? Caption(verdict) : unavailable;
             }
             finally
             {
+                activeCheck = null;
                 working = false;
                 Update();
             }
@@ -114,9 +123,11 @@ internal sealed class ConfigStructureCheckWindow : Window
         Closed += (_, _) =>
         {
             closed = true;
+            activeCheck?.Cancel();
             input.Text = null;
             result.Text = null;
         };
+        if (!available) result.Text = unavailable;
         Update();
     }
 

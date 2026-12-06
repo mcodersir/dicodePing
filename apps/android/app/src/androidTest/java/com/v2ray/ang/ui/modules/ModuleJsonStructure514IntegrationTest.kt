@@ -2,6 +2,7 @@ package com.v2ray.ang.ui.modules
 
 import android.content.ClipData
 import android.content.ClipboardManager
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertTextEquals
@@ -42,6 +43,17 @@ class ModuleJsonStructure514IntegrationTest {
                 compose.waitUntil(5_000) { runCatching { result.assertTextEquals(expected); true }.getOrDefault(false) }
                 compose.onNodeWithText(privateFixture, substring = true).assertDoesNotExist()
                 check.assertIsNotEnabled() // Raw input is removed after checking.
+                compose.onNodeWithTag("module-json-close").performClick()
+                compose.onNodeWithTag("module-json-open").performScrollTo().performClick()
+                check.assertIsNotEnabled() // Neither clipboard nor previous core selection is restored.
+                compose.onNodeWithTag("module-json-paste").performScrollTo().performClick()
+                compose.waitUntil(5_000) {
+                    compose.onAllNodesWithTag("module-json-loaded").fetchSemanticsNodes().size == 1
+                }
+                check.assertIsNotEnabled()
+                compose.onNodeWithTag("module-json-core-SingBox").performClick()
+                check.assertIsEnabled()
+                compose.onNodeWithTag("module-json-close").performClick()
                 scenario.recreate()
                 compose.onNodeWithTag("module-json-result").assertDoesNotExist()
             } finally {

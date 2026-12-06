@@ -27,7 +27,13 @@ public sealed class DesktopModuleManager
             [DesktopConnectionModule.RouteCheck] = "connection_route_check",
             [DesktopConnectionModule.Udp443] = "udp_443_block",
             [DesktopConnectionModule.LocationLab] = "location_fixture",
+            [DesktopConnectionModule.ConfigValidator] = "config_validator",
         });
+    private static readonly DesktopConnectionModule[] PersistentChoices =
+    [
+        DesktopConnectionModule.Advertising, DesktopConnectionModule.Tracking,
+        DesktopConnectionModule.RouteCheck, DesktopConnectionModule.Udp443,
+    ];
     private static readonly Lazy<DesktopModuleManager> Singleton = new(
         () => new(ModuleCatalogData514.Json, TimeProvider.System));
     public static DesktopModuleManager Instance => Singleton.Value;
@@ -50,6 +56,7 @@ public sealed class DesktopModuleManager
     private long _lastSession;
     private long? _lastProbe;
     private int _labRunning;
+    private int _configCheckRunning;
 
     internal DesktopModuleManager(string json, TimeProvider clock)
     {
@@ -81,6 +88,12 @@ public sealed class DesktopModuleManager
             return route.LocalLabReady
                 ? Match(binding, platform, "local_lab", null, null, ["embedded_local_browser"])
                 : DesktopModuleCompatibility.UnknownContext;
+        if (module == DesktopConnectionModule.ConfigValidator)
+            return binding.Support.Any(row => row.Platform.Contains(platform, StringComparer.Ordinal) &&
+                row.Mode.Contains("local_lab", StringComparer.Ordinal) && row.Ownership is null && row.Core is null &&
+                row.Capabilities.Length == 2 && row.Capabilities.Contains("offline_structure_checker", StringComparer.Ordinal) &&
+                row.Capabilities.Contains("explicit_module_action", StringComparer.Ordinal) && row.Result == "code_backed")
+                ? DesktopModuleCompatibility.Supported : DesktopModuleCompatibility.UnknownContext;
         if (route.Unknown) return DesktopModuleCompatibility.UnknownContext;
         if (route.ProfileType is null) return DesktopModuleCompatibility.NoSelection;
         var mode = route.Tun ? "tun" : "system_proxy";
@@ -139,7 +152,7 @@ public sealed class DesktopModuleManager
     internal bool ValidatePreferences(DesktopSmartEnginePreferences prior, DesktopSmartEnginePreferences next,
         DesktopModuleCapability? route = null)
     {
-        var modules = Ids.Keys.Where(module => module != DesktopConnectionModule.LocationLab).ToArray();
+        var modules = PersistentChoices;
         var enabled = modules.Where(next.Get).Select(module => Ids[module]).ToHashSet(StringComparer.Ordinal);
         return modules.All(module =>
         {
@@ -240,6 +253,44 @@ public sealed class DesktopModuleManager
             if (routeHistory.Count == RecentRouteCheckLimit) routeHistory.Dequeue();
             routeHistory.Enqueue(result);
         }
+    }
+
+    public bool CanCheckConfigStructure =>
+        Resolve(DesktopConnectionModule.ConfigValidator, default) == DesktopModuleCompatibility.Supported;
+
+    // Explicit invocation only. Input and structure details never enter module history.
+    public Task<OfflineConfigStructureCheck.Result?> CheckConfigStructureAsync(string? input,
+        OfflineConfigStructureCheck.Core? core, CancellationToken cancellationToken) =>
+        RunConfigStructureCheckAsync(input, core, cancellationToken, OfflineConfigStructureCheck.Check);
+
+    internal async Task<OfflineConfigStructureCheck.Result?> RunConfigStructureCheckAsync(string? input,
+        OfflineConfigStructureCheck.Core? core, CancellationToken cancellationToken,
+        Func<string?, OfflineConfigStructureCheck.Core?, OfflineConfigStructureCheck.Result> check)
+    {
+        if (!CanCheckConfigStructure || cancellationToken.IsCancellationRequested) return null;
+        if (core is not (OfflineConfigStructureCheck.Core.Xray or OfflineConfigStructureCheck.Core.SingBox))
+            return OfflineConfigStructureCheck.Result.CoreRequired;
+        if (string.IsNullOrEmpty(input)) return OfflineConfigStructureCheck.Result.InvalidJson;
+        if (input.Length > OfflineConfigStructureCheck.MaxUtf8Bytes) return OfflineConfigStructureCheck.Result.TooLarge;
+        if (Interlocked.CompareExchange(ref _configCheckRunning, 1, 0) != 0) return null;
+        try
+        {
+            var start = _clock.GetTimestamp();
+            // The parser is size/depth-bounded and synchronous; keep the slot until it exits,
+            // even if the dialog has already revoked this request.
+            var result = await Task.Run(() => check(input, core), cancellationToken).ConfigureAwait(false);
+            if (cancellationToken.IsCancellationRequested) return null;
+            Record(DesktopConnectionModule.ConfigValidator, DesktopModuleHealth.Completed, start,
+                scope: () => !cancellationToken.IsCancellationRequested);
+            return cancellationToken.IsCancellationRequested ? null : result;
+        }
+        catch (OperationCanceledException) { return null; }
+        catch (Exception ex) when (ex is not (OutOfMemoryException or StackOverflowException))
+        {
+            // Exception messages can carry pasted text. Never retain or log them.
+            return null;
+        }
+        finally { Volatile.Write(ref _configCheckRunning, 0); }
     }
 
     public async Task<bool> OpenLocalLabAsync(Func<Task> run)
@@ -349,12 +400,19 @@ public sealed class DesktopModuleManager
             if (matches.Length != 1) continue;
             var item = matches[0];
             string Read(string key) => item.GetProperty(key).GetString() ?? throw new FormatException("Missing catalogue string.");
+            if (module == DesktopConnectionModule.ConfigValidator &&
+                (!item.TryGetProperty("activation", out var activation) || activation.ValueKind != JsonValueKind.String ||
+                 activation.GetString() != "explicit_action")) continue;
             var settings = item.GetProperty("settings").GetProperty("enabled");
             if (settings.GetProperty("type").GetString() != "boolean" || Read("lifecycle") != "lazy") continue;
             var definition = new DesktopModuleDescriptor(id, item.GetProperty("version").GetInt32(), Read("category"),
                 Read("effect"), Read("reconnect"), Array.AsReadOnly(Strings(item, "permissions")),
                 Array.AsReadOnly(Strings(item, "dependencies")), Array.AsReadOnly(Strings(item, "conflicts")),
                 settings.GetProperty("default").GetBoolean());
+            if (module == DesktopConnectionModule.ConfigValidator &&
+                (definition.Effect != "local_lab" || definition.Reconnect != "none" || definition.DefaultEnabled ||
+                 definition.Permissions.Count != 0 || definition.Dependencies.Count != 0 || definition.Conflicts.Count != 0))
+                continue;
             var rows = item.GetProperty("support").EnumerateArray().Select(row => new Support(
                 Strings(row, "platform"), Strings(row, "mode"), OptionalStrings(row, "ownership"),
                 OptionalStrings(row, "core"), Strings(row, "capabilities"), row.GetProperty("result").GetString() ?? "")).ToArray();

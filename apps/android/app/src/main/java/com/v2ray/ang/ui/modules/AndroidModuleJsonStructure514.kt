@@ -32,10 +32,12 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.v2ray.ang.R
+import com.v2ray.ang.core.AndroidOfflineConfigAction514
 import com.v2ray.ang.core.ModuleJsonStructure514
 import com.v2ray.ang.core.ModuleJsonStructure514.Core
 import com.v2ray.ang.core.ModuleJsonStructure514.Reason
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -65,8 +67,15 @@ private fun ModuleJsonStructureDialog514(close: () -> Unit) {
     var result by remember { mutableStateOf<Reason?>(null) }
     var missingText by remember { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
+    var work by remember { mutableStateOf<Job?>(null) }
+    var actionMessage by remember { mutableStateOf<Int?>(null) }
 
-    fun clear() { pasted = null; result = null; missingText = false }
+    fun clear() { pasted = null; result = null; missingText = false; actionMessage = null }
+    fun dismiss() {
+        work?.cancel()
+        clear()
+        close()
+    }
     fun paste() {
         clear()
         // Only a deliberate user action reads the clipboard. No URI or Intent is dereferenced.
@@ -78,7 +87,7 @@ private fun ModuleJsonStructureDialog514(close: () -> Unit) {
         if (item == null) { missingText = true; return }
         if (item.length > ModuleJsonStructure514.MaxBytes) { result = Reason.TooLarge; return }
         busy = true
-        job.launch {
+        work = job.launch {
             try {
                 val accepted = withContext(Dispatchers.Default) {
                     val text = item.toString()
@@ -95,9 +104,14 @@ private fun ModuleJsonStructureDialog514(close: () -> Unit) {
         val input = pasted ?: return
         busy = true
         result = null
-        job.launch {
+        actionMessage = null
+        work = job.launch {
             try {
-                result = withContext(Dispatchers.Default) { ModuleJsonStructure514.check(input, selected) }
+                when (val checked = AndroidOfflineConfigAction514.shared.check(input, selected)) {
+                    is AndroidOfflineConfigAction514.Result.Checked -> result = checked.reason
+                    AndroidOfflineConfigAction514.Result.Busy -> actionMessage = R.string.module_json_busy
+                    AndroidOfflineConfigAction514.Result.Unavailable -> actionMessage = R.string.module_json_unavailable
+                }
             } finally {
                 // Check once; explicit re-paste is required for another run.
                 pasted = null
@@ -107,7 +121,7 @@ private fun ModuleJsonStructureDialog514(close: () -> Unit) {
     }
 
     AlertDialog(
-        onDismissRequest = { clear(); close() },
+        onDismissRequest = ::dismiss,
         title = { Text(stringResource(R.string.module_json_title)) },
         text = {
             Column(
@@ -135,18 +149,19 @@ private fun ModuleJsonStructureDialog514(close: () -> Unit) {
                     Text(stringResource(R.string.module_json_paste))
                 }
                 if (pasted != null) {
-                    Text(stringResource(R.string.module_json_loaded), style = MaterialTheme.typography.bodySmall)
+                    Text(stringResource(R.string.module_json_loaded), Modifier.testTag("module-json-loaded"), style = MaterialTheme.typography.bodySmall)
                     TextButton(onClick = ::clear, enabled = !busy) { Text(stringResource(R.string.module_manager_clear)) }
                 }
                 if (missingText) Text(stringResource(R.string.module_json_clipboard_plain), Modifier.testTag("module-json-result"))
                 result?.let { Text(stringResource(it.label()), Modifier.testTag("module-json-result")) }
+                actionMessage?.let { Text(stringResource(it), Modifier.testTag("module-json-result")) }
             }
         },
         confirmButton = {
             TextButton(onClick = ::check, enabled = engine != null && pasted != null && !busy,
                 modifier = Modifier.testTag("module-json-check")) { Text(stringResource(R.string.module_json_check)) }
         },
-        dismissButton = { TextButton(onClick = { clear(); close() }) { Text(stringResource(R.string.module_json_close)) } },
+        dismissButton = { TextButton(onClick = ::dismiss, modifier = Modifier.testTag("module-json-close")) { Text(stringResource(R.string.module_json_close)) } },
     )
 }
 
