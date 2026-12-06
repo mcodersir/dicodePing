@@ -108,15 +108,18 @@ public static class ConnectionHandler
     internal static Task<(int Delay, IpInfoResult? Location)> RunAvailabilityCheckDetailed(ConnectionHealthTrigger trigger)
     {
         if (trigger != ConnectionHealthTrigger.AutoCheck)
-            return RunAvailabilityCheckCoreAsync(trigger, null, CancellationToken.None);
+            return RunAvailabilityCheckCoreAsync(trigger, CancellationToken.None);
 
         var core = CoreManager.Instance;
         if (!IsRunningForAutomaticHistory(core)) return Task.FromResult<(int, IpInfoResult?)>((AutomaticSkippedDelay, null));
-        var session = core.SessionId;
-        bool CanCheck() => CanMeasureAutomaticRoute(core, session);
+        if (core.ReadAutomaticCheckLease() is not { } lease)
+            return Task.FromResult<(int, IpInfoResult?)>((AutomaticSkippedDelay, null));
+        var session = lease.Session;
+        bool CanCheck() => CanMeasureAutomaticRoute(core, session) && core.IsCurrentAutomaticCheckLease(lease);
+        if (!CanCheck()) return Task.FromResult<(int, IpInfoResult?)>((AutomaticSkippedDelay, null));
         return DesktopModuleManager.Instance.RunAutomaticCheckAsync<(int Delay, IpInfoResult? Location)>(
-            session, CanCheck(), token => RunAvailabilityCheckCoreAsync(trigger, session, token),
-            result => result.Delay, (AutomaticSkippedDelay, null), currentConsent: CanCheck,
+            session, true, token => RunAvailabilityCheckCoreAsync(trigger, token, CanCheck),
+            result => result.Delay, (AutomaticSkippedDelay, null), cancellationToken: lease.Token, currentConsent: CanCheck,
             includeResultInHistory: result => result.Delay != AutomaticSkippedDelay);
     }
 
@@ -125,7 +128,7 @@ public static class ConnectionHandler
         IsRunningForAutomaticHistory(core) && core.SessionId == session;
 
     private static async Task<(int Delay, IpInfoResult? Location)> RunAvailabilityCheckCoreAsync(
-        ConnectionHealthTrigger trigger, long? expectedSession, CancellationToken cancellationToken)
+        ConnectionHealthTrigger trigger, CancellationToken cancellationToken, Func<bool>? automaticScope = null)
     {
         var core = CoreManager.Instance;
         if (!core.IsRunning)
@@ -136,8 +139,7 @@ public static class ConnectionHandler
         }
 
         var session = core.SessionId;
-        if (expectedSession.HasValue && (!CanMeasureAutomaticRoute(core, expectedSession.Value) ||
-            expectedSession.Value != session)) return (AutomaticSkippedDelay, null);
+        if (automaticScope?.Invoke() == false) return (AutomaticSkippedDelay, null);
         cancellationToken.ThrowIfCancellationRequested();
         var attempt = AutomaticChecks.Begin(trigger, true, session);
         var route = ConnectionHealthDiagnostics.ClassifyRoute(core.ActiveFoxAccountId is not null, core.ActiveFoxEntryRoute);
@@ -147,11 +149,12 @@ public static class ConnectionHandler
         try
         {
             var webProxy = await GetWebProxy();
-            if (expectedSession.HasValue && !CanMeasureAutomaticRoute(core, session))
+            if (automaticScope?.Invoke() == false)
             {
                 outcome = ConnectionHealthOutcome.SessionChanged;
                 return (AutomaticSkippedDelay, null);
             }
+            cancellationToken.ThrowIfCancellationRequested();
             var ping = ConnectionHealthDiagnostics.ObserveAsync(trigger, ConnectionHealthStage.ProxiedHttp, route,
                 () => trigger == ConnectionHealthTrigger.AutoCheck
                     ? MeasureAutomaticDelayAsync(webProxy, cancellationToken)
@@ -161,7 +164,7 @@ public static class ConnectionHandler
                 ConnectionHealthDiagnostics.ObserveAsync(trigger, ConnectionHealthStage.ExitLookup, route,
                     () => GetIPInfo(webProxy, cancellationToken), info => info is not null);
             await Task.WhenAll(ping, location);
-            if (session != core.SessionId || !core.IsRunning)
+            if (session != core.SessionId || !core.IsRunning || automaticScope?.Invoke() == false)
             {
                 outcome = ConnectionHealthOutcome.SessionChanged;
                 return (-1, null);
@@ -178,7 +181,7 @@ public static class ConnectionHandler
         }
         finally
         {
-            if (!skippedBeforeRequest && attempt.HasValue && CanMeasureAutomaticRoute(core, session))
+            if (!skippedBeforeRequest && attempt.HasValue && automaticScope?.Invoke() == true)
                 AutomaticChecks.Complete(attempt, IsRunningForAutomaticHistory(core), core.SessionId, outcome);
             ConnectionHealthDiagnostics.Record(trigger, ConnectionHealthStage.Availability, route, outcome,
                 (long)Stopwatch.GetElapsedTime(started).TotalMilliseconds);

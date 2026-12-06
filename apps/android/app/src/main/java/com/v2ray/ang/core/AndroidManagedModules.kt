@@ -177,15 +177,17 @@ internal class AndroidManagedModules(
         }
 
         /** Only the explicitly indicated app-owned Fox bridge is eligible. Never mutates the argument. */
-        fun managedFoxBridgeCopy(scope: Scope, snapshot: Snapshot, generated: JsonObject, blockTag: String): JsonObject? {
+        fun managedFoxBridgeCopy(
+            scope: Scope, snapshot: Snapshot, generated: JsonObject, blockTag: String,
+        ): ConnectionAdBlock.BridgeCopy? {
             if (scope.path != PathKind.ManagedFoxBridge) return null
             val values = effectiveModuleValues(scope, snapshot.values)
             if (!values.ads && !values.trackers && !values.udp443) return null
             val copy = generated.deepCopy()
-            ConnectionAdBlock.applyToManagedBridge(
+            val domains = ConnectionAdBlock.applyToManagedBridge(
                 copy, values.ads, ConnectionAdBlock.ProfilePath.ManagedFox, blockTag, values.trackers, values.udp443,
             )
-            return copy.takeUnless { it == generated }
+            return if (copy == generated) null else ConnectionAdBlock.BridgeCopy(copy, domains)
         }
 
         fun allowOptionalReadyCheck(scope: Scope, values: Values): Boolean =

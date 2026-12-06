@@ -54,12 +54,67 @@ class AndroidModuleRuntimePolicyTest {
         assertNull(AndroidModuleRuntimePolicy.managedFoxCopy(scope, udpOnly, bridge, "block"))
         val withAds = udpOnly.copy(values = udpOnly.values.copy(ads = true))
         val generated = AndroidModuleRuntimePolicy.managedFoxCopy(scope, withAds, bridge, "block")!!
-        assertEquals(2, generated.getAsJsonObject("routing").getAsJsonArray("rules").size())
+        assertEquals(2, generated.config.getAsJsonObject("routing").getAsJsonArray("rules").size())
         assertEquals(before, bridge)
         for (unsafe in listOf(Modules.PathKind.ImportedJson, Modules.PathKind.Measurement, Modules.PathKind.ProxyChain)) {
             assertNull(AndroidModuleRuntimePolicy.managedFoxCopy(scope.copy(path = unsafe), withAds, bridge, "block"))
             assertNull(AndroidModuleRuntimePolicy.generatedXray(scope.copy(path = unsafe), withAds))
         }
+    }
+
+    @Test fun managedFoxReceiptTracksIndependentNewDomainRulesNotMatchingExistingRows() {
+        val scope = Modules.Scope(0, Modules.Mode.Vpn, Modules.PathKind.ManagedFoxBridge,
+            blockRouteAvailable = true, udp443AlreadyEnforced = true)
+        val bridge = JsonParser.parseString("""{"outbounds":[{"tag":"block","protocol":"blackhole"}],"dns":{},"routing":{"rules":[
+            {"type":"field","network":"udp","port":"443","outboundTag":"block"},
+            {"type":"field","domain":["domain:app-measurement.com"],"outboundTag":"block"},
+            {"type":"field","domain":["domain:doubleclick.net"],"outboundTag":"block"}
+        ]}}""").asJsonObject
+        val before = bridge.deepCopy()
+        val previousRules = before.getAsJsonObject("routing").getAsJsonArray("rules").toList()
+        for ((ads, trackers) in listOf(true to false, false to true, true to true)) {
+            val values = Modules.Values(ads = ads, trackers = trackers, udp443 = true, postConnectCheck = true)
+            val built = AndroidModuleRuntimePolicy.managedFoxCopy(scope, Modules.Snapshot(0, values), bridge, "block")!!
+            val emitted = built.config.getAsJsonObject("routing").getAsJsonArray("rules").toList()
+            assertEquals(previousRules, emitted.drop(1))
+            val domains = emitted.first().asJsonObject.getAsJsonArray("domain").map { it.asString }
+            val expected = ((if (ads) ConnectionAdBlock.adFamilies else emptyList()) +
+                (if (trackers) ConnectionAdBlock.trackerFamilies else emptyList())).map { "domain:$it" }
+            assertEquals(expected, domains)
+            assertEquals(domains, built.insertedDomains)
+            val evidence = AndroidModuleLifecycle514.Evidence.forManagedFoxBridge(scope, values, built)
+            assertEquals(values, evidence.requestedModuleValues)
+            assertEquals(ads, evidence.appliedModuleValues.ads)
+            assertEquals(trackers, evidence.appliedModuleValues.trackers)
+            assertTrue(evidence.omittedDomainRules.isEmpty())
+        }
+        assertEquals(before, bridge)
+    }
+
+    @Test fun managedFoxNoOpNeverCreditsExistingAdvertisementRulesAndRootKeepsLegacyCopy() {
+        val scope = Modules.Scope(0, Modules.Mode.Vpn, Modules.PathKind.ManagedFoxBridge, blockRouteAvailable = true)
+        val values = Modules.Values(ads = true, trackers = true)
+        val snapshot = Modules.Snapshot(0, values)
+        val wrongOutbound = """{"outbounds":[{"tag":"block","protocol":"freedom"}],"routing":{"rules":[
+            {"type":"field","domain":["domain:doubleclick.net","domain:app-measurement.com"],"outboundTag":"block"}
+        ]}}"""
+        for (invalid in listOf(wrongOutbound, """{"outbounds":[{"tag":"block","protocol":"blackhole"}],"routing":{}}""")) {
+            val bridge = JsonParser.parseString(invalid).asJsonObject
+            val before = bridge.deepCopy()
+            val receipt = AndroidModuleRuntimePolicy.managedFoxCopy(scope, snapshot, bridge, "block")
+            assertNull(receipt)
+            val verified = AndroidModuleLifecycle514.Evidence.forManagedFoxBridge(scope, values, receipt)
+            assertFalse(verified.appliedModuleValues.ads)
+            assertFalse(verified.appliedModuleValues.trackers)
+            assertEquals(setOf(Modules.Module.Ads, Modules.Module.Trackers), verified.omittedDomainRules)
+            assertEquals(before, bridge)
+        }
+        val root = scope.copy(mode = Modules.Mode.Root)
+        val valid = JsonParser.parseString(wrongOutbound.replace("freedom", "blackhole")).asJsonObject
+        val receipt = AndroidModuleRuntimePolicy.managedFoxCopy(root, snapshot, valid, "block")!!
+        assertNotEquals(valid, receipt.config)
+        assertTrue(receipt.insertedDomains.isEmpty())
+        assertFalse(AndroidModuleLifecycle514.Evidence.forManagedFoxBridge(root, values, receipt).appliedModuleValues.ads)
     }
 
     @Test fun changesInLegacySettingsRemainLiveAndOptionalDiagnosticReadsOnlyItsKey() {

@@ -16,15 +16,27 @@ internal class AndroidModuleLifecycle514(private val clockMs: () -> Long) {
                 scope: AndroidManagedModules.Scope, requested: AndroidManagedModules.Values, domains: List<String>,
             ): Evidence {
                 val eligible = from(scope, requested)
-                if (!ModuleDomainExceptions514.isQualifiedScope(scope)) return eligible
-                val ads = eligible.appliedModuleValues.ads && ConnectionAdBlock.adFamilies.any { "domain:$it" in domains }
-                val trackers = eligible.appliedModuleValues.trackers &&
+                return if (ModuleDomainExceptions514.isQualifiedScope(scope)) eligible.withInsertedDomains(domains) else eligible
+            }
+
+            fun forManagedFoxBridge(
+                scope: AndroidManagedModules.Scope, requested: AndroidManagedModules.Values,
+                copy: ConnectionAdBlock.BridgeCopy?,
+            ): Evidence {
+                val eligible = from(scope, requested)
+                return eligible.withInsertedDomains(copy?.insertedDomains.orEmpty()
+                    .takeIf { scope.path == AndroidManagedModules.PathKind.ManagedFoxBridge }.orEmpty())
+            }
+
+            private fun Evidence.withInsertedDomains(domains: List<String>): Evidence {
+                val ads = appliedModuleValues.ads && ConnectionAdBlock.adFamilies.any { "domain:$it" in domains }
+                val trackers = appliedModuleValues.trackers &&
                     ConnectionAdBlock.trackerFamilies.any { "domain:$it" in domains }
                 val omitted = buildSet {
-                    if (eligible.appliedModuleValues.ads && !ads) add(AndroidManagedModules.Module.Ads)
-                    if (eligible.appliedModuleValues.trackers && !trackers) add(AndroidManagedModules.Module.Trackers)
+                    if (appliedModuleValues.ads && !ads) add(AndroidManagedModules.Module.Ads)
+                    if (appliedModuleValues.trackers && !trackers) add(AndroidManagedModules.Module.Trackers)
                 }
-                return eligible.copy(appliedModuleValues = eligible.appliedModuleValues.copy(ads = ads, trackers = trackers),
+                return copy(appliedModuleValues = appliedModuleValues.copy(ads = ads, trackers = trackers),
                     omittedDomainRules = omitted)
             }
         }

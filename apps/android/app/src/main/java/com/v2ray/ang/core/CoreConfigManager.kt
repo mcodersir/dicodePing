@@ -288,11 +288,11 @@ object CoreConfigManager {
                 actualMode = actualMode,
             ).copy(diagnosticPathAvailable = actualMode != null && modules?.values?.postConnectCheck == true &&
                 ActiveRouteDiagnostic514.eligiblePort(json.toString()) != null)
+            val snapshot = checkNotNull(modules)
+            val applied = AndroidModuleRuntimePolicy.managedFoxCopy(scope, snapshot, json, AppConfig.TAG_BLOCKED)
+            if (applied != null) json = applied.config
             if (actualMode != null) result.moduleRuntimeEvidence =
-                AndroidModuleLifecycle514.Evidence.from(scope, checkNotNull(modules).values)
-            AndroidModuleRuntimePolicy.managedFoxCopy(
-                scope, checkNotNull(modules), json, AppConfig.TAG_BLOCKED,
-            )?.let { json = it }
+                AndroidModuleLifecycle514.Evidence.forManagedFoxBridge(scope, snapshot.values, applied)
         }
 
         // Last, so that the entries for the Aether core go after everything else the app adds.

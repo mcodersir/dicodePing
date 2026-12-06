@@ -14,6 +14,7 @@ public class CoreManager
 
     private ProcessService? _processService;
     private readonly DesktopCoreExitEvidence<ProcessService> _exitEvidence = new();
+    private readonly DesktopAutomaticCheckLifetime<ProcessService> _automaticChecks = new();
     private DesktopManagedFilterSessionReceipt<ProcessService>? _managedFilterReceipt;
     private ProcessService? _processPreService;
     private ProcessService? _foxProcess;
@@ -50,6 +51,20 @@ public class CoreManager
         var state = receipt.Read(Volatile.Read(ref _processService), SessionId, IsRunning);
         return ReferenceEquals(receipt, Volatile.Read(ref _managedFilterReceipt)) && IsRunning &&
             receipt.Session == SessionId ? state : default;
+    }
+
+    internal DesktopAutomaticCheckLifetime<ProcessService>.Lease? ReadAutomaticCheckLease()
+    {
+        var lease = _automaticChecks.Read();
+        return lease is not null && IsCurrentAutomaticCheckLease(lease) ? lease : null;
+    }
+
+    internal bool IsCurrentAutomaticCheckLease(DesktopAutomaticCheckLifetime<ProcessService>.Lease lease)
+    {
+        if (!_automaticChecks.IsCurrent(lease) || lease.Session != SessionId) return false;
+        try { return IsRunning && _automaticChecks.IsCurrent(lease); }
+        catch (InvalidOperationException) { return false; }
+        catch (System.ComponentModel.Win32Exception) { return false; }
     }
 
     public event Func<int, Task>? UnexpectedExit;
@@ -244,7 +259,12 @@ public class CoreManager
             }, warpOwner.Owner);
             warpOwner.Transfer();
             _foxProcess = helper;
-            helper.Exited += code => { if (ReferenceEquals(_foxProcess, helper) && !helper.StopRequested && Volatile.Read(ref _intentionalStopDepth) == 0) _ = StopAfterBridgeFailureAsync(code, helper); };
+            helper.Exited += code =>
+            {
+                _automaticChecks.RetireOwner(helper);
+                if (ReferenceEquals(_foxProcess, helper) && !helper.StopRequested && Volatile.Read(ref _intentionalStopDepth) == 0)
+                    _ = StopAfterBridgeFailureAsync(code, helper);
+            };
         }
         // A SOCKS inbound can start even when its localhost upstream is absent.
         // Refuse that broken chain before claiming a running tunnel.
@@ -281,6 +301,12 @@ public class CoreManager
             RequestedLocalPort = mainContext.RequestedLocalPort;
             var session = Interlocked.Increment(ref _sessionId);
             _chainReady = true;
+            if (IsRunning)
+            {
+                var checkLease = _automaticChecks.Publish(session, _processService, _processPreService, _foxProcess);
+                // An exit may have happened just before the lease was published.
+                if (!IsRunning) _automaticChecks.Retire(checkLease);
+            }
             if (prepared is { Core: ECoreType.Xray } && prepared.IsCurrent(AppManager.Instance.Config) &&
                 result.ManagedFilterStartup.IsKnown && IsRunning)
                 Volatile.Write(ref _managedFilterReceipt, new(_processService, session, result.ManagedFilterStartup));
@@ -416,6 +442,7 @@ public class CoreManager
 
     private async Task CoreStopExclusive(bool keepEntryHop = false)
     {
+        _automaticChecks.Retire();
         _exitEvidence.RetirePrimary();
         Volatile.Write(ref _managedFilterReceipt, null);
         _chainReady = false;
@@ -480,6 +507,7 @@ public class CoreManager
         _exitEvidence.BeginPrimary(proc);
         proc.Exited += exitCode =>
         {
+            _automaticChecks.RetireOwner(proc);
             if (ReferenceEquals(_processService, proc)
                 && !proc.StopRequested
                 && Volatile.Read(ref _intentionalStopDepth) == 0)
@@ -512,6 +540,7 @@ public class CoreManager
                 }
                 _processPreService = proc;
                 proc.Exited += code => {
+                    _automaticChecks.RetireOwner(proc);
                     if (ReferenceEquals(_processPreService, proc) && !proc.StopRequested && Volatile.Read(ref _intentionalStopDepth) == 0)
                         _ = StopAfterBridgeFailureAsync(code, proc);
                 };

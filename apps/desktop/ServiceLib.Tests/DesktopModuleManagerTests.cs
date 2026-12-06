@@ -1,5 +1,6 @@
 using ServiceLib.Enums;
 using ServiceLib.Handler;
+using ServiceLib.Manager;
 using ServiceLib.Services;
 using Xunit;
 
@@ -235,6 +236,103 @@ public sealed class DesktopModuleManagerTests
     [InlineData("file:///private", false)]
     public void AutomaticEndpointNeverCarriesUrlCredentialsOrQuery(string url, bool accepted) =>
         Assert.Equal(accepted, ConnectionHandler.IsSafeAutomaticTestUrl(url));
+
+    [Theory]
+    [InlineData("stop")]
+    [InlineData("primary")]
+    [InlineData("bridge")]
+    [InlineData("fox")]
+    [InlineData("replacement")]
+    public async Task RetiringReadyOwnerCancelsRunningOptionalCheckWithoutStaleHistory(string reason)
+    {
+        var clock = new TestClock();
+        var manager = New(clock);
+        var lifetime = new DesktopAutomaticCheckLifetime<object>();
+        var primary = new object();
+        var bridge = new object();
+        var fox = new object();
+        var old = lifetime.Publish(1, primary, bridge, fox);
+        var entered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var active = manager.RunAutomaticCheckAsync(old.Session, true, async token =>
+        {
+            entered.SetResult();
+            await Task.Delay(Timeout.InfiniteTimeSpan, token);
+            return 77;
+        }, value => value, -1, old.Token, currentConsent: () => lifetime.IsCurrent(old));
+        await entered.Task.WaitAsync(TimeSpan.FromSeconds(2), TestContext.Current.CancellationToken);
+
+        var newer = new object();
+        switch (reason)
+        {
+            case "stop": lifetime.Retire(); break;
+            case "primary": lifetime.RetireOwner(primary); break;
+            case "bridge": lifetime.RetireOwner(bridge); break;
+            case "fox": lifetime.RetireOwner(fox); break;
+            case "replacement": lifetime.Publish(2, newer, null, null); break;
+            default: throw new InvalidOperationException();
+        }
+
+        Assert.False(lifetime.IsCurrent(old));
+        Assert.True(old.Token.IsCancellationRequested);
+        Assert.Equal(-1, await active.WaitAsync(TimeSpan.FromSeconds(2), TestContext.Current.CancellationToken));
+        Assert.Empty(manager.ReadHealth());
+        Assert.Empty(manager.ReadRecentRouteChecks());
+
+        var next = lifetime.Read() ?? lifetime.Publish(2, newer, null, null);
+        lifetime.RetireOwner(primary);
+        lifetime.RetireOwner(bridge);
+        lifetime.RetireOwner(fox);
+        lifetime.Retire(old);
+        Assert.True(lifetime.IsCurrent(next));
+        Assert.False(next.Token.IsCancellationRequested);
+        clock.Advance(TimeSpan.FromSeconds(31));
+        Assert.Equal(21, await manager.RunAutomaticCheckAsync(next.Session, true, _ => Task.FromResult(21),
+            value => value, -1, next.Token, currentConsent: () => lifetime.IsCurrent(next)));
+    }
+
+    [Fact]
+    public void RetiredLeaseCannotIssueLiveTokenToALateReader()
+    {
+        var lifetime = new DesktopAutomaticCheckLifetime<object>();
+        var lease = lifetime.Publish(1, new object(), null, null);
+        lifetime.RetireOwner(new object());
+        Assert.True(lifetime.IsCurrent(lease));
+        lifetime.Retire();
+        Assert.Null(lifetime.Read());
+        Assert.True(lease.Token.IsCancellationRequested);
+    }
+
+    [Fact]
+    public async Task RetirementClosesAnInFlightOwnedLoopbackHttpTransaction()
+    {
+        var testToken = TestContext.Current.CancellationToken;
+        using var limit = CancellationTokenSource.CreateLinkedTokenSource(testToken);
+        limit.CancelAfter(TimeSpan.FromSeconds(4));
+        using var listener = new System.Net.Sockets.TcpListener(System.Net.IPAddress.Loopback, 0);
+        listener.Start();
+        var address = (System.Net.IPEndPoint)listener.LocalEndpoint;
+        var proxy = new System.Net.WebProxy($"http://127.0.0.1:{address.Port}");
+        var lifetime = new DesktopAutomaticCheckLifetime<object>();
+        var lease = lifetime.Publish(1, new object(), null, null);
+        var manager = New();
+        var result = manager.RunAutomaticCheckAsync(lease.Session, true,
+            token => ProxyHealthProbe.MeasureAsync("http://owned.invalid/generate_204", proxy,
+                TimeSpan.FromSeconds(15), token, 1),
+            value => value, -1, lease.Token, currentConsent: () => lifetime.IsCurrent(lease));
+        using var accepted = await listener.AcceptTcpClientAsync(limit.Token);
+        using var stream = accepted.GetStream();
+        using var reader = new StreamReader(stream);
+        Assert.Equal("GET http://owned.invalid/generate_204 HTTP/1.1", await reader.ReadLineAsync(limit.Token));
+        string? line;
+        do { line = await reader.ReadLineAsync(limit.Token); } while (!string.IsNullOrEmpty(line));
+        Assert.NotNull(line);
+
+        // Owned endpoint deliberately never replies or forwards the request.
+        lifetime.Retire();
+        Assert.Equal(-1, await result.WaitAsync(TimeSpan.FromSeconds(2), limit.Token));
+        Assert.Null(await reader.ReadLineAsync(limit.Token));
+        Assert.Empty(manager.ReadRecentRouteChecks());
+    }
 
     private static DesktopModuleManager New(TimeProvider? clock = null) =>
         new(ModuleCatalogData514.Json, clock ?? TimeProvider.System);

@@ -36,6 +36,27 @@ class AndroidModuleLifecycle514Test {
         assertEquals(AndroidModuleLifecycle514.Reason.MandatoryRule, state.reason)
     }
 
+    @Test fun managedFoxNoOpIsNotEffectiveAndStaleFilterEvidenceCannotReplaceIt() {
+        val scope = vpn.copy(path = AndroidManagedModules.PathKind.ManagedFoxBridge, udp443AlreadyEnforced = true)
+        val values = AndroidManagedModules.Values(ads = true, trackers = true)
+        val x = AndroidModuleLifecycle514 { 0L }
+        x.begin("old")
+        x.begin("new")
+        x.configure("new", AndroidModuleLifecycle514.Evidence.forManagedFoxBridge(scope, values, null), null)
+        x.configure("old", AndroidModuleLifecycle514.Evidence.from(scope, values), null)
+        x.ready("new")
+        val states = x.states().associateBy { it.moduleId }
+        for (id in listOf("ad_block", "anti_tracking")) {
+            val state = states.getValue(id)
+            assertEquals(true, state.desired)
+            assertFalse(state.effective)
+            assertEquals(AndroidModuleLifecycle514.Reason.DomainRuleNotIncluded, state.reason)
+        }
+        assertEquals(AndroidModuleLifecycle514.Reason.MandatoryRule, states.getValue("udp_443_block").reason)
+        x.invalidate()
+        assertTrue(x.states().none { it.effective })
+    }
+
     @Test fun wrongModeOwnershipAndUnknownInboundRejectOptionalCheck() {
         for (invalid in listOf(
             life(vpn.copy(mode = AndroidManagedModules.Mode.Root)),

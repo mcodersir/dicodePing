@@ -13,6 +13,8 @@ internal object ConnectionAdBlock {
 
     data class Plan(val domainRules: List<String>, val dnsHosts: Map<String, List<String>>, val blockUdp443: Boolean)
 
+    data class BridgeCopy(val config: JsonObject, val insertedDomains: List<String>)
+
     // Stable bit positions in persisted settings: never reorder/reuse entries.
     // Generic CDNs, identity endpoints and YouTube video delivery are intentionally absent.
     val adFamilies = listOf(
@@ -46,16 +48,16 @@ internal object ConnectionAdBlock {
     fun applyToManagedBridge(
         json: JsonObject, enabled: Boolean, path: ProfilePath, blockTag: String,
         trackers: Boolean = false, udp443: Boolean = false,
-    ) {
-        val active = plan(enabled, path, trackers, udp443) ?: return
-        if (path != ProfilePath.ManagedFox) return
-        val outbounds = json.getAsJsonArray("outbounds") ?: return
+    ): List<String> {
+        val active = plan(enabled, path, trackers, udp443) ?: return emptyList()
+        if (path != ProfilePath.ManagedFox) return emptyList()
+        val outbounds = json.getAsJsonArray("outbounds") ?: return emptyList()
         if (outbounds.none { element ->
                 element.isJsonObject && element.asJsonObject.get("tag")?.asString == blockTag &&
                     element.asJsonObject.get("protocol")?.asString == "blackhole"
-            }) return
-        val routing = json.getAsJsonObject("routing") ?: return
-        val rules = routing.getAsJsonArray("rules") ?: return
+            }) return emptyList()
+        val routing = json.getAsJsonObject("routing") ?: return emptyList()
+        val rules = routing.getAsJsonArray("rules") ?: return emptyList()
         if (active.dnsHosts.isNotEmpty()) json.getAsJsonObject("dns")?.let { dns ->
             val hosts = dns.getAsJsonObject("hosts") ?: JsonObject()
             active.dnsHosts.forEach { (domain, addresses) ->
@@ -83,5 +85,6 @@ internal object ConnectionAdBlock {
             })
             rules.forEach { add(it) }
         })
+        return active.domainRules
     }
 }

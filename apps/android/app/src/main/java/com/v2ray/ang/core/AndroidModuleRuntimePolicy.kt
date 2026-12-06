@@ -69,7 +69,7 @@ internal object AndroidModuleRuntimePolicy {
         snapshot: AndroidManagedModules.Snapshot,
         generated: JsonObject,
         blockTag: String,
-    ): JsonObject? {
+    ): ConnectionAdBlock.BridgeCopy? {
         if (scope.path != AndroidManagedModules.PathKind.ManagedFoxBridge || !scope.blockRouteAvailable) return null
         val values = snapshot.values
         if (!values.ads && !values.trackers && !values.udp443) return null
@@ -91,7 +91,8 @@ internal object AndroidModuleRuntimePolicy {
         with(effective.values) {
             ConnectionAdBlock.applyToManagedBridge(copy, ads, ConnectionAdBlock.ProfilePath.ManagedFox, blockTag, trackers, udp443)
         }
-        return copy.takeUnless { it == generated }
+        // Root keeps its pre-existing rules, but never emits managed-domain evidence.
+        return if (copy == generated) null else ConnectionAdBlock.BridgeCopy(copy, emptyList())
     }
 
     private fun JsonObject.string(key: String): String? =

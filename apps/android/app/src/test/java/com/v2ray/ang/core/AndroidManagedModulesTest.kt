@@ -85,7 +85,7 @@ class AndroidManagedModulesTest {
         val fox = vpn.copy(path = Modules.PathKind.ManagedFoxBridge)
         val result = Modules.managedFoxBridgeCopy(fox, prefs, owned, "blocked")
         assertNotNull(result)
-        assertEquals(2, result!!.getAsJsonObject("routing").getAsJsonArray("rules").size())
+        assertEquals(2, result!!.config.getAsJsonObject("routing").getAsJsonArray("rules").size())
         assertEquals(before, owned)
         assertNull(Modules.managedFoxBridgeCopy(fox, prefs, owned, "unknown"))
     }

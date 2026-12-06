@@ -125,7 +125,7 @@ class ModuleDomainExceptions514Test {
         val fox = vpn.copy(path = Modules.PathKind.ManagedFoxBridge, udp443AlreadyEnforced = true)
         val json = JsonParser.parseString("""{"outbounds":[{"tag":"block","protocol":"blackhole"}],"dns":{"hosts":{}},"routing":{"rules":[{"type":"field","network":"udp","port":"443","outboundTag":"block"}]}}""").asJsonObject
         val untouched = json.deepCopy()
-        val built = AndroidModuleRuntimePolicy.managedFoxCopy(fox, Modules.Snapshot(0, filters.copy(udp443 = true)), json, "block")!!
+        val built = AndroidModuleRuntimePolicy.managedFoxCopy(fox, Modules.Snapshot(0, filters.copy(udp443 = true)), json, "block")!!.config
         assertEquals(14, built.getAsJsonObject("dns").getAsJsonObject("hosts").size())
         assertEquals(1, built.getAsJsonObject("routing").getAsJsonArray("rules").count { it.asJsonObject.get("port")?.asString == "443" })
         assertEquals(untouched, json)
