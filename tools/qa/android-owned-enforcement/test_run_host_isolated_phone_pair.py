@@ -1,34 +1,38 @@
-import io
-import json
 from pathlib import Path
+import tempfile
 import unittest
 from unittest.mock import patch
-from zipfile import ZipFile
 
 import run_host_isolated_phone_pair as gate
 
 
 def authorized():
     return {"GITHUB_ACTIONS": "true", "RUNNER_ENVIRONMENT": "github-hosted",
-            "GITHUB_REPOSITORY": gate.REPO, "GITHUB_REF": gate.SOURCE_REF,
-            "GITHUB_SHA": "a" * 40, "QA_SOURCE": "a" * 40, "QA_WORKFLOW_SHA": "b" * 40,
-            "GITHUB_REPOSITORY_ID": "123", "QA_RUN_ID": "321", "QA_RUN_ATTEMPT": "1",
-            "QA_ARTIFACT_ID": "555", "QA_ARTIFACT_SHA256": "c" * 64, "QA_DEBUG_SHA256": "d" * 64,
-            "QA_INSTRUMENTATION_SHA256": "e" * 64, "GH_TOKEN": "fixture-only"}
+            "GITHUB_REPOSITORY": gate.REPO, "GITHUB_REF": gate.PRODUCER_REF,
+            "GITHUB_EVENT_NAME": "push",
+            "GITHUB_WORKFLOW_REF": f"{gate.REPO}/{gate.PRODUCER_PATH}@{gate.PRODUCER_REF}",
+            "GITHUB_SHA": "b" * 40, "GITHUB_WORKFLOW_SHA": "b" * 40,
+            "QA_SOURCE": "a" * 40, "QA_WORKFLOW_SHA": "b" * 40,
+            "GITHUB_RUN_ID": "321", "GITHUB_RUN_ATTEMPT": "1",
+            "QA_DEBUG_SHA256": "d" * 64, "QA_INSTRUMENTATION_SHA256": "e" * 64,
+            "QA_NATIVE_SHA256": "f" * 64, "QA_PROVENANCE_SHA256": "1" * 64}
 
 
 class OwnedPairHostTest(unittest.TestCase):
-    def test_explicit_opt_in_and_exact_authorized_source(self):
+    def test_explicit_opt_in_and_exact_same_job_source_without_any_token(self):
         with self.assertRaises(SystemExit):
             gate.parse_args(["--sdk", "/local"])
         self.assertTrue(gate.parse_args(["--sdk", "/local",
                         "--i-confirm-two-disposable-staging-avds"]).i_confirm_two_disposable_staging_avds)
         gate.admission(authorized())
-        for field in ("GH_TOKEN", "GITHUB_ACTIONS", "QA_SOURCE", "GITHUB_REF", "QA_ARTIFACT_SHA256"):
+        for field in ("GITHUB_RUN_ID", "GITHUB_WORKFLOW_REF", "GITHUB_WORKFLOW_SHA", "QA_SOURCE",
+                      "GITHUB_REF", "QA_NATIVE_SHA256", "QA_PROVENANCE_SHA256"):
             env = authorized()
             env.pop(field)
             with self.subTest(field=field), self.assertRaises(ValueError):
                 gate.admission(env)
+        with self.assertRaises(ValueError):
+            gate.admission(dict(authorized(), GITHUB_EVENT_NAME="pull_request"))
 
     def test_missing_kvm_or_sdk_avd_fails_before_network_provisioning(self):
         with self.assertRaisesRegex(ValueError, "KVM"):
@@ -39,32 +43,47 @@ class OwnedPairHostTest(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "system.img"):
                 gate.check_host(Path("/missing-sdk"), Path("/missing-jdk"), kvm=Path("/dev/null"))
 
-    def test_staging_producer_requires_exact_artifact_attempt_and_direct_source_parent(self):
+    def test_exact_workflow_commit_has_only_the_candidate_source_as_parent(self):
         pins = gate.admission(authorized())
-        repo = {"id": 123, "full_name": gate.REPO}
-        run = {"id": 321, "run_attempt": 1, "path": gate.PRODUCER_PATH, "head_branch": gate.PRODUCER_BRANCH,
-               "head_sha": "b" * 40, "event": "push", "status": "completed", "conclusion": "success",
-               "repository": repo, "head_repository": repo}
-        artifact = {"id": 555, "name": gate.PURPOSE, "expired": False, "digest": "sha256:" + "c" * 64,
-                    "size_in_bytes": 100, "workflow_run": {"id": 321, "head_branch": gate.PRODUCER_BRANCH,
-                    "head_sha": "b" * 40, "repository_id": 123, "head_repository_id": 123}}
-        commit = {"sha": "b" * 40, "parents": [{"sha": "a" * 40}]}
-        gate.check_run(run, artifact, commit, pins)
-        for override in ({"run_attempt": 2}, {"event": "pull_request"}, {"head_branch": "main"}):
-            with self.subTest(override=override), self.assertRaises(ValueError):
-                gate.check_run(dict(run, **override), artifact, commit, pins)
-        with self.assertRaises(ValueError):
-            gate.check_run(run, {"id": 555}, commit, pins)
-        with self.assertRaises(ValueError):
-            gate.check_run(run, artifact, dict(commit, parents=[{"sha": "f" * 40}]), pins)
+        gate.check_lineage(" ".join(["b" * 40, "a" * 40]), pins)
+        for line in ("b" * 40, " ".join(["b" * 40, "f" * 40]), " ".join(["b" * 40, "a" * 40, "f" * 40])):
+            with self.subTest(line=line), self.assertRaises(ValueError):
+                gate.check_lineage(line, pins)
 
-    def test_unrecognized_archive_fails_before_accepting_a_provenance_record(self):
-        output = io.BytesIO()
-        with ZipFile(output, "w") as archive:
-            archive.writestr("provenance.json", json.dumps({"source": "a" * 40}))
-            archive.writestr("malicious-path", "fixture")
-        with ZipFile(output) as archive, self.assertRaises(ValueError):
-            gate.verify_archive(archive, gate.admission(authorized()), "c" * 40)
+    def test_manifest_binds_exact_same_run_attempt_local_bytes_and_signer(self):
+        pins = gate.admission(authorized())
+        entries = {"debug.apk": {"sha256": pins["QA_DEBUG_SHA256"], "size": 20},
+                   "instrumentation.apk": {"sha256": pins["QA_INSTRUMENTATION_SHA256"], "size": 12},
+                   "native-inputs.sha256": {"sha256": pins["QA_NATIVE_SHA256"], "size": 9}}
+        report = {"schema": 1, "purpose": gate.PURPOSE, "source_sha": pins["QA_SOURCE"],
+                  "source_tree": "c" * 40, "source_ref": gate.SOURCE_REF,
+                  "workflow_sha": pins["QA_WORKFLOW_SHA"], "workflow_ref": gate.PRODUCER_REF,
+                  "workflow_path": gate.PRODUCER_PATH, "event": "push", "repository": gate.REPO, "run_id": 321,
+                  "run_attempt": 1, "abi": "x86_64", "app_id": gate.APP, "instrumentation_id": gate.TEST,
+                  "runner": gate.TEST_RUNNER, "signer_sha256": "a" * 64, "artifacts": entries}
+        self.assertEqual("a" * 64, gate.check_manifest(report, pins, "c" * 40, entries))
+        for override in ({"run_attempt": 2}, {"run_id": 322}, {"source_sha": "f" * 40},
+                         {"workflow_sha": "f" * 40}, {"abi": "arm64-v8a"}, {"artifacts": {}}):
+            with self.subTest(override=override), self.assertRaises(ValueError):
+                gate.check_manifest(dict(report, **override), pins, "c" * 40, entries)
+        with self.assertRaises(ValueError):
+            gate.load_manifest(b'{"run_id":1,"run_id":2}')
+
+    def test_owned_regular_file_only_and_sha_verified_bytes(self):
+        with tempfile.TemporaryDirectory() as work:
+            folder = Path(work)
+            data = folder / "debug.apk"
+            data.write_bytes(b"fixture")
+            expected = gate.hashlib.sha256(b"fixture").hexdigest()
+            self.assertEqual({"size": 7, "sha256": expected}, gate.copy_regular(
+                data, folder / "copied.apk", expected, 128))
+            self.assertEqual(b"fixture", (folder / "copied.apk").read_bytes())
+            symlink = folder / "link"
+            symlink.symlink_to(data)
+            with self.assertRaises(ValueError):
+                gate.copy_regular(symlink, folder / "not-copied", expected, 128)
+            with self.assertRaises(ValueError):
+                gate.copy_regular(data, folder / "wrong-digest", "a" * 64, 128)
 
 
 if __name__ == "__main__":

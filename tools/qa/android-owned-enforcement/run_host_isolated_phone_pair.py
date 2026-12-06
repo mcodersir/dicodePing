@@ -12,8 +12,6 @@ import stat
 import subprocess
 import sys
 import tempfile
-import urllib.request
-from zipfile import ZipFile
 
 REPO = "mcodersir/dicodePing"
 PRODUCER_BRANCH = "qa/android-owned-apks-514"
@@ -23,10 +21,12 @@ TEST_RUNNER = "androidx.test.runner.AndroidJUnitRunner"
 APP = "ir.dicode.ping.fdroid"
 TEST = APP + ".test"
 SOURCE_REF = "refs/heads/codex/dev-5.1.4"
+PRODUCER_REF = "refs/heads/" + PRODUCER_BRANCH
+STAGED = Path("owned-test-apks-514/artifact")
 SDK_IMAGE = Path("system-images/android-36/google_apis/x86_64")
 HERE = Path(__file__).resolve().parent
 DATA = ("debug.apk", "instrumentation.apk", "native-inputs.sha256")
-MAX_ARCHIVE = 512 << 20
+MAX_PAIR_BYTES = 512 << 20
 
 
 def require(condition, reason):
@@ -43,20 +43,24 @@ def parse_args(argv=None):
 
 def admission(env):
     require(env.get("GITHUB_ACTIONS") == "true" and env.get("RUNNER_ENVIRONMENT") == "github-hosted" and
-            env.get("GITHUB_REPOSITORY") == REPO and env.get("GITHUB_REF") == SOURCE_REF,
-            "only the exact development ref on an owned GitHub-hosted runner is allowed")
-    require(bool(env.get("GH_TOKEN")), "built-in read-only workflow token missing")
+            env.get("GITHUB_REPOSITORY") == REPO and env.get("GITHUB_REF") == PRODUCER_REF and
+            env.get("GITHUB_WORKFLOW_REF") == f"{REPO}/{PRODUCER_PATH}@{PRODUCER_REF}" and
+            env.get("GITHUB_EVENT_NAME") == "push",
+            "only the exact same-job GitHub-hosted staging producer is allowed")
     pins = {}
     for key in ("QA_SOURCE", "QA_WORKFLOW_SHA"):
         value = env.get(key, "")
         require(re.fullmatch(r"[a-f0-9]{40}", value) is not None, "malformed exact commit pin")
         pins[key] = value
-    require(env.get("GITHUB_SHA") == pins["QA_SOURCE"], "runner checkout source not selected")
-    for key in ("GITHUB_REPOSITORY_ID", "QA_RUN_ID", "QA_RUN_ATTEMPT", "QA_ARTIFACT_ID"):
+    require(env.get("GITHUB_SHA") == pins["QA_WORKFLOW_SHA"] and
+            env.get("GITHUB_WORKFLOW_SHA") == pins["QA_WORKFLOW_SHA"] and
+            pins["QA_WORKFLOW_SHA"] != pins["QA_SOURCE"],
+            "workflow/source pins do not match this producing job")
+    for key in ("GITHUB_RUN_ID", "GITHUB_RUN_ATTEMPT"):
         value = env.get(key, "")
-        require(re.fullmatch(r"[1-9][0-9]{0,18}", value) is not None, "malformed artifact/run id")
+        require(re.fullmatch(r"[1-9][0-9]{0,18}", value) is not None, "malformed producing run identity")
         pins[key] = int(value)
-    for key in ("QA_ARTIFACT_SHA256", "QA_DEBUG_SHA256", "QA_INSTRUMENTATION_SHA256"):
+    for key in ("QA_DEBUG_SHA256", "QA_INSTRUMENTATION_SHA256", "QA_NATIVE_SHA256", "QA_PROVENANCE_SHA256"):
         value = env.get(key, "")
         require(re.fullmatch(r"[a-f0-9]{64}", value) is not None, "independent SHA-256 pin missing")
         pins[key] = value
@@ -77,57 +81,89 @@ def check_host(sdk, java, kvm=Path("/dev/kvm")):
         require(path.is_file() and os.access(path, os.X_OK), f"preinstalled SDK/JDK tool missing: {path.name}")
 
 
-def check_run(run, artifact, commit, pins):
-    for key in ("repository", "head_repository"):
-        repo = run.get(key) or {}
-        require(repo.get("id") == pins["GITHUB_REPOSITORY_ID"] and repo.get("full_name") == REPO,
-                "producer repository differs")
-    expect = {"id": pins["QA_RUN_ID"], "run_attempt": pins["QA_RUN_ATTEMPT"], "path": PRODUCER_PATH,
-              "head_branch": PRODUCER_BRANCH, "head_sha": pins["QA_WORKFLOW_SHA"],
-              "event": "push", "status": "completed", "conclusion": "success"}
-    require(all(run.get(k) == v for k, v in expect.items()), "producer run/attempt/branch/workflow differs")
-    require(commit.get("sha") == pins["QA_WORKFLOW_SHA"] and
-            [p.get("sha") for p in (commit.get("parents") or [])] == [pins["QA_SOURCE"]],
-            "producer workflow commit must be a direct child of the source")
-    origin = artifact.get("workflow_run") or {}
-    require(artifact.get("id") == pins["QA_ARTIFACT_ID"] and artifact.get("name") == PURPOSE and
-            artifact.get("expired") is False and artifact.get("digest") == "sha256:" + pins["QA_ARTIFACT_SHA256"] and
-            type(artifact.get("size_in_bytes")) is int and 0 < artifact["size_in_bytes"] <= MAX_ARCHIVE and
-            origin.get("id") == pins["QA_RUN_ID"] and origin.get("head_branch") == PRODUCER_BRANCH and
-            origin.get("head_sha") == pins["QA_WORKFLOW_SHA"] and
-            origin.get("head_repository_id") == pins["GITHUB_REPOSITORY_ID"] and
-            origin.get("repository_id") == pins["GITHUB_REPOSITORY_ID"],
-            "immutable archive origin/digest differs")
+def check_lineage(parents, pins):
+    require(parents.split() == [pins["QA_WORKFLOW_SHA"], pins["QA_SOURCE"]],
+            "producer workflow commit must be a direct child of the reviewed source")
 
 
-def verify_archive(archive, pins, tree):
-    members = archive.infolist()
-    require(len(members) == 4 and {m.filename for m in members} == {*DATA, "provenance.json"} and
-            all(0 < m.file_size <= MAX_ARCHIVE and not m.is_dir() and not (m.flag_bits & 1) for m in members) and
-            sum(m.file_size for m in members) <= MAX_ARCHIVE and
-            archive.getinfo("provenance.json").file_size <= (16 << 10) and
-            archive.getinfo("native-inputs.sha256").file_size <= (128 << 10),
-            "archive shape, size or members invalid")
-    import check_dispatch_provenance as shared
-    report = shared.strict_json(archive.read("provenance.json"))
-    entries = {}
-    for filename in DATA:
-        with archive.open(filename) as stream:
-            entries[filename] = {"sha256": hashlib.file_digest(stream, "sha256").hexdigest(),
-                                 "size": archive.getinfo(filename).file_size}
+def owned(stage):
+    info = stage.lstat()
+    require(stat.S_ISDIR(info.st_mode) and info.st_uid == os.getuid() and not info.st_mode & 0o022,
+            "stage directory must be a real current-runner-owned directory")
+
+
+def file_identity(info):
+    return info.st_dev, info.st_ino, info.st_mode, info.st_uid, info.st_nlink, info.st_size, info.st_ctime_ns, info.st_mtime_ns
+
+
+def copy_regular(source, destination, expected, limit):
+    def trusted(info):
+        return (stat.S_ISREG(info.st_mode) and info.st_uid == os.getuid() and not info.st_mode & 0o022 and
+                info.st_nlink == 1 and 0 < info.st_size <= limit)
+    before = source.lstat()
+    require(trusted(before), "staged input must be a bounded regular file owned by this runner")
+    digest = hashlib.sha256()
+    size = 0
+    # Open a stable regular-file snapshot. Never follow symlinks or allow FIFO input.
+    fd = os.open(source, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+    with os.fdopen(fd, "rb") as stream, destination.open("xb") as target:
+        opened = os.fstat(stream.fileno())
+        require(trusted(opened) and file_identity(opened) == file_identity(before), "staged input changed before read")
+        while chunk := stream.read(1 << 20):
+            size += len(chunk)
+            require(size <= limit, "staged file exceeded bound")
+            digest.update(chunk)
+            target.write(chunk)
+        require(file_identity(os.fstat(stream.fileno())) == file_identity(opened) and size == opened.st_size,
+                "staged input changed during read")
+    require(digest.hexdigest() == expected, "independent staged digest differs")
+    return {"size": size, "sha256": digest.hexdigest()}
+
+
+def load_manifest(data):
+    def unique(items):
+        decoded = {}
+        for key, value in items:
+            require(key not in decoded, "duplicate provenance key")
+            decoded[key] = value
+        return decoded
+    report = json.loads(data, object_pairs_hook=unique)
+    require(type(report) is dict, "malformed provenance record")
+    return report
+
+
+def check_manifest(report, pins, tree, entries):
     expected = {"schema": 1, "purpose": PURPOSE, "source_sha": pins["QA_SOURCE"], "source_tree": tree,
-                "source_ref": SOURCE_REF, "workflow_sha": pins["QA_WORKFLOW_SHA"],
-                "workflow_ref": "refs/heads/" + PRODUCER_BRANCH, "workflow_path": PRODUCER_PATH, "event": "push",
-                "repository": REPO, "run_id": pins["QA_RUN_ID"], "run_attempt": pins["QA_RUN_ATTEMPT"],
-                "abi": "x86_64", "app_id": APP, "instrumentation_id": TEST, "runner": TEST_RUNNER,
+                "source_ref": SOURCE_REF, "workflow_sha": pins["QA_WORKFLOW_SHA"], "workflow_ref": PRODUCER_REF,
+                "workflow_path": PRODUCER_PATH, "event": "push", "repository": REPO, "run_id": pins["GITHUB_RUN_ID"],
+                "run_attempt": pins["GITHUB_RUN_ATTEMPT"], "abi": "x86_64", "app_id": APP,
+                "instrumentation_id": TEST, "runner": TEST_RUNNER,
                 "signer_sha256": report.get("signer_sha256"), "artifacts": entries}
     require(type(report.get("schema")) is int and type(report.get("run_id")) is int and
             type(report.get("run_attempt")) is int and report == expected and
-            re.fullmatch(r"[a-f0-9]{64}", report.get("signer_sha256") or "") is not None and
-            entries["debug.apk"]["sha256"] == pins["QA_DEBUG_SHA256"] and
-            entries["instrumentation.apk"]["sha256"] == pins["QA_INSTRUMENTATION_SHA256"],
-            "archive producer manifest or independent APK hashes differ")
+            type(report.get("signer_sha256")) is str and
+            re.fullmatch(r"[a-f0-9]{64}", report["signer_sha256"]) is not None,
+            "same-job producer manifest differs from the verified pins")
     return report["signer_sha256"]
+
+
+def stage_pair(runner_temp, destination, pins, tree):
+    stage = runner_temp / STAGED
+    for directory in (runner_temp, stage.parent, stage):
+        owned(directory)
+    require({path.name for path in stage.iterdir()} == {*DATA, "provenance.json"},
+            "expected exactly four same-job staged files")
+    limits = {"debug.apk": MAX_PAIR_BYTES, "instrumentation.apk": MAX_PAIR_BYTES,
+              "native-inputs.sha256": 128 << 10, "provenance.json": 16 << 10}
+    names = {"debug.apk": "QA_DEBUG_SHA256", "instrumentation.apk": "QA_INSTRUMENTATION_SHA256",
+             "native-inputs.sha256": "QA_NATIVE_SHA256", "provenance.json": "QA_PROVENANCE_SHA256"}
+    meta = {
+        file: copy_regular(stage / file, destination / file, pins[key], limits[file])
+        for file, key in names.items()
+    }
+    require(sum(entry["size"] for entry in meta.values()) <= MAX_PAIR_BYTES, "staged pair exceeded bound")
+    report = load_manifest((destination / "provenance.json").read_bytes())
+    return check_manifest(report, pins, tree, {file: meta[file] for file in DATA})
 
 
 def run(*command):
@@ -184,23 +220,14 @@ def main():
         require(run("git", "rev-parse", "HEAD").strip() == pins["QA_SOURCE"], "checkout SHA differs")
         tree = run("git", "rev-parse", "HEAD^{tree}").strip()
         require(re.fullmatch(r"[a-f0-9]{40}", tree) is not None, "malformed checkout tree")
-        import check_dispatch_provenance as shared
+        require(HERE == workspace / "tools/qa/android-owned-enforcement", "unexpected runner source location")
+        subprocess.run(["git", "diff", "--quiet", "HEAD", "--"], check=True, timeout=30)
+        check_lineage(run("git", "rev-list", "--parents", "--max-count=1", pins["QA_WORKFLOW_SHA"]), pins)
         import verify_receipts
-        opener = urllib.request.build_opener(shared.NoRedirect())
-        bearer = os.environ["GH_TOKEN"]
-        run_receipt = shared.api_json(opener, f"/actions/runs/{pins['QA_RUN_ID']}/attempts/{pins['QA_RUN_ATTEMPT']}", bearer)
-        archive_receipt = shared.api_json(opener, f"/actions/artifacts/{pins['QA_ARTIFACT_ID']}", bearer)
-        workflow = shared.api_json(opener, f"/git/commits/{pins['QA_WORKFLOW_SHA']}", bearer)
-        check_run(run_receipt, archive_receipt, workflow, pins)
-        with tempfile.TemporaryDirectory(prefix="android-owned-pair-", dir=os.environ["RUNNER_TEMP"]) as folder:
+        runner_temp = Path(os.environ["RUNNER_TEMP"]).resolve(strict=True)
+        with tempfile.TemporaryDirectory(prefix="android-owned-pair-", dir=runner_temp) as folder:
             root = Path(folder)
-            archive_file = root / "pinned.zip"
-            shared.download(opener, pins["QA_ARTIFACT_ID"], bearer, archive_file, pins["QA_ARTIFACT_SHA256"])
-            with ZipFile(archive_file) as archive:
-                signer = verify_archive(archive, pins, tree)
-                for name in ("debug.apk", "instrumentation.apk"):
-                    with archive.open(name) as source, (root / name).open("xb") as target:
-                        shutil.copyfileobj(source, target)
+            signer = stage_pair(runner_temp, root, pins, tree)
             verify_actual_apks(sdk, root, signer)
             avd = clone_clean_avds(root)
             host_ns = os.readlink("/proc/self/ns/net")
@@ -219,13 +246,13 @@ def main():
             verify_receipts.parse_lockdown(verify_receipts.read_log(root / "lockdown.log"))
             print(f"Exact owned QA source: {pins['QA_SOURCE']} (tree {tree})")
             print(f"Immutable debug and instrumentation: {pins['QA_DEBUG_SHA256']} {pins['QA_INSTRUMENTATION_SHA256']}")
-            print(f"Staging artifact: {pins['QA_ARTIFACT_ID']} from {pins['QA_RUN_ID']}/{pins['QA_RUN_ATTEMPT']}")
+            print(f"Local staging provenance: {pins['QA_WORKFLOW_SHA']} run {pins['GITHUB_RUN_ID']}/{pins['GITHUB_RUN_ATTEMPT']}")
             print(f"PASS exact API36 split UID assignment: {verify_receipts.SPLIT_CLASS}.{verify_receipts.SPLIT_METHOD}")
             print(verify_receipts.LOCKDOWN_PROOF)
             print(verify_receipts.LOCKDOWN_CLEANUP)
         return 0
     except Exception as error:
-        # Never print the API body/headers, archive redirect or raw unowned emulator logs.
+        # Never print raw emulator logs or private build contents.
         print(f"NOT VERIFIED: isolated Android enforcement gate stopped ({type(error).__name__}).", file=sys.stderr)
         return 1
 
