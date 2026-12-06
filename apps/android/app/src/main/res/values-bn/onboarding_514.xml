@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="onboarding_step">২টির মধ্যে %1$d নম্বর ধাপ</string>
+    <string name="onboarding_appearance">DicodePing-এ স্বাগতম</string>
+    <string name="onboarding_modules">আপনার মডিউলগুলো সেট করুন</string>
+    <string name="onboarding_language">অ্যাপের ভাষা</string>
+    <string name="onboarding_system">সিস্টেম অনুযায়ী</string>
+    <string name="onboarding_light">হালকা</string>
+    <string name="onboarding_dark">গাঢ়</string>
+    <string name="onboarding_continue">এগিয়ে যান</string>
+    <string name="onboarding_done">সেটআপ শেষ করুন</string>
+    <string name="onboarding_back">ফিরে যান</string>
+    <string name="onboarding_keep_settings">আমার সেটিংস রেখে দিন</string>
+    <string name="onboarding_modules_intro">এই বিকল্পগুলো ঐচ্ছিক। সেটআপ শেষ না করা পর্যন্ত কিছুই বদলাবে না। আবার সংযোগ করলে সংযোগের ফিল্টারগুলো কার্যকর হবে।</string>
+    <string name="onboarding_ads_example">যেমন, সমর্থিত প্রোফাইলে doubleclick.net-এর মতো পরিচিত বিজ্ঞাপন ডোমেইন আটকায়। YouTube ভিডিওর বিজ্ঞাপন নির্ভরযোগ্যভাবে সরাতে পারে না।</string>
+    <string name="onboarding_trackers_example">যেমন, সমর্থিত প্রোফাইলে google-analytics.com-এর মতো পরিচিত অ্যানালিটিক্স ডোমেইনে যাওয়া অনুরোধ ফিল্টার করে। সব ধরনের ট্র্যাকিং আটকায় না।</string>
+    <string name="onboarding_udp_example">HTTP/3-এর সমস্যা খুঁজতে এটি ব্যবহার করে দেখুন। কিছু সাইট TCP ব্যবহার করতে শুরু করতে পারে, কিন্তু UDP 443 দরকার এমন অ্যাপ কাজ করা বন্ধ করে দিতে পারে।</string>
+    <string name="onboarding_check_example">সংযোগের পর DicodePing খোলা থাকলে আপনার নির্ধারিত পরীক্ষার ঠিকানা ব্যবহার করে একবার বিলম্ব মাপুন।</string>
+    <string name="onboarding_gps_info">পরে মডিউল বিভাগ থেকে সাময়িকভাবে Android GPS পরীক্ষা চালাতে পারবেন। এর জন্য ডেভেলপার বিকল্পে সেটআপ দরকার; এখানে এটি চালু হচ্ছে না।</string>
+</resources>

@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="module_connection_report_title">Приватный отчёт о подключении</string>
+    <string name="module_connection_report_summary">В отчёт войдёт только ограниченный набор событий подключения. Сырые журналы, адреса, URL и данные учётной записи в него не включаются. Ничего не отправляется, пока вы не выберете, куда передать отчёт.</string>
+</resources>

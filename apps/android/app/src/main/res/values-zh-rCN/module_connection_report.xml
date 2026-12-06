@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="module_connection_report_title">隐私保护连接报告</string>
+    <string name="module_connection_report_summary">生成一份仅包含有限连接事件的报告，其中不含原始日志、地址、网址或账号数据。除非你选择分享目的地，否则不会发送任何内容。</string>
+</resources>

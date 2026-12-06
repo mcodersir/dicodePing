@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="module_runtime_saved_separate">Đây là kết nối đang hoạt động. Các nút bật/tắt bên dưới phản ánh tùy chọn đã lưu.</string>
+    <string name="module_runtime_status_row">%1$s: %2$s</string>
+    <string name="module_runtime_active">Đang hoạt động</string>
+    <string name="module_runtime_mandatory">Bắt buộc với tuyến này</string>
+    <string name="module_runtime_unavailable">Không khả dụng với tuyến này hoặc với cài đặt proxy cục bộ hiện tại của tuyến</string>
+    <string name="module_runtime_disabled">Tắt cho kết nối này</string>
+    <string name="module_runtime_waiting">Đang chờ kết nối sẵn sàng</string>
+    <string name="module_runtime_measuring">Đang chạy phép kiểm tra đã thiết lập</string>
+    <string name="module_runtime_verified">Phép kiểm tra đã thiết lập nhận được phản hồi hợp lệ</string>
+    <string name="module_runtime_failed">Không thể khởi động kết nối</string>
+    <string name="module_runtime_recent_checks">Các phép kiểm tra tùy chọn gần đây (mới nhất trước, có thể gồm các kết nối trước)</string>
+    <string name="module_runtime_check_response">Thời gian phản hồi của phép kiểm tra đã thiết lập: %1$d ms</string>
+    <string name="module_runtime_check_no_result">Phép kiểm tra đã thiết lập không nhận được phản hồi hợp lệ</string>
+    <string name="module_runtime_check_failed">Phép kiểm tra đã thiết lập không thành công</string>
+    <string name="module_runtime_mode_unavailable">Không khả dụng trong chế độ kết nối này</string>
+    <string name="module_runtime_check_waiting_for_opt_in">Đang chờ xác nhận cho phép chạy phép kiểm tra này</string>
+    <string name="module_runtime_waiting_next_connection">Thay đổi đã lưu sẽ có hiệu lực ở lần kết nối tương thích tiếp theo</string>
+    <string name="module_runtime_check_cancelled">Đã hủy phép kiểm tra</string>
+    <string name="module_runtime_check_throttled">Không chạy: một phép kiểm tra khác vừa bắt đầu</string>
+    <string name="module_runtime_domain_rule_not_included">Không có quy tắc lọc tên miền nào được thêm cho kết nối này</string>
+</resources>
