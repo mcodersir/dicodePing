@@ -61,7 +61,10 @@ public partial class CoreConfigSingboxService
         };
         if (simpleDnsItem.AddCommonHosts == true)
         {
-            hostsDns.predefined = Global.PredefinedHosts;
+            // Merge into this generated config only; custom and system hosts
+            // must not persist in the built-in defaults for other profiles.
+            hostsDns.predefined = Global.PredefinedHosts.ToDictionary(
+                entry => entry.Key, entry => new List<string>(entry.Value), Global.PredefinedHosts.Comparer);
         }
 
         if (simpleDnsItem.UseSystemHosts == true)
