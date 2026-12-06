@@ -1,6 +1,8 @@
 package com.v2ray.ang.core
 
 import com.google.gson.JsonObject
+import com.v2ray.ang.AppConfig
+import com.v2ray.ang.dto.V2rayConfig
 import com.v2ray.ang.dto.V2rayConfig.RoutingBean.RulesBean
 
 /** Read-only cutover: shipped UI still owns the legacy MMKV flags. No migration or writes here. */
@@ -19,7 +21,10 @@ internal object AndroidModuleRuntimePolicy {
         else -> AndroidManagedModules.Mode.ProxyOnly
     }
 
-    fun generatedXray(scope: AndroidManagedModules.Scope, snapshot: AndroidManagedModules.Snapshot): ConnectionAdBlock.Plan? {
+    fun generatedXray(
+        scope: AndroidManagedModules.Scope, snapshot: AndroidManagedModules.Snapshot,
+        exceptions: ModuleDomainExceptions514.Families = ModuleDomainExceptions514.Families.Empty,
+    ): ConnectionAdBlock.Plan? {
         if (scope.path != AndroidManagedModules.PathKind.GeneratedXray || !scope.blockRouteAvailable) return null
         // Root already used these legacy rules. Preserve that behavior without
         // qualifying root for any new Module Manager setting or write.
@@ -28,7 +33,24 @@ internal object AndroidModuleRuntimePolicy {
                 ConnectionAdBlock.plan(ads, ConnectionAdBlock.ProfilePath.BuiltInXray, trackers, udp443)
             }
         }
-        return AndroidManagedModules.generatedRoutingPlan(scope, snapshot)
+        return AndroidManagedModules.generatedRoutingPlan(scope, snapshot, exceptions)
+    }
+
+    fun applyToGeneratedXray(
+        config: V2rayConfig, modules: AndroidManagedModules.Snapshot, scope: AndroidManagedModules.Scope,
+        exceptions: ModuleDomainExceptions514.Families,
+    ) {
+        val active = generatedXray(scope, modules, exceptions) ?: return
+        if (active.domainRules.isNotEmpty()) {
+            config.dns?.let { dns -> dns.hosts = dns.hosts.orEmpty() + active.dnsHosts }
+            config.routing.rules.add(
+                0,
+                V2rayConfig.RoutingBean.RulesBean(domain = active.domainRules, outboundTag = AppConfig.TAG_BLOCKED),
+            )
+        }
+        if (active.blockUdp443) {
+            prioritizeGeneratedUdp443Block(config.routing.rules, AppConfig.TAG_BLOCKED)
+        }
     }
 
     /** Xray uses first-match routing. A conditional or shadowed block is not enough. */

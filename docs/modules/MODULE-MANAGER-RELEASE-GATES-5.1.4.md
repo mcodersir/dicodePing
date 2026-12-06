@@ -54,6 +54,26 @@ does not qualify changes to the module manager or executable packages.
   stale startup/cancellation and state cleanup. Compare startup/runtime costs
   against the baseline. Use native verification for OS-specific claims.
 
+## Narrow checks already verified in development
+
+Use this evidence to triage what's left, not to skip the release rerun. These
+checks cover development commit `7b7f0b218b9aa103465d75bf1abbcf3fe34feb27`,
+not the final executable or any user network.
+
+- [x] Desktop Modules: review/save/restore exactly four app-owned switches;
+  read-only structure check uses the explicitly selected core. Tested by
+  [Desktop Verify](https://github.com/mcodersir/dicodePing/actions/runs/47589753571).
+- [x] Android Modules: emulator exercised checkpoint save/review/restore
+  without restart, explicit paste and core choice without displaying pasted
+  content, and private report through the system share chooser. Tested by
+  [Android development CI](https://github.com/mcodersir/dicodePing/actions/runs/47589753655).
+- [ ] Qualify the integrated recent-connection history and managed filter
+  exceptions. History reflects existing opted-in checks only; filter
+  exceptions remove only app-owned family matchers, never force a route.
+- [ ] The controlled WARP and Community Configs scenarios are not mobile
+  network or ISP field results. Those field results are not release gates;
+  document the boundary without marking live behavior as passed.
+
 ## Remaining feature qualification
 
 The catalog still includes unqualified entries. Existing building blocks are

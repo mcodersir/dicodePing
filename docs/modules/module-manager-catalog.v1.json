@@ -1089,9 +1089,10 @@
       "version": 1,
       "category": "diagnostics",
       "lifecycle": "lazy",
-      "verification": "none",
+      "activation": "explicit_action",
+      "verification": "source_inventory",
       "permissions": [],
-      "effect": "unimplemented",
+      "effect": "local_lab",
       "reconnect": "none",
       "dependencies": [],
       "conflicts": [],
@@ -1101,8 +1102,18 @@
           "default": false
         }
       },
-      "support": [],
-      "notes": "Planner is not an engine configuration parser; imported JSON stays unchanged."
+      "support": [
+        {
+          "platform": ["windows", "linux", "macos", "android"],
+          "mode": ["local_lab"],
+          "ownership": null,
+          "core": null,
+          "capabilities": ["offline_structure_checker", "explicit_module_action"],
+          "result": "code_backed",
+          "reason": "offline_json_structure_only"
+        }
+      ],
+      "notes": "Explicit offline structure check of pasted JSON for Xray or sing-box. Does not read saved profiles, change settings, launch a core, make requests, validate actual native compatibility, or import data."
     },
     {
       "id": "core_health_monitor",
@@ -1180,9 +1191,10 @@
       "version": 1,
       "category": "diagnostics",
       "lifecycle": "lazy",
-      "verification": "none",
+      "activation": "explicit_action",
+      "verification": "source_inventory",
       "permissions": [],
-      "effect": "unimplemented",
+      "effect": "local_lab",
       "reconnect": "none",
       "dependencies": [],
       "conflicts": [],
@@ -1192,8 +1204,18 @@
           "default": false
         }
       },
-      "support": [],
-      "notes": "Requested; no qualified Module Manager adapter."
+      "support": [
+        {
+          "platform": ["windows", "linux", "macos", "android"],
+          "mode": ["local_lab"],
+          "ownership": null,
+          "core": null,
+          "capabilities": ["module_checkpoint_ready", "explicit_module_action"],
+          "result": "code_backed",
+          "reason": "local_module_checkpoint_only"
+        }
+      ],
+      "notes": "Explicit app-local checkpoint of four module switches and reviewed restore for qualified app-owned settings; uses exact current revision. Never restores profiles, credentials, active tunnels, imported config, exception selections or general backups."
     },
     {
       "id": "connection_route_check",

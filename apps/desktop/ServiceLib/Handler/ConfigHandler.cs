@@ -300,6 +300,30 @@ public static class ConfigHandler
         }
     }
 
+    /// <summary>Store exceptions only for categories supported by the reviewed generated route.</summary>
+    public static async Task<bool> CommitManagedFilterExceptions(Config config, DesktopModulePreferenceVersion expected,
+        int exceptions, DesktopModuleCapability route, Func<bool> sameSelection, Func<Task<bool>> confirmBeforeCommit,
+        CancellationToken cancellationToken = default)
+    {
+        if (!DesktopModuleManager.Instance.CanChangeManagedFilterExceptions(expected.ManagedFilterExceptions, exceptions, route))
+            return false;
+        try
+        {
+            return await _modulePreferences.WriteVersionAsync(Utils.GetConfigPath(_configRes), config, expected, expected.Values,
+                draft => JsonSerializer.Serialize((object)draft, _configSaveJson), sameSelection, cancellationToken,
+                confirmBeforeCommit, exceptions).ConfigureAwait(false) is not null;
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            return false;
+        }
+        catch (Exception)
+        {
+            Logging.SaveLog("Could not save managed filter exceptions.");
+            return false;
+        }
+    }
+
     #endregion ConfigHandler
 
     #region Server

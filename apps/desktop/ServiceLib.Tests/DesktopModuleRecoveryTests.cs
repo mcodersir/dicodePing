@@ -68,6 +68,27 @@ public sealed class DesktopModuleRecoveryTests : IDisposable
     }
 
     [Fact]
+    public async Task CheckpointNeverContainsOrRewindsManagedFilterExceptions()
+    {
+        var store = Store();
+        var config = new Config { GuiItem = new() };
+        config.GuiItem.ManagedFilterExceptionMask = 32;
+        var stalePreview = await SaveThenChange(store, config);
+        var checkpoint = await File.ReadAllTextAsync(CheckpointPath, Token);
+        Assert.DoesNotContain("exception", checkpoint, StringComparison.OrdinalIgnoreCase);
+        config.GuiItem.ManagedFilterExceptionMask = 1056;
+        Assert.Equal(DesktopModuleRecoveryStatus.Stale,
+            (await store.RestoreAsync(config, stalePreview, () => true, () => Task.FromResult(Supported), Token)).Status);
+        var current = await store.PreviewAsync(config, Revision(config), Supported, Token);
+        Assert.Equal(DesktopModuleRecoveryStatus.Restored,
+            (await store.RestoreAsync(config, current.Preview!, () => true, () => Task.FromResult(Supported), Token)).Status);
+        Assert.True(config.GuiItem.BlockManagedAdvertisingDomains);
+        Assert.Equal(1056, config.GuiItem.ManagedFilterExceptionMask);
+        Assert.Equal(1056, JsonSerializer.Deserialize<Config>(await File.ReadAllTextAsync(SettingsPath, Token))!
+            .GuiItem.ManagedFilterExceptionMask);
+    }
+
+    [Fact]
     public async Task RouteOrPreferenceRevisionChangeBlocksRestoreBeforeAnyConfigWrite()
     {
         var calls = 0;

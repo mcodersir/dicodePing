@@ -160,9 +160,21 @@ public sealed class DesktopModuleManager
     public static bool IsManagedFox(ProfileItem node) =>
         node.ConfigType == EConfigType.SOCKS && node.GetProtocolExtra().FoxAccountId is not null;
 
-    internal DesktopSmartEnginePreferences QualifiedRules(CoreConfigContext context)
+    internal bool CanChangeManagedFilterExceptions(int previous, int proposed, DesktopModuleCapability route)
     {
-        var saved = context.AppConfig.GuiItem.ReadModulePreferences().Values;
+        if (!ManagedFilterExceptions.IsValid(proposed)) return false;
+        var changed = previous ^ proposed;
+        return ((changed & ManagedFilterExceptions.AdvertisingMask) == 0 ||
+            Resolve(DesktopConnectionModule.Advertising, route) == DesktopModuleCompatibility.Supported) &&
+            ((changed & ManagedFilterExceptions.TrackingMask) == 0 ||
+            Resolve(DesktopConnectionModule.Tracking, route) == DesktopModuleCompatibility.Supported);
+    }
+
+    internal DesktopSmartEnginePreferences QualifiedRules(CoreConfigContext context, out int exceptions)
+    {
+        var version = context.AppConfig.GuiItem.ReadModulePreferences();
+        var saved = version.Values;
+        exceptions = version.ManagedFilterExceptions;
         if (!(saved.Advertising || saved.Tracking || saved.Udp443)) return default;
         var route = FromGeneration(context);
         return new(

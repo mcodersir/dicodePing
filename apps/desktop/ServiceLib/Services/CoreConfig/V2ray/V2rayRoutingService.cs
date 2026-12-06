@@ -7,7 +7,7 @@ public partial class CoreConfigV2rayService
         try
         {
             var manager = DesktopModuleManager.Instance;
-            var modules = manager.QualifiedRules(context);
+            var modules = manager.QualifiedRules(context, out var filterExceptions);
             if (context.IsTunEnabled)
             {
                 var tunRules = JsonUtils.Deserialize<List<RulesItem4Ray>>(EmbedUtils.GetEmbedText(Global.V2raySampleTunRules));
@@ -54,10 +54,11 @@ public partial class CoreConfigV2rayService
             {
                 _coreConfig.routing.domainStrategy = _config.RoutingBasicItem.DomainStrategy;
 
-                manager.Materialize(DesktopConnectionModule.Tracking, modules.Tracking, () => new RulesItem4Ray()
+                manager.Materialize(DesktopConnectionModule.Tracking, modules.Tracking &&
+                    ManagedConnectionAdBlock.HasRemaining(filterExceptions, tracking: true), () => new RulesItem4Ray()
                     {
                         type = "field",
-                        domain = ManagedConnectionAdBlock.XrayTrackingDomains(),
+                        domain = ManagedConnectionAdBlock.XrayTrackingDomains(filterExceptions),
                         outboundTag = Global.BlockTag,
                     }, _coreConfig.routing.rules);
                 manager.Materialize(DesktopConnectionModule.Udp443, modules.Udp443 && !_coreConfig.routing.rules.Any(rule =>
@@ -90,10 +91,11 @@ public partial class CoreConfigV2rayService
                         GenRoutingUserRule(item2);
                     }
                 }
-                manager.Materialize(DesktopConnectionModule.Advertising, modules.Advertising, () => new RulesItem4Ray()
+                manager.Materialize(DesktopConnectionModule.Advertising, modules.Advertising &&
+                    ManagedConnectionAdBlock.HasRemaining(filterExceptions, tracking: false), () => new RulesItem4Ray()
                     {
                         type = "field",
-                        domain = ManagedConnectionAdBlock.XrayDomains(),
+                        domain = ManagedConnectionAdBlock.XrayDomains(filterExceptions),
                         outboundTag = Global.BlockTag,
                     }, _coreConfig.routing.rules);
                 AddDomainFilterRules();

@@ -13,28 +13,29 @@ internal object ConnectionAdBlock {
 
     data class Plan(val domainRules: List<String>, val dnsHosts: Map<String, List<String>>, val blockUdp443: Boolean)
 
-    // Keep YouTube/video delivery, generic CDNs and login endpoints outside ad filtering.
-    private val domainRules = listOf(
-        "aax.amazon-adsystem.com",
-        "adnxs.com",
-        "ads.pubmatic.com",
-        "adservice.google.com",
-        "adsrvr.org",
-        "doubleclick.net",
-        "googleadservices.com",
-        "googlesyndication.com",
-    ).map { "domain:$it" }
-    // Domain suffixes, not generic CDN or identity-provider domains.
-    private val trackerRules = listOf(
+    // Stable bit positions in persisted settings: never reorder/reuse entries.
+    // Generic CDNs, identity endpoints and YouTube video delivery are intentionally absent.
+    val adFamilies = listOf(
+        "aax.amazon-adsystem.com", "adnxs.com", "ads.pubmatic.com", "adservice.google.com",
+        "adsrvr.org", "doubleclick.net", "googleadservices.com", "googlesyndication.com",
+    )
+    val trackerFamilies = listOf(
         "app-measurement.com", "browser-intake-datadoghq.com", "google-analytics.com",
         "hotjar.io", "metrics.icloud.com", "segment.io",
-    ).map { "domain:$it" }
+    )
+    val families = adFamilies + trackerFamilies
     private val deny = listOf("0.0.0.0", "::")
 
-    fun plan(enabled: Boolean, path: ProfilePath, trackers: Boolean = false, udp443: Boolean = false): Plan? {
+    fun plan(enabled: Boolean, path: ProfilePath, trackers: Boolean = false, udp443: Boolean = false,
+             exceptions: ModuleDomainExceptions514.Families = ModuleDomainExceptions514.Families.Empty): Plan? {
         if (path != ProfilePath.BuiltInXray && path != ProfilePath.ManagedFox) return null
         if (!enabled && !trackers && !udp443) return null
-        val domains = (if (enabled) domainRules else emptyList()) + (if (trackers) trackerRules else emptyList())
+        val domains = families.mapIndexedNotNull { i, name ->
+            val categoryEnabled = if (i < adFamilies.size) enabled else trackers
+            val omitted = path == ProfilePath.BuiltInXray && exceptions.contains(i)
+            if (categoryEnabled && !omitted) "domain:$name" else null
+        }
+        if (domains.isEmpty() && !udp443) return null
         return Plan(domains, domains.associateWith { deny }, udp443)
     }
 

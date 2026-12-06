@@ -240,6 +240,7 @@ class ModulesActivity : BaseComponentActivity() {
                     SmartEnginePreview(smartProfile, snapshot, smartState, !saving,
                         onApply = { smartReview = it }, onProfile = { smartProfile = it })
                     smartMessage?.let { Text(stringResource(it), modifier = Modifier.testTag("smart-apply-status")) }
+                    AndroidModuleDomainExceptionsCard514(!saving)
                     AndroidModuleCheckpointCard514(snapshot, !saving) { restored ->
                         snapshot = restored
                         undo = null

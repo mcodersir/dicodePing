@@ -111,7 +111,14 @@ object CoreConfigManager {
             val moduleSnapshot = checkNotNull(launch.modules).let { base ->
                 smart?.let { base.copy(values = it.values) } ?: base
             }
-            applyConnectionModulesToBuiltInConfig(v2rayConfig, moduleSnapshot, runtimeScope)
+            val exclusions = ModuleDomainExceptions514.forGeneratedRoute(
+                actualMode = smartMode,
+                scope = runtimeScope,
+                ordinary = smartMode != null && Utils.isXray() && ordinarySmartGraph(configContext, launch.profile),
+                values = moduleSnapshot.values,
+                read = MmkvManager::readModuleDomainExceptions,
+            )
+            AndroidModuleRuntimePolicy.applyToGeneratedXray(v2rayConfig, moduleSnapshot, runtimeScope, exclusions)
             unbuiltRoutingTarget(v2rayConfig)?.let { return routingTargetFailure(context, guid, it) }
             unbuiltGroupFallback(v2rayConfig)?.let { return groupFallbackFailure(context, guid, it) }
             // PattNG: what the Aether core sends out leaves through Xray.
@@ -496,22 +503,6 @@ object CoreConfigManager {
         val template = runCatching { initV2rayConfig(graph) }.getOrNull() ?: return AndroidSmartRuntime514.Reason.InvalidGraph
         if (!ownsBlackhole(template)) return AndroidSmartRuntime514.Reason.NoBlockRoute
         return null
-    }
-
-    private fun applyConnectionModulesToBuiltInConfig(
-        config: V2rayConfig, modules: AndroidManagedModules.Snapshot, scope: AndroidManagedModules.Scope,
-    ) {
-        val active = AndroidModuleRuntimePolicy.generatedXray(scope, modules) ?: return
-        if (active.domainRules.isNotEmpty()) {
-            config.dns?.let { dns -> dns.hosts = dns.hosts.orEmpty() + active.dnsHosts }
-            config.routing.rules.add(
-                0,
-                V2rayConfig.RoutingBean.RulesBean(domain = active.domainRules, outboundTag = AppConfig.TAG_BLOCKED),
-            )
-        }
-        if (active.blockUdp443) {
-            AndroidModuleRuntimePolicy.prioritizeGeneratedUdp443Block(config.routing.rules, AppConfig.TAG_BLOCKED)
-        }
     }
 
     private fun readDomainFilterEntries(): List<String> =

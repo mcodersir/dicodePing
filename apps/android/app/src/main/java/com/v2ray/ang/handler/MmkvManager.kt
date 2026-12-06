@@ -21,6 +21,7 @@ import com.v2ray.ang.AppConfig.TAG
 import com.v2ray.ang.BuildConfig
 import com.v2ray.ang.core.AndroidManagedModules
 import com.v2ray.ang.core.AndroidSmartRoutePolicy
+import com.v2ray.ang.core.ModuleDomainExceptions514
 import com.v2ray.ang.core.ModulePreferenceRecord
 import com.v2ray.ang.core.ModulePreferenceGate
 import com.v2ray.ang.core.ModuleSettingsCheckpoint514
@@ -88,6 +89,7 @@ object MmkvManager {
 
     @Volatile private var moduleGate: ModulePreferenceGate? = null
     @Volatile private var smartRouteStore: AndroidSmartRoutePolicy.Store? = null
+    @Volatile private var moduleDomainExceptionsStore: ModuleDomainExceptions514.Store? = null
     @Volatile private var moduleCheckpointStore: ModuleSettingsCheckpoint514.Store? = null
 
     private fun <T> withModuleGate(waitMillis: Long, block: () -> T): T? = moduleGate?.run(waitMillis, block)
@@ -123,6 +125,19 @@ object MmkvManager {
     ): T? = withModuleGate(300) {
         val store = smartRouteStore ?: return@withModuleGate null
         block(::readModulePreferencesLocked, store)
+    }
+
+    internal fun readModuleDomainExceptions(): ModuleDomainExceptions514.Revision? =
+        withModuleGate(300) { moduleDomainExceptionsStore?.read() }
+
+    internal fun updateModuleDomainExceptions(
+        expected: ModuleDomainExceptions514.Revision, desired: ModuleDomainExceptions514.Families,
+        base: ModulePreferenceRecord, beforeCommit: () -> Boolean,
+    ): ModuleDomainExceptions514.Revision? = withModuleGate(300) {
+        if (readModulePreferencesLocked() != base) return@withModuleGate null
+        moduleDomainExceptionsStore?.replace(expected, desired) {
+            readModulePreferencesLocked() == base && beforeCommit()
+        }
     }
 
     internal fun readModuleCheckpoint(): ModuleSettingsCheckpoint514.Read =
@@ -270,6 +285,7 @@ object MmkvManager {
         )
         smartRouteStore = AndroidSmartRoutePolicy.Store(context.noBackupFilesDir)
         moduleCheckpointStore = ModuleSettingsCheckpoint514.Store(context.noBackupFilesDir)
+        moduleDomainExceptionsStore = ModuleDomainExceptions514.Store(context.noBackupFilesDir)
         moduleGate = ModulePreferenceGate(context.noBackupFilesDir.resolve("connection-module-preferences.lock"))
     }
 

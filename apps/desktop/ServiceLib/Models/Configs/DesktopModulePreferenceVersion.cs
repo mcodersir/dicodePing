@@ -4,7 +4,13 @@ namespace ServiceLib.Models.Configs;
 [Serializable]
 public sealed class DesktopModulePreferenceVersion
 {
-    internal DesktopModulePreferenceVersion(DesktopSmartEnginePreferences values) => Values = values;
+    internal DesktopModulePreferenceVersion(DesktopSmartEnginePreferences values, int managedFilterExceptions = 0)
+    {
+        Values = values;
+        ManagedFilterExceptions = managedFilterExceptions;
+    }
+
+    public int ManagedFilterExceptions { get; }
 
     public DesktopSmartEnginePreferences Values { get; }
 }

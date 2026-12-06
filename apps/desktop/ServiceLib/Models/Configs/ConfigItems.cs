@@ -101,6 +101,23 @@ public class GUIItem
         set => SetLegacyModuleProperty(v => v with { RouteCheck = value });
     }
 
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public int ManagedFilterExceptionMask
+    {
+        get => ReadModulePreferences().ManagedFilterExceptions;
+        set
+        {
+            var mask = ManagedFilterExceptions.SafeMask(value);
+            while (true)
+            {
+                var old = ReadModulePreferences();
+                if (old.ManagedFilterExceptions == mask ||
+                    Interlocked.CompareExchange(ref _desktopModules, new DesktopModulePreferenceVersion(old.Values, mask), old) == old)
+                    return;
+            }
+        }
+    }
+
     /// <summary>A single immutable view for an operation. Save UI changes through ConfigHandler.</summary>
     public DesktopModulePreferenceVersion ReadModulePreferences() => Volatile.Read(ref _desktopModules);
 
@@ -111,7 +128,7 @@ public class GUIItem
             var old = ReadModulePreferences();
             var next = update(old.Values);
             if (next == old.Values ||
-                Interlocked.CompareExchange(ref _desktopModules, new DesktopModulePreferenceVersion(next), old) == old)
+                Interlocked.CompareExchange(ref _desktopModules, new DesktopModulePreferenceVersion(next, old.ManagedFilterExceptions), old) == old)
                 return;
         }
     }

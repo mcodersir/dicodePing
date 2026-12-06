@@ -159,11 +159,13 @@ internal sealed partial class ConnectionModulesView : UserControl
         reportButton.Click += async (_, _) => await ConnectionReportSave.SaveAsync(reportButton);
 
         var structure = BuildConfigStructureCard();
+        var exceptions = BuildManagedFilterExceptionsCard();
         Border? recovery = null;
         recovery = BuildModuleRecoveryCard(UpdateAndFilter);
         var stack = new StackPanel { MaxWidth = 720, Spacing = 10, Margin = new Thickness(4, 6, 8, 12),
             Children = { title, _active, search, filters, refresh, smartCard, recovery, privacyHeading } };
         foreach (var card in privacy) stack.Children.Add(card.Card);
+        stack.Children.Add(exceptions);
         stack.Children.Add(routeHeading);
         foreach (var card in route) stack.Children.Add(card.Card);
         stack.Children.Add(report);
@@ -188,7 +190,12 @@ internal sealed partial class ConnectionModulesView : UserControl
                         2 => Read(item.Id),
                         _ => true,
                     });
-            privacyHeading.IsVisible = privacy.Any(item => item.Card.IsVisible);
+            exceptions.IsVisible = (filters.SelectedIndex != 2 || _config.GuiItem.ReadModulePreferences().ManagedFilterExceptions != 0) &&
+                (filters.SelectedIndex != 1 || CurrentCapability.Evaluate(DesktopConnectionModule.Advertising) == DesktopModuleCompatibility.Supported ||
+                    CurrentCapability.Evaluate(DesktopConnectionModule.Tracking) == DesktopModuleCompatibility.Supported) &&
+                (query.Length == 0 || SearchKey("استثناهای مسدودسازی تبلیغات و ردیاب‌ها filter exceptions advertising trackers")
+                    .Contains(query, StringComparison.OrdinalIgnoreCase));
+            privacyHeading.IsVisible = exceptions.IsVisible || privacy.Any(item => item.Card.IsVisible);
             routeHeading.IsVisible = route.Any(item => item.Card.IsVisible);
             labHeading.IsVisible = lab.IsVisible = filters.SelectedIndex == 0 &&
                 (query.Length == 0 || "آزمایش موقعیت GPS Location lab".Contains(query, StringComparison.OrdinalIgnoreCase));

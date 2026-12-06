@@ -1,30 +1,56 @@
-using System.Text.RegularExpressions;
-
 namespace ServiceLib.Services.CoreConfig;
 
-internal static class ManagedConnectionAdBlock
+public readonly record struct ManagedFilterFamily(string Domain, bool Tracking, int Mask);
+
+/// <summary>Stable built-in family bits, shared in order with Android. Leave existing bit positions unchanged.</summary>
+public static class ManagedFilterExceptions
 {
-    // Keep this deliberately small and aligned with Android; no generic CDN domains.
-    private static readonly string[] Domains =
+    private static readonly string[] Advertising =
     [
         "aax.amazon-adsystem.com", "adnxs.com", "ads.pubmatic.com", "adservice.google.com",
         "adsrvr.org", "doubleclick.net", "googleadservices.com", "googlesyndication.com",
     ];
 
-    private static readonly string[] TrackingDomains =
+    private static readonly string[] Tracking =
     [
         "app-measurement.com", "browser-intake-datadoghq.com", "google-analytics.com",
         "hotjar.io", "metrics.icloud.com", "segment.io",
     ];
 
-    public static List<string> XrayTrackingDomains() =>
-        TrackingDomains.Select(domain => "domain:" + domain).ToList();
+    public const int AdvertisingMask = 0xff;
+    public const int TrackingMask = 0x3f00;
+    public const int FullMask = AdvertisingMask | TrackingMask;
 
-    public static List<string> SingboxTrackingDomains() =>
-        TrackingDomains.Select(domain => $@"(?i)(^|\.){Regex.Escape(domain)}\.?$").ToList();
+    public static IReadOnlyList<ManagedFilterFamily> Families { get; } = Array.AsReadOnly(
+        Advertising.Select((domain, index) => new ManagedFilterFamily(domain, false, 1 << index))
+            .Concat(Tracking.Select((domain, index) => new ManagedFilterFamily(domain, true, 1 << (index + 8))))
+            .ToArray());
 
-    public static List<string> XrayDomains() => Domains.Select(domain => "domain:" + domain).ToList();
+    public static bool IsValid(int mask) => (mask & ~FullMask) == 0;
+    internal static int SafeMask(int mask) => IsValid(mask) ? mask : 0;
+}
 
-    public static List<string> SingboxDomains() =>
-        Domains.Select(domain => $@"(?i)(^|\.){Regex.Escape(domain)}\.?$").ToList();
+internal static class ManagedConnectionAdBlock
+{
+    internal static bool HasRemaining(int exceptions, bool tracking)
+    {
+        var scope = tracking ? ManagedFilterExceptions.TrackingMask : ManagedFilterExceptions.AdvertisingMask;
+        return (ManagedFilterExceptions.SafeMask(exceptions) & scope) != scope;
+    }
+
+    private static IEnumerable<string> Remaining(int exceptions, bool tracking) =>
+        ManagedFilterExceptions.Families.Where(family => family.Tracking == tracking &&
+            (ManagedFilterExceptions.SafeMask(exceptions) & family.Mask) == 0).Select(family => family.Domain);
+
+    public static List<string> XrayTrackingDomains(int exceptions = 0) =>
+        Remaining(exceptions, tracking: true).Select(domain => "domain:" + domain).ToList();
+
+    public static List<string> SingboxTrackingDomains(int exceptions = 0) =>
+        Remaining(exceptions, tracking: true).Select(domain => $@"(?i)(^|\.){Regex.Escape(domain)}\.?$").ToList();
+
+    public static List<string> XrayDomains(int exceptions = 0) =>
+        Remaining(exceptions, tracking: false).Select(domain => "domain:" + domain).ToList();
+
+    public static List<string> SingboxDomains(int exceptions = 0) =>
+        Remaining(exceptions, tracking: false).Select(domain => $@"(?i)(^|\.){Regex.Escape(domain)}\.?$").ToList();
 }

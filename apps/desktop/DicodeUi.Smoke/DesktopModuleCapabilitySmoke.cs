@@ -109,6 +109,8 @@ internal static class DesktopModuleCapabilitySmoke
         if (!ad.IsEnabled || !tracker.IsEnabled || udp.IsEnabled || udp.IsChecked == true ||
             config.GuiItem.BlockManagedUdp443)
             throw new Exception("Forced managed TUN policy was misrepresented as a saved switch");
+        config.TunModeItem.EnableTun = false;
+        DesktopManagedFilterExceptionsSmoke.Verify(window, Find<Button>("modulesFilterExceptions"), search, applyLanguage, Wait);
         window.Close();
         Console.WriteLine("PASS desktop module UI: Persian search/filter, persisted opt-in, stale raw rejection, no core restart, forced TUN state, and accessible localized offline report action");
 

@@ -3,6 +3,7 @@ using System.Text.Json;
 using ServiceLib.Handler;
 using ServiceLib.Models.Configs;
 using ServiceLib.Services;
+using ServiceLib.Enums;
 using Xunit;
 
 namespace ServiceLib.Tests;
@@ -37,6 +38,54 @@ public sealed class DesktopModulePreferencesTransactionTests : IDisposable
         Assert.Null(await service.WriteVersionAsync(SettingsPath, config, applied, baseline.Values, Encode,
             cancellationToken: TestContext.Current.CancellationToken));
         Assert.Same(newer, config.GuiItem.ReadModulePreferences());
+    }
+
+    [Fact]
+    public async Task ExceptionsUseSameRevisionAndAtomicFileAndCanBeCleared()
+    {
+        var config = LegacyConfig();
+        var service = new DesktopModulePreferencesTransaction(new AtomicConfigFile());
+        var token = TestContext.Current.CancellationToken;
+        var initial = config.GuiItem.ReadModulePreferences();
+        Assert.Equal(0, initial.ManagedFilterExceptions);
+        Assert.Null(await service.WriteVersionAsync(SettingsPath, config, initial, initial.Values, Encode,
+            cancellationToken: token, managedFilterExceptions: 1 << 14));
+        Assert.False(File.Exists(SettingsPath));
+        Assert.Null(await service.WriteVersionAsync(SettingsPath, config, initial, initial.Values, Encode,
+            cancellationToken: token, confirmBeforeCommit: () => Task.FromResult(false), managedFilterExceptions: 1056));
+        Assert.Same(initial, config.GuiItem.ReadModulePreferences());
+        var saved = await service.WriteVersionAsync(SettingsPath, config, initial, initial.Values, Encode,
+            cancellationToken: token, managedFilterExceptions: 1056);
+        Assert.NotNull(saved);
+        Assert.Equal(1056, saved.ManagedFilterExceptions);
+        Assert.Equal(1056, JsonSerializer.Deserialize<Config>(await File.ReadAllTextAsync(SettingsPath, token))!
+            .GuiItem.ReadModulePreferences().ManagedFilterExceptions);
+        Assert.Null(await service.WriteVersionAsync(SettingsPath, config, initial, initial.Values, Encode,
+            cancellationToken: token, managedFilterExceptions: 0));
+
+        var switches = await service.WriteVersionAsync(SettingsPath, config, saved, saved.Values with { Advertising = true }, Encode,
+            cancellationToken: token);
+        Assert.NotNull(switches);
+        Assert.Equal(1056, switches.ManagedFilterExceptions);
+        var cleared = await service.WriteVersionAsync(SettingsPath, config, switches, switches.Values, Encode,
+            cancellationToken: token, managedFilterExceptions: 0);
+        Assert.NotNull(cleared);
+        Assert.Equal(0, cleared.ManagedFilterExceptions);
+        Assert.True(cleared.Values.Advertising);
+        Assert.Equal(0, LegacyConfig("""{"ManagedFilterExceptionMask":16384}""").GuiItem.ManagedFilterExceptionMask);
+    }
+
+    [Fact]
+    public void ExceptionEditsRequireGeneratedQualifiedRoutes()
+    {
+        var manager = DesktopModuleManager.Instance;
+        var managed = new DesktopModuleCapability(EConfigType.VLESS, ECoreType.Xray, false, false);
+        Assert.True(manager.CanChangeManagedFilterExceptions(0, 1056, managed));
+        Assert.True(manager.CanChangeManagedFilterExceptions(1056, 0, managed));
+        Assert.False(manager.CanChangeManagedFilterExceptions(0, 16384, managed));
+        Assert.False(manager.CanChangeManagedFilterExceptions(0, 1056, managed with { ManagedElsewhere = true }));
+        Assert.False(manager.CanChangeManagedFilterExceptions(0, 1056, managed with { UsesFullTemplate = true }));
+        Assert.False(manager.CanChangeManagedFilterExceptions(0, 1056, managed with { ProfileType = EConfigType.Custom }));
     }
 
     [Fact]

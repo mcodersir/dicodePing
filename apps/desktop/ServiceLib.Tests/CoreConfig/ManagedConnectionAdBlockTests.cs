@@ -115,6 +115,97 @@ public class ManagedConnectionAdBlockTests
     [Theory]
     [InlineData(ECoreType.Xray)]
     [InlineData(ECoreType.sing_box)]
+    public void ExceptionsSubtractOnlyCanonicalFamiliesWithoutChangingOtherRules(ECoreType core)
+    {
+        var config = CoreConfigTestFactory.CreateConfig(core);
+        var node = CoreConfigTestFactory.CreateVmessNode(core);
+        CoreConfigTestFactory.BindAppManagerConfig(config);
+        var context = CoreConfigTestFactory.CreateContext(config, node, core);
+        config.GuiItem.BlockManagedAdvertisingDomains = true;
+        config.GuiItem.BlockManagedTrackingDomains = true;
+        config.GuiItem.BlockManagedUdp443 = true;
+        config.RoutingBasicItem.DomainFilterList = ["doubleclick.net"];
+        config.RoutingBasicItem.DomainFilterMode = "except";
+        var domainsProperty = core == ECoreType.Xray ? "domain" : "domain_regex";
+        JsonArray Rules()
+        {
+            var result = core == ECoreType.Xray
+                ? new CoreConfigV2rayService(context).GenerateClientConfigContent()
+                : new CoreConfigSingboxService(context).GenerateClientConfigContent();
+            Assert.True(result.Success, result.Msg);
+            return JsonNode.Parse((string)result.Data!)![core == ECoreType.Xray ? "routing" : "route"]!["rules"]!.AsArray();
+        }
+        var original = Rules();
+        var ads = ManagedFilterExceptions.Families.Where(f => !f.Tracking).Select(f => f.Domain).ToArray();
+        var trackers = ManagedFilterExceptions.Families.Where(f => f.Tracking).Select(f => f.Domain).ToArray();
+        Assert.Equal(new[]
+        {
+            "aax.amazon-adsystem.com", "adnxs.com", "ads.pubmatic.com", "adservice.google.com",
+            "adsrvr.org", "doubleclick.net", "googleadservices.com", "googlesyndication.com",
+            "app-measurement.com", "browser-intake-datadoghq.com", "google-analytics.com",
+            "hotjar.io", "metrics.icloud.com", "segment.io",
+        }, ManagedFilterExceptions.Families.Select(f => f.Domain));
+        Assert.Equal(Enumerable.Range(0, 14).Select(i => 1 << i), ManagedFilterExceptions.Families.Select(f => f.Mask));
+
+        foreach (var mask in new[] { 0, 32, 1024, 255, 16128, 16383 })
+        {
+            config.GuiItem.ManagedFilterExceptionMask = mask;
+            var expected = (JsonArray)original.DeepClone();
+            foreach (var group in new[] { (Domains: ads, Convert: 0), (Domains: trackers, Convert: 8) })
+            {
+                var rule = Assert.Single(expected, row => row?[domainsProperty] is JsonArray values &&
+                    values.Count == group.Domains.Length && ValuesContain(values, group.Domains[0]))!;
+                var list = rule[domainsProperty]!.AsArray();
+                for (var i = group.Domains.Length - 1; i >= 0; i--)
+                    if ((mask & (1 << (i + group.Convert))) != 0) list.RemoveAt(i);
+                if (list.Count == 0) expected.Remove(rule);
+            }
+            Assert.True(JsonNode.DeepEquals(expected, Rules()), $"Unexpected rule changes for mask {mask}");
+        }
+
+        config.GuiItem.ManagedFilterExceptionMask = 32;
+        config.GuiItem.BlockManagedAdvertisingDomains = false;
+        Assert.DoesNotContain(Rules(), row => row?[domainsProperty] is JsonArray values && ValuesContain(values, ads[0]));
+        Assert.Contains(Rules(), row => row?[domainsProperty] is JsonArray values && ValuesContain(values, trackers[0]));
+        Assert.False(ManagedFilterExceptions.IsValid(16384));
+
+        static bool ValuesContain(JsonArray values, string host) => values.Any(item =>
+            item!.GetValue<string>().Replace(@"\.", ".").Contains(host, StringComparison.Ordinal));
+    }
+
+    [Theory]
+    [InlineData(ECoreType.Xray)]
+    [InlineData(ECoreType.sing_box)]
+    public void ExcludingAllFamiliesDoesNotRemoveMandatoryTunUdpProtection(ECoreType core)
+    {
+        var config = CoreConfigTestFactory.CreateConfig(core);
+        config.TunModeItem.EnableTun = true;
+        var node = CoreConfigTestFactory.CreateVmessNode(core);
+        CoreConfigTestFactory.BindAppManagerConfig(config);
+        var context = CoreConfigTestFactory.CreateContext(config, node, core);
+        JsonArray Render()
+        {
+            var generated = core == ECoreType.Xray
+                ? new CoreConfigV2rayService(context).GenerateClientConfigContent()
+                : new CoreConfigSingboxService(context).GenerateClientConfigContent();
+            Assert.True(generated.Success, generated.Msg);
+            return JsonNode.Parse((string)generated.Data!)![core == ECoreType.Xray ? "routing" : "route"]!["rules"]!.AsArray();
+        }
+        var original = Render();
+        Assert.Contains(original, row => row?["port"]?.ToJsonString() == (core == ECoreType.Xray ? "\"443\"" : "[443]") &&
+            row["network"]?.ToJsonString() == (core == ECoreType.Xray ? "\"udp\"" : "[\"udp\"]") &&
+            row[core == ECoreType.Xray ? "outboundTag" : "action"]?.GetValue<string>() ==
+                (core == ECoreType.Xray ? Global.BlockTag : "reject"));
+        config.GuiItem.BlockManagedAdvertisingDomains = true;
+        config.GuiItem.BlockManagedTrackingDomains = true;
+        config.GuiItem.BlockManagedUdp443 = true;
+        config.GuiItem.ManagedFilterExceptionMask = ManagedFilterExceptions.FullMask;
+        Assert.True(JsonNode.DeepEquals(original, Render()));
+    }
+
+    [Theory]
+    [InlineData(ECoreType.Xray)]
+    [InlineData(ECoreType.sing_box)]
     public void FullCustomTemplateDoesNotReceiveManagedModuleRules(ECoreType core)
     {
         var config = CoreConfigTestFactory.CreateConfig(core);
@@ -142,7 +233,9 @@ public class ManagedConnectionAdBlockTests
         config.GuiItem.BlockManagedTrackingDomains = true;
         config.GuiItem.BlockManagedUdp443 = true;
         Assert.True(JsonNode.DeepEquals(original, Render()));
-        Assert.Equal(default, DesktopModuleManager.Instance.QualifiedRules(context));
+        config.GuiItem.ManagedFilterExceptionMask = ManagedFilterExceptions.FullMask;
+        Assert.True(JsonNode.DeepEquals(original, Render()));
+        Assert.Equal(default, DesktopModuleManager.Instance.QualifiedRules(context, out _));
     }
 
     [Theory]
@@ -170,6 +263,7 @@ public class ManagedConnectionAdBlockTests
             config.GuiItem.BlockManagedAdvertisingDomains = true;
             config.GuiItem.BlockManagedTrackingDomains = true;
             config.GuiItem.BlockManagedUdp443 = true;
+            config.GuiItem.ManagedFilterExceptionMask = ManagedFilterExceptions.FullMask;
             var filtered = await CoreConfigHandler.GenerateClientConfig(context, output);
             Assert.True(filtered.Success, filtered.Msg);
             Assert.True(JsonNode.DeepEquals(baseline, JsonNode.Parse(await File.ReadAllTextAsync(output, TestContext.Current.CancellationToken))![property]));

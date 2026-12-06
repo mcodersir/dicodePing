@@ -7,7 +7,7 @@ public partial class CoreConfigSingboxService
         try
         {
             var manager = DesktopModuleManager.Instance;
-            var modules = manager.QualifiedRules(context);
+            var modules = manager.QualifiedRules(context, out var filterExceptions);
             var domainFilterMode = _config.RoutingBasicItem.DomainFilterMode;
             _coreConfig.route.final = domainFilterMode == "only" ? Global.DirectTag : Global.ProxyTag;
             var simpleDnsItem = context.SimpleDnsItem;
@@ -277,9 +277,10 @@ public partial class CoreConfigSingboxService
                 _coreConfig.route.rules.Add(resolveRule);
             }
 
-            manager.Materialize(DesktopConnectionModule.Tracking, modules.Tracking, () => new Rule4Sbox()
+            manager.Materialize(DesktopConnectionModule.Tracking, modules.Tracking &&
+                    ManagedConnectionAdBlock.HasRemaining(filterExceptions, tracking: true), () => new Rule4Sbox()
                 {
-                    domain_regex = ManagedConnectionAdBlock.SingboxTrackingDomains(),
+                    domain_regex = ManagedConnectionAdBlock.SingboxTrackingDomains(filterExceptions),
                     action = "reject",
                 }, _coreConfig.route.rules);
             manager.Materialize(DesktopConnectionModule.Udp443, modules.Udp443 && !_coreConfig.route.rules.Any(rule =>
@@ -312,9 +313,10 @@ public partial class CoreConfigSingboxService
                     }
                 }
             }
-            manager.Materialize(DesktopConnectionModule.Advertising, modules.Advertising, () => new Rule4Sbox()
+            manager.Materialize(DesktopConnectionModule.Advertising, modules.Advertising &&
+                    ManagedConnectionAdBlock.HasRemaining(filterExceptions, tracking: false), () => new Rule4Sbox()
                 {
-                    domain_regex = ManagedConnectionAdBlock.SingboxDomains(),
+                    domain_regex = ManagedConnectionAdBlock.SingboxDomains(filterExceptions),
                     action = "reject",
                 }, _coreConfig.route.rules);
             var filterDomains = _config.RoutingBasicItem.DomainFilterList;

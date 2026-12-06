@@ -164,10 +164,15 @@ internal class AndroidManagedModules(
         internal fun effectiveModuleValues(scope: Scope, values: Values): Values =
             AndroidModuleCatalogPolicy514.current.eligibleValues(scope, values)
 
-        fun generatedRoutingPlan(scope: Scope, snapshot: Snapshot): ConnectionAdBlock.Plan? {
+        fun generatedRoutingPlan(
+            scope: Scope, snapshot: Snapshot,
+            exceptions: ModuleDomainExceptions514.Families = ModuleDomainExceptions514.Families.Empty,
+        ): ConnectionAdBlock.Plan? {
             if (scope.path != PathKind.GeneratedXray) return null
             return with(effectiveModuleValues(scope, snapshot.values)) {
-                ConnectionAdBlock.plan(ads, ConnectionAdBlock.ProfilePath.BuiltInXray, trackers, udp443)
+                val scoped = exceptions.takeIf { ModuleDomainExceptions514.isQualifiedScope(scope) }
+                    ?: ModuleDomainExceptions514.Families.Empty
+                ConnectionAdBlock.plan(ads, ConnectionAdBlock.ProfilePath.BuiltInXray, trackers, udp443, scoped)
             }
         }
 

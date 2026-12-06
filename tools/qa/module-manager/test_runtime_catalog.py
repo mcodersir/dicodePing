@@ -60,6 +60,24 @@ class RuntimeCatalog(unittest.TestCase):
                 self.assertFalse(plan.allowed)
                 self.assertEqual(dict(plan.decisions)["diagnostic_report"].reason, "explicit_user_action_required")
 
+    def test_checkpoint_and_structure_checker_require_explicit_local_action(self):
+        contract = Contract(projection(self.catalog))
+        actions = {"settings_recovery": ("module_checkpoint_ready", "local_module_checkpoint_only"),
+                   "config_validator": ("offline_structure_checker", "offline_json_structure_only")}
+        for platform in ("windows", "linux", "macos", "android"):
+            for module, (cap, reason) in actions.items():
+                with self.subTest(platform=platform, module=module):
+                    local = Context(platform, "local_lab", "measurement", "none",
+                                    frozenset({cap, "explicit_module_action"}))
+                    not_requested = Context(platform, "local_lab", "measurement", "none", frozenset({cap}))
+                    wrong_mode = Context(platform, "tun", "generated", "xray", local.capabilities)
+                    self.assertEqual(contract.support(module, local).reason, reason)
+                    self.assertEqual(contract.support(module, not_requested).reason, "required_capability_missing")
+                    self.assertEqual(contract.support(module, wrong_mode).reason, "unsupported_path")
+                    plan = contract.plan(Snapshot(0, frozenset()), local, {module: True})
+                    self.assertFalse(plan.allowed)
+                    self.assertEqual(dict(plan.decisions)[module].reason, "explicit_user_action_required")
+
     def test_invalid_module_cannot_enter_either_projection(self):
         broken = copy.deepcopy(self.catalog)
         broken["modules"].append(broken["modules"][0])

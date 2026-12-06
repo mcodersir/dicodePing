@@ -16,10 +16,13 @@ internal sealed class DesktopModulePreferencesTransaction(AtomicConfigFile file)
     internal async Task<DesktopModulePreferenceVersion?> WriteVersionAsync(
         string path, Config config, DesktopModulePreferenceVersion expected, DesktopSmartEnginePreferences proposed,
         Func<Config, string> serialize, Func<bool>? sameSelection = null, CancellationToken cancellationToken = default,
-        Func<Task<bool>>? confirmBeforeCommit = null)
+        Func<Task<bool>>? confirmBeforeCommit = null, int? managedFilterExceptions = null)
     {
         var gui = config.GuiItem;
-        var next = proposed == expected.Values ? expected : new DesktopModulePreferenceVersion(proposed);
+        var exceptions = managedFilterExceptions ?? expected.ManagedFilterExceptions;
+        if (!ManagedFilterExceptions.IsValid(exceptions)) return null;
+        var next = proposed == expected.Values && exceptions == expected.ManagedFilterExceptions
+            ? expected : new DesktopModulePreferenceVersion(proposed, exceptions);
         bool IsCurrent() => ReferenceEquals(gui, config.GuiItem) &&
             ReferenceEquals(expected, gui.ReadModulePreferences()) && (sameSelection?.Invoke() ?? true);
         var saved = await file.WriteAsync(path,
