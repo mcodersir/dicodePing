@@ -62,6 +62,7 @@ public sealed class DesktopModuleManager
             [DesktopConnectionModule.ManualRouting] = "routing_rules",
             [DesktopConnectionModule.SecureDns] = "secure_dns",
             [DesktopConnectionModule.SmartCoreSelection] = "smart_core_selection",
+            [DesktopConnectionModule.IranSavedRouting] = "iran_smart_routing",
         });
     private static readonly DesktopConnectionModule[] PersistentChoices =
     [
@@ -124,7 +125,7 @@ public sealed class DesktopModuleManager
             return route.LocalLabReady
                 ? Match(binding, platform, "local_lab", null, null, ["embedded_local_browser"])
                 : DesktopModuleCompatibility.UnknownContext;
-        if (module is DesktopConnectionModule.ConfigValidator or DesktopConnectionModule.DiagnosticReport or DesktopConnectionModule.CoreHealthMonitor or DesktopConnectionModule.ConnectionQualityHistory or DesktopConnectionModule.Troubleshooter or DesktopConnectionModule.ManualRouting or DesktopConnectionModule.SecureDns or DesktopConnectionModule.SmartCoreSelection)
+        if (module is DesktopConnectionModule.ConfigValidator or DesktopConnectionModule.DiagnosticReport or DesktopConnectionModule.CoreHealthMonitor or DesktopConnectionModule.ConnectionQualityHistory or DesktopConnectionModule.Troubleshooter or DesktopConnectionModule.ManualRouting or DesktopConnectionModule.SecureDns or DesktopConnectionModule.SmartCoreSelection or DesktopConnectionModule.IranSavedRouting)
         {
             string[] required = module switch
             {
@@ -135,7 +136,8 @@ public sealed class DesktopModuleManager
                 DesktopConnectionModule.Troubleshooter => ["owned_primary_lifecycle", "selected_route_readiness", "explicit_module_action"],
                 DesktopConnectionModule.ManualRouting => ["existing_manual_routing_editor", "owned_manual_routing_generation", "explicit_module_action"],
                 DesktopConnectionModule.SecureDns => ["existing_dns_editor", "owned_encrypted_dns_generation", "explicit_module_action"],
-                _ => ["existing_desktop_core_resolver", "explicit_module_action"],
+                DesktopConnectionModule.SmartCoreSelection => ["existing_desktop_core_resolver", "explicit_module_action"],
+                _ => ["desktop_selected_saved_iran_rules", "explicit_module_action"],
             };
             return binding.Support.Any(row => row.Platform.Contains(platform, StringComparer.Ordinal) &&
                 row.Mode.Contains("local_lab", StringComparer.Ordinal) && row.Ownership is null && row.Core is null &&
@@ -478,6 +480,9 @@ public sealed class DesktopModuleManager
     public bool CanOpenManualRouting =>
         Resolve(DesktopConnectionModule.ManualRouting, default) == DesktopModuleCompatibility.Supported;
 
+    public bool CanInspectSavedIranRouting =>
+        Resolve(DesktopConnectionModule.IranSavedRouting, default) == DesktopModuleCompatibility.Supported;
+
     public DesktopManualRoutingSummary? ReadManualRoutingSummary() =>
         CanOpenManualRouting ? CoreManager.Instance.ReadManualRoutingSummary() : null;
 
@@ -588,7 +593,7 @@ public sealed class DesktopModuleManager
             if (matches.Length != 1) continue;
             var item = matches[0];
             string Read(string key) => item.GetProperty(key).GetString() ?? throw new FormatException("Missing catalogue string.");
-            bool explicitAction = module is DesktopConnectionModule.ConfigValidator or DesktopConnectionModule.DiagnosticReport or DesktopConnectionModule.CoreHealthMonitor or DesktopConnectionModule.ConnectionQualityHistory or DesktopConnectionModule.Troubleshooter or DesktopConnectionModule.ManualRouting or DesktopConnectionModule.SecureDns or DesktopConnectionModule.SmartCoreSelection;
+            bool explicitAction = module is DesktopConnectionModule.ConfigValidator or DesktopConnectionModule.DiagnosticReport or DesktopConnectionModule.CoreHealthMonitor or DesktopConnectionModule.ConnectionQualityHistory or DesktopConnectionModule.Troubleshooter or DesktopConnectionModule.ManualRouting or DesktopConnectionModule.SecureDns or DesktopConnectionModule.SmartCoreSelection or DesktopConnectionModule.IranSavedRouting;
             if (explicitAction &&
                 (!item.TryGetProperty("activation", out var activation) || activation.ValueKind != JsonValueKind.String ||
                  activation.GetString() != "explicit_action")) continue;

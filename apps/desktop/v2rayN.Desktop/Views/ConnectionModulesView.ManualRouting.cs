@@ -26,6 +26,8 @@ internal sealed partial class ConnectionModulesView
         open.Bind(Button.ContentProperty, new DynamicResourceExtension(caption));
         open.Bind(Avalonia.Automation.AutomationProperties.NameProperty, new DynamicResourceExtension(caption));
         ((StackPanel)card.Child!).Children.Add(_manualRoutingSummary);
+        if (_modules.CanInspectSavedIranRouting)
+            ((StackPanel)card.Child!).Children.Add(BuildIranRoutingGuidance());
         open.Click += (_, _) =>
         {
             if (open.IsEnabled) ManualRoutingEditorRequested?.Invoke();

@@ -244,7 +244,7 @@ internal sealed partial class ConnectionModulesView : UserControl
             troubleshooter.IsVisible = _modules.CanInspectTroubleshooting && filters.SelectedIndex != 2 &&
                 (query.Length == 0 || SearchKey("عیب‌یابی محلی اتصال local connection troubleshooter").Contains(query, StringComparison.OrdinalIgnoreCase));
             manualRouting.IsVisible = _modules.CanOpenManualRouting && filters.SelectedIndex != 2 &&
-                (query.Length == 0 || SearchKey("قوانین مسیریابی دستی manual routing rules").Contains(query, StringComparison.OrdinalIgnoreCase));
+                (query.Length == 0 || SearchKey("قوانین مسیریابی دستی manual routing rules " + (_modules.CanInspectSavedIranRouting ? IranRoutingSearchTerms : "")).Contains(query, StringComparison.OrdinalIgnoreCase));
             secureDns.IsVisible = _modules.CanOpenSecureDns && filters.SelectedIndex != 2 &&
                 (query.Length == 0 || SearchKey("دی ان اس رمزگذاری‌شده encrypted secure dns doh dot doq").Contains(query, StringComparison.OrdinalIgnoreCase));
             coreSelection.IsVisible = _modules.CanInspectCoreSelection && filters.SelectedIndex != 2 &&

@@ -1023,6 +1023,25 @@ static void VerifyMainModules()
         WaitFor(() => openRouting.IsEffectivelyVisible && openRouting.IsEnabled && !ads.IsEffectivelyVisible &&
             routingReceipt.Text?.Contains("گزارشی از تولید قانون تأیید نشده است", StringComparison.Ordinal) == true,
             "Manual routing is not searchable or claimed a generation receipt while disconnected");
+        moduleSearch.Text = "iran smart routing";
+        var checkIran = page.GetVisualDescendants().OfType<Button>().Single(x => x.Name == "modulesIranRoutingReadSelected");
+        var savedIran = page.GetVisualDescendants().OfType<TextBlock>().Single(x => x.Name == "modulesIranRoutingSavedSummary");
+        (string Id, string RuleSet)[] SavedRoutePolicies()
+        {
+            var read = AppManager.Instance.RoutingItems();
+            WaitFor(() => read.IsCompleted, "Reading saved routing policies timed out");
+            return (read.GetAwaiter().GetResult() ?? []).Where(item => item.IsActive)
+                .Select(item => (item.Id, item.RuleSet)).ToArray();
+        }
+        var activeRoutingBefore = SavedRoutePolicies();
+        WaitFor(() => checkIran.IsEffectivelyVisible && openRouting.IsEffectivelyVisible && !ads.IsEffectivelyVisible,
+            "The local Iran routing guidance is not accessible through the Modules search");
+        checkIran.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
+        WaitFor(() => checkIran.IsEnabled && savedIran.Text?.Contains("آخرین بررسی:", StringComparison.Ordinal) == true,
+            "The Iran routing guidance did not report the saved policy after the actual button click");
+        var activeRoutingAfter = SavedRoutePolicies();
+        if (!activeRoutingBefore.SequenceEqual(activeRoutingAfter))
+            throw new Exception("Reading saved Iran routing changed the routing selection or its rules");
         var routingBaseline = cfg.GuiItem.ReadModulePreferences().Values;
         var activeSession = CoreManager.Instance.SessionId;
         openRouting.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));

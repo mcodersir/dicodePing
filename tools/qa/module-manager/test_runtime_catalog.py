@@ -176,6 +176,18 @@ class RuntimeCatalog(unittest.TestCase):
         android = Context("android", "local_lab", "measurement", "none", caps)
         self.assertEqual(contract.support("smart_core_selection", android).reason, "unsupported_path")
 
+    def test_saved_iran_policy_is_desktop_read_only_not_tunnel_or_permission(self):
+        contract = Contract(projection(self.catalog))
+        caps = frozenset({"desktop_selected_saved_iran_rules", "explicit_module_action"})
+        selected = Context("windows", "local_lab", "measurement", "none", caps)
+        self.assertEqual(contract.support("iran_smart_routing", selected).reason,
+                         "local_saved_iran_policy_only")
+        for blocked in (Context("android", "local_lab", "measurement", "none", caps),
+                        Context("windows", "tun", "generated", "xray", caps)):
+            self.assertEqual(contract.support("iran_smart_routing", blocked).reason, "unsupported_path")
+        plan = contract.plan(Snapshot(0, frozenset()), selected, {"iran_smart_routing": True})
+        self.assertEqual(dict(plan.decisions)["iran_smart_routing"].reason, "explicit_user_action_required")
+
     def test_invalid_module_cannot_enter_either_projection(self):
         broken = copy.deepcopy(self.catalog)
         broken["modules"].append(broken["modules"][0])

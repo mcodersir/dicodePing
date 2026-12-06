@@ -796,9 +796,9 @@
       "version": 1,
       "category": "iran",
       "lifecycle": "lazy",
-      "verification": "none",
+      "verification": "source_inventory",
       "permissions": [],
-      "effect": "unimplemented",
+      "effect": "local_lab",
       "reconnect": "none",
       "dependencies": [],
       "conflicts": [],
@@ -808,8 +808,28 @@
           "default": false
         }
       },
-      "support": [],
-      "notes": "Requested; no qualified Module Manager adapter."
+      "support": [
+        {
+          "platform": [
+            "windows",
+            "linux",
+            "macos"
+          ],
+          "mode": [
+            "local_lab"
+          ],
+          "ownership": null,
+          "core": null,
+          "capabilities": [
+            "desktop_selected_saved_iran_rules",
+            "explicit_module_action"
+          ],
+          "result": "code_backed",
+          "reason": "local_saved_iran_policy_only"
+        }
+      ],
+      "notes": "Desktop explicit read of a unique selected saved ruleset for literal Iran selectors and existing editor navigation. Neither changes defaults or geodata nor confirms active generation or network traffic. Imported settings are not touched.",
+      "activation": "explicit_action"
     },
     {
       "id": "banking_mode",
