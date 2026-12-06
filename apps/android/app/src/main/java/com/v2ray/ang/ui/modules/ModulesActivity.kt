@@ -216,6 +216,8 @@ class ModulesActivity : BaseComponentActivity() {
             val showCheck = moduleMatches(query, stringResource(checkModule.title), stringResource(checkModule.summary), "diagnostics ping")
             val showReport = moduleMatches(query, stringResource(R.string.module_connection_report_title),
                 stringResource(R.string.module_connection_report_summary), "diagnostics report export")
+            val showJson = moduleMatches(query, stringResource(R.string.module_json_title),
+                stringResource(R.string.module_json_scope), "JSON config structure Xray sing-box validator")
             val showGps = moduleMatches(query, stringResource(R.string.dicode_mock_gps_title), stringResource(R.string.connection_modules_mock_summary), "GPS")
             Column(
                 Modifier.fillMaxSize().padding(insets).verticalScroll(rememberScrollState())
@@ -298,6 +300,10 @@ class ModulesActivity : BaseComponentActivity() {
                     if (!showCheck || saved == null) ModuleHeading(stringResource(R.string.module_manager_diagnostics))
                     ModuleCard { ModuleConnectionReport514() }
                 }
+                if (showJson) {
+                    if (!showReport && (!showCheck || saved == null)) ModuleHeading(stringResource(R.string.module_manager_diagnostics))
+                    ModuleCard { AndroidModuleJsonStructure514() }
+                }
                 if (showGps) {
                     ModuleHeading(stringResource(R.string.module_manager_tools))
                     ModuleCard {
@@ -307,7 +313,7 @@ class ModulesActivity : BaseComponentActivity() {
                         )
                     }
                 }
-                if (routing.isEmpty() && !showCheck && !showGps && !showReport) Text(stringResource(R.string.module_manager_empty))
+                if (routing.isEmpty() && !showCheck && !showGps && !showReport && !showJson) Text(stringResource(R.string.module_manager_empty))
             }
         }
     }

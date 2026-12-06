@@ -1,0 +1,28 @@
+{
+  "schema_version": 1,
+  "max_utf8_bytes": 262144,
+  "max_container_depth": 32,
+  "cases": [
+    {"id":"xray-ordinary","core":"xray","source":"{\"outbounds\":[{\"protocol\":\"freedom\",\"tag\":\"direct\"}]}","expect":"accepted"},
+    {"id":"sing-box-ordinary","core":"sing_box","source":"{\"inbounds\":[{\"type\":\"socks\"}],\"outbounds\":[{\"type\":\"direct\",\"tag\":\"direct\"}]}","expect":"accepted"},
+    {"id":"wrong-engine-key","core":"xray","source":"{\"outbounds\":[{\"type\":\"direct\"}]}","expect":"invalid"},
+    {"id":"missing-outbounds","core":"sing_box","source":"{\"inbounds\":[]}","expect":"invalid"},
+    {"id":"empty-outbounds","core":"xray","source":"{\"outbounds\":[]}","expect":"invalid"},
+    {"id":"empty-protocol","core":"xray","source":"{\"outbounds\":[{\"protocol\":\" \"}]}","expect":"invalid"},
+    {"id":"non-object-outbound","core":"sing_box","source":"{\"outbounds\":[1]}","expect":"invalid"},
+    {"id":"root-array","core":"xray","source":"[{\"outbounds\":[{\"protocol\":\"freedom\"}]}]","expect":"invalid"},
+    {"id":"duplicate-root-key","core":"sing_box","source":"{\"outbounds\":[],\"outbounds\":[{\"type\":\"direct\"}]}","expect":"invalid"},
+    {"id":"decoded-duplicate-key","core":"xray","source":"{\"outbounds\":[{\"protocol\":\"freedom\",\"protoco\\u006c\":\"freedom\"}]}","expect":"invalid"},
+    {"id":"duplicate-nested-key","core":"sing_box","source":"{\"outbounds\":[{\"type\":\"direct\",\"other\":{\"x\":1,\"x\":2}}]}","expect":"invalid"},
+    {"id":"duplicate-outbound-tag","core":"xray","source":"{\"outbounds\":[{\"protocol\":\"freedom\",\"tag\":\"copy\"},{\"protocol\":\"blackhole\",\"tag\":\"copy\"}]}","expect":"invalid"},
+    {"id":"independent-tag-directions","core":"sing_box","source":"{\"inbounds\":[{\"type\":\"mixed\",\"tag\":\"local\"}],\"outbounds\":[{\"type\":\"direct\",\"tag\":\"local\"}]}","expect":"accepted"},
+    {"id":"null-inbounds","core":"xray","source":"{\"inbounds\":null,\"outbounds\":[{\"protocol\":\"freedom\"}]}","expect":"invalid"},
+    {"id":"invalid-inbound","core":"sing_box","source":"{\"inbounds\":[{\"type\":9}],\"outbounds\":[{\"type\":\"direct\"}]}","expect":"invalid"},
+    {"id":"comment","core":"xray","source":"{/*x*/\"outbounds\":[{\"protocol\":\"freedom\"}]}","expect":"invalid"},
+    {"id":"trailing-comma","core":"sing_box","source":"{\"outbounds\":[{\"type\":\"direct\",}]}","expect":"invalid"},
+    {"id":"trailing-root","core":"xray","source":"{\"outbounds\":[{\"protocol\":\"freedom\"}]} null","expect":"invalid"},
+    {"id":"non-json-number","core":"sing_box","source":"{\"outbounds\":[{\"type\":\"direct\",\"unknown\":NaN}]}","expect":"invalid"},
+    {"id":"over-depth","core":"xray","generate":"nested-extra-containers","expect":"bound_exceeded"},
+    {"id":"over-utf8-bytes","core":"sing_box","generate":"repeat-multibyte-text","expect":"bound_exceeded"}
+  ]
+}

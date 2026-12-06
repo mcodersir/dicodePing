@@ -149,6 +149,7 @@ internal sealed partial class ConnectionModulesView : UserControl
             new Avalonia.Markup.Xaml.MarkupExtensions.DynamicResourceExtension(reportCaption));
         reportButton.Click += async (_, _) => await ConnectionReportSave.SaveAsync(reportButton);
 
+        var structure = BuildConfigStructureCard();
         Border? recovery = null;
         recovery = BuildModuleRecoveryCard(UpdateAndFilter);
         var stack = new StackPanel { MaxWidth = 720, Spacing = 10, Margin = new Thickness(4, 6, 8, 12),
@@ -157,6 +158,7 @@ internal sealed partial class ConnectionModulesView : UserControl
         stack.Children.Add(routeHeading);
         foreach (var card in route) stack.Children.Add(card.Card);
         stack.Children.Add(report);
+        stack.Children.Add(structure);
         stack.Children.Add(labHeading); stack.Children.Add(lab); stack.Children.Add(empty); stack.Children.Add(_error);
         Content = new ScrollViewer
         {
@@ -185,8 +187,10 @@ internal sealed partial class ConnectionModulesView : UserControl
                 (query.Length == 0 || SearchKey("گزارش اتصال عیب یابی connection diagnostics report").Contains(query, StringComparison.OrdinalIgnoreCase));
             if (recovery is not null) recovery.IsVisible = filters.SelectedIndex == 0 &&
                 (query.Length == 0 || SearchKey("بازیابی ذخیره نقطه بازگشت module settings recovery checkpoint").Contains(query, StringComparison.OrdinalIgnoreCase));
+            structure.IsVisible = filters.SelectedIndex != 2 &&
+                (query.Length == 0 || SearchKey("بررسی ساختار کانفیگ JSON configuration structure check").Contains(query, StringComparison.OrdinalIgnoreCase));
             empty.IsVisible = !privacyHeading.IsVisible && !routeHeading.IsVisible && !labHeading.IsVisible &&
-                !report.IsVisible && recovery?.IsVisible != true;
+                !report.IsVisible && !structure.IsVisible && recovery?.IsVisible != true;
         }
 
         (DesktopConnectionModule Id, Border Card, string Search) Make(DesktopConnectionModule id, string icon,

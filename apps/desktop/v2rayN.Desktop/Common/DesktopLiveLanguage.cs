@@ -33,6 +33,7 @@ internal static class DesktopLiveLanguage
         "DicodeEventLog",
         "DicodeExportDiagnostics",
         "DicodeExportConnectionReport",
+        "DicodeOpenConfigStructureCheck",
         "DicodeExportConnectionReportHint",
         "DicodeExportSupportLogs",
         "DicodeExportSupportLogsHint",

@@ -2440,6 +2440,7 @@ https://t.me/dicodeping‏</value>
   <data name="DicodeQuickConnect" xml:space="preserve"><value>اتصال سریع</value></data>
   <data name="DicodeBestConnect" xml:space="preserve"><value>اتصال به بهترین</value></data>
   <data name="DicodePrimaryEmpty" xml:space="preserve"><value>ساب Dicode Config Checker فعلاً کانفیگی ندارد؛ در صورت نیاز ساب دیگری را جداگانه انتخاب کنید.</value></data>
+  <data name="DicodeOpenConfigStructureCheck" xml:space="preserve"><value>باز کردن بررسی ساختار JSON</value></data>
   <data name="DicodeExportConnectionReport" xml:space="preserve"><value>ذخیرهٔ گزارش اتصال بدون اطلاعات شخصی</value></data>
   <data name="DicodeExportConnectionReportHint" xml:space="preserve"><value>فقط نتیجهٔ بررسی‌های اخیر اتصال ذخیره می‌شود. لاگ خام، آدرس و اطلاعات حساب در گزارش نیست.</value></data>
   <data name="DicodeExportSupportLogs" xml:space="preserve"><value>خروجی کامل لاگ‌های پشتیبانی</value></data>

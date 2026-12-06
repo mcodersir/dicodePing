@@ -2440,6 +2440,7 @@ https://t.me/dicodeping</value>
   <data name="DicodeQuickConnect" xml:space="preserve"><value>Quick connect</value></data>
   <data name="DicodeBestConnect" xml:space="preserve"><value>Connect to best</value></data>
   <data name="DicodePrimaryEmpty" xml:space="preserve"><value>Dicode Config Checker returned no configs. Choose another subscription separately if needed.</value></data>
+  <data name="DicodeOpenConfigStructureCheck" xml:space="preserve"><value>Open JSON structure check</value></data>
   <data name="DicodeExportConnectionReport" xml:space="preserve"><value>Save private connection report</value></data>
   <data name="DicodeExportConnectionReportHint" xml:space="preserve"><value>Saves only recent connection check results. No raw logs, addresses or account details.</value></data>
   <data name="DicodeExportSupportLogs" xml:space="preserve"><value>Export full support logs</value></data>

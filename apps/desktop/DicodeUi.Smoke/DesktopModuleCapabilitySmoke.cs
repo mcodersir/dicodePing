@@ -50,6 +50,9 @@ internal static class DesktopModuleCapabilitySmoke
         Wait(() => report.IsEffectivelyVisible && !ad.IsEffectivelyVisible);
         search.Text = "";
 
+        DesktopConfigStructureSmoke.Verify(window, Find<Button>("modulesConfigStructure"), search, applyLanguage, Wait);
+        applyLanguage.Invoke(null, ["fa"]);
+
         Wait(() => ad.IsEnabled);
         var automaticStatus = Find<TextBlock>("modulesAutomaticCheckStatus");
         if (automaticStatus.Text?.Contains("اتصال فعالی وجود نداشت.") != true ||
@@ -82,13 +85,17 @@ internal static class DesktopModuleCapabilitySmoke
             throw new Exception("The stale managed-route UI committed a preference for an unqualified raw route");
         if (!ad.IsEnabled) throw new Exception("An existing preference must still be reversible");
         ad.IsChecked = false;
-        Wait(() => !ad.IsEnabled && !config.GuiItem.BlockManagedAdvertisingDomains);
+        // Persistence publishes the new revision before Change's UI continuation clears its
+        // busy flag. A disabled Refresh ignores clicks; wait for the real UI command boundary.
+        Wait(() => refresh.IsEnabled && !ad.IsEnabled && !config.GuiItem.BlockManagedAdvertisingDomains);
 
         config.IndexId = managed;
         config.TunModeItem.EnableTun = true;
         refresh.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-        Wait(() => Find<TextBlock>("modulesStatusUdp443").Text!.Contains("TUN"));
-        if (udp.IsEnabled || udp.IsChecked == true || config.GuiItem.BlockManagedUdp443)
+        Wait(() => Find<TextBlock>("modulesStatusUdp443").Text?.Contains(
+            "TUN سازگار از قبل UDP/443 را مسدود می‌کند", StringComparison.Ordinal) == true);
+        if (!ad.IsEnabled || !tracker.IsEnabled || udp.IsEnabled || udp.IsChecked == true ||
+            config.GuiItem.BlockManagedUdp443)
             throw new Exception("Forced managed TUN policy was misrepresented as a saved switch");
         window.Close();
         Console.WriteLine("PASS desktop module UI: Persian search/filter, persisted opt-in, stale raw rejection, no core restart, forced TUN state, and accessible localized offline report action");
