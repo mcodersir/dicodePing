@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="module_runtime_saved_separate">Это состояние текущего подключения. Переключатели ниже показывают сохранённые настройки.</string>
+    <string name="module_runtime_status_row">%1$s: %2$s</string>
+    <string name="module_runtime_active">Активно</string>
+    <string name="module_runtime_mandatory">Обязательно для этого маршрута</string>
+    <string name="module_runtime_unavailable">Недоступно для этого маршрута или при текущих настройках локального прокси</string>
+    <string name="module_runtime_disabled">Отключено для этого подключения</string>
+    <string name="module_runtime_waiting">Ожидание готовности подключения</string>
+    <string name="module_runtime_measuring">Выполняется настроенная проверка</string>
+    <string name="module_runtime_verified">На настроенную проверку получен пригодный ответ</string>
+    <string name="module_runtime_failed">Не удалось установить подключение</string>
+    <string name="module_runtime_recent_checks">Недавние необязательные проверки (сначала новые; могут относиться к предыдущим подключениям)</string>
+    <string name="module_runtime_check_response">Время ответа при настроенной проверке: %1$d мс</string>
+    <string name="module_runtime_check_no_result">На настроенную проверку не получен пригодный ответ</string>
+    <string name="module_runtime_check_failed">Не удалось выполнить настроенную проверку</string>
+    <string name="module_runtime_mode_unavailable">Недоступно в этом режиме подключения</string>
+    <string name="module_runtime_check_waiting_for_opt_in">Ожидание разрешения на эту проверку</string>
+    <string name="module_runtime_waiting_next_connection">Сохранённое изменение вступит в силу при следующем совместимом подключении</string>
+    <string name="module_runtime_check_cancelled">Проверка отменена</string>
+    <string name="module_runtime_check_throttled">Проверка не запущена: другая проверка началась слишком недавно</string>
+    <string name="module_runtime_domain_rule_not_included">Для этого подключения не добавлено правило фильтрации доменов</string>
+</resources>

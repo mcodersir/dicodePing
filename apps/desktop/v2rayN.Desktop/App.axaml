@@ -2,6 +2,7 @@
     x:Class="v2rayN.Desktop.App"
     xmlns="https://github.com/avaloniaui"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:common="clr-namespace:v2rayN.Desktop.Common"
     xmlns:dialogHost="clr-namespace:DialogHostAvalonia;assembly=DialogHost.Avalonia"
     xmlns:resx="clr-namespace:ServiceLib.Resx;assembly=ServiceLib"
     xmlns:semi="https://irihi.tech/semi"
@@ -37,46 +38,46 @@
             <TrayIcon
                 Command="{Binding NotifyLeftClickCmd}"
                 Icon="/Assets/DicodePing.ico"
-                ToolTipText="{Binding RunningServerToolTipText}">
+                ToolTipText="{Binding RunningServerToolTipText, FallbackValue=DicodePing, TargetNullValue=DicodePing}">
                 <TrayIcon.Menu>
                     <NativeMenu>
                         <NativeMenuItem
                             Command="{Binding ShowWindowCmd}"
-                            Header="{x:Static resx:ResUI.TbDisplayGUI}"
+                            Header="{x:Static resx:ResUI.TbDisplayGUI}" common:TrayCaption.Key="TbDisplayGUI"
                             IsVisible="{Binding BlIsNonWindows}" />
                         <NativeMenuItem
                             Command="{Binding NotifyLeftClickCmd}"
-                            Header="{x:Static resx:ResUI.menuShowOrHideMainWindow}"
+                            Header="{x:Static resx:ResUI.menuShowOrHideMainWindow}" common:TrayCaption.Key="menuShowOrHideMainWindow"
                             IsVisible="{Binding BlIsNonWindows}" />
-                        <NativeMenuItem Command="{Binding CopyProxyCmdToClipboardCmd}" Header="{x:Static resx:ResUI.menuCopyProxyCmdToClipboard}" />
+                        <NativeMenuItem Command="{Binding CopyProxyCmdToClipboardCmd}" Header="{x:Static resx:ResUI.menuCopyProxyCmdToClipboard}" common:TrayCaption.Key="menuCopyProxyCmdToClipboard" />
                         <NativeMenuItemSeparator />
                         <NativeMenuItem
                             Command="{Binding SystemProxyClearCmd}"
-                            Header="{x:Static resx:ResUI.menuSystemProxyClear}"
+                            Header="{x:Static resx:ResUI.menuSystemProxyClear}" common:TrayCaption.Key="menuSystemProxyClear"
                             IsChecked="{Binding BlSystemProxyClear}"
                             ToggleType="Radio" />
                         <NativeMenuItem
                             Command="{Binding SystemProxySetCmd}"
-                            Header="{x:Static resx:ResUI.menuSystemProxySet}"
+                            Header="{x:Static resx:ResUI.menuSystemProxySet}" common:TrayCaption.Key="menuSystemProxySet"
                             IsChecked="{Binding BlSystemProxySet}"
                             ToggleType="Radio" />
                         <NativeMenuItem
                             Command="{Binding SystemProxyNothingCmd}"
-                            Header="{x:Static resx:ResUI.menuSystemProxyNothing}"
+                            Header="{x:Static resx:ResUI.menuSystemProxyNothing}" common:TrayCaption.Key="menuSystemProxyNothing"
                             IsChecked="{Binding BlSystemProxyNothing}"
                             ToggleType="Radio" />
                         <NativeMenuItem
                             Command="{Binding SystemProxyPacCmd}"
-                            Header="{x:Static resx:ResUI.menuSystemProxyPac}"
+                            Header="{x:Static resx:ResUI.menuSystemProxyPac}" common:TrayCaption.Key="menuSystemProxyPac"
                             IsChecked="{Binding BlSystemProxyPac}"
                             IsVisible="{Binding BlSystemProxyPacVisible}"
                             ToggleType="Radio" />
                         <NativeMenuItemSeparator />
-                        <NativeMenuItem Click="MenuAddServerViaClipboardClick" Header="{x:Static resx:ResUI.menuAddServerViaClipboard}" />
-                        <NativeMenuItem Command="{Binding SubUpdateCmd}" Header="{x:Static resx:ResUI.menuSubUpdate}" />
-                        <NativeMenuItem Command="{Binding SubUpdateViaProxyCmd}" Header="{x:Static resx:ResUI.menuSubUpdateViaProxy}" />
+                        <NativeMenuItem Click="MenuAddServerViaClipboardClick" Header="{x:Static resx:ResUI.menuAddServerViaClipboard}" common:TrayCaption.Key="menuAddServerViaClipboard" />
+                        <NativeMenuItem Command="{Binding SubUpdateCmd}" Header="{x:Static resx:ResUI.menuSubUpdate}" common:TrayCaption.Key="menuSubUpdate" />
+                        <NativeMenuItem Command="{Binding SubUpdateViaProxyCmd}" Header="{x:Static resx:ResUI.menuSubUpdateViaProxy}" common:TrayCaption.Key="menuSubUpdateViaProxy" />
                         <NativeMenuItemSeparator />
-                        <NativeMenuItem Click="MenuExit_Click" Header="{x:Static resx:ResUI.menuExit}" />
+                        <NativeMenuItem Click="MenuExit_Click" Header="{x:Static resx:ResUI.menuExit}" common:TrayCaption.Key="menuExit" />
                     </NativeMenu>
                 </TrayIcon.Menu>
             </TrayIcon>

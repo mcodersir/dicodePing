@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="module_connection_report_title">隱私保護連線報告</string>
+    <string name="module_connection_report_summary">建立一份僅包含有限連線事件的報告，其中不含原始記錄、位址、網址和帳戶資料。除非你選擇分享目的地，否則不會傳送任何內容。</string>
+</resources>

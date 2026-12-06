@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="gps_lab_device_heading">GPS الجهاز (قراءة لمرة واحدة)</string>
+    <string name="gps_lab_mock_heading">موقع الاختبار (محاكاة)</string>
+    <string name="gps_lab_device_privacy">يقرأ موقعًا جديدًا من الأقمار الصناعية عند الضغط فقط. لا يحفظه التطبيق ولا ينسخه ولا يرسله. وهو مختلف عن موقع عنوان IP أو المتصفح.</string>
+    <string name="gps_lab_device_blocked">أوقف موقع المحاكاة قبل قراءة GPS الجهاز.</string>
+    <string name="gps_lab_device_read">قراءة GPS الجهاز</string>
+    <string name="gps_lab_device_result">GPS الجهاز: %1$s</string>
+    <string name="gps_lab_device_reading">بانتظار موقع جديد من الأقمار الصناعية…</string>
+    <string name="gps_lab_device_permission">يلزم إذن الموقع الدقيق للحصول على موقع من الأقمار الصناعية.</string>
+    <string name="gps_lab_device_unavailable">GPS الجهاز غير متاح. تحقق من تفعيل الموقع.</string>
+    <string name="gps_lab_device_timeout">لم يصل موقع جديد خلال ١٢ ثانية. حاول مرة أخرى في مكان مكشوف.</string>
+    <string name="gps_lab_device_mocked">صنّف أندرويد هذه القراءة كمحاكاة. لن يُعرض موقع حقيقي.</string>
+</resources>

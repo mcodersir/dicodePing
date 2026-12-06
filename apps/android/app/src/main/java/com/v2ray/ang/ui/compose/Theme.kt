@@ -3,12 +3,14 @@ package com.v2ray.ang.ui.compose
 import android.app.Activity
 import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Shapes
+import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
-import androidx.compose.material3.dynamicDarkColorScheme
-import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.material3.Typography
 import androidx.compose.runtime.Composable
@@ -19,7 +21,7 @@ import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
@@ -74,6 +76,42 @@ private val DarkColor = darkColorScheme(
     surfaceContainerHigh = Color(0xFF151C24), surfaceContainerHighest = Color(0xFF1A222C),
 )
 
+private val DarkGlass = DarkColor.copy(
+    background = Color(0xFF202020), onBackground = Color(0xFFFAFAFA),
+    surface = Color(0xFF252525), onSurface = Color(0xFFFAFAFA),
+    primary = Color(0xFFF7F7F7), onPrimary = Color(0xFF1C1C1C),
+    secondary = Color(0xFFD6D6D6), onSecondary = Color(0xFF141414),
+    tertiary = Color(0xFFE2E2E2), onTertiary = Color(0xFF141414),
+    primaryContainer = Color(0xFF333333), onPrimaryContainer = Color(0xFFDEDEDE),
+    secondaryContainer = Color(0xFF343434), onSecondaryContainer = Color(0xFFE0E0E0),
+    surfaceVariant = Color(0xFF2F2F2F), onSurfaceVariant = Color(0xFFD4D4D4),
+    outline = Color(0xFF959595), outlineVariant = Color(0xFF494949),
+    surfaceTint = Color(0xFFCDCDCD), surfaceContainer = Color(0xFF222222),
+    surfaceContainerLowest = Color(0xFF141414), surfaceContainerLow = Color(0xFF1B1B1B),
+    surfaceContainerHigh = Color(0xFF2A2A2A), surfaceContainerHighest = Color(0xFF323232),
+)
+
+private val LightGlass = LightColor.copy(
+    background = Color(0xFFEEEEEE), onBackground = Color(0xFF181818),
+    surface = Color(0xFFFAFAFA), onSurface = Color(0xFF181818),
+    primary = Color(0xFF252525), onPrimary = Color.White,
+    secondary = Color(0xFF454545), onSecondary = Color.White,
+    tertiary = Color(0xFF535353), onTertiary = Color.White,
+    primaryContainer = Color(0xFFE5E5E5), onPrimaryContainer = Color(0xFF313131),
+    secondaryContainer = Color(0xFFE7E7E7), onSecondaryContainer = Color(0xFF393939),
+    surfaceVariant = Color(0xFFE7E7E7), onSurfaceVariant = Color(0xFF414141),
+    outline = Color(0xFF6E6E6E), outlineVariant = Color(0xFFCFCFCF),
+    surfaceTint = Color(0xFF717171), surfaceContainer = Color(0xFFECECEC),
+    surfaceContainerLowest = Color.White, surfaceContainerLow = Color(0xFFF5F5F5),
+    surfaceContainerHigh = Color(0xFFE5E5E5), surfaceContainerHighest = Color(0xFFDFDFDF),
+)
+
+private val GlassShapes = Shapes(
+    extraSmall = RoundedCornerShape(6.dp), small = RoundedCornerShape(10.dp),
+    medium = RoundedCornerShape(16.dp), large = RoundedCornerShape(22.dp),
+    extraLarge = RoundedCornerShape(28.dp),
+)
+
 // Semantic Colors
 val colorPing = Color(0xFF22A878)
 val colorPingRed = Color(0xFFE45D70)
@@ -84,41 +122,80 @@ val colorFabInactiveDark = Color(0xFFD7DDE5)
 val dividerColorLight = Color(0xFFE0E0E0) // Light Gray
 val dividerColorDark = Color(0xFF424242) // Dark Gray
 
-// Toast Colors 70%
-val toastNormalBgLight = Color(0xB3353A3E) // Dark Gray
-val toastNormalBgDark = Color(0xB34A4F54) // Darker Gray
-val toastSuccessBg = Color(0xB3388E3C) // Green
-val toastErrorBg = Color(0xB3D50000) // Red
-val toastInfoBg = Color(0xB33F51B5) // Indigo Blue
-val toastIconCircleBg = Color(0x33FFFFFF) // Semi-transparent White
-val toastTextColor = Color.White // White
+private data class GlassPalette(val tint: Color, val glow: Color, val shade: Color)
+
+/** The default palette deliberately preserves the v5.1.2 Liquid Glass appearance. */
+private fun GlassScene.palette(dark: Boolean): GlassPalette? = when (this) {
+    GlassScene.Default -> null
+    GlassScene.Light -> if (dark) GlassPalette(Color(0xFF40434A), Color(0xFF484B53), Color(0xFF303238))
+        else GlassPalette(Color(0xFFE9F0F6), Color(0xFFFFFFFF), Color(0xFFEAF2FA))
+    GlassScene.Aquatic -> if (dark) GlassPalette(Color(0xFF123948), Color(0xFF284650), Color(0xFF203643))
+        else GlassPalette(Color(0xFFBDEBF0), Color(0xFFECFCFD), Color(0xFFD8F1F4))
+    GlassScene.Desert -> if (dark) GlassPalette(Color(0xFF51371F), Color(0xFF4C3B2E), Color(0xFF372D26))
+        else GlassPalette(Color(0xFFEBD0A3), Color(0xFFFFF8E8), Color(0xFFF3E7CF))
+    GlassScene.Dusk -> if (dark) GlassPalette(Color(0xFF4A2842), Color(0xFF483446), Color(0xFF342733))
+        else GlassPalette(Color(0xFFE6BDD8), Color(0xFFFFF2FA), Color(0xFFEEDDEA))
+    GlassScene.NightSky -> if (dark) GlassPalette(Color(0xFF28355B), Color(0xFF303A53), Color(0xFF232C3F))
+        else GlassPalette(Color(0xFFBECAE9), Color(0xFFF3F5FF), Color(0xFFD9E2FA))
+}
+
+internal fun sceneColors(scene: GlassScene, dark: Boolean): androidx.compose.material3.ColorScheme {
+    val base = if (dark) DarkGlass else LightGlass
+    val palette = scene.palette(dark) ?: return base
+    // Tint only surfaces. Text, interactive foregrounds and severity colors retain contrast.
+    fun shade(color: Color) = lerp(color, palette.tint, if (dark) 0.6f else 0.48f)
+    return base.copy(
+        background = shade(base.background), surface = shade(base.surface),
+        surfaceVariant = shade(base.surfaceVariant), outlineVariant = shade(base.outlineVariant),
+        surfaceContainer = shade(base.surfaceContainer), surfaceContainerLow = shade(base.surfaceContainerLow),
+        surfaceContainerLowest = shade(base.surfaceContainerLowest), surfaceContainerHigh = shade(base.surfaceContainerHigh),
+        surfaceContainerHighest = shade(base.surfaceContainerHighest), primaryContainer = shade(base.primaryContainer),
+        secondaryContainer = shade(base.secondaryContainer),
+    )
+}
+
+internal val LocalGlassScene = compositionLocalOf { GlassScene.Default }
+
+internal fun GlassScene.backdropColors(dark: Boolean): Pair<Color, Color> {
+    val palette = palette(dark)
+    if (palette != null) return palette.glow to palette.shade
+    return if (dark) Color(0xFF343434) to Color(0xFF292929) else Color(0xFFFAFAFA) to Color(0xFFDFDFDF)
+}
 
 object ThemeManager {
+    private const val AppearanceKey = "dicode-appearance-style"
+
+    private fun storedAppearance(): GlassScene {
+        val raw = MmkvManager.decodeSettingsString(AppearanceKey, "")
+        val scene = GlassScene.fromStored(raw)
+        // The old 'glass' value remains the default ID. Migrate only the retired Classic value,
+        // never reset language, light/dark mode or preferences not owned by this selector.
+        if (raw == "classic") MmkvManager.encodeSettings(AppearanceKey, scene.key)
+        return scene
+    }
+
+    private val _appearanceStyle = MutableStateFlow(storedAppearance())
+    val appearanceStyle: StateFlow<GlassScene> = _appearanceStyle.asStateFlow()
+
+    fun setGlassScene(scene: GlassScene) {
+        MmkvManager.encodeSettings(AppearanceKey, scene.key)
+        _appearanceStyle.value = scene
+    }
+
     private val _themeMode = MutableStateFlow(
         MmkvManager.decodeSettingsString(AppConfig.PREF_UI_MODE_NIGHT, "0") ?: "0"
     )
     val themeMode: StateFlow<String> = _themeMode.asStateFlow()
-
-    private val _dynamicColorEnabled = MutableStateFlow(
-        MmkvManager.decodeSettingsBool(AppConfig.PREF_DYNAMIC_COLOR, false)
-    )
-    val dynamicColorEnabled: StateFlow<Boolean> = _dynamicColorEnabled.asStateFlow()
 
     fun setThemeMode(mode: String) {
         MmkvManager.encodeSettings(AppConfig.PREF_UI_MODE_NIGHT, mode)
         _themeMode.value = mode
     }
 
-    fun setDynamicColorEnabled(enabled: Boolean) {
-        MmkvManager.encodeSettings(AppConfig.PREF_DYNAMIC_COLOR, enabled)
-        _dynamicColorEnabled.value = enabled
-    }
-
     fun refresh() {
+        _appearanceStyle.value = storedAppearance()
         _themeMode.value =
             MmkvManager.decodeSettingsString(AppConfig.PREF_UI_MODE_NIGHT, "0") ?: "0"
-        _dynamicColorEnabled.value =
-            MmkvManager.decodeSettingsBool(AppConfig.PREF_DYNAMIC_COLOR, false)
     }
 }
 
@@ -133,6 +210,7 @@ fun resolveDarkTheme(): Boolean {
 }
 
 val LocalDarkTheme = compositionLocalOf { false }
+val LocalGlassAppearance = compositionLocalOf { false }
 
 private val VazirmatnFamily = FontFamily(
     Font(com.v2ray.ang.R.font.vazirmatn_regular, FontWeight.Normal),
@@ -171,16 +249,8 @@ fun AppTheme(
     darkTheme: Boolean = resolveDarkTheme(),
     content: @Composable () -> Unit
 ) {
-    val dynamicColor by ThemeManager.dynamicColorEnabled.collectAsState()
-    val context = LocalContext.current
-    val colorScheme = when {
-        dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {
-            if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
-        }
-
-        darkTheme -> DarkColor
-        else -> LightColor
-    }
+    val scene by ThemeManager.appearanceStyle.collectAsState()
+    val colorScheme = androidx.compose.runtime.remember(scene, darkTheme) { sceneColors(scene, darkTheme) }
     val snackbarController = rememberAppSnackbarController()
     val isPersian = Locale.current.language.equals("fa", ignoreCase = true)
     val typography = dicodeTypography(
@@ -189,10 +259,13 @@ fun AppTheme(
     )
 
     val view = LocalView.current
+    val hostWindow = (view.context as? Activity)?.window
     if (!view.isInEditMode) {
         SideEffect {
-            val activity = view.context as? Activity ?: return@SideEffect
-            val window = activity.window
+            val window = hostWindow ?: return@SideEffect
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                window.isNavigationBarContrastEnforced = false
+            }
             WindowCompat.getInsetsController(window, view).apply {
                 isAppearanceLightStatusBars = !darkTheme
                 isAppearanceLightNavigationBars = !darkTheme
@@ -200,17 +273,23 @@ fun AppTheme(
         }
     }
 
+    val glassBackdropState = dev.chrisbanes.haze.rememberHazeState()
     CompositionLocalProvider(
+        LocalGlassBackdrop provides glassBackdropState,
+        LocalGlassScene provides scene,
         LocalDarkTheme provides darkTheme,
+        LocalGlassAppearance provides true,
         LocalAppSnackbar provides snackbarController
     ) {
         MaterialTheme(
             colorScheme = colorScheme,
             typography = typography,
+            shapes = GlassShapes,
         ) {
             Box(modifier = Modifier.fillMaxSize()) {
+                GlassBackdrop()
                 AppSnackbarBridge(controller = snackbarController)
-                content()
+                CompositionLocalProvider(LocalContentColor provides colorScheme.onBackground, content = content)
                 AppSnackbarHost(hostState = snackbarController.hostState)
             }
         }

@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="module_checkpoint_title">نقطة استعادة إعدادات الوحدات</string>
+    <string name="module_checkpoint_summary">احفظ نسخة محلية واحدة من مفاتيح الوحدات الأربعة. لا تُحفَظ الملفات التعريفية أو معلومات الحساب أو إعدادات الاتصال.</string>
+    <string name="module_checkpoint_loading">جارٍ قراءة نقطة الاستعادة…</string>
+    <string name="module_checkpoint_empty">لم تُحفَظ نقطة استعادة بعد.</string>
+    <string name="module_checkpoint_unavailable">تعذّرت قراءة نقطة الاستعادة. يمكنك استبدالها صراحةً.</string>
+    <string name="module_checkpoint_save">حفظ نقطة الاستعادة</string>
+    <string name="module_checkpoint_replace">استبدال نقطة الاستعادة السابقة؟</string>
+    <string name="module_checkpoint_replace_detail">سيُستبدل النسخ السابق بالإعدادات الحالية لمفاتيح الوحدات.</string>
+    <string name="module_checkpoint_review">مراجعة الاستعادة</string>
+    <string name="module_checkpoint_no_changes">إعدادات المفاتيح الحالية تطابق نقطة الاستعادة.</string>
+    <string name="module_checkpoint_scope">تتعذّر المراجعة. اختر ملف Xray عادياً ومدعوماً وتحقّق من إمكانات الوحدات اللازمة.</string>
+    <string name="module_checkpoint_restore_detail">لن تتغير سوى المفاتيح المعروضة. لن يعاد تشغيل الاتصال ولن يُعدَّل ملفه التعريفي.</string>
+    <string name="module_checkpoint_restore">استعادة المفاتيح</string>
+    <string name="module_checkpoint_saved">حُفِظت نقطة الاستعادة على هذا الجهاز.</string>
+    <string name="module_checkpoint_restored">استُعيدت مفاتيح الوحدات. لم يتغير الاتصال الحالي.</string>
+    <string name="module_checkpoint_failed">لم يُحفَظ أو يُستعَد أي شيء. ربما تغيّرت الإعدادات أو حالة الاتصال؛ تحقّق من جديد.</string>
+</resources>

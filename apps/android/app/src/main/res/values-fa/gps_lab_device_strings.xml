@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="gps_lab_device_heading">GPS دستگاه (خواندن یک‌باره)</string>
+    <string name="gps_lab_mock_heading">موقعیت آزمایشی (شبیه‌سازی‌شده)</string>
+    <string name="gps_lab_device_privacy">فقط با زدن دکمه یک موقعیت تازه از ماهواره می‌خواند. برنامه آن را ذخیره، کپی یا ارسال نمی‌کند. این موقعیت با موقعیت IP یا مرورگر فرق دارد.</string>
+    <string name="gps_lab_device_blocked">پیش از خواندن GPS دستگاه، موقعیت آزمایشی را متوقف کنید.</string>
+    <string name="gps_lab_device_read">خواندن GPS دستگاه</string>
+    <string name="gps_lab_device_result">GPS دستگاه: %1$s</string>
+    <string name="gps_lab_device_reading">در انتظار موقعیت تازه از ماهواره…</string>
+    <string name="gps_lab_device_permission">برای دریافت موقعیت از ماهواره، اجازهٔ دسترسی به موقعیت دقیق لازم است.</string>
+    <string name="gps_lab_device_unavailable">GPS دستگاه در دسترس نیست. بررسی کنید که مکان‌یابی روشن باشد.</string>
+    <string name="gps_lab_device_timeout">در ۱۲ ثانیه موقعیت تازه‌ای نرسید. در فضای باز دوباره تلاش کنید.</string>
+    <string name="gps_lab_device_mocked">اندروید این موقعیت را شبیه‌سازی‌شده تشخیص داد. موقعیت واقعی نمایش داده نمی‌شود.</string>
+</resources>

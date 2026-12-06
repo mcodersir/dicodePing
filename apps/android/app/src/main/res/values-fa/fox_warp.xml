@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="fox_auto_warp_title">وارپ خودکار</string>
+    <string name="fox_auto_warp_body">روباه اول مستقیم وصل می‌شود. اگر مهلت اتصال به پایان برسد، یک بار از مسیر وارپ امتحان می‌کند. خروجی همچنان روباه است.</string>
+    <string name="fox_auto_warp_trying_direct">در حال تلاش مستقیم روباه…</string>
+    <string name="fox_auto_warp_trying_warp">مهلت اتصال تمام شد؛ تلاش از مسیر وارپ…</string>
+    <string name="fox_auto_warp_connected_warp">متصل از مسیر وارپ · خروجی روباه</string>
+    <string name="fox_auto_warp_connected_direct">متصل مستقیم · خروجی روباه</string>
+    <string name="fox_auto_warp_warp_failed">اتصال از مسیر وارپ برقرار نشد.</string>
+</resources>

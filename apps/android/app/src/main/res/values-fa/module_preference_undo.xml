@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="module_manager_undo_preference">برگرداندن آخرین تنظیم ماژول</string>
+    <string name="connection_modules_unavailable">تنظیمات ماژول‌ها در دسترس نیست. از بخش ماژول‌ها آن‌ها را بررسی کنید و دوباره تلاش کنید.</string>
+    <string name="connection_modules_reload_deferred">بارگذاری دوباره به تعویق افتاد: تنظیمات ماژول‌ها در دسترس نیست یا تغییر کرده است. اتصال جاری بازنشانی نشد.</string>
+    <string name="connection_modules_retry">تلاش دوباره</string>
+</resources>

@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dicode_auto_connection_check">فحص الاتصال بعد الاتصال</string>
+    <string name="dicode_auto_connection_check_summary">عندما يكون DicodePing مفتوحًا، اختبر المسار الحالي مرة واحدة بعد الاتصال باستخدام عنوان اختبار التأخير المحدد. لا يتحقق من موقعك ولا يوقف VPN إذا فشل الاختبار.</string>
+</resources>

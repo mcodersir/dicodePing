@@ -1,13 +1,14 @@
 <Window
+    FlowDirection="{DynamicResource DicodeLoc.FlowDirection}"
     x:Class="v2rayN.Desktop.Views.OptionSettingWindow"
     xmlns="https://github.com/avaloniaui"
+    xmlns:common="clr-namespace:v2rayN.Desktop.Common"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:dd="clr-namespace:v2rayN.Desktop.DesignData"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-    xmlns:resx="clr-namespace:ServiceLib.Resx;assembly=ServiceLib"
     xmlns:vms="clr-namespace:ServiceLib.ViewModels;assembly=ServiceLib"
-    Title="{x:Static resx:ResUI.menuSetting}"
+    Title="{DynamicResource DicodeLoc.menuSetting}"
     Width="1000"
     Height="600"
     x:DataType="vms:OptionSettingViewModel"
@@ -24,22 +25,23 @@
             <Button
                 x:Name="btnSave"
                 Width="100"
-                Content="{x:Static resx:ResUI.TbConfirm}"
+                Content="{DynamicResource DicodeLoc.TbConfirm}"
                 IsDefault="True" />
             <Button
                 x:Name="btnCancel"
                 Width="100"
                 Margin="{StaticResource MarginLr8}"
-                Content="{x:Static resx:ResUI.TbCancel}"
+                Content="{DynamicResource DicodeLoc.TbCancel}"
                 IsCancel="True" />
         </StackPanel>
 
         <TabControl HorizontalContentAlignment="Stretch">
-            <TabItem Header="{x:Static resx:ResUI.TbSettingsCore}">
+            <TabControl.ItemsPanel><ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate></TabControl.ItemsPanel>
+            <TabItem Header="{DynamicResource DicodeLoc.TbSettingsCore}">
                 <ScrollViewer VerticalScrollBarVisibility="Visible">
                     <Grid
                         Margin="{StaticResource Margin4}"
-                        ColumnDefinitions="Auto,Auto,*"
+                        common:ResponsiveForm.Enabled="True" ColumnDefinitions="Auto,Auto,*"
                         RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto">
 
                         <TextBlock
@@ -47,7 +49,7 @@
                             Grid.Column="0"
                             Margin="{StaticResource Margin4}"
                             VerticalAlignment="Center"
-                            Text="{x:Static resx:ResUI.TbSettingsSocksPort}" />
+                            Text="{DynamicResource DicodeLoc.TbSettingsSocksPort}" />
                         <TextBox
                             x:Name="txtlocalPort"
                             Grid.Row="0"
@@ -59,7 +61,7 @@
                             Grid.Column="2"
                             Margin="{StaticResource Margin4}"
                             VerticalAlignment="Center"
-                            Text="{x:Static resx:ResUI.TbSettingsSocksPortTip}"
+                            Text="{DynamicResource DicodeLoc.TbSettingsSocksPortTip}"
                             TextWrapping="Wrap" />
 
                         <TextBlock
@@ -67,7 +69,7 @@
                             Grid.Column="0"
                             Margin="{StaticResource Margin4}"
                             VerticalAlignment="Center"
-                            Text="{x:Static resx:ResUI.TbSettingsSecondLocalPortEnabled}" />
+                            Text="{DynamicResource DicodeLoc.TbSettingsSecondLocalPortEnabled}" />
                         <ToggleSwitch
                             x:Name="togSecondLocalPortEnabled"
                             Grid.Row="2"
@@ -80,7 +82,7 @@
                             Grid.Column="0"
                             Margin="{StaticResource Margin4}"
                             VerticalAlignment="Center"
-                            Text="{x:Static resx:ResUI.TbSettingsUdpEnabled}" />
+                            Text="{DynamicResource DicodeLoc.TbSettingsUdpEnabled}" />
                         <ToggleSwitch
                             x:Name="togudpEnabled"
                             Grid.Row="3"
@@ -93,7 +95,7 @@
                             Grid.Column="0"
                             Margin="{StaticResource Margin4}"
                             VerticalAlignment="Center"
-                            Text="{x:Static resx:ResUI.TbSettingsSniffingEnabled}" />
+                            Text="{DynamicResource DicodeLoc.TbSettingsSniffingEnabled}" />
                         <ToggleSwitch
                             x:Name="togsniffingEnabled"
                             Grid.Row="4"
@@ -106,7 +108,7 @@
                             Grid.Column="0"
                             Margin="{StaticResource Margin4}"
                             VerticalAlignment="Center"
-                            Text="{x:Static resx:ResUI.TbSettingsDestOverride}" />
+                            Text="{DynamicResource DicodeLoc.TbSettingsDestOverride}" />
                         <ListBox
                             x:Name="clbdestOverride"
                             Grid.Row="5"
@@ -122,7 +124,7 @@
                             Grid.Column="0"
                             Margin="{StaticResource Margin4}"
                             VerticalAlignment="Center"
-                            Text="{x:Static resx:ResUI.TbSettingsRouteOnly}" />
+                            Text="{DynamicResource DicodeLoc.TbSettingsRouteOnly}" />
                         <ToggleSwitch
                             x:Name="togrouteOnly"
                             Grid.Row="6"
@@ -135,7 +137,7 @@
                             Grid.Column="0"
                             Margin="{StaticResource Margin4}"
                             VerticalAlignment="Center"
-                            Text="{x:Static resx:ResUI.TbSettingsAllowLAN}" />
+                            Text="{DynamicResource DicodeLoc.TbSettingsAllowLAN}" />
                         <ToggleSwitch
                             x:Name="togAllowLANConn"
                             Grid.Row="7"
@@ -148,7 +150,7 @@
                             Grid.Column="0"
                             Margin="{StaticResource Margin4}"
                             VerticalAlignment="Center"
-                            Text="{x:Static resx:ResUI.TbSettingsNewPort4LAN}" />
+                            Text="{DynamicResource DicodeLoc.TbSettingsNewPort4LAN}" />
                         <ToggleSwitch
                             x:Name="togNewPort4LAN"
                             Grid.Row="8"
@@ -161,7 +163,7 @@
                             Grid.Column="0"
                             Margin="{StaticResource Margin4}"
                             VerticalAlignment="Center"
-                            Text="{x:Static resx:ResUI.TbSettingsUser}" />
+                            Text="{DynamicResource DicodeLoc.TbSettingsUser}" />
                         <TextBox
                             x:Name="txtuser"
                             Grid.Row="9"
@@ -174,7 +176,7 @@
                             Grid.Column="0"
                             Margin="{StaticResource Margin4}"
                             VerticalAlignment="Center"
-                            Text="{x:Static resx:ResUI.TbSettingsPass}" />
+                            Text="{DynamicResource DicodeLoc.TbSettingsPass}" />
                         <TextBox
                             x:Name="txtpass"
                             Grid.Row="10"
@@ -187,7 +189,7 @@
                             Grid.Column="0"
                             Margin="{StaticResource Margin4}"
                             VerticalAlignment="Center"
-                            Text="{x:Static resx:ResUI.TbSettingsLogEnabledToFile}" />
+                            Text="{DynamicResource DicodeLoc.TbSettingsLogEnabledToFile}" />
                         <ToggleSwitch
                             x:Name="toglogEnabled"
                             Grid.Row="12"
@@ -200,7 +202,7 @@
                             Grid.Column="0"
                             Margin="{StaticResource Margin4}"
                             VerticalAlignment="Center"
-                            Text="{x:Static resx:ResUI.TbSettingsLogLevel}" />
+                            Text="{DynamicResource DicodeLoc.TbSettingsLogLevel}" />
                         <ComboBox
                             x:Name="cmbloglevel"
                             Grid.Row="13"
@@ -213,7 +215,7 @@
                             Grid.Column="0"
                             Margin="{StaticResource Margin4}"
                             VerticalAlignment="Center"
-                            Text="{x:Static resx:ResUI.TbSettingsDefFingerprint}" />
+                            Text="{DynamicResource DicodeLoc.TbSettingsDefFingerprint}" />
                         <ComboBox
                             x:Name="cmbdefFingerprint"
                             Grid.Row="15"
@@ -226,7 +228,7 @@
                             Grid.Column="0"
                             Margin="{StaticResource Margin4}"
                             VerticalAlignment="Center"
-                            Text="{x:Static resx:ResUI.TbSettingsDefUserAgent}" />
+                            Text="{DynamicResource DicodeLoc.TbSettingsDefUserAgent}" />
                         <ComboBox
                             x:Name="cmbdefUserAgent"
                             Grid.Row="16"
@@ -237,14 +239,14 @@
                             Grid.Row="16"
                             Grid.Column="3"
                             Margin="{StaticResource Margin4}"
-                            Text="{x:Static resx:ResUI.TbSettingsDefUserAgentTips}" />
+                            Text="{DynamicResource DicodeLoc.TbSettingsDefUserAgentTips}" />
 
                         <TextBlock
                             Grid.Row="17"
                             Grid.Column="0"
                             Margin="{StaticResource Margin4}"
                             VerticalAlignment="Center"
-                            Text="{x:Static resx:ResUI.TbSettingsMux4SboxProtocol}" />
+                            Text="{DynamicResource DicodeLoc.TbSettingsMux4SboxProtocol}" />
                         <ComboBox
                             x:Name="cmbmux4SboxProtocol"
                             Grid.Row="17"
@@ -257,7 +259,7 @@
                             Grid.Column="0"
                             Margin="{StaticResource Margin4}"
                             VerticalAlignment="Center"
-                            Text="{x:Static resx:ResUI.TbSettingsEnableCacheFile4Sbox}" />
+                            Text="{DynamicResource DicodeLoc.TbSettingsEnableCacheFile4Sbox}" />
                         <ToggleSwitch
                             x:Name="togenableCacheFile4Sbox"
                             Grid.Row="18"
@@ -270,7 +272,7 @@
                             Grid.Column="0"
                             Margin="{StaticResource Margin4}"
                             VerticalAlignment="Center"
-                            Text="{x:Static resx:ResUI.TbSettingsHysteriaBandwidth}" />
+                            Text="{DynamicResource DicodeLoc.TbSettingsHysteriaBandwidth}" />
 
                         <StackPanel
                             Grid.Row="19"
@@ -294,7 +296,7 @@
                             Grid.Column="0"
                             Margin="{StaticResource Margin4}"
                             VerticalAlignment="Center"
-                            Text="{x:Static resx:ResUI.TbSettingsEnableFragment}" />
+                            Text="{DynamicResource DicodeLoc.TbSettingsEnableFragment}" />
                         <ToggleSwitch
                             x:Name="togenableFragment"
                             Grid.Row="20"
@@ -318,13 +320,13 @@
                             <Button.Flyout>
                                 <Flyout>
                                     <StackPanel Margin="{StaticResource Margin8}">
-                                        <Grid ColumnDefinitions="Auto,Auto,400" RowDefinitions="Auto,Auto,Auto,Auto,Auto">
+                                        <Grid common:ResponsiveForm.Enabled="True" ColumnDefinitions="Auto,Auto,400" RowDefinitions="Auto,Auto,Auto,Auto,Auto">
                                             <TextBlock
                                                 Grid.Row="0"
                                                 Grid.Column="0"
                                                 Margin="{StaticResource Margin4}"
                                                 VerticalAlignment="Center"
-                                                Text="{x:Static resx:ResUI.TbSettingsFragmentPackets}" />
+                                                Text="{DynamicResource DicodeLoc.TbSettingsFragmentPackets}" />
                                             <ComboBox
                                                 x:Name="cmbFragmentPackets"
                                                 Grid.Row="0"
@@ -337,7 +339,7 @@
                                                 Grid.Column="2"
                                                 Margin="{StaticResource Margin4}"
                                                 VerticalAlignment="Center"
-                                                Text="{x:Static resx:ResUI.TbSettingsFragmentPacketsTip}"
+                                                Text="{DynamicResource DicodeLoc.TbSettingsFragmentPacketsTip}"
                                                 TextWrapping="Wrap" />
 
                                             <TextBlock
@@ -345,7 +347,7 @@
                                                 Grid.Column="0"
                                                 Margin="{StaticResource Margin4}"
                                                 VerticalAlignment="Center"
-                                                Text="{x:Static resx:ResUI.TbSettingsFragmentLength}" />
+                                                Text="{DynamicResource DicodeLoc.TbSettingsFragmentLength}" />
                                             <TextBox
                                                 x:Name="txtFragmentLengths"
                                                 Grid.Row="1"
@@ -359,7 +361,7 @@
                                                 Grid.Column="2"
                                                 Margin="{StaticResource Margin4}"
                                                 VerticalAlignment="Center"
-                                                Text="{x:Static resx:ResUI.TbSettingsFragmentLengthTip}"
+                                                Text="{DynamicResource DicodeLoc.TbSettingsFragmentLengthTip}"
                                                 TextWrapping="Wrap" />
 
                                             <TextBlock
@@ -367,7 +369,7 @@
                                                 Grid.Column="0"
                                                 Margin="{StaticResource Margin4}"
                                                 VerticalAlignment="Center"
-                                                Text="{x:Static resx:ResUI.TbSettingsFragmentInterval}" />
+                                                Text="{DynamicResource DicodeLoc.TbSettingsFragmentInterval}" />
                                             <TextBox
                                                 x:Name="txtFragmentDelays"
                                                 Grid.Row="2"
@@ -381,7 +383,7 @@
                                                 Grid.Column="2"
                                                 Margin="{StaticResource Margin4}"
                                                 VerticalAlignment="Center"
-                                                Text="{x:Static resx:ResUI.TbSettingsFragmentIntervalTip}"
+                                                Text="{DynamicResource DicodeLoc.TbSettingsFragmentIntervalTip}"
                                                 TextWrapping="Wrap" />
 
                                             <TextBlock
@@ -389,7 +391,7 @@
                                                 Grid.Column="0"
                                                 Margin="{StaticResource Margin4}"
                                                 VerticalAlignment="Center"
-                                                Text="{x:Static resx:ResUI.TbSettingsFragmentMaxSplit}" />
+                                                Text="{DynamicResource DicodeLoc.TbSettingsFragmentMaxSplit}" />
                                             <TextBox
                                                 x:Name="txtFragmentMaxSplit"
                                                 Grid.Row="3"
@@ -403,7 +405,7 @@
                                                 Grid.Column="2"
                                                 Margin="{StaticResource Margin4}"
                                                 VerticalAlignment="Center"
-                                                Text="{x:Static resx:ResUI.TbSettingsFragmentMaxSplitTip}"
+                                                Text="{DynamicResource DicodeLoc.TbSettingsFragmentMaxSplitTip}"
                                                 TextWrapping="Wrap" />
                                         </Grid>
                                     </StackPanel>
@@ -416,7 +418,7 @@
                             Grid.Column="0"
                             Margin="{StaticResource Margin4}"
                             VerticalAlignment="Center"
-                            Text="{x:Static resx:ResUI.TbEnableFinalFragment}" />
+                            Text="{DynamicResource DicodeLoc.TbEnableFinalFragment}" />
                         <ToggleSwitch
                             x:Name="togenableFinalFragment"
                             Grid.Row="21"
@@ -428,7 +430,7 @@
                             Grid.Column="2"
                             Margin="{StaticResource Margin4}"
                             VerticalAlignment="Center"
-                            Text="{x:Static resx:ResUI.TbEnableFinalFragmentTip}"
+                            Text="{DynamicResource DicodeLoc.TbEnableFinalFragmentTip}"
                             TextWrapping="Wrap" />
 
                         <TextBlock
@@ -436,7 +438,7 @@
                             Grid.Column="0"
                             Margin="{StaticResource Margin4}"
                             VerticalAlignment="Center"
-                            Text="{x:Static resx:ResUI.TbSettingsBindInterface}" />
+                            Text="{DynamicResource DicodeLoc.TbSettingsBindInterface}" />
                         <TextBox
                             x:Name="txtbindInterface"
                             Grid.Row="22"
@@ -448,7 +450,7 @@
                             Grid.Column="2"
                             Margin="{StaticResource Margin4}"
                             VerticalAlignment="Center"
-                            Text="{x:Static resx:ResUI.TbSettingsBindInterfaceTip}"
+                            Text="{DynamicResource DicodeLoc.TbSettingsBindInterfaceTip}"
                             TextWrapping="Wrap" />
 
                         <TextBlock
@@ -456,7 +458,7 @@
                             Grid.Column="0"
                             Margin="{StaticResource Margin4}"
                             VerticalAlignment="Center"
-                            Text="{x:Static resx:ResUI.TbSettingsSendThrough}" />
+                            Text="{DynamicResource DicodeLoc.TbSettingsSendThrough}" />
                         <TextBox
                             x:Name="txtsendThrough"
                             Grid.Row="23"
@@ -469,17 +471,17 @@
                             Grid.Column="2"
                             Margin="{StaticResource Margin4}"
                             VerticalAlignment="Center"
-                            Text="{x:Static resx:ResUI.TbSettingsSendThroughTip}"
+                            Text="{DynamicResource DicodeLoc.TbSettingsSendThroughTip}"
                             TextWrapping="Wrap" />
                     </Grid>
                 </ScrollViewer>
             </TabItem>
 
-            <TabItem Header="{x:Static resx:ResUI.TbSettingsN}">
+            <TabItem Header="{DynamicResource DicodeLoc.TbSettingsN}">
                 <ScrollViewer VerticalScrollBarVisibility="Visible">
                     <Grid
                         Margin="{StaticResource Margin4}"
-                        ColumnDefinitions="Auto,Auto,*"
+                        common:ResponsiveForm.Enabled="True" ColumnDefinitions="Auto,Auto,*"
                         RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto">
 
                         <TextBlock
@@ -488,7 +490,7 @@
                             Grid.Column="0"
                             Margin="{StaticResource Margin4}"
                             VerticalAlignment="Center"
-                            Text="{x:Static resx:ResUI.TbSettingsStartBoot}" />
+                            Text="{DynamicResource DicodeLoc.TbSettingsStartBoot}" />
                         <ToggleSwitch
                             x:Name="togAutoRun"
                             Grid.Row="1"
@@ -501,7 +503,7 @@
                             Margin="{StaticResource Margin4}"
                             VerticalAlignment="Center"
                             IsVisible="{Binding BlIsWindows}"
-                            Text="{x:Static resx:ResUI.TbSettingsStartBootTip}"
+                            Text="{DynamicResource DicodeLoc.TbSettingsStartBootTip}"
                             TextWrapping="Wrap" />
 
                         <TextBlock
@@ -509,7 +511,7 @@
                             Grid.Column="0"
                             Margin="{StaticResource Margin4}"
                             VerticalAlignment="Center"
-                            Text="{x:Static resx:ResUI.TbSettingsStatistics}" />
+                            Text="{DynamicResource DicodeLoc.TbSettingsStatistics}" />
                         <ToggleSwitch
                             x:Name="togEnableStatistics"
                             Grid.Row="2"
@@ -522,7 +524,7 @@
                             Grid.Column="0"
                             Margin="{StaticResource Margin4}"
                             VerticalAlignment="Center"
-                            Text="{x:Static resx:ResUI.TbSettingsDisplayRealTimeSpeed}" />
+                            Text="{DynamicResource DicodeLoc.TbSettingsDisplayRealTimeSpeed}" />
                         <ToggleSwitch
                             x:Name="togDisplayRealTimeSpeed"
                             Grid.Row="3"
@@ -535,7 +537,7 @@
                             Grid.Column="0"
                             Margin="{StaticResource Margin4}"
                             VerticalAlignment="Center"
-                            Text="{x:Static resx:ResUI.TbSettingsKeepOlderDedupl}" />
+                            Text="{DynamicResource DicodeLoc.TbSettingsKeepOlderDedupl}" />
                         <ToggleSwitch
                             x:Name="togKeepOlderDedupl"
                             Grid.Row="4"
@@ -548,7 +550,7 @@
                             Grid.Column="0"
                             Margin="{StaticResource Margin4}"
                             VerticalAlignment="Center"
-                            Text="{x:Static resx:ResUI.TbSettingsEnableAutoAdjustMainLvColWidth}" />
+                            Text="{DynamicResource DicodeLoc.TbSettingsEnableAutoAdjustMainLvColWidth}" />
                         <ToggleSwitch
                             x:Name="togEnableAutoAdjustMainLvColWidth"
                             Grid.Row="5"
@@ -561,7 +563,7 @@
                             Grid.Column="0"
                             Margin="{StaticResource Margin4}"
                             VerticalAlignment="Center"
-                            Text="{x:Static resx:ResUI.TbSettingsAutoHideStartup}" />
+                            Text="{DynamicResource DicodeLoc.TbSettingsAutoHideStartup}" />
                         <ToggleSwitch
                             x:Name="togAutoHideStartup"
                             Grid.Row="6"
@@ -575,7 +577,7 @@
                             Margin="{StaticResource Margin4}"
                             VerticalAlignment="Center"
                             IsVisible="{Binding BlIsLinux}"
-                            Text="{x:Static resx:ResUI.TbSettingsHide2TrayWhenClose}" />
+                            Text="{DynamicResource DicodeLoc.TbSettingsHide2TrayWhenClose}" />
                         <ToggleSwitch
                             x:Name="togHide2TrayWhenClose"
                             Grid.Row="7"
@@ -589,7 +591,7 @@
                             Margin="{StaticResource Margin4}"
                             VerticalAlignment="Center"
                             IsVisible="{Binding BlIsLinux}"
-                            Text="{x:Static resx:ResUI.TbSettingsHide2TrayWhenCloseTip}" />
+                            Text="{DynamicResource DicodeLoc.TbSettingsHide2TrayWhenCloseTip}" />
 
                         <TextBlock
                             Grid.Row="8"
@@ -597,7 +599,7 @@
                             Margin="{StaticResource Margin4}"
                             VerticalAlignment="Center"
                             IsVisible="{Binding BlIsIsMacOS}"
-                            Text="{x:Static resx:ResUI.TbSettingsMacOSShowInDock}" />
+                            Text="{DynamicResource DicodeLoc.TbSettingsMacOSShowInDock}" />
                         <ToggleSwitch
                             x:Name="togMacOSShowInDock"
                             Grid.Row="8"
@@ -611,7 +613,7 @@
                             Grid.Column="0"
                             Margin="{StaticResource Margin4}"
                             VerticalAlignment="Center"
-                            Text="{x:Static resx:ResUI.TbSettingsEnableDragDropSort}" />
+                            Text="{DynamicResource DicodeLoc.TbSettingsEnableDragDropSort}" />
                         <ToggleSwitch
                             x:Name="togEnableDragDropSort"
                             Grid.Row="9"
@@ -624,7 +626,7 @@
                             Grid.Column="0"
                             Margin="{StaticResource Margin4}"
                             VerticalAlignment="Center"
-                            Text="{x:Static resx:ResUI.TbSettingsDoubleClick2Activate}" />
+                            Text="{DynamicResource DicodeLoc.TbSettingsDoubleClick2Activate}" />
                         <ToggleSwitch
                             x:Name="togDoubleClick2Activate"
                             Grid.Row="10"
@@ -637,7 +639,7 @@
                             Grid.Column="0"
                             Margin="{StaticResource Margin4}"
                             VerticalAlignment="Center"
-                            Text="{x:Static resx:ResUI.TbRootCertificateProvider}" />
+                            Text="{DynamicResource DicodeLoc.TbRootCertificateProvider}" />
                         <ComboBox
                             x:Name="cmbRootCertificateProvider"
                             Grid.Row="11"
@@ -649,7 +651,7 @@
                             Grid.Column="2"
                             Margin="{StaticResource Margin4}"
                             VerticalAlignment="Center"
-                            Text="{x:Static resx:ResUI.TbRootCertificateProviderTip}"
+                            Text="{DynamicResource DicodeLoc.TbRootCertificateProviderTip}"
                             TextWrapping="Wrap" />
 
                         <TextBlock
@@ -657,7 +659,7 @@
                             Grid.Column="0"
                             Margin="{StaticResource Margin4}"
                             VerticalAlignment="Center"
-                            Text="{x:Static resx:ResUI.TbSettingsAutoUpdateInterval}" />
+                            Text="{DynamicResource DicodeLoc.TbSettingsAutoUpdateInterval}" />
                         <TextBox
                             x:Name="txtautoUpdateInterval"
                             Grid.Row="14"
@@ -671,7 +673,7 @@
                             Grid.Column="0"
                             Margin="{StaticResource Margin4}"
                             VerticalAlignment="Center"
-                            Text="{x:Static resx:ResUI.TbSettingsCurrentFontFamily}" />
+                            Text="{DynamicResource DicodeLoc.TbSettingsCurrentFontFamily}" />
                         <ComboBox
                             x:Name="cmbcurrentFontFamily"
                             Grid.Row="15"
@@ -684,7 +686,7 @@
                             Grid.Column="2"
                             Margin="{StaticResource Margin4}"
                             VerticalAlignment="Center"
-                            Text="{x:Static resx:ResUI.TbSettingsCurrentFontFamilyLinuxTip}"
+                            Text="{DynamicResource DicodeLoc.TbSettingsCurrentFontFamilyLinuxTip}"
                             TextWrapping="Wrap" />
 
                         <TextBlock
@@ -692,7 +694,7 @@
                             Grid.Column="0"
                             Margin="{StaticResource Margin4}"
                             VerticalAlignment="Center"
-                            Text="{x:Static resx:ResUI.TbSettingsMixedConcurrencyCount}" />
+                            Text="{DynamicResource DicodeLoc.TbSettingsMixedConcurrencyCount}" />
                         <ComboBox
                             x:Name="cmbMixedConcurrencyCount"
                             Grid.Row="16"
@@ -705,7 +707,7 @@
                             Grid.Column="0"
                             Margin="{StaticResource Margin4}"
                             VerticalAlignment="Center"
-                            Text="{x:Static resx:ResUI.TbSettingsSpeedTestTimeout}" />
+                            Text="{DynamicResource DicodeLoc.TbSettingsSpeedTestTimeout}" />
                         <ComboBox
                             x:Name="cmbSpeedTestTimeout"
                             Grid.Row="17"
@@ -718,7 +720,7 @@
                             Grid.Column="0"
                             Margin="{StaticResource Margin4}"
                             VerticalAlignment="Center"
-                            Text="{x:Static resx:ResUI.TbSettingsSpeedTestUrl}" />
+                            Text="{DynamicResource DicodeLoc.TbSettingsSpeedTestUrl}" />
                         <ComboBox
                             Name="cmbSpeedTestUrl"
                             Grid.Row="18"
@@ -732,7 +734,7 @@
                             Grid.Column="0"
                             Margin="{StaticResource Margin4}"
                             VerticalAlignment="Center"
-                            Text="{x:Static resx:ResUI.TbSettingsSpeedPingTestUrl}" />
+                            Text="{DynamicResource DicodeLoc.TbSettingsSpeedPingTestUrl}" />
                         <ComboBox
                             x:Name="cmbSpeedPingTestUrl"
                             Grid.Row="19"
@@ -746,7 +748,7 @@
                             Grid.Column="0"
                             Margin="{StaticResource Margin4}"
                             VerticalAlignment="Center"
-                            Text="{x:Static resx:ResUI.TbSettingsUdpTestUrl}" />
+                            Text="{DynamicResource DicodeLoc.TbSettingsUdpTestUrl}" />
                         <ComboBox
                             x:Name="cmbUdpTestTarget"
                             Grid.Row="20"
@@ -760,7 +762,7 @@
                             Grid.Column="0"
                             Margin="{StaticResource Margin4}"
                             VerticalAlignment="Center"
-                            Text="{x:Static resx:ResUI.TbSettingsIPAPIUrl}" />
+                            Text="{DynamicResource DicodeLoc.TbSettingsIPAPIUrl}" />
                         <ComboBox
                             x:Name="cmbIPAPIUrl"
                             Grid.Row="22"
@@ -774,7 +776,7 @@
                             Grid.Column="0"
                             Margin="{StaticResource Margin4}"
                             VerticalAlignment="Center"
-                            Text="{x:Static resx:ResUI.TbSettingsSubConvert}" />
+                            Text="{DynamicResource DicodeLoc.TbSettingsSubConvert}" />
                         <ComboBox
                             x:Name="cmbSubConvertUrl"
                             Grid.Row="23"
@@ -788,7 +790,7 @@
                             Grid.Column="0"
                             Margin="{StaticResource Margin4}"
                             VerticalAlignment="Center"
-                            Text="{x:Static resx:ResUI.TbSettingsMainGirdOrientation}" />
+                            Text="{DynamicResource DicodeLoc.TbSettingsMainGirdOrientation}" />
                         <ComboBox
                             x:Name="cmbMainGirdOrientation"
                             Grid.Row="24"
@@ -801,7 +803,7 @@
                             Grid.Column="0"
                             Margin="{StaticResource Margin4}"
                             VerticalAlignment="Center"
-                            Text="{x:Static resx:ResUI.TbSettingsGeoFilesSource}" />
+                            Text="{DynamicResource DicodeLoc.TbSettingsGeoFilesSource}" />
                         <ComboBox
                             x:Name="cmbGetFilesSourceUrl"
                             Grid.Row="25"
@@ -814,7 +816,7 @@
                             Grid.Column="2"
                             Margin="{StaticResource Margin4}"
                             VerticalAlignment="Center"
-                            Text="{x:Static resx:ResUI.TbSettingsChinaUserTip}"
+                            Text="{DynamicResource DicodeLoc.TbSettingsChinaUserTip}"
                             TextWrapping="Wrap" />
 
                         <TextBlock
@@ -822,7 +824,7 @@
                             Grid.Column="0"
                             Margin="{StaticResource Margin4}"
                             VerticalAlignment="Center"
-                            Text="{x:Static resx:ResUI.TbSettingsSrsFilesSource}" />
+                            Text="{DynamicResource DicodeLoc.TbSettingsSrsFilesSource}" />
                         <ComboBox
                             x:Name="cmbSrsFilesSourceUrl"
                             Grid.Row="26"
@@ -835,7 +837,7 @@
                             Grid.Column="2"
                             Margin="{StaticResource Margin4}"
                             VerticalAlignment="Center"
-                            Text="{x:Static resx:ResUI.TbSettingsChinaUserTip}"
+                            Text="{DynamicResource DicodeLoc.TbSettingsChinaUserTip}"
                             TextWrapping="Wrap" />
 
                         <TextBlock
@@ -843,7 +845,7 @@
                             Grid.Column="0"
                             Margin="{StaticResource Margin4}"
                             VerticalAlignment="Center"
-                            Text="{x:Static resx:ResUI.TbSettingsRoutingRulesSource}" />
+                            Text="{DynamicResource DicodeLoc.TbSettingsRoutingRulesSource}" />
                         <ComboBox
                             x:Name="cmbRoutingRulesSourceUrl"
                             Grid.Row="27"
@@ -856,13 +858,13 @@
                             Grid.Column="2"
                             Margin="{StaticResource Margin4}"
                             VerticalAlignment="Center"
-                            Text="{x:Static resx:ResUI.TbSettingsChinaUserTip}"
+                            Text="{DynamicResource DicodeLoc.TbSettingsChinaUserTip}"
                             TextWrapping="Wrap" />
                     </Grid>
                 </ScrollViewer>
             </TabItem>
 
-            <TabItem Name="tabSystemproxy" Header="{x:Static resx:ResUI.TbSettingsSystemproxy}">
+            <TabItem Name="tabSystemproxy" Header="{DynamicResource DicodeLoc.TbSettingsSystemproxy}">
                 <DockPanel Margin="{StaticResource Margin8}">
                     <StackPanel
                         DockPanel.Dock="Bottom"
@@ -872,7 +874,7 @@
                             <TextBlock
                                 Margin="{StaticResource Margin4}"
                                 VerticalAlignment="Center"
-                                Text="{x:Static resx:ResUI.TbSettingsCustomSystemProxyScriptPath}" />
+                                Text="{DynamicResource DicodeLoc.TbSettingsCustomSystemProxyScriptPath}" />
                             <TextBox
                                 x:Name="txtCustomSystemProxyScriptPath"
                                 Width="600"
@@ -884,7 +886,7 @@
                             <Button
                                 x:Name="btnBrowseCustomSystemProxyScriptPath"
                                 Margin="{StaticResource Margin4}"
-                                Content="{x:Static resx:ResUI.TbBrowse}" />
+                                Content="{DynamicResource DicodeLoc.TbBrowse}" />
                         </StackPanel>
                     </StackPanel>
                     <StackPanel
@@ -895,7 +897,7 @@
                             <TextBlock
                                 Margin="{StaticResource Margin4}"
                                 VerticalAlignment="Center"
-                                Text="{x:Static resx:ResUI.TbSettingsNotProxyLocalAddress}" />
+                                Text="{DynamicResource DicodeLoc.TbSettingsNotProxyLocalAddress}" />
                             <ToggleSwitch
                                 x:Name="tognotProxyLocalAddress"
                                 Margin="{StaticResource Margin4}"
@@ -906,7 +908,7 @@
                             <TextBlock
                                 Margin="{StaticResource Margin4}"
                                 VerticalAlignment="Center"
-                                Text="{x:Static resx:ResUI.TbSettingsAdvancedProtocol}" />
+                                Text="{DynamicResource DicodeLoc.TbSettingsAdvancedProtocol}" />
                             <ComboBox
                                 x:Name="cmbsystemProxyAdvancedProtocol"
                                 MinWidth="400"
@@ -917,7 +919,7 @@
                             <TextBlock
                                 Margin="{StaticResource Margin4}"
                                 VerticalAlignment="Center"
-                                Text="{x:Static resx:ResUI.TbSettingsCustomSystemProxyPacPath}" />
+                                Text="{DynamicResource DicodeLoc.TbSettingsCustomSystemProxyPacPath}" />
                             <TextBox
                                 x:Name="txtCustomSystemProxyPacPath"
                                 Width="600"
@@ -929,7 +931,7 @@
                             <Button
                                 x:Name="btnBrowseCustomSystemProxyPacPath"
                                 Margin="{StaticResource Margin4}"
-                                Content="{x:Static resx:ResUI.TbBrowse}" />
+                                Content="{DynamicResource DicodeLoc.TbBrowse}" />
                         </StackPanel>
                     </StackPanel>
 
@@ -938,13 +940,13 @@
                         VerticalAlignment="Center"
                         DockPanel.Dock="Top"
                         IsVisible="{Binding BlIsWindows}"
-                        Text="{x:Static resx:ResUI.TbSettingsExceptionTip}" />
+                        Text="{DynamicResource DicodeLoc.TbSettingsExceptionTip}" />
                     <TextBlock
                         Margin="{StaticResource Margin4}"
                         VerticalAlignment="Center"
                         DockPanel.Dock="Top"
                         IsVisible="{Binding BlIsNonWindows}"
-                        Text="{x:Static resx:ResUI.TbSettingsExceptionTip2}" />
+                        Text="{DynamicResource DicodeLoc.TbSettingsExceptionTip2}" />
                     <TextBox
                         x:Name="txtsystemProxyExceptions"
                         Margin="{StaticResource Margin4}"
@@ -955,11 +957,11 @@
                 </DockPanel>
             </TabItem>
 
-            <TabItem Header="{x:Static resx:ResUI.TbSettingsTunMode}">
+            <TabItem Header="{DynamicResource DicodeLoc.TbSettingsTunMode}">
                 <ScrollViewer VerticalScrollBarVisibility="Visible">
                     <Grid
                         Margin="{StaticResource Margin4}"
-                        ColumnDefinitions="Auto,Auto,Auto"
+                        common:ResponsiveForm.Enabled="True" ColumnDefinitions="Auto,Auto,Auto"
                         DockPanel.Dock="Top"
                         RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto">
 
@@ -968,7 +970,7 @@
                             Grid.Column="0"
                             Margin="{StaticResource Margin4}"
                             VerticalAlignment="Center"
-                            Text="{x:Static resx:ResUI.TbSettingsTunAutoRoute}" />
+                            Text="{DynamicResource DicodeLoc.TbSettingsTunAutoRoute}" />
                         <ToggleSwitch
                             x:Name="togAutoRoute"
                             Grid.Row="2"
@@ -981,7 +983,7 @@
                             Grid.Column="0"
                             Margin="{StaticResource Margin4}"
                             VerticalAlignment="Center"
-                            Text="{x:Static resx:ResUI.TbSettingsTunStrictRoute}" />
+                            Text="{DynamicResource DicodeLoc.TbSettingsTunStrictRoute}" />
                         <ToggleSwitch
                             x:Name="togStrictRoute"
                             Grid.Row="3"
@@ -994,7 +996,7 @@
                             Grid.Column="0"
                             Margin="{StaticResource Margin4}"
                             VerticalAlignment="Center"
-                            Text="{x:Static resx:ResUI.TbSettingsTunStack}" />
+                            Text="{DynamicResource DicodeLoc.TbSettingsTunStack}" />
                         <ComboBox
                             x:Name="cmbStack"
                             Grid.Row="4"
@@ -1008,7 +1010,7 @@
                             Grid.Column="0"
                             Margin="{StaticResource Margin4}"
                             VerticalAlignment="Center"
-                            Text="{x:Static resx:ResUI.TbMtu}" />
+                            Text="{DynamicResource DicodeLoc.TbMtu}" />
                         <ComboBox
                             x:Name="cmbMtu"
                             Grid.Row="5"
@@ -1023,7 +1025,7 @@
                             Grid.Column="0"
                             Margin="{StaticResource Margin4}"
                             VerticalAlignment="Center"
-                            Text="{x:Static resx:ResUI.TbIcmpRoutingPolicy}" />
+                            Text="{DynamicResource DicodeLoc.TbIcmpRoutingPolicy}" />
                         <ComboBox
                             x:Name="cmbIcmpRoutingPolicy"
                             Grid.Row="6"
@@ -1037,7 +1039,7 @@
                             Grid.Column="0"
                             Margin="{StaticResource Margin4}"
                             VerticalAlignment="Center"
-                            Text="{x:Static resx:ResUI.TbSettingsEnableIPv6Address}" />
+                            Text="{DynamicResource DicodeLoc.TbSettingsEnableIPv6Address}" />
                         <ToggleSwitch
                             x:Name="togEnableIPv6Address"
                             Grid.Row="7"
@@ -1050,7 +1052,7 @@
                             Grid.Column="0"
                             Margin="{StaticResource Margin4}"
                             VerticalAlignment="Center"
-                            Text="{x:Static resx:ResUI.TbLegacyProtect}" />
+                            Text="{DynamicResource DicodeLoc.TbLegacyProtect}" />
                         <ToggleSwitch
                             x:Name="togEnableLegacyProtect"
                             Grid.Row="8"
@@ -1062,7 +1064,7 @@
                             Grid.Column="2"
                             Margin="{StaticResource Margin4}"
                             VerticalAlignment="Center"
-                            Text="{x:Static resx:ResUI.TbLegacyProtectTip}"
+                            Text="{DynamicResource DicodeLoc.TbLegacyProtectTip}"
                             TextWrapping="Wrap" />
 
                         <TextBlock
@@ -1070,7 +1072,7 @@
                             Grid.Column="0"
                             Margin="{StaticResource Margin4}"
                             VerticalAlignment="Center"
-                            Text="{x:Static resx:ResUI.TbRouteExcludeAddress}" />
+                            Text="{DynamicResource DicodeLoc.TbRouteExcludeAddress}" />
                         <TextBox
                             x:Name="txtRouteExcludeAddress"
                             Grid.Row="9"
@@ -1085,7 +1087,7 @@
                             Grid.Column="2"
                             Margin="{StaticResource Margin4}"
                             VerticalAlignment="Center"
-                            Text="{x:Static resx:ResUI.TbRouteExcludeAddressTip}"
+                            Text="{DynamicResource DicodeLoc.TbRouteExcludeAddressTip}"
                             TextWrapping="Wrap" />
 
                         <TextBlock
@@ -1093,7 +1095,7 @@
                             Grid.Column="0"
                             Margin="{StaticResource Margin4}"
                             VerticalAlignment="Center"
-                            Text="{x:Static resx:ResUI.TbIpv4Address}" />
+                            Text="{DynamicResource DicodeLoc.TbIpv4Address}" />
                         <ComboBox
                             x:Name="cmbIpv4Address"
                             Grid.Row="10"
@@ -1107,7 +1109,7 @@
                             Grid.Column="0"
                             Margin="{StaticResource Margin4}"
                             VerticalAlignment="Center"
-                            Text="{x:Static resx:ResUI.TbIpv6Address}" />
+                            Text="{DynamicResource DicodeLoc.TbIpv6Address}" />
                         <ComboBox
                             x:Name="cmbIpv6Address"
                             Grid.Row="11"
@@ -1119,10 +1121,10 @@
                 </ScrollViewer>
             </TabItem>
 
-            <TabItem Header="{x:Static resx:ResUI.TbSettingsCoreType}">
+            <TabItem Header="{DynamicResource DicodeLoc.TbSettingsCoreType}">
                 <Grid
                     Margin="{StaticResource Margin4}"
-                    ColumnDefinitions="Auto,Auto"
+                    common:ResponsiveForm.Enabled="True" ColumnDefinitions="Auto,Auto"
                     RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto">
                     <TextBlock
                         Grid.Row="1"

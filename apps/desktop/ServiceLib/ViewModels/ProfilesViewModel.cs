@@ -14,16 +14,30 @@ public partial class ProfilesViewModel : MyReactiveObject
     public EventChannel<RxVoid> ConnectionStartRequested { get; } = new();
     public EventChannel<RxVoid> ConnectionStopRequested { get; } = new();
     public EventChannel<RxVoid> RefreshServersRequested { get; } = new();
+    public Func<Task>? StartConnection { get; set; }
+    public Func<Task>? StopConnection { get; set; }
+    public Func<bool>? IsConnectionRequested { get; set; }
+    private long _connectionRequestVersion;
+    public long ConnectionRequestVersion => Interlocked.Read(ref _connectionRequestVersion);
+    public bool IsConnectionRequestCurrent(long version) => version == ConnectionRequestVersion;
+    public void CancelPendingConnections()
+    {
+        Interlocked.Increment(ref _connectionRequestVersion);
+        foreach (var probe in _probeServices.Values) probe.ExitLoop();
+    }
+    private readonly SemaphoreSlim _connectGate = new(1, 1);
 
     #region private prop
 
-    private List<ProfileItem> _lstProfile;
     private string _serverFilter = string.Empty;
     private readonly Dictionary<string, bool> _dicHeaderSort = new();
-    private SpeedtestService? _speedtestService;
+    private bool _liveLatencyOrder;
+    private readonly ConcurrentDictionary<string, ProfileItemModel> _profileLookup = new();
+    private readonly ConcurrentDictionary<ESpeedActionType, SpeedtestService> _probeServices = new();
     private string? _pendingSelectIndexId;
     private readonly Timer _connectionStateTimer;
-    private readonly SemaphoreSlim _speedtestLock = new(1, 1);
+    private readonly ConcurrentDictionary<ESpeedActionType, SemaphoreSlim> _probeLocks = new();
+    private CancellationTokenSource? _securityCts;
 
     #endregion private prop
 
@@ -32,6 +46,12 @@ public partial class ProfilesViewModel : MyReactiveObject
     public BulkObservableCollection<ProfileItemModel> ProfileItems { get; } = [];
 
     public BulkObservableCollection<SubItem> SubItems { get; } = [];
+    [Reactive] public partial string SubscriptionQuota { get; set; }
+    [Reactive] public partial bool HasSubscriptionQuota { get; set; }
+
+    public ObservableCollection<ProbeRunModel> ProbeRuns { get; } = [];
+    [Reactive] public partial bool IsRefreshing { get; set; }
+    private readonly Dictionary<ESpeedActionType, ProbeRunModel> _probeRuns = new();
 
     [Reactive]
     public partial ProfileItemModel SelectedProfile { get; set; }
@@ -49,6 +69,9 @@ public partial class ProfilesViewModel : MyReactiveObject
 
     [Reactive]
     public partial bool IsConnected { get; set; }
+
+    [Reactive]
+    public partial bool HasProfiles { get; set; }
 
     [Reactive]
     public partial string ConnectionStatusText { get; set; }
@@ -111,7 +134,7 @@ public partial class ProfilesViewModel : MyReactiveObject
     public ProfilesViewModel()
     {
         _config = AppManager.Instance.Config;
-        ConnectionStatusText = "اتصال TUN";
+        ConnectionStatusText = ResUI.DicodeTunConnect;
 
         #region WhenAnyValue && ReactiveCommand
 
@@ -119,26 +142,32 @@ public partial class ProfilesViewModel : MyReactiveObject
            x => x.SelectedProfile,
            selectedSource => selectedSource != null && !selectedSource.IndexId.IsNullOrEmpty());
 
-        this.WhenAnyValue(
-            x => x.SelectedSub,
-            y => y != null && !y.Remarks.IsNullOrEmpty() && _config.SubIndexId != y.Id)
-                .Subscribe(async c => await SubSelectedChangedAsync(c));
-        this.WhenAnyValue(
-             x => x.SelectedMoveToGroup,
-             y => y != null && !y.Remarks.IsNullOrEmpty())
-                 .Subscribe(async c => await MoveToGroup(c));
+        this.WhenAnyValue(x => x.SelectedSub).Subscribe(sub =>
+        {
+            var usage = sub is not null && !sub.Id.IsNullOrEmpty() ? FormatSubscriptionUsage(sub) : string.Empty;
+            SubscriptionQuota = usage.IsNotEmpty() ? sub!.Remarks + "\n" + usage : string.Empty;
+            HasSubscriptionQuota = usage.IsNotEmpty();
+        });
+        this.WhenAnyValue(x => x.SelectedSub)
+            .Where(y => y != null && !y.Remarks.IsNullOrEmpty() && _config.SubIndexId != y.Id)
+            .SubscribeAsync(async _ => await SubSelectedChangedAsync());
+        this.WhenAnyValue(x => x.SelectedMoveToGroup)
+            .Where(y => y != null && !y.Remarks.IsNullOrEmpty())
+            .SubscribeAsync(async _ => await MoveToGroup());
 
-        this.WhenAnyValue(
-          x => x.ServerFilter,
-          y => y != null && _serverFilter != y)
-              .Subscribe(async c => await ServerFilterChanged(c));
+        this.WhenAnyValue(x => x.ServerFilter)
+            .Throttle(TimeSpan.FromMilliseconds(250), RxSchedulers.MainThreadScheduler)
+            .DistinctUntilChanged()
+            .Where(y => y != null && _serverFilter != y)
+            .SubscribeAsync(async _ => await ServerFilterChanged());
 
         _connectionStateTimer = new Timer(_ =>
         {
             RxSchedulers.MainThreadScheduler.Schedule(() =>
             {
                 IsConnected = CoreManager.Instance.IsRunning;
-                ConnectionStatusText = IsConnected ? "متصل؛ برای قطع کلیک کنید" : "اتصال TUN";
+                ConnectionStatusText = IsConnected ? (CoreManager.Instance.IsTrafficVerified ? ResUI.DicodeTunConnected : ResUI.DicodeTunUnverified)
+                    : IsConnectionRequested?.Invoke() == true ? ResUI.DicodeConnectingSelected : ResUI.DicodeTunConnect;
             });
         }, null, TimeSpan.Zero, TimeSpan.FromMilliseconds(500));
 
@@ -213,7 +242,7 @@ public partial class ProfilesViewModel : MyReactiveObject
         });
         MixedTestServerCmd = ReactiveCommand.CreateFromTask(async () =>
         {
-            await ServerSpeedtest(ESpeedActionType.Mixedtest);
+            await ServerSpeedtest(ESpeedActionType.Speedtest);
         });
         TcpingServerCmd = ReactiveCommand.CreateFromTask(async () =>
         {
@@ -231,19 +260,31 @@ public partial class ProfilesViewModel : MyReactiveObject
         });
         SecurityTestCmd = ReactiveCommand.CreateFromTask(async () =>
         {
-            foreach (var model in ProfileItems)
+            using var cancellation = new CancellationTokenSource();
+            _securityCts = cancellation;
+            var rows = ProfileItems.ToList();
+            foreach (var previous in ProbeRuns.Where(x => x.Name == ResUI.DicodeProbeSecurity && !x.IsRunning).ToList()) ProbeRuns.Remove(previous);
+            var run = new ProbeRunModel { Name = ResUI.DicodeProbeSecurity, Total = rows.Count };
+            ProbeRuns.Add(run); run.UpdateSummary(ResUI.DicodeProbeRunning);
+            try
             {
-                var profile = await AppManager.Instance.GetProfileItem(model.IndexId);
-                if (profile is null) continue;
-                model.SecurityInfo = profile.GetAllowInsecure()
-                    ? "پرخطر · تأیید گواهی غیرفعال"
-                    : profile.StreamSecurity.IsNotEmpty()
-                        ? $"ایمن · {profile.StreamSecurity.ToUpperInvariant()}"
-                        : profile.ConfigType is EConfigType.SOCKS or EConfigType.HTTP
-                            ? "پرخطر · بدون رمزنگاری"
-                            : "متوسط · بدون TLS";
+                var profiles = await AppManager.Instance.GetProfileItemsByIndexIdsAsMap(rows.Select(x => x.IndexId).ToList());
+                foreach (var model in rows)
+                {
+                    cancellation.Token.ThrowIfCancellationRequested();
+                    model.IsSecurityTesting = true;
+                    try
+                    {
+                        if (profiles.TryGetValue(model.IndexId, out var profile))
+                            model.SecurityInfo = await Task.Run(() => ConfigurationSecurityAudit.Describe(profile));
+                        run.Complete(model.IndexId);
+                    }
+                    finally { model.IsSecurityTesting = false; }
+                }
+                run.UpdateSummary(ResUI.SpeedtestingCompleted);
             }
-            NoticeManager.Instance.Enqueue("آزمایش امنیت پیکربندی همهٔ سرورها انجام شد");
+            catch (OperationCanceledException) { run.UpdateSummary(ResUI.SpeedtestingStop); }
+            finally { run.IsRunning = false; _securityCts = null; }
         });
         SanctionsTestCmd = ReactiveCommand.CreateFromTask(async () =>
         {
@@ -305,10 +346,12 @@ public partial class ProfilesViewModel : MyReactiveObject
 
         #region AppEvents
 
+        AppEvents.FoxQuotaUpdated.AsObservable().ObserveOn(RxSchedulers.MainThreadScheduler)
+            .SubscribeAsync(async _ => { await RefreshSubscriptions(); await RefreshServers(); });
         AppEvents.DispatcherStatisticsRequested
             .AsObservable()
             .ObserveOn(RxSchedulers.MainThreadScheduler)
-            .Subscribe(async result => await UpdateStatistics(result));
+            .SubscribeAsync(async result => await UpdateStatistics(result));
 
         #endregion AppEvents
 
@@ -334,52 +377,64 @@ public partial class ProfilesViewModel : MyReactiveObject
         ReloadRequested.Publish();
     }
 
-    public async Task SetSpeedTestResult(SpeedTestResult result)
+    public Task SetSpeedTestResult(SpeedTestResult result) => ApplyProbeResult(result, ESpeedActionType.Mixedtest);
+
+    private Task ApplyProbeResult(SpeedTestResult result, ESpeedActionType action)
     {
         if (result.IndexId.IsNullOrEmpty())
         {
-            NoticeManager.Instance.SendMessageEx(result.Delay);
-            NoticeManager.Instance.Enqueue(result.Delay);
             if (result.Delay == ResUI.SpeedtestingCompleted)
             {
-                // Every successful row is already updated and persisted live.
-                // Rebuilding the collection here caused the whole grid to flash.
-                await ProfileExManager.Instance.SaveTo();
+                foreach (var row in ProfileItems) SetMetricBusy(row, action, false);
             }
-            return;
+            else if (result.Delay.IsNotEmpty()) NoticeManager.Instance.SendMessageEx(result.Delay);
+            return Task.CompletedTask;
         }
-        var item = ProfileItems.FirstOrDefault(it => it.IndexId == result.IndexId);
-        if (item == null)
+        var item = _profileLookup.GetValueOrDefault(result.IndexId) ?? ProfileItems.FirstOrDefault(x => x.IndexId == result.IndexId);
+        if (item is null) return Task.CompletedTask;
+        static bool IsPending(string? value) => value == ResUI.Speedtesting || value == ResUI.DicodeChecking;
+        if (result.Delay.IsNotEmpty() && action is not ESpeedActionType.Speedtest && !IsPending(result.Delay))
         {
-            return;
+            item.Delay = int.TryParse(result.Delay, out var delay) ? delay : -1;
+            item.DelayVal = item.Delay > 0 ? result.Delay! : "—";
+            item.IsLatencyTesting = false;
+            // Move one existing row per result; preserve row identity and selection.
+            var old = ProfileItems.IndexOf(item);
+            var key = item.Delay > 0 ? item.Delay : int.MaxValue;
+            var destination = ProfileItems.Take(old).Count(x => (x.Delay > 0 ? x.Delay : int.MaxValue) <= key)
+                + ProfileItems.Skip(old + 1).Count(x => (x.Delay > 0 ? x.Delay : int.MaxValue) < key);
+            if (old != destination) ProfileItems.Move(old, destination);
         }
+        if (result.Speed.IsNotEmpty() && !IsPending(result.Speed))
+        {
+            item.SpeedVal = result.Speed!;
+            if (decimal.TryParse(result.Speed, out var speed)) item.Speed = speed;
+            item.IsSpeedTesting = false;
+        }
+        if (result.IpInfo.IsNotEmpty() && !IsPending(result.IpInfo))
+        {
+            item.IpInfo = result.IpInfo!;
+            item.IsLocationTesting = false;
+        }
+        if (result.SanctionsInfo.IsNotEmpty() && !IsPending(result.SanctionsInfo))
+        {
+            item.SanctionsInfo = result.SanctionsInfo!;
+            item.IsSanctionsTesting = false;
+        }
+        return Task.CompletedTask;
+    }
 
-        // Progress messages such as "testing" must not overwrite the last
-        // measured value. Keep the previous real ping visible until a numeric
-        // result arrives, and persist every completed result immediately.
-        if (result.Delay.IsNotEmpty() && int.TryParse(result.Delay, out var parsedDelay) && parsedDelay > 0)
+    private static void SetMetricBusy(ProfileItemModel item, ESpeedActionType action, bool busy)
+    {
+        switch (action)
         {
-            item.Delay = parsedDelay;
-            item.DelayVal = result.Delay ?? string.Empty;
+            case ESpeedActionType.Location: item.IsLocationTesting = busy; break;
+            case ESpeedActionType.Sanctions: item.IsSanctionsTesting = busy; break;
+            case ESpeedActionType.Speedtest: item.IsSpeedTesting = busy; break;
+            case ESpeedActionType.Mixedtest: item.IsSpeedTesting = busy; item.IsLatencyTesting = busy; break;
+            default: item.IsLatencyTesting = busy; break;
         }
-        if (result.Speed.IsNotEmpty()
-            && decimal.TryParse(result.Speed, out var parsedSpeed)
-            && parsedSpeed > 0)
-        {
-            item.SpeedVal = result.Speed ?? string.Empty;
-        }
-        if (result.IpInfo.IsNotEmpty()
-            && result.IpInfo != ResUI.Speedtesting
-            && result.IpInfo != ResUI.SpeedtestingSkip
-            && result.IpInfo != Global.None)
-        {
-            item.IpInfo = result.IpInfo ?? string.Empty;
-        }
-        if (result.SanctionsInfo.IsNotEmpty() && result.SanctionsInfo != "در حال بررسی…")
-        {
-            item.SanctionsInfo = result.SanctionsInfo ?? string.Empty;
-        }
-        // The test service owns the durable flush at the end of each batch.
+        item.IsTesting = item.IsLatencyTesting || item.IsSpeedTesting || item.IsLocationTesting || item.IsSanctionsTesting;
     }
 
     public async Task UpdateStatistics(ServerSpeedItem update)
@@ -412,12 +467,8 @@ public partial class ProfilesViewModel : MyReactiveObject
 
     #region Servers && Groups
 
-    private async Task SubSelectedChangedAsync(bool c)
+    private async Task SubSelectedChangedAsync()
     {
-        if (!c)
-        {
-            return;
-        }
         _config.SubIndexId = SelectedSub?.Id;
 
         await RefreshServers();
@@ -425,12 +476,8 @@ public partial class ProfilesViewModel : MyReactiveObject
         await ProfilesFocusInteraction.HandleSafe(RxVoid.Default);
     }
 
-    private async Task ServerFilterChanged(bool c)
+    private async Task ServerFilterChanged()
     {
-        if (!c)
-        {
-            return;
-        }
         _serverFilter = ServerFilter;
         if (_serverFilter.IsNullOrEmpty())
         {
@@ -450,7 +497,6 @@ public partial class ProfilesViewModel : MyReactiveObject
     public async Task RefreshServersBiz()
     {
         var lstModel = await GetProfileItemsEx(_config.SubIndexId, _serverFilter);
-        _lstProfile = JsonUtils.Deserialize<List<ProfileItem>>(JsonUtils.Serialize(lstModel)) ?? [];
 
         // A background subscription refresh may overlap a test. Prefer the
         // currently visible valid measurements if the DB snapshot is older.
@@ -466,16 +512,10 @@ public partial class ProfilesViewModel : MyReactiveObject
             {
                 continue;
             }
-            if (next.Delay <= 0 && previous.Delay > 0)
-            {
-                next.Delay = previous.Delay;
-                next.DelayVal = previous.DelayVal;
-            }
-            if (next.Speed <= 0 && previous.Speed > 0)
-            {
-                next.Speed = previous.Speed;
-                next.SpeedVal = previous.SpeedVal;
-            }
+            next.SecurityInfo = previous.SecurityInfo;
+            next.IsLatencyTesting = previous.IsLatencyTesting; next.IsSpeedTesting = previous.IsSpeedTesting;
+            next.IsLocationTesting = previous.IsLocationTesting; next.IsSanctionsTesting = previous.IsSanctionsTesting;
+            next.IsSecurityTesting = previous.IsSecurityTesting;
             if (next.IpInfo.IsNullOrEmpty() && previous.IpInfo.IsNotEmpty())
             {
                 next.IpInfo = previous.IpInfo;
@@ -485,7 +525,12 @@ public partial class ProfilesViewModel : MyReactiveObject
                 next.SanctionsInfo = previous.SanctionsInfo;
             }
         }
-        ProfileItems.ReplaceAll(lstModel ?? []);
+        for (var row = 0; row < (lstModel?.Count ?? 0); row++)
+            lstModel![row].RowNumber = row + 1;
+        ProfileItems.ReplaceAll(_liveLatencyOrder ? (lstModel ?? []).OrderBy(x => x.Delay > 0 ? x.Delay : int.MaxValue) : lstModel ?? []);
+        HasProfiles = ProfileItems.Count > 0;
+        _profileLookup.Clear();
+        foreach (var item in ProfileItems) _profileLookup[item.IndexId] = item;
         if (lstModel?.Count > 0)
         {
             ProfileItemModel? selected = null;
@@ -506,8 +551,7 @@ public partial class ProfilesViewModel : MyReactiveObject
         var subItems = await AppManager.Instance.SubItems();
         subItems.Insert(0, new SubItem { Remarks = ResUI.AllGroupServers });
 
-        SubItems.Clear();
-        SubItems.AddRange(subItems);
+        SubItems.ReplaceRange(subItems);
 
         SelectedSub = (_config.SubIndexId.IsNotEmpty()
                         ? subItems.FirstOrDefault(t => t.Id == _config.SubIndexId)
@@ -529,7 +573,8 @@ public partial class ProfilesViewModel : MyReactiveObject
 
         var lstServerStat = (_config.GuiItem.EnableStatistics ? StatisticsManager.Instance.ServerStat : null) ?? [];
         var lstProfileExs = await ProfileExManager.Instance.GetProfileExs();
-        var subscriptionMap = (await AppManager.Instance.SubItems()).ToDictionary(x => x.Id);
+        var auditMap = await AppManager.Instance.GetProfileItemsByIndexIdsAsMap(lstModel.Select(x => x.IndexId).ToList());
+        var subscriptionMap = (await AppManager.Instance.SubItems()).DistinctBy(x => x.Id).ToDictionary(x => x.Id);
         lstModel = (from t in lstModel
                     join t2 in lstServerStat on t.IndexId equals t2.IndexId into t2b
                     from t22 in t2b.DefaultIfEmpty()
@@ -556,12 +601,12 @@ public partial class ProfilesViewModel : MyReactiveObject
                         SpeedVal = t33?.Speed > 0 ? $"{t33?.Speed}" : t33?.Message ?? string.Empty,
                         IpInfo = t33?.IpInfo ?? string.Empty,
                         SanctionsInfo = t33?.SanctionsInfo ?? string.Empty,
+                        SecurityInfo = auditMap.TryGetValue(t.IndexId, out var audited) ? ConfigurationSecurityAudit.Describe(audited) : "—",
                         TodayDown = t22 == null ? "" : Utils.HumanFy(t22.TodayDown),
                         TodayUp = t22 == null ? "" : Utils.HumanFy(t22.TodayUp),
                         TotalDown = t22 == null ? "" : Utils.HumanFy(t22.TotalDown),
                         TotalUp = t22 == null ? "" : Utils.HumanFy(t22.TotalUp)
-                    }).OrderBy(t => t.Delay <= 0 ? int.MaxValue : t.Delay)
-                      .ThenBy(t => t.Sort)
+                    }).OrderBy(t => t.Sort)
                       .ToList();
 
         return lstModel;
@@ -570,8 +615,12 @@ public partial class ProfilesViewModel : MyReactiveObject
     private static string FormatSubscriptionUsage(SubItem? sub)
     {
         if (sub is null || sub.TotalBytes <= 0) return string.Empty;
-        var used = Math.Max(0, sub.UploadBytes + sub.DownloadBytes);
-        return $"{Utils.HumanFy(used / 1024)} / {Utils.HumanFy(sub.TotalBytes / 1024)}";
+        var upload = Math.Max(0, sub.UploadBytes);
+        var download = Math.Max(0, sub.DownloadBytes);
+        var used = upload > long.MaxValue - download ? long.MaxValue : upload + download;
+        var remaining = Math.Max(0, sub.TotalBytes - used);
+        return $"{Utils.HumanFy(used / 1024)} / {Utils.HumanFy(sub.TotalBytes / 1024)} · {Utils.HumanFy(remaining / 1024)} "
+            + ((ResUI.Culture ?? System.Globalization.CultureInfo.CurrentUICulture).TwoLetterISOLanguageName == "fa" ? "باقی‌مانده" : "remaining");
     }
 
     #endregion Servers && Groups
@@ -614,7 +663,11 @@ public partial class ProfilesViewModel : MyReactiveObject
         var eConfigType = item.ConfigType;
 
         bool? ret = false;
-        if (eConfigType is EConfigType.Custom or EConfigType.Outbound)
+        if (XDriveProfileConfig.IsManaged(item))
+        {
+            ret = await AppManager.Instance.WindowDialog.ShowDialogAsync(new XDriveEditorViewModel(item));
+        }
+        else if (eConfigType is EConfigType.Custom or EConfigType.Outbound)
         {
             var addServer2ViewModel = new AddServer2ViewModel(item);
             ret = await AppManager.Instance.WindowDialog.ShowDialogAsync(addServer2ViewModel);
@@ -745,86 +798,88 @@ public partial class ProfilesViewModel : MyReactiveObject
 
     public async Task ConnectSelectedAsync()
     {
-        if (CoreManager.Instance.IsRunning)
+        // Home is a power button for the active session, regardless of the highlighted row.
+        // Also allow Disconnect while a start or a best-route probe owns the connect gate.
+        if (CoreManager.Instance.IsRunning || IsConnectionRequested?.Invoke() == true || _connectGate.CurrentCount == 0)
         {
-            ConnectionStopRequested.Publish();
+            if (StopConnection is not null) await StopConnection();
+            else ConnectionStopRequested.Publish();
             return;
         }
-
-        if (SelectedProfile is null || SelectedProfile.IndexId.IsNullOrEmpty())
-        {
-            NoticeManager.Instance.Enqueue(ResUI.PleaseSelectServer);
-            return;
-        }
-
-        _config.TunModeItem.EnableTun = true;
-        await ConfigHandler.SaveConfig(_config);
-        if (SelectedProfile.IndexId == _config.IndexId)
-        {
-            NoticeManager.Instance.Enqueue("در حال اتصال به مسیر انتخاب‌شده…");
-        }
-        else
-        {
-            NoticeManager.Instance.Enqueue("در حال اتصال به مسیر انتخاب‌شده…");
-            await SetDefaultServer(SelectedProfile.IndexId);
-        }
-        ConnectionStartRequested.Publish();
-        await WaitForConnectionAsync();
+        var selected = SelectedProfile?.IndexId;
+        if (selected.IsNullOrEmpty()) selected = _config.IndexId;
+        await ConnectProfileAsync(selected);
     }
 
-    public async Task ConnectBestAsync()
+    public async Task ConnectBestAsync(bool quick = false)
     {
-        if (CoreManager.Instance.IsRunning)
+        if (CoreManager.Instance.IsRunning || IsConnectionRequested?.Invoke() == true || _connectGate.CurrentCount == 0)
         {
-            ConnectionStopRequested.Publish();
+            if (StopConnection is not null) await StopConnection();
+            else ConnectionStopRequested.Publish();
             return;
         }
-
-        // The first smart-connect action must be useful on a fresh install too.  Wait for
-        // real-path measurements before selecting when no usable result has been recorded.
-        if (!ProfileItems.Any(item => item.Delay > 0))
-        {
-            NoticeManager.Instance.Enqueue("در حال آزمایش مسیر واقعی برای اتصال هوشمند…");
-            await ServerSpeedtest(ESpeedActionType.FastRealping);
+        var requestVersion = ConnectionRequestVersion;
+        if (IsRefreshing || !await _connectGate.WaitAsync(0)) return;
+        try {
+        if (IsRefreshing) return;
+        // Cached TCP latency and results from a previous network are not evidence that
+        // this profile can carry traffic now. Best always uses a fresh HTTP probe.
+            NoticeManager.Instance.Enqueue(ResUI.DicodeSmartTesting);
+            using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(70));
+            var candidates = new SmartConnectCandidates(quick ? 3 : int.MaxValue);
+            await ServerSpeedtest(ESpeedActionType.FastRealping, cancellationToken: deadline.Token,
+                onReachable: (id, delay) => { if (candidates.Add(id, delay)) deadline.Cancel(); });
             await RefreshServersBiz();
-        }
-
-        var best = ProfileItems
-            .Where(item => item.Delay > 0)
-            .OrderBy(item => item.Delay)
-            .FirstOrDefault() ?? ProfileItems.FirstOrDefault();
-        if (best is null)
-        {
-            NoticeManager.Instance.Enqueue(ResUI.CheckServerSettings);
-            return;
-        }
-
+        if (!IsConnectionRequestCurrent(requestVersion)) return;
+        // A failed or untested server is never presented as the best route.
+        var best = ProfileItems.FirstOrDefault(item => item.IndexId == candidates.BestId);
+        if (best is null) { NoticeManager.Instance.Enqueue(ResUI.DicodeNoReachable); return; }
         SelectedProfile = best;
-        _config.TunModeItem.EnableTun = true;
-        await ConfigHandler.SaveConfig(_config);
-        if (best.IndexId == _config.IndexId)
-        {
-            NoticeManager.Instance.Enqueue("بهترین مسیر انتخاب شد؛ در حال اتصال…");
-        }
-        else
-        {
-            NoticeManager.Instance.Enqueue("بهترین مسیر انتخاب شد؛ در حال اتصال…");
-            await SetDefaultServer(best.IndexId);
-        }
-        ConnectionStartRequested.Publish();
-        await WaitForConnectionAsync();
+        await ConnectProfileExclusiveAsync(best.IndexId, requestVersion);
+        } finally { _connectGate.Release(); }
     }
 
-    private async Task WaitForConnectionAsync()
+    public async Task ConnectProfileAsync(string? indexId)
     {
-        for (var attempt = 0; attempt < 40 && !CoreManager.Instance.IsRunning; attempt++)
+        var requestVersion = ConnectionRequestVersion;
+        if (IsRefreshing || !await _connectGate.WaitAsync(0)) return;
+        try { await ConnectProfileExclusiveAsync(indexId, requestVersion); }
+        finally { _connectGate.Release(); }
+    }
+
+    private async Task ConnectProfileExclusiveAsync(string? indexId, long requestVersion)
+    {
+        try
         {
-            await Task.Delay(100);
+            if (!IsConnectionRequestCurrent(requestVersion)) return;
+            if (CoreManager.Instance.IsRunning && indexId == CoreManager.Instance.ActiveProfileId)
+            {
+                if (StopConnection is not null) await StopConnection();
+                else ConnectionStopRequested.Publish();
+                return;
+            }
+            if (indexId.IsNullOrEmpty() || await AppManager.Instance.GetProfileItem(indexId) is null)
+            { NoticeManager.Instance.Enqueue(ResUI.PleaseSelectServer); return; }
+            if (!IsConnectionRequestCurrent(requestVersion)) return;
+            _config.TunModeItem.EnableTun = true;
+            if (await ConfigHandler.SetDefaultServerIndex(_config, indexId) != 0)
+            { NoticeManager.Instance.Enqueue(ResUI.CheckServerSettings); return; }
+            await ConfigHandler.SaveConfig(_config);
+            await StopDiagnosticsAsync();
+            if (!IsConnectionRequestCurrent(requestVersion)) return;
+            NoticeManager.Instance.Enqueue(ResUI.DicodeConnectingSelected);
+            if (StartConnection is not null) await StartConnection();
+            else ConnectionStartRequested.Publish();
+            IsConnected = CoreManager.Instance.IsRunning;
+            NoticeManager.Instance.Enqueue(IsConnected ? ResUI.DicodeTunConnectedNotice : ResUI.DicodeTunFailedNotice);
+            await RefreshServers();
         }
-        IsConnected = CoreManager.Instance.IsRunning;
-        NoticeManager.Instance.Enqueue(IsConnected
-            ? "اتصال TUN برقرار شد"
-            : "اتصال TUN برقرار نشد؛ جزئیات را در لاگ بررسی کنید");
+        catch (Exception ex)
+        {
+            Logging.SaveLog("Connect selected profile", ex);
+            NoticeManager.Instance.Enqueue(ResUI.DicodeTunFailedNotice);
+        }
     }
 
     public async Task ShareServerAsync()
@@ -869,20 +924,21 @@ public partial class ProfilesViewModel : MyReactiveObject
         await RefreshServers();
     }
 
-    public async Task SortServer(string colName)
+    public async Task SortServer(string colName, bool? fixedAscending = null)
     {
         if (colName.IsNullOrEmpty())
         {
             return;
         }
 
-        _dicHeaderSort.TryAdd(colName, true);
-        _dicHeaderSort.TryGetValue(colName, out var asc);
-        if (await ConfigHandler.SortServers(_config, _config.SubIndexId, colName, asc) != 0)
+        _dicHeaderSort.TryAdd(colName, colName != nameof(EServerColName.SpeedVal));
+        _dicHeaderSort.TryGetValue(colName, out var nextDirection);
+        var ascending = fixedAscending ?? nextDirection;
+        if (await ConfigHandler.SortServers(_config, _config.SubIndexId, colName, ascending) != 0)
         {
             return;
         }
-        _dicHeaderSort[colName] = !asc;
+        if (fixedAscending is null) _dicHeaderSort[colName] = !ascending;
         await RefreshServers();
     }
 
@@ -894,13 +950,8 @@ public partial class ProfilesViewModel : MyReactiveObject
     }
 
     //move server
-    private async Task MoveToGroup(bool c)
+    private async Task MoveToGroup()
     {
-        if (!c)
-        {
-            return;
-        }
-
         var lstSelected = await GetProfileItems(true);
         if (lstSelected == null)
         {
@@ -917,19 +968,15 @@ public partial class ProfilesViewModel : MyReactiveObject
 
     public async Task MoveServer(EMove eMove)
     {
-        var item = _lstProfile.FirstOrDefault(t => t.IndexId == SelectedProfile.IndexId);
-        if (item is null)
+        var lstProfile = ProfileItems?.Select(t => t.IndexId).ToList() ?? [];
+        var index = lstProfile.IndexOf(SelectedProfile.IndexId);
+        if (index < 0)
         {
             NoticeManager.Instance.Enqueue(ResUI.PleaseSelectServer);
             return;
         }
 
-        var index = _lstProfile.IndexOf(item);
-        if (index < 0)
-        {
-            return;
-        }
-        if (await ConfigHandler.MoveServer(_config, _lstProfile, index, eMove) == 0)
+        if (await ConfigHandler.MoveServer(_config, lstProfile, index, eMove) == 0)
         {
             await RefreshServers();
         }
@@ -940,79 +987,121 @@ public partial class ProfilesViewModel : MyReactiveObject
         var targetIndex = ProfileItems.IndexOf(targetItem);
         if (startIndex >= 0 && targetIndex >= 0 && startIndex != targetIndex)
         {
-            if (await ConfigHandler.MoveServer(_config, _lstProfile, startIndex, EMove.Position, targetIndex) == 0)
+            var lstProfile = ProfileItems?.Select(t => t.IndexId).ToList() ?? [];
+            if (await ConfigHandler.MoveServer(_config, lstProfile, startIndex, EMove.Position, targetIndex) == 0)
             {
                 await RefreshServers();
             }
         }
     }
 
-    public async Task ServerSpeedtest(ESpeedActionType actionType)
+    public async Task ServerSpeedtest(ESpeedActionType actionType, IReadOnlyCollection<ProfileItem>? targetProfiles = null, CancellationToken cancellationToken = default, Action<string, int>? onReachable = null)
     {
-        if (!await _speedtestLock.WaitAsync(0))
+        if (IsRefreshing) return;
+        var testAll = actionType is ESpeedActionType.FastRealping or ESpeedActionType.Mixedtest or ESpeedActionType.Speedtest or ESpeedActionType.Location or ESpeedActionType.Sanctions;
+        if (actionType == ESpeedActionType.FastRealping) actionType = ESpeedActionType.Realping;
+        if (actionType == ESpeedActionType.Mixedtest) actionType = ESpeedActionType.Speedtest;
+        var lane = actionType is ESpeedActionType.Tcping or ESpeedActionType.Realping or ESpeedActionType.UdpTest ? ESpeedActionType.Realping
+            : actionType == ESpeedActionType.Mixedtest ? ESpeedActionType.Speedtest : actionType;
+        var gate = _probeLocks.GetOrAdd(lane, _ => new SemaphoreSlim(1, 1));
+        if (!await gate.WaitAsync(0))
         {
-            NoticeManager.Instance.Enqueue("یک آزمایش در حال اجراست؛ پس از پایان دوباره تلاش کنید");
-            return;
+            if (_probeServices.TryGetValue(lane, out var previous)) previous.ExitLoop();
+            await gate.WaitAsync();
         }
-
         try
         {
-        await ProfileOperationCoordinator.Gate.WaitAsync();
-        try
-        {
-        List<ProfileItem>? lstSelected;
-        if (actionType is ESpeedActionType.Mixedtest or ESpeedActionType.FastRealping or ESpeedActionType.Location or ESpeedActionType.Sanctions)
-        {
-            if (actionType == ESpeedActionType.FastRealping)
+            if (IsRefreshing) return;
+            List<ProfileItem>? selected;
+            // Hold the mutation lock only while taking a DB snapshot. Test processes
+            // use independent ports and can run while other diagnostics are active.
+            await ProfileOperationCoordinator.Gate.WaitAsync();
+            try
             {
-                actionType = ESpeedActionType.Realping;
+                selected = targetProfiles is not null
+                    ? JsonUtils.Deserialize<List<ProfileItem>>(JsonUtils.Serialize(targetProfiles))
+                    : testAll ? JsonUtils.Deserialize<List<ProfileItem>>(JsonUtils.Serialize(ProfileItems.OrderBy(x => x.Sort)))
+                    : await GetProfileItems(false);
             }
-
-            lstSelected = JsonUtils.Deserialize<List<ProfileItem>>(JsonUtils.Serialize(ProfileItems?.OrderBy(t => t.Sort)));
-        }
-        else
-        {
-            lstSelected = await GetProfileItems(false);
-        }
-
-        if (lstSelected is null || lstSelected.Count <= 0)
-        {
-            return;
-        }
-
-        _speedtestService ??= new SpeedtestService(_config, async (SpeedTestResult result) =>
-        {
-            var completion = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-            RxSchedulers.MainThreadScheduler.Schedule(async () =>
-            {
-                try
-                {
-                    await SetSpeedTestResult(result);
-                    completion.TrySetResult();
-                }
-                catch (Exception ex)
-                {
-                    completion.TrySetException(ex);
-                }
+            finally { ProfileOperationCoordinator.Gate.Release(); }
+            selected = selected?.Where(x => (x.ConfigType == EConfigType.Custom || x.ConfigType.IsComplexType() || x.Port > 0))
+                .DistinctBy(x => x.IndexId).ToList();
+            if (selected is not { Count: > 0 }) return;
+            var run = new ProbeRunModel { Total = selected.Count, Name = actionType switch {
+                ESpeedActionType.Location => ResUI.DicodeProbeLocation,
+                ESpeedActionType.Sanctions => ResUI.DicodeProbeSanctions,
+                ESpeedActionType.Speedtest => ResUI.DicodeProbeSpeed,
+                _ => ResUI.DicodeProbeLatency } };
+            await OnUiAsync(() => {
+                if (_probeRuns.TryGetValue(lane, out var old)) ProbeRuns.Remove(old);
+                _probeRuns[lane] = run;
+                ProbeRuns.Add(run);
+                run.UpdateSummary(ResUI.DicodeProbeRunning);
+                return Task.CompletedTask;
             });
-            await completion.Task;
+            if (actionType is ESpeedActionType.Realping or ESpeedActionType.Tcping or ESpeedActionType.UdpTest) _liveLatencyOrder = true;
+            var ids = selected.Select(x => x.IndexId).ToHashSet(StringComparer.Ordinal);
+            foreach (var row in ProfileItems.Where(x => ids.Contains(x.IndexId))) {
+                if (actionType is ESpeedActionType.Realping or ESpeedActionType.Tcping or ESpeedActionType.UdpTest) {
+                    // Keep the last result visible while the replacement is pending.
+                }
+                SetMetricBusy(row, actionType, true);
+            }
+            var service = new SpeedtestService(_config, result => OnUiAsync(async () => {
+                await ApplyProbeResult(result, actionType);
+                if (actionType == ESpeedActionType.Realping && ids.Contains(result.IndexId ?? "")
+                    && int.TryParse(result.Delay, out var measuredDelay) && measuredDelay > 0)
+                    onReachable?.Invoke(result.IndexId!, measuredDelay);
+                var terminal = actionType switch {
+                    ESpeedActionType.Location => result.IpInfo,
+                    ESpeedActionType.Sanctions => result.SanctionsInfo,
+                    ESpeedActionType.Speedtest => result.Speed,
+                    _ => result.Delay };
+                if (ids.Contains(result.IndexId ?? "") && terminal.IsNotEmpty()
+                    && terminal != ResUI.Speedtesting && terminal != ResUI.DicodeChecking && !run.StopRequested)
+                    run.Complete(result.IndexId!);
+            }));
+            _probeServices[lane] = service;
+            try { await service.RunLoop(actionType, selected, cancellationToken); }
+            finally
+            {
+                _probeServices.TryRemove(lane, out _);
+                await OnUiAsync(() => { foreach (var row in ProfileItems.Where(x => ids.Contains(x.IndexId))) SetMetricBusy(row, actionType, false);
+                    run.IsRunning = false;
+                    run.UpdateSummary(run.StopRequested ? ResUI.SpeedtestingStop : ResUI.SpeedtestingCompleted); return Task.CompletedTask; });
+            }
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested) { }
+        catch (Exception ex) { Logging.SaveLog("Profile diagnostics", ex); NoticeManager.Instance.Enqueue(ResUI.FailedToRunCore); }
+        finally { gate.Release(); }
+    }
+
+    private static Task OnUiAsync(Func<Task> action)
+    {
+        var completion = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        RxSchedulers.MainThreadScheduler.Schedule(async () =>
+        {
+            try { await action(); completion.TrySetResult(); }
+            catch (Exception ex) { completion.TrySetException(ex); }
         });
-        await _speedtestService.RunLoop(actionType, lstSelected);
-        }
-        finally
+        return completion.Task;
+    }
+
+    public async Task StopDiagnosticsAsync(CancellationToken cancellationToken = default)
+    {
+        ServerSpeedtestStop();
+        foreach (var gate in _probeLocks.Values)
         {
-            ProfileOperationCoordinator.Gate.Release();
-        }
-        }
-        finally
-        {
-            _speedtestLock.Release();
+            await gate.WaitAsync(cancellationToken);
+            gate.Release();
         }
     }
 
     public void ServerSpeedtestStop()
     {
-        _speedtestService?.ExitLoop();
+        foreach (var run in _probeRuns.Values.Where(x => x.IsRunning)) { run.StopRequested = true; run.UpdateSummary(ResUI.DicodeProbeStopping); }
+        _securityCts?.Cancel();
+        foreach (var service in _probeServices.Values) service.ExitLoop();
     }
 
     private async Task Export2ClientConfigAsync(bool blClipboard)
@@ -1021,6 +1110,12 @@ public partial class ProfilesViewModel : MyReactiveObject
         if (item is null)
         {
             NoticeManager.Instance.Enqueue(ResUI.PleaseSelectServer);
+            return;
+        }
+
+        if (blClipboard && XDriveProfileConfig.IsManaged(item))
+        {
+            NoticeManager.Instance.Enqueue(XDriveProfileConfig.PrivateFileMessage);
             return;
         }
 
@@ -1153,7 +1248,7 @@ public partial class ProfilesViewModel : MyReactiveObject
         if (await AppManager.Instance.WindowDialog.ShowDialogAsync(subEditViewModel) == true)
         {
             await RefreshSubscriptions();
-            await SubSelectedChangedAsync(true);
+            await SubSelectedChangedAsync();
         }
     }
 
@@ -1172,7 +1267,7 @@ public partial class ProfilesViewModel : MyReactiveObject
         await ConfigHandler.DeleteSubItem(_config, item.Id);
 
         await RefreshSubscriptions();
-        await SubSelectedChangedAsync(true);
+        await SubSelectedChangedAsync();
     }
 
     #endregion Subscription

@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dicode_auto_connection_check">بررسی اتصال پس از وصل‌شدن</string>
+    <string name="dicode_auto_connection_check_summary">وقتی دیکد پینگ باز است، بعد از وصل‌شدن مسیر فعلی یک بار با نشانی تنظیم‌شدهٔ تست تأخیر بررسی می‌شود. موقعیت شما استعلام نمی‌شود و خطای تست VPN را قطع نمی‌کند.</string>
+</resources>

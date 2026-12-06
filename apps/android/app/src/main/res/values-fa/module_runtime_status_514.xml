@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="module_runtime_saved_separate">این بخش وضعیت اتصال فعلی را نشان می‌دهد. کلیدهای پایین تنظیمات ذخیره‌شده‌اند.</string>
+    <string name="module_runtime_status_row">%1$s: %2$s</string>
+    <string name="module_runtime_active">فعال</string>
+    <string name="module_runtime_mandatory">لازم برای این مسیر</string>
+    <string name="module_runtime_unavailable">در این مسیر یا با تنظیمات فعلی پروکسی محلی در دسترس نیست</string>
+    <string name="module_runtime_disabled">در این اتصال خاموش است</string>
+    <string name="module_runtime_waiting">منتظر آماده‌شدن اتصال</string>
+    <string name="module_runtime_measuring">در حال اجرای بررسی تنظیم‌شده</string>
+    <string name="module_runtime_verified">بررسی تنظیم‌شده پاسخ قابل‌استفاده‌ای دریافت کرد</string>
+    <string name="module_runtime_failed">اتصال راه‌اندازی نشد</string>
+
+    <string name="module_runtime_recent_checks">بررسی‌های اختیاری اخیر (جدیدترین در بالا؛ ممکن است مربوط به اتصال‌های قبلی باشند)</string>
+    <string name="module_runtime_check_response">زمان پاسخ بررسی تنظیم‌شده: %1$d میلی‌ثانیه</string>
+    <string name="module_runtime_check_no_result">بررسی تنظیم‌شده پاسخ قابل‌استفاده‌ای نداشت</string>
+    <string name="module_runtime_check_failed">بررسی تنظیم‌شده ناموفق بود</string>
+    <string name="module_runtime_mode_unavailable">در این حالت اتصال در دسترس نیست</string>
+    <string name="module_runtime_check_waiting_for_opt_in">منتظر تأیید اجازهٔ این بررسی</string>
+    <string name="module_runtime_waiting_next_connection">تغییر ذخیره‌شده در اتصال سازگار بعدی اعمال می‌شود</string>
+    <string name="module_runtime_check_cancelled">بررسی لغو شد</string>
+    <string name="module_runtime_check_throttled">انجام نشد: بررسی دیگری همین اواخر شروع شده</string>
+    <string name="module_runtime_domain_rule_not_included">برای این اتصال هیچ قانون فیلتر دامنه‌ای اضافه نشد</string>
+    <string name="module_runtime_clear_history">پاک کردن تاریخچهٔ بررسی‌ها</string>
+    <string name="module_runtime_clear_history_confirmation">نتیجه‌های بررسی اختیاری اتصال که سرویس فعال نگه داشته پاک شوند؟</string>
+</resources>

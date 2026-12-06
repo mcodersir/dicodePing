@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="module_checkpoint_title">نقطهٔ بازیابی تنظیمات ماژول‌ها</string>
+    <string name="module_checkpoint_summary">یک نسخهٔ محلی از چهار سوییچ ماژول ذخیره کن. پروفایل‌ها، اطلاعات حساب و تنظیمات اتصال ذخیره نمی‌شوند.</string>
+    <string name="module_checkpoint_loading">در حال خواندن نقطهٔ بازیابی…</string>
+    <string name="module_checkpoint_empty">هنوز نقطهٔ بازیابی ذخیره نشده است.</string>
+    <string name="module_checkpoint_unavailable">نقطهٔ بازیابی خوانده نمی‌شود. می‌توانی آن را جایگزین کنی.</string>
+    <string name="module_checkpoint_save">ذخیرهٔ نقطهٔ بازیابی</string>
+    <string name="module_checkpoint_replace">نقطهٔ بازیابی قبلی جایگزین شود؟</string>
+    <string name="module_checkpoint_replace_detail">این کار نسخهٔ قبلی را با وضعیت فعلی سوییچ‌های ماژول جایگزین می‌کند.</string>
+    <string name="module_checkpoint_review">مرور بازیابی</string>
+    <string name="module_checkpoint_no_changes">وضعیت فعلی سوییچ‌ها با نقطهٔ بازیابی یکی است.</string>
+    <string name="module_checkpoint_scope">مرور ممکن نیست. یک پروفایل معمولی و سازگار Xray انتخاب کن و قابلیت‌های لازم را بررسی کن.</string>
+    <string name="module_checkpoint_restore_detail">فقط سوییچ‌های فهرست‌شده تغییر می‌کنند. اتصال دوباره شروع نمی‌شود و پروفایل آن دست‌نخورده می‌ماند.</string>
+    <string name="module_checkpoint_restore">بازیابی سوییچ‌ها</string>
+    <string name="module_checkpoint_saved">نقطهٔ بازیابی روی همین دستگاه ذخیره شد.</string>
+    <string name="module_checkpoint_restored">سوییچ‌ها بازیابی شدند. اتصال فعلی تغییری نکرد.</string>
+    <string name="module_checkpoint_failed">چیزی ذخیره یا بازیابی نشد. شاید تنظیمات یا وضعیت اتصال عوض شده باشد؛ دوباره بررسی کن.</string>
+</resources>

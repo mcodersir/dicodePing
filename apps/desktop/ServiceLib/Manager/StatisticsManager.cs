@@ -7,7 +7,8 @@ public class StatisticsManager
 
     private Config _config;
     private ServerStatItem? _serverStatItem;
-    private List<ServerStatItem> _lstServerStat;
+    private readonly SessionTrafficTotals _sessionTraffic = new();
+    private List<ServerStatItem> _lstServerStat = [];
     private Func<ServerSpeedItem, Task>? _updateFunc;
 
     private StatisticsXrayService? _statisticsXray;
@@ -104,7 +105,12 @@ public class StatisticsManager
 
     private async Task UpdateServerStat(ServerSpeedItem server)
     {
-        await GetServerStatItem(_config.IndexId);
+        var profileId = server.IndexId;
+        // Accumulate before the desktop UI visibility filter, so a hidden window does not lose usage.
+        if (profileId.IsNullOrEmpty() || server.RuntimeSessionId != CoreManager.Instance.SessionId ||
+            !_sessionTraffic.TryAdd(server)) return;
+        await GetServerStatItem(profileId);
+        if (server.RuntimeSessionId != CoreManager.Instance.SessionId) return;
 
         if (_serverStatItem is null)
         {
@@ -118,12 +124,12 @@ public class StatisticsManager
             _serverStatItem.TotalDown += server.ProxyDown;
         }
 
-        server.IndexId = _config.IndexId;
+        server.IndexId = profileId;
         server.TodayUp = _serverStatItem.TodayUp;
         server.TodayDown = _serverStatItem.TodayDown;
         server.TotalUp = _serverStatItem.TotalUp;
         server.TotalDown = _serverStatItem.TotalDown;
-        await _updateFunc?.Invoke(server);
+        await (_updateFunc?.Invoke(server) ?? Task.CompletedTask);
     }
 
     private async Task GetServerStatItem(string indexId)

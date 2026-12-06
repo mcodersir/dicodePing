@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="gps_lab_device_heading">GPS устройства (однократное определение)</string>
+    <string name="gps_lab_mock_heading">Тестовое местоположение (имитация)</string>
+    <string name="gps_lab_device_privacy">Приложение получает новые спутниковые координаты только по нажатию. Оно не сохраняет, не копирует и не отправляет их. Это не местоположение по IP-адресу или в браузере.</string>
+    <string name="gps_lab_device_blocked">Остановите имитацию местоположения перед чтением данных GPS устройства.</string>
+    <string name="gps_lab_device_read">Определить местоположение по GPS</string>
+    <string name="gps_lab_device_result">GPS устройства: %1$s</string>
+    <string name="gps_lab_device_reading">Ожидание новых спутниковых координат…</string>
+    <string name="gps_lab_device_permission">Для получения спутниковых координат нужен доступ к точному местоположению.</string>
+    <string name="gps_lab_device_unavailable">GPS устройства недоступен. Проверьте, включено ли определение местоположения.</string>
+    <string name="gps_lab_device_timeout">Не удалось получить новые спутниковые координаты за 12 секунд. Повторите попытку там, где лучше видно небо.</string>
+    <string name="gps_lab_device_mocked">Android пометил эти координаты как имитацию. Фактическое местоположение не показано.</string>
+</resources>

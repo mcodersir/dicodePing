@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools" tools:locale="en">
+    <string name="smart_apply_button">Save for next connection</string>
+    <string name="smart_apply_review_title">Review Smart Engine changes</string>
+    <string name="smart_apply_local_only">Save a preset for this profile and connection mode only. It replaces the last saved Smart preset. Your current connection and manual switches do not change; a later manual edit takes precedence.</string>
+    <string name="smart_apply_detail">%1$s: %2$s</string>
+    <string name="smart_apply_loading">Checking the selected profile…</string>
+    <string name="smart_apply_saved">Saved for this profile’s next connection. The current connection did not change.</string>
+    <string name="smart_apply_undone">The previous saved preset was restored.</string>
+    <string name="smart_apply_stale">The profile, connection or settings changed. Review the refreshed settings before saving again.</string>
+    <string name="smart_apply_unsupported_mode">Smart presets support ordinary Xray in VPN or proxy-only mode, not root or unknown modes.</string>
+    <string name="smart_apply_complex">Smart presets do not edit chains, groups, or profiles with extra routing targets.</string>
+    <string name="smart_apply_additional_core">This profile does not use a supported ordinary Xray route.</string>
+    <string name="smart_apply_invalid_route">Could not verify an app-generated Xray route that can block traffic safely.</string>
+    <string name="smart_apply_diagnostic_unavailable">The optional check requires a private local SOCKS listener without authentication. When enabled, it contacts only your configured delay-test address.</string>
+</resources>

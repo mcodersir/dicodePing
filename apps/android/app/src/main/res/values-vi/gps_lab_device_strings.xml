@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="gps_lab_device_heading">GPS của thiết bị (đọc một lần)</string>
+    <string name="gps_lab_mock_heading">Vị trí thử nghiệm (mô phỏng)</string>
+    <string name="gps_lab_device_privacy">Chỉ đọc một vị trí mới từ vệ tinh khi bạn nhấn. Ứng dụng không lưu, sao chép hay gửi vị trí đó. Vị trí này khác với vị trí theo IP hoặc vị trí của trình duyệt.</string>
+    <string name="gps_lab_device_blocked">Hãy dừng mô phỏng vị trí trước khi đọc GPS của thiết bị.</string>
+    <string name="gps_lab_device_read">Đọc GPS của thiết bị</string>
+    <string name="gps_lab_device_result">GPS của thiết bị: %1$s</string>
+    <string name="gps_lab_device_reading">Đang chờ vị trí mới từ vệ tinh…</string>
+    <string name="gps_lab_device_permission">Cần quyền truy cập vị trí chính xác để nhận vị trí từ vệ tinh.</string>
+    <string name="gps_lab_device_unavailable">Không thể truy cập GPS của thiết bị. Hãy kiểm tra xem dịch vụ vị trí đã được bật chưa.</string>
+    <string name="gps_lab_device_timeout">Không nhận được vị trí mới từ vệ tinh trong 12 giây. Hãy thử lại ở nơi thoáng hơn.</string>
+    <string name="gps_lab_device_mocked">Android đánh dấu kết quả này là dữ liệu mô phỏng. Ứng dụng không hiển thị vị trí thực.</string>
+</resources>

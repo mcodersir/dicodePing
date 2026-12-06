@@ -5,7 +5,6 @@
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:dd="clr-namespace:v2rayN.Desktop.DesignData"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-    xmlns:resx="clr-namespace:ServiceLib.Resx;assembly=ServiceLib"
     d:DesignHeight="450"
     d:DesignWidth="800"
     Design.DataContext="{x:Static dd:DesignData.BackupAndRestore}"
@@ -28,7 +27,7 @@
             <Border
                 Margin="{StaticResource Margin4}"
                 VerticalAlignment="Center"
-                Theme="{DynamicResource CardBorder}">
+                Classes="DicodeCard" Padding="14">
 
                 <Grid
                     Margin="{StaticResource Margin4}"
@@ -38,21 +37,21 @@
                         Grid.Row="0"
                         Grid.Column="0"
                         Margin="{StaticResource Margin4}"
-                        Text="{x:Static resx:ResUI.menuLocalBackupAndRestore}" />
+                        Text="{DynamicResource DicodeLoc.menuLocalBackupAndRestore}" />
 
                     <TextBlock
                         Grid.Row="1"
                         Grid.Column="0"
                         Margin="{StaticResource Margin4}"
                         VerticalAlignment="Center"
-                        Text="{x:Static resx:ResUI.menuLocalBackup}" />
+                        Text="{DynamicResource DicodeLoc.menuLocalBackup}" />
                     <Button
                         Name="menuLocalBackup"
                         Grid.Row="1"
                         Grid.Column="1"
                         Margin="{StaticResource Margin4}"
                         VerticalAlignment="Center"
-                        Content="{x:Static resx:ResUI.menuLocalBackup}" />
+                        Content="{DynamicResource DicodeLoc.menuLocalBackup}" />
 
                     <Separator
                         Grid.Row="2"
@@ -65,20 +64,20 @@
                         Grid.Column="0"
                         Margin="{StaticResource Margin4}"
                         VerticalAlignment="Center"
-                        Text="{x:Static resx:ResUI.menuLocalRestore}" />
+                        Text="{DynamicResource DicodeLoc.menuLocalRestore}" />
                     <Button
                         Name="menuLocalRestore"
                         Grid.Row="3"
                         Grid.Column="1"
                         Margin="{StaticResource Margin4}"
                         VerticalAlignment="Center"
-                        Content="{x:Static resx:ResUI.menuLocalRestore}" />
+                        Content="{DynamicResource DicodeLoc.menuLocalRestore}" />
                 </Grid>
             </Border>
             <Border
                 Margin="{StaticResource Margin4}"
                 VerticalAlignment="Center"
-                Theme="{DynamicResource CardBorder}">
+                Classes="DicodeCard" Padding="14">
                 <Grid
                     Margin="{StaticResource Margin4}"
                     ColumnDefinitions="300,200"
@@ -87,7 +86,7 @@
                         Grid.Row="0"
                         Grid.Column="0"
                         Orientation="Horizontal">
-                        <TextBlock Margin="{StaticResource Margin4}" Text="{x:Static resx:ResUI.menuRemoteBackupAndRestore}" />
+                        <TextBlock Margin="{StaticResource Margin4}" Text="{DynamicResource DicodeLoc.menuRemoteBackupAndRestore}" />
 
                         <Button Margin="{StaticResource MarginLr8}" Classes="IconButton">
                             <Button.Content>
@@ -106,7 +105,7 @@
                                                 Grid.Column="0"
                                                 Margin="{StaticResource Margin4}"
                                                 VerticalAlignment="Center"
-                                                Text="{x:Static resx:ResUI.LvWebDavUrl}" />
+                                                Text="{DynamicResource DicodeLoc.LvWebDavUrl}" />
 
                                             <TextBox
                                                 x:Name="txtWebDavUrl"
@@ -121,7 +120,7 @@
                                                 Grid.Column="0"
                                                 Margin="{StaticResource Margin4}"
                                                 VerticalAlignment="Center"
-                                                Text="{x:Static resx:ResUI.LvWebDavUserName}" />
+                                                Text="{DynamicResource DicodeLoc.LvWebDavUserName}" />
 
                                             <TextBox
                                                 x:Name="txtWebDavUserName"
@@ -135,7 +134,7 @@
                                                 Grid.Column="0"
                                                 Margin="{StaticResource Margin4}"
                                                 VerticalAlignment="Center"
-                                                Text="{x:Static resx:ResUI.LvWebDavPassword}" />
+                                                Text="{DynamicResource DicodeLoc.LvWebDavPassword}" />
 
                                             <TextBox
                                                 x:Name="txtWebDavPassword"
@@ -149,7 +148,7 @@
                                                 Grid.Column="0"
                                                 Margin="{StaticResource Margin4}"
                                                 VerticalAlignment="Center"
-                                                Text="{x:Static resx:ResUI.LvWebDavDirName}" />
+                                                Text="{DynamicResource DicodeLoc.LvWebDavDirName}" />
 
                                             <TextBox
                                                 x:Name="txtWebDavDirName"
@@ -165,7 +164,7 @@
                                                 Margin="{StaticResource Margin4}"
                                                 HorizontalAlignment="Right"
                                                 VerticalAlignment="Center"
-                                                Content="{x:Static resx:ResUI.LvWebDavCheck}" />
+                                                Content="{DynamicResource DicodeLoc.LvWebDavCheck}" />
                                         </Grid>
                                     </StackPanel>
                                 </Flyout>
@@ -179,14 +178,14 @@
                         Grid.Column="0"
                         Margin="{StaticResource Margin4}"
                         VerticalAlignment="Center"
-                        Text="{x:Static resx:ResUI.menuRemoteBackup}" />
+                        Text="{DynamicResource DicodeLoc.menuRemoteBackup}" />
                     <Button
                         Name="menuRemoteBackup"
                         Grid.Row="1"
                         Grid.Column="1"
                         Margin="{StaticResource Margin4}"
                         VerticalAlignment="Center"
-                        Content="{x:Static resx:ResUI.menuRemoteBackup}" />
+                        Content="{DynamicResource DicodeLoc.menuRemoteBackup}" />
 
                     <Separator
                         Grid.Row="2"
@@ -198,14 +197,14 @@
                         Grid.Column="0"
                         Margin="{StaticResource Margin4}"
                         VerticalAlignment="Center"
-                        Text="{x:Static resx:ResUI.menuRemoteRestore}" />
+                        Text="{DynamicResource DicodeLoc.menuRemoteRestore}" />
                     <Button
                         Name="menuRemoteRestore"
                         Grid.Row="3"
                         Grid.Column="1"
                         Margin="{StaticResource Margin4}"
                         VerticalAlignment="Center"
-                        Content="{x:Static resx:ResUI.menuRemoteRestore}" />
+                        Content="{DynamicResource DicodeLoc.menuRemoteRestore}" />
                 </Grid>
             </Border>
         </StackPanel>

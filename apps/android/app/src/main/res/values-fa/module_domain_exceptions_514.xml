@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="module_family_title">استثناهای فیلترهای داخلی</string>
+    <string name="module_family_description">خانواده‌های دامنهٔ انتخابی را از فیلتر داخلی تبلیغات و ردیاب‌ها کنار بگذار. فیلترهای دیگر و مسیرهای عادی همچنان تعیین می‌کنند ترافیک از کجا عبور کند. این فیلتر برای مسدود کردن تبلیغات داخل ویدیوهای یوتیوب طراحی نشده است.</string>
+    <string name="module_family_open">انتخاب خانواده‌های دامنه</string>
+    <string name="module_family_retry">تغییر اعمال نشد. تنظیمات فعلی اتصال را بررسی کن و دوباره صفحهٔ بازبینی را باز کن.</string>
+    <string name="module_family_scope">فقط برای پروفایل‌های عادی Xray که برنامه در حالت وی‌پی‌ان یا فقط پروکسی می‌سازد.</string>
+    <string name="module_family_select_help">هر انتخاب دقیقاً شامل دامنهٔ نوشته‌شده و زیردامنه‌های آن است. این انتخاب‌ها جدا از نسخهٔ پشتیبان چهار سوییچ هستند.</string>
+    <string name="module_family_clear">پاک کردن همهٔ انتخاب‌ها</string>
+    <string name="module_family_review">بازبینی استثناها</string>
+    <string name="module_family_apply_help">در پیکربندی سازگار بعدی که برنامه می‌سازد، فیلترهای داخلی خانواده‌های زیر را کنار می‌گذارند. ذخیره کردن باعث اتصال مجدد نمی‌شود.</string>
+    <string name="module_family_clear_summary">هیچ خانواده‌ای مستثنا نیست. فیلترهای داخلی از فهرست‌های عادی خود استفاده می‌کنند.</string>
+    <string name="module_family_save">ذخیرهٔ استثناها</string>
+    <string name="module_family_saved">استثناها ذخیره شدند. اتصال فعلی دوباره راه‌اندازی نشد.</string>
+    <string name="module_family_back">بازگشت</string>
+</resources>

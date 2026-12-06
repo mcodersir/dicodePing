@@ -13,6 +13,8 @@ import com.v2ray.ang.util.LogUtil
 import java.lang.ref.SoftReference
 
 class CoreProxyOnlyService : Service(), ServiceControl {
+    private val ending = java.util.concurrent.atomic.AtomicBoolean(false)
+    private val starting = java.util.concurrent.atomic.AtomicBoolean(false)
     /**
      * Initializes the service.
      */
@@ -31,20 +33,35 @@ class CoreProxyOnlyService : Service(), ServiceControl {
      */
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         NotificationManager.ensureForeground()
+        if (!com.v2ray.ang.core.LauncherManager.isCurrentStartRequest(intent)) {
+            if (CoreServiceManager.isServiceRunning()) return START_STICKY
+            stopSelf(startId)
+            return START_NOT_STICKY
+        }
+        if (ending.get()) {
+            CoreServiceManager.deferStartUntilDestroyed(this, com.v2ray.ang.core.LauncherManager.startRequestVersion(intent))
+            return START_NOT_STICKY
+        }
         LogUtil.i(AppConfig.TAG, "StartCore-Proxy: Service command received")
 
-        if (CoreServiceManager.isRunning()) {
+        // A reload has Xray stopped for a moment; a start on top of it would run beside the reload.
+        if (CoreServiceManager.isServiceRunning()) {
             LogUtil.i(AppConfig.TAG, "StartCore-Proxy: Core is already running")
             return START_STICKY
         }
 
-        if (!CoreServiceManager.startCoreLoop(null)) {
-            LogUtil.e(AppConfig.TAG, "StartCore-Proxy: Failed to start core loop")
-            stopSelf()
-            return START_NOT_STICKY
+        if (!starting.compareAndSet(false, true)) return START_NOT_STICKY
+        CoreLifecycleWorker.executor.execute {
+            try {
+                if (ending.get() || !com.v2ray.ang.core.LauncherManager.isCurrentStartRequest(intent)) return@execute
+                NotificationManager.ensureForeground()
+                if (!CoreServiceManager.startCoreLoop(null, this) || ending.get()) stopSelf()
+            } catch (error: Exception) {
+                LogUtil.e(AppConfig.TAG, "Core service startup failed", error)
+                stopSelf()
+            } finally { starting.set(false) }
         }
-
-        return START_STICKY
+        return START_NOT_STICKY
     }
 
     /**
@@ -52,7 +69,12 @@ class CoreProxyOnlyService : Service(), ServiceControl {
      */
     override fun onDestroy() {
         super.onDestroy()
-        CoreServiceManager.stopCoreLoop()
+        ending.set(true)
+        CoreServiceManager.cancelFoxStartup(this)
+        CoreLifecycleWorker.executor.execute {
+            CoreServiceManager.stopCoreLoop(this)
+            CoreServiceManager.serviceDestroyed(this)
+        }
     }
 
     /**
@@ -74,6 +96,8 @@ class CoreProxyOnlyService : Service(), ServiceControl {
      * Stops the service.
      */
     override fun stopService() {
+        ending.set(true)
+        CoreServiceManager.cancelFoxStartup(this)
         stopSelf()
     }
 

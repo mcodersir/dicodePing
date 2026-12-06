@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="onboarding_step">Шаг %1$d из 2</string>
+    <string name="onboarding_appearance">Добро пожаловать в DicodePing</string>
+    <string name="onboarding_modules">Настройте модули</string>
+    <string name="onboarding_language">Язык приложения</string>
+    <string name="onboarding_system">Как в системе</string>
+    <string name="onboarding_light">Светлая</string>
+    <string name="onboarding_dark">Тёмная</string>
+    <string name="onboarding_continue">Продолжить</string>
+    <string name="onboarding_done">Завершить настройку</string>
+    <string name="onboarding_back">Назад</string>
+    <string name="onboarding_keep_settings">Оставить мои настройки</string>
+    <string name="onboarding_modules_intro">Эти параметры необязательны. До завершения настройки ничего не изменится. Фильтры подключения вступят в силу после переподключения.</string>
+    <string name="onboarding_ads_example">Например, в поддерживаемых профилях блокируются известные рекламные домены, такие как doubleclick.net. Это не гарантирует удаление видеорекламы на YouTube.</string>
+    <string name="onboarding_trackers_example">Например, в поддерживаемых профилях фильтруются запросы к известным доменам аналитики, таким как google-analytics.com. Это не блокирует все виды отслеживания.</string>
+    <string name="onboarding_udp_example">Попробуйте этот вариант при проблемах с HTTP/3. Некоторые сайты могут перейти на TCP, а приложения, которым нужен UDP на порту 443, могут перестать работать.</string>
+    <string name="onboarding_check_example">Выполнить одну проверку задержки после подключения, пока открыт DicodePing, по указанному вами тестовому адресу.</string>
+    <string name="onboarding_gps_info">Позже можно запустить временную проверку GPS на Android в разделе «Модули». Для неё нужна настройка в параметрах разработчика; здесь она не включается.</string>
+</resources>

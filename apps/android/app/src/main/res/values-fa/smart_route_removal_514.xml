@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="smart_route_removal_action">حذف تنظیمات هوشمند این مسیر</string>
+    <string name="smart_route_removal_title">تنظیمات هوشمند این مسیر حذف شود؟</string>
+    <string name="smart_route_removal_details">در اتصال بعدی این مسیر، تنظیمات عادی ماژول‌ها اعمال می‌شود. اتصال فعلی و تنظیمات عادی تغییر نمی‌کنند.</string>
+    <string name="smart_route_removal_done">حذف شد. این مسیر در اتصال بعدی از تنظیمات عادی ماژول‌ها استفاده می‌کند.</string>
+</resources>

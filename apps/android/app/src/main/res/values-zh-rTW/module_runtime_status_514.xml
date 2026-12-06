@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="module_runtime_saved_separate">此處顯示目前的連線。下方的開關代表已儲存的偏好設定。</string>
+    <string name="module_runtime_status_row">%1$s：%2$s</string>
+    <string name="module_runtime_active">已啟用</string>
+    <string name="module_runtime_mandatory">此路由必須啟用</string>
+    <string name="module_runtime_unavailable">此路由或目前的本機代理伺服器設定不支援此功能</string>
+    <string name="module_runtime_disabled">本次連線未啟用</string>
+    <string name="module_runtime_waiting">正在等候連線就緒</string>
+    <string name="module_runtime_measuring">正在執行已設定的檢查</string>
+    <string name="module_runtime_verified">已設定的檢查收到可用的回應</string>
+    <string name="module_runtime_failed">無法啟動連線</string>
+    <string name="module_runtime_recent_checks">近期的選用檢查（最新優先，可能包含先前的連線）</string>
+    <string name="module_runtime_check_response">已設定的檢查回應時間：%1$d 毫秒</string>
+    <string name="module_runtime_check_no_result">已設定的檢查未收到可用的回應</string>
+    <string name="module_runtime_check_failed">已設定的檢查失敗</string>
+    <string name="module_runtime_mode_unavailable">目前的連線模式不支援此功能</string>
+    <string name="module_runtime_check_waiting_for_opt_in">正在等候確認是否允許這項檢查</string>
+    <string name="module_runtime_waiting_next_connection">已儲存的變更將在下次相容的連線時套用</string>
+    <string name="module_runtime_check_cancelled">檢查已取消</string>
+    <string name="module_runtime_check_throttled">未執行：上一次檢查才剛開始不久</string>
+    <string name="module_runtime_domain_rule_not_included">本次連線未加入網域篩選規則</string>
+</resources>

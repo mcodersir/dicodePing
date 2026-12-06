@@ -7,6 +7,7 @@ import com.google.gson.JsonParser
 import com.google.gson.JsonPrimitive
 import com.google.gson.JsonSerializationContext
 import com.google.gson.JsonSerializer
+import com.google.gson.ToNumberPolicy
 import com.google.gson.reflect.TypeToken
 import com.v2ray.ang.AppConfig
 import java.lang.reflect.Type
@@ -64,12 +65,15 @@ object JsonUtil {
         val gsonPre = GsonBuilder()
             .setPrettyPrinting()
             .disableHtmlEscaping()
+            .setObjectToNumberStrategy(ToNumberPolicy.LONG_OR_DOUBLE)
             .registerTypeAdapter( // custom serializer is needed here since JSON by default parse number as Double, core will fail to start
                 object : TypeToken<Double>() {}.type,
                 JsonSerializer { src: Double?, _: Type?, _: JsonSerializationContext? ->
-                    JsonPrimitive(
-                        src?.toInt()
-                    )
+                    when (src) {
+                        null -> null
+                        src.toLong().toDouble() -> JsonPrimitive(src.toLong())
+                        else -> JsonPrimitive(src)
+                    }
                 }
             )
             .create()
@@ -95,7 +99,15 @@ object JsonUtil {
 
     fun parseHeadersToMap(headersJson: String?): Map<String, String> {
         val headerMap = mutableMapOf<String, String>()
-        val jsonObject = parseString(headersJson) ?: return headerMap
+        if (headersJson.isNullOrBlank()) return headerMap
+        val root = try {
+            JsonParser.parseString(headersJson)
+        } catch (_: com.google.gson.JsonParseException) {
+            LogUtil.w(AppConfig.TAG, "Ignoring malformed custom subscription headers")
+            return headerMap
+        }
+        if (!root.isJsonObject) return headerMap
+        val jsonObject = root.asJsonObject
         try {
             for ((key, jsonElement) in jsonObject.entrySet()) {
                 if (key.isNullOrBlank() || jsonElement == null || jsonElement.isJsonNull) {
@@ -106,8 +118,8 @@ object JsonUtil {
                     headerMap[key] = value
                 }
             }
-        } catch (e: Exception) {
-            LogUtil.e(AppConfig.TAG, "Failed to parse headers JSON", e)
+        } catch (_: Exception) {
+            LogUtil.w(AppConfig.TAG, "Ignoring invalid custom subscription header")
         }
         return headerMap
     }

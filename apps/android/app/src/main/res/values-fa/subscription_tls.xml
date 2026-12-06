@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="subscription_certificate_failure">اعتبارسنجی گواهی ناموفق بود. تاریخ دستگاه را چک کنید و از سرویس‌دهنده بخواهید گواهی را بررسی کند.</string>
+    <string name="subscription_tls_failure">اتصال امن به سرویس‌دهندهٔ اشتراک برقرار نشد.</string>
+</resources>

@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="module_family_title">内置过滤器的例外</string>
+    <string name="module_family_description">在内置广告和跟踪器过滤器中排除选定的域名组。其他过滤器和常规路由仍会决定如何处理流量。此过滤器并非用于拦截 YouTube 视频内的广告。</string>
+    <string name="module_family_open">选择域名组</string>
+    <string name="module_family_retry">无法应用更改。请检查当前连接设置，然后重新打开确认页面。</string>
+    <string name="module_family_scope">仅适用于由应用生成的常规 Xray 配置，且连接模式为 VPN 或仅代理。</string>
+    <string name="module_family_select_help">每项选择均包含所列域名及其子域名。这些选择独立于四项开关的设置快照。</string>
+    <string name="module_family_clear">清除所有选择</string>
+    <string name="module_family_review">检查例外设置</string>
+    <string name="module_family_apply_help">下次生成兼容配置时，内置过滤器将略过下方所选的域名组。保存不会重新连接。</string>
+    <string name="module_family_clear_summary">没有域名组例外。内置过滤器将使用常规列表。</string>
+    <string name="module_family_save">保存例外设置</string>
+    <string name="module_family_saved">例外设置已保存。当前连接未重新建立。</string>
+    <string name="module_family_back">返回</string>
+</resources>

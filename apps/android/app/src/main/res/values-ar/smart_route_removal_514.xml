@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="smart_route_removal_action">إزالة الإعدادات الذكية لهذا المسار</string>
+    <string name="smart_route_removal_title">هل تريد إزالة الإعدادات الذكية لهذا المسار؟</string>
+    <string name="smart_route_removal_details">سيستخدم الاتصال التالي عبر هذا المسار إعدادات الوحدات العادية. لن يتغير الاتصال الحالي أو الإعدادات العادية.</string>
+    <string name="smart_route_removal_done">تمت الإزالة. سيستخدم هذا المسار إعدادات الوحدات العادية في الاتصال التالي.</string>
+</resources>

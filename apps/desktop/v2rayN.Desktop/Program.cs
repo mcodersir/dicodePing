@@ -6,6 +6,7 @@ namespace v2rayN.Desktop;
 internal class Program
 {
     public static EventWaitHandle ProgramStarted;
+    private static Mutex? _instanceMutex;
 
     // Initialization code. Don't use any Avalonia, third-party APIs or any
     // SynchronizationContext-reliant code before AppMain is called: things aren't initialized
@@ -13,9 +14,28 @@ internal class Program
     [STAThread]
     public static void Main(string[] args)
     {
+        // Avalonia's embedded WebKitGTK host uses X11. Select the same GTK
+        // backend before either toolkit initializes in a KDE Wayland session.
+        if (OperatingSystem.IsLinux() && !string.IsNullOrEmpty(Environment.GetEnvironmentVariable("DISPLAY")))
+        {
+            Environment.SetEnvironmentVariable("GDK_BACKEND", "x11");
+            // The sign-in view does not need compositing. Avoid native WebKit
+            // renderer crashes with XWayland/software-only display drivers.
+            if (string.IsNullOrEmpty(Environment.GetEnvironmentVariable("WEBKIT_DISABLE_COMPOSITING_MODE")))
+                Environment.SetEnvironmentVariable("WEBKIT_DISABLE_COMPOSITING_MODE", "1");
+            if (!string.IsNullOrEmpty(Environment.GetEnvironmentVariable("WAYLAND_DISPLAY"))
+                && string.IsNullOrEmpty(Environment.GetEnvironmentVariable("WEBKIT_DISABLE_DMABUF_RENDERER")))
+                Environment.SetEnvironmentVariable("WEBKIT_DISABLE_DMABUF_RENDERER", "1");
+        }
         if (!RequireAdministrator())
         {
             Environment.Exit(0);
+            return;
+        }
+
+        if (OperatingSystem.IsLinux() && !LinuxStartupAccess.CanStart())
+        {
+            Environment.ExitCode = 1;
             return;
         }
 
@@ -43,15 +63,10 @@ internal class Program
             return ProcUtils.RebootAsAdmin();
         }
 
-        // A TUN adapter changes routing tables on Linux and macOS, so DicodePing deliberately
-        // refuses to start without an elevated desktop session on those platforms as well.
-        if (Environment.UserName.Equals("root", StringComparison.OrdinalIgnoreCase))
-        {
-            return true;
-        }
-
-        Console.Error.WriteLine("DicodePing must be launched with administrator privileges (sudo).");
-        return false;
+        // Opening a desktop window never requires root. TUN elevation is checked
+        // when starting a tunnel, not before the UI or reports can be opened.
+        Environment.SetEnvironmentVariable(Global.LocalAppData, "1");
+        return true;
     }
 
     private static bool OnStartup(string[]? Args)
@@ -69,7 +84,8 @@ internal class Program
         }
         else
         {
-            _ = new Mutex(true, "DicodePing.Desktop", out var bOnlyOneInstance);
+            // Retain the mutex for the entire process, including when the window is in the tray.
+            _instanceMutex = new Mutex(true, "DicodePing.Desktop", out var bOnlyOneInstance);
             if (!bOnlyOneInstance)
             {
                 return false;

@@ -1,0 +1,25 @@
+name: DicodePing 5.1.4 Windows WinINet observation (read only)
+
+on:
+  push:
+    branches: [codex/dev-5.1.4]
+
+permissions:
+  contents: read
+
+jobs:
+  observe-lan:
+    if: github.repository == 'mcodersir/dicodePing' && github.ref == 'refs/heads/codex/dev-5.1.4' && contains(github.event.head_commit.message, '[wininet-readonly-proof-514]')
+    runs-on: windows-2025
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Observe two matching LAN snapshots without app startup
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          if ($env:RUNNER_ENVIRONMENT -ne 'github-hosted' -or (git rev-parse HEAD) -cne $env:GITHUB_SHA) { throw 'Exact hosted source is required' }
+          ./tools/qa/windows-network/Observe-WinInetLan.ps1

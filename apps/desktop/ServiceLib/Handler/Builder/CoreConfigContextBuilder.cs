@@ -33,28 +33,51 @@ public class CoreConfigContextBuilder
     ///     Builds a <see cref="CoreConfigContext" /> for the given node, resolves its proxy map,
     ///     and processes outbound nodes referenced by routing rules.
     /// </summary>
-    public static async Task<CoreConfigContextBuilderResult> Build(Config config, ProfileItem node)
+    public static Task<CoreConfigContextBuilderResult> Build(Config config, ProfileItem node) =>
+        BuildImpl(config, node, null);
+
+    // Non-null only after recovery has captured one explicit ordinary route.
+    // Avoid fallback writes or virtual subscription chain resolution here.
+    internal static Task<CoreConfigContextBuilderResult> BuildRecoveryCandidate(
+        Config snapshot, ProfileItem node, RoutingItem explicitRouting, FullConfigTemplateItem? template, DNSItem? dns) =>
+        BuildImpl(snapshot, node, new RecoveryRows(explicitRouting, template, dns));
+
+    private sealed record RecoveryRows(RoutingItem Routing, FullConfigTemplateItem? Template, DNSItem? Dns);
+
+    private static async Task<CoreConfigContextBuilderResult> BuildImpl(
+        Config config, ProfileItem node, RecoveryRows? recovery)
     {
+        var staging = recovery is not null;
+        config = JsonUtils.DeepCopy(config);
+        if (Utils.IsWindows() && config.TunModeItem.EnableTun && config.CoreBasicItem.BindInterface.IsNullOrEmpty())
+            config.CoreBasicItem.BindInterface = PhysicalUplink.Find();
+        if (!staging) node = FoxProfiles.ForConnection(await FoxProfiles.ResolveLocalAsync(node));
+        if (FoxProfiles.Read(node) is not null) config.TunModeItem.Mtu = Math.Min(config.TunModeItem.Mtu > 0 ? config.TunModeItem.Mtu : 1400, 1400);
         var runCoreType = AppManager.Instance.GetCoreType(node, node.ConfigType);
         var coreType = runCoreType == ECoreType.sing_box ? ECoreType.sing_box : ECoreType.Xray;
         var context = new CoreConfigContext
         {
             Node = node,
+            UseEntryHop = config.EntryHopItem.Applies(node),
             RunCoreType = runCoreType,
             AllProxiesMap = [],
             AppConfig = config,
-            FullConfigTemplate = await AppManager.Instance.GetFullConfigTemplateItem(coreType),
+            FullConfigTemplate = recovery is null ? await AppManager.Instance.GetFullConfigTemplateItem(coreType) : recovery.Template,
             IsTunEnabled = config.TunModeItem.EnableTun,
             SimpleDnsItem = config.SimpleDNSItem,
             ProtectDomainList = [],
-            RawDnsItem = await AppManager.Instance.GetDNSItem(coreType),
-            RoutingItem = await ConfigHandler.GetDefaultRouting(config),
+            RawDnsItem = recovery is null ? await AppManager.Instance.GetDNSItem(coreType) : recovery.Dns,
+            RoutingItem = recovery?.Routing ?? await ConfigHandler.GetDefaultRouting(config),
             IsWindows = Utils.IsWindows(),
             IsMacOS = Utils.IsMacOS(),
+            IsLinux = Utils.IsLinux(),
+            HasGlobalIPv6Address = Utils.HasGlobalIPv6Address(),
             ProtectCoreTypeList = config.TunModeItem.EnableTun ? [ECoreType.Xray, ECoreType.sing_box] : []
         };
         var validatorResult = NodeValidatorResult.Empty();
-        var (actNode, nodeValidatorResult) = await ResolveNodeAsync(context, node);
+        // The staging caller has already ruled out non-built-in outbound
+        // tags and a subscription chain. Never synthesize one during staging.
+        var (actNode, nodeValidatorResult) = await ResolveNodeAsync(context, node, includeSubChain: !staging);
         if (!nodeValidatorResult.Success)
         {
             return new CoreConfigContextBuilderResult(context, nodeValidatorResult);
@@ -145,7 +168,21 @@ public class CoreConfigContextBuilder
     /// </summary>
     public static async Task<CoreConfigContextBuilderAllResult> BuildAll(Config config, ProfileItem node)
     {
+        var selection = config.ReadActiveSelection();
+        var suppliedId = node.IndexId;
+        config = JsonUtils.DeepCopy(config);
+        var inbound = config.Inbound.First(i => i.Protocol == nameof(EInboundProtocol.socks));
+        var requestedPort = inbound.LocalPort;
+        var runtime = CoreManager.Instance;
+        inbound.LocalPort = runtime.IsRunning && runtime.RequestedLocalPort == requestedPort
+            ? runtime.ActiveLocalPort : Utils.GetFreePort(requestedPort);
         var mainResult = await Build(config, node);
+        mainResult = mainResult with { Context = mainResult.Context with
+        {
+            RequestedLocalPort = requestedPort,
+            OriginalActiveSelection = !string.IsNullOrEmpty(suppliedId)
+                && string.Equals(selection.IndexId, suppliedId, StringComparison.Ordinal) ? selection : null,
+        } };
         if (!mainResult.Success)
         {
             return new CoreConfigContextBuilderAllResult(mainResult, null);
@@ -170,6 +207,8 @@ public class CoreConfigContextBuilder
             && mainResult.Context.AppConfig.TunModeItem.StrictRoute)
         {
             var appConfig = JsonUtils.DeepCopy(mainResult.Context.AppConfig);
+            // The bridge protects the core process. Match the reference strict-route path;
+            // binding it again can conflict with Windows interface selection.
             appConfig.CoreBasicItem.BindInterface = string.Empty;
             appConfig.CoreBasicItem.SendThrough = string.Empty;
             resolvedMainResult = resolvedMainResult with
@@ -207,6 +246,7 @@ public class CoreConfigContextBuilder
                     ProtectDomainList =
                     [.. nodeContext.ProtectDomainList ?? [], .. preSocksResult.Context.ProtectDomainList ?? []],
                     ProtectCoreTypeList = protectCoreTypeList,
+                    UseEntryHop = false,
                 },
             };
         }
@@ -398,6 +438,23 @@ public class CoreConfigContextBuilder
             }
         }
 
+        // PattN: Xray sends the ECH config query to the DNS server after the "+" (the whole value when there
+        // is none) and resolves that server's domain itself; in TUN mode it would otherwise resolve through
+        // the proxy, whose handshake waits for this query. sing-box never uses that server: it queries the
+        // name protected above through its own DNS.
+        if (context.RunCoreType != ECoreType.sing_box
+            && node.StreamSecurity == Global.StreamSecurity
+            && !node.EchConfigList.IsNullOrEmpty()
+            && node.EchConfigList.Contains("://"))
+        {
+            var idx = node.EchConfigList.IndexOf('+');
+            var echDnsServer = idx > 0 ? node.EchConfigList[(idx + 1)..] : node.EchConfigList;
+            if (Uri.TryCreate(echDnsServer, UriKind.Absolute, out var echDnsUri) && Utils.IsDomain(echDnsUri.IdnHost))
+            {
+                context.ProtectDomainList.Add(echDnsUri.IdnHost);
+            }
+        }
+
         // xhttp downloadSettings address protect
         var xhttpExtra = node.GetTransportExtra().XhttpExtra;
         if (!string.IsNullOrEmpty(xhttpExtra)
@@ -413,7 +470,56 @@ public class CoreConfigContextBuilder
             context.ProtectDomainList.Add(dAddr);
         }
 
+        // PattN: the servers of the ECH outbound, which the ECH config query is sent through
+        if (NodeValidator.ValidateEchOutbound(node, out var echOutbound) == null && echOutbound != null)
+        {
+            foreach (var echServer in GetOutboundServerAddresses(echOutbound).Where(Utils.IsDomain))
+            {
+                context.ProtectDomainList.Add(echServer);
+            }
+        }
+
         return nodeValidatorResult;
+    }
+
+    /// <summary>
+    ///     PattN: the servers an outbound written as JSON connects to: the address of each vnext and
+    ///     servers entry, the address of the flat settings that newer configs use, and the host of each
+    ///     WireGuard peer endpoint.
+    /// </summary>
+    private static IEnumerable<string> GetOutboundServerAddresses(JsonObject outbound)
+    {
+        if (outbound["settings"] is not JsonObject settings)
+        {
+            yield break;
+        }
+        var servers = new List<JsonObject> { settings };
+        foreach (var key in new[] { "vnext", "servers" })
+        {
+            if (settings[key] is JsonArray entries)
+            {
+                servers.AddRange(entries.OfType<JsonObject>());
+            }
+        }
+        foreach (var server in servers)
+        {
+            if (server["address"] is JsonValue address && address.TryGetValue<string>(out var value))
+            {
+                yield return value;
+            }
+        }
+        if (settings["peers"] is JsonArray peers)
+        {
+            foreach (var peer in peers.OfType<JsonObject>())
+            {
+                // host:port, where an IPv6 host is in brackets and so never taken for a domain
+                if (peer["endpoint"] is JsonValue endpoint && endpoint.TryGetValue<string>(out var value))
+                {
+                    var portColon = value.LastIndexOf(':');
+                    yield return portColon > 0 ? value[..portColon] : value;
+                }
+            }
+        }
     }
 
     /// <summary>
@@ -433,6 +539,30 @@ public class CoreConfigContextBuilder
         return await TraverseGroupNodeAsync(context, node, globalVisited, ancestors);
     }
 
+    private static async Task<bool> ContainsFullCustomChainChildAsync(
+        List<ProfileItem> children, Dictionary<string, List<ProfileItem>> chainChildren)
+    {
+        foreach (var child in children)
+        {
+            if (child.ConfigType == EConfigType.Custom)
+            {
+                return true;
+            }
+
+            if (child.ConfigType.IsGroupType() && !chainChildren.ContainsKey(child.IndexId))
+            {
+                var (nested, _) = await GroupProfileManager.GetChildProfileItems(child);
+                chainChildren[child.IndexId] = nested;
+                if (await ContainsFullCustomChainChildAsync(nested, chainChildren))
+                {
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
+
     /// <summary>
     ///     Recursively walks the children of a group node, registering valid leaf nodes
     ///     and nested groups. Detects cycles via <paramref name="ancestorsGroup" /> and
@@ -442,11 +572,26 @@ public class CoreConfigContextBuilder
         CoreConfigContext context,
         ProfileItem node,
         HashSet<string> globalVisitedGroup,
-        HashSet<string> ancestorsGroup)
+        HashSet<string> ancestorsGroup,
+        Dictionary<string, List<ProfileItem>>? chainChildren = null)
     {
-        var (groupChildList, _) = await GroupProfileManager.GetChildProfileItems(node);
+        var groupChildList = chainChildren is not null
+            ? chainChildren[node.IndexId]
+            : (await GroupProfileManager.GetChildProfileItems(node)).Items;
         List<string> childIndexIdList = [];
         var childNodeValidatorResult = NodeValidatorResult.Empty();
+        // Reject the whole chain before registering children: removing the custom hop would
+        // change its intended route, and a full configuration cannot become a single outbound.
+        if (node.ConfigType == EConfigType.ProxyChain && chainChildren is null)
+        {
+            chainChildren = new() { [node.IndexId] = groupChildList };
+            if (await ContainsFullCustomChainChildAsync(groupChildList, chainChildren))
+            {
+                childNodeValidatorResult.Errors.Add("A proxy chain cannot use a full custom configuration (including Serverless). Connect to that profile separately.");
+                return childNodeValidatorResult;
+            }
+        }
+
         foreach (var childNode in groupChildList)
         {
             if (ancestorsGroup.Contains(childNode.IndexId))
@@ -481,7 +626,7 @@ public class CoreConfigContextBuilder
 
             var newAncestorsGroup = new HashSet<string>(ancestorsGroup) { childNode.IndexId };
             var childGroupResult =
-                await TraverseGroupNodeAsync(context, childNode, globalVisitedGroup, newAncestorsGroup);
+                await TraverseGroupNodeAsync(context, childNode, globalVisitedGroup, newAncestorsGroup, chainChildren);
             childNodeValidatorResult.Warnings.AddRange(childGroupResult.Warnings.Select(w =>
                 string.Format(ResUI.MsgGroupChildGroupNodeWarning, node.Remarks, childNode.Remarks, w)));
             childNodeValidatorResult.Errors.AddRange(childGroupResult.Errors.Select(e =>

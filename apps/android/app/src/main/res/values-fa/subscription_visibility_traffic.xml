@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="subscription_hide_tab">پنهان‌کردن تب</string>
+    <string name="subscription_show_tab">نمایش تب</string>
+    <string name="subscription_tab_visibility_explainer">با پنهان‌کردن تب، پروفایل‌ها حذف نمی‌شوند و به‌روزرسانی ادامه دارد. پروفایل‌ها در «همه» می‌مانند. برای بازگرداندن تب، «نمایش تب» را بزنید.</string>
+    <string name="traffic_current_session_label">همین اتصال</string>
+    <string name="traffic_daily_per_profile_label">مجموع امروز به تفکیک پروفایل، شامل اتصال‌های قبلی.</string>
+</resources>

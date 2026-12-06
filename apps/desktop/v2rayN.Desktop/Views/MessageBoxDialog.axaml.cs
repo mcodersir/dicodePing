@@ -21,6 +21,8 @@ public partial class MessageBoxDialog : Window
 
         Title = caption;
         txtMessage.Text = message;
+        txtDecisionTitle.Text = FoxUi.T("ادامه می‌دهید؟", "Continue?");
+        Opened += (_, _) => btnNo.Focus();
 
         btnYes.Click += BtnYes_Click;
         btnNo.Click += BtnNo_Click;

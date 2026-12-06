@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="module_family_title">Ngoại lệ cho bộ lọc tích hợp</string>
+    <string name="module_family_description">Loại các nhóm tên miền đã chọn khỏi bộ lọc quảng cáo và trình theo dõi tích hợp. Các bộ lọc khác và quy tắc định tuyến thông thường vẫn quyết định cách xử lý lưu lượng. Bộ lọc này không được thiết kế để chặn quảng cáo trong video YouTube.</string>
+    <string name="module_family_open">Chọn nhóm tên miền</string>
+    <string name="module_family_retry">Không thể áp dụng thay đổi. Hãy kiểm tra cài đặt kết nối hiện tại rồi mở lại màn hình xem lại.</string>
+    <string name="module_family_scope">Chỉ dùng được với hồ sơ Xray thông thường do ứng dụng tạo, ở chế độ VPN hoặc chỉ dùng proxy.</string>
+    <string name="module_family_select_help">Mỗi mục bao gồm đúng tên miền được liệt kê và các tên miền con của nó. Các lựa chọn này không nằm trong bản lưu của bốn công tắc.</string>
+    <string name="module_family_clear">Bỏ chọn tất cả</string>
+    <string name="module_family_review">Xem lại ngoại lệ</string>
+    <string name="module_family_apply_help">Trong cấu hình tương thích tiếp theo do ứng dụng tạo, bộ lọc tích hợp sẽ bỏ qua các nhóm tên miền được chọn bên dưới. Việc lưu không làm kết nối lại.</string>
+    <string name="module_family_clear_summary">Không có ngoại lệ theo nhóm tên miền. Bộ lọc tích hợp vẫn dùng danh sách thông thường.</string>
+    <string name="module_family_save">Lưu ngoại lệ</string>
+    <string name="module_family_saved">Đã lưu ngoại lệ. Kết nối hiện tại không bị khởi động lại.</string>
+    <string name="module_family_back">Quay lại</string>
+</resources>

@@ -1,0 +1,109 @@
+name: DicodePing 5.1.4 native Fox WARP provider proof (no publication)
+
+# Standalone provider builds only. This does not change app admission, package,
+# sign, enroll, activate, or contact the live provider.
+on:
+  push:
+    branches: [codex/dev-5.1.4]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: dicode-fox-warp-native-proof-514-${{ github.sha }}
+  cancel-in-progress: false
+
+jobs:
+  windows-native:
+    if: github.repository == 'mcodersir/dicodePing' && github.ref == 'refs/heads/codex/dev-5.1.4' && contains(github.event.head_commit.message, '[fox-warp-native-proof-514]')
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Require exact source and an isolated runner
+        shell: bash
+        run: |
+          test "$RUNNER_ENVIRONMENT" = github-hosted
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+      - uses: ilammy/setup-nasm@v1
+      - name: Build and stage the pinned Windows x64 provider
+        shell: bash
+        run: bash tools/qa/fox-warp/stage-windows-provider.sh "$RUNNER_TEMP/fox-warp-native-514"
+      - name: Check staged digest binding and inspect native PE imports
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $stage = Join-Path $env:RUNNER_TEMP 'fox-warp-native-514'
+          $exe = Join-Path $stage 'dicode-fox-owned-provider.exe'
+          $sidecar = Join-Path $stage 'owned-warp.sha256'
+          $license = Join-Path $stage 'LICENSE-Aether-AGPL.txt'
+          $digest = (Get-FileHash -LiteralPath $exe -Algorithm SHA256).Hash.ToLowerInvariant()
+          if ([System.IO.File]::ReadAllText($sidecar) -cne "$digest`n" -or (Get-Item -LiteralPath $license).Length -le 0) {
+            throw 'Provider digest or staged license mismatch'
+          }
+          $vswhere = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio/Installer/vswhere.exe'
+          $install = & $vswhere -latest -products '*' -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
+          if ($LASTEXITCODE -ne 0 -or -not $install) { throw 'MSVC installation not found' }
+          $version = (Get-Content -LiteralPath (Join-Path $install 'VC/Auxiliary/Build/Microsoft.VCToolsVersion.default.txt') -Raw).Trim()
+          $dumpbin = Join-Path $install "VC/Tools/MSVC/$version/bin/Hostx64/x64/dumpbin.exe"
+          $pe = & $dumpbin /NOLOGO /HEADERS /DEPENDENTS $exe
+          if ($LASTEXITCODE -ne 0 -or -not ($pe -match '^\s*8664 machine ')) { throw 'Provider is not an inspectable x64 PE' }
+          $imports = @($pe | ForEach-Object { if ($_ -match '^\s+([A-Za-z0-9._-]+\.dll)\s*$') { $Matches[1] } } | Sort-Object -Unique)
+          if ($imports.Count -eq 0) { throw 'No PE imports found' }
+          "Windows standalone provider SHA-256: $digest"
+          "Direct PE dependencies (inspection only): $($imports -join ', ')"
+      - name: Remove disposable provider stage
+        if: always()
+        shell: bash
+        run: rm -rf -- "${RUNNER_TEMP:?}/fox-warp-native-514"
+
+  android-native:
+    if: github.repository == 'mcodersir/dicodePing' && github.ref == 'refs/heads/codex/dev-5.1.4' && contains(github.event.head_commit.message, '[fox-warp-native-proof-514]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Require exact source and an isolated runner
+        shell: bash
+        run: |
+          test "$RUNNER_ENVIRONMENT" = github-hosted
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+      - uses: android-actions/setup-android@v4
+      - name: Install the pinned NDK
+        shell: bash
+        run: sdkmanager "ndk;29.0.14206865"
+      - name: Build and verify the pinned ARM64 API 28 provider
+        shell: bash
+        run: |
+          stage="$RUNNER_TEMP/fox-warp-native-514"
+          trap 'rm -rf -- "$stage"' EXIT
+          bash tools/qa/fox-warp/stage-android-provider.sh "$stage"
+          PYTHONPATH="$GITHUB_WORKSPACE/tools/qa/fox-warp:$GITHUB_WORKSPACE/scripts" python3 - "$stage" <<'PY'
+          import hashlib
+          import pathlib
+          import sys
+          from stage_android_owned_provider import (
+              ABI, STAGED_ALLOWLIST, STAGED_LIBRARY, digest_for, manifest_bytes,
+          )
+
+          stage = pathlib.Path(sys.argv[1])
+          sidecar = (stage / "owned-warp.sha256").read_bytes()
+          digest = digest_for(ABI, sidecar.decode("ascii").removesuffix("\n"))
+          if sidecar != (digest + "\n").encode("ascii"):
+              raise SystemExit("Invalid stage checksum sidecar")
+          with (stage / STAGED_LIBRARY).open("rb") as native:
+              if hashlib.file_digest(native, "sha256").hexdigest() != digest:
+                  raise SystemExit("Staged Android native digest mismatch")
+          if (stage / STAGED_ALLOWLIST).read_bytes() != manifest_bytes(digest):
+              raise SystemExit("Staged Android allowlist is not canonical or digest-bound")
+          license_file = (stage / STAGED_ALLOWLIST).with_name("LICENSE-Aether-AGPL.txt")
+          if license_file.stat().st_size <= 0:
+              raise SystemExit("Provider license missing")
+          print(f"Android standalone {ABI} provider: API 28, native ELF and digest-bound stage verified ({digest})")
+          PY

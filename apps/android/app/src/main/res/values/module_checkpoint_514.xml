@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools" tools:locale="en">
+    <string name="module_checkpoint_title">Module settings checkpoint</string>
+    <string name="module_checkpoint_summary">Save one local copy of the four module switches. Profiles, account information and connection settings are not included.</string>
+    <string name="module_checkpoint_loading">Reading the checkpoint…</string>
+    <string name="module_checkpoint_empty">No checkpoint has been saved.</string>
+    <string name="module_checkpoint_unavailable">The checkpoint can’t be read. You can explicitly replace it.</string>
+    <string name="module_checkpoint_save">Save checkpoint</string>
+    <string name="module_checkpoint_replace">Replace the saved checkpoint?</string>
+    <string name="module_checkpoint_replace_detail">This replaces the previous local copy with your current module switches.</string>
+    <string name="module_checkpoint_review">Review restore</string>
+    <string name="module_checkpoint_no_changes">The current switches already match the checkpoint.</string>
+    <string name="module_checkpoint_scope">Review is unavailable. Select a supported ordinary Xray profile and confirm the required module capabilities.</string>
+    <string name="module_checkpoint_restore_detail">Only the listed switches will change. This will not restart the connection or modify its profile.</string>
+    <string name="module_checkpoint_restore">Restore switches</string>
+    <string name="module_checkpoint_saved">Checkpoint saved on this device.</string>
+    <string name="module_checkpoint_restored">Module switches restored. Existing connection unchanged.</string>
+    <string name="module_checkpoint_failed">Nothing was saved or restored. Settings or connection context may have changed; check again.</string>
+</resources>

@@ -1,0 +1,140 @@
+name: DicodePing 5.1.4 Android 9 debug proof (no publication)
+
+# This runs only when a reviewed development commit explicitly opts in.
+on:
+  push:
+    branches: [codex/dev-5.1.4]
+    paths: ['.github/workflows/android9-proof-514.yml', 'scripts/stage-android9-hev.sh', 'scripts/test-android9-proof.sh', 'scripts/run-android9-isolated-proof-514.sh', 'tools/qa/android/*api28*', 'apps/android/**']
+
+permissions:
+  contents: read
+concurrency:
+  group: dicode-android9-proof-514-${{ github.sha }}
+  cancel-in-progress: false
+
+jobs:
+  legacy-apk:
+    if: github.repository == 'mcodersir/dicodePing' && github.ref == 'refs/heads/codex/dev-5.1.4' && contains(github.event.head_commit.message, '[android9-debug-proof-514]')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - abi: arm64-v8a
+            xray: android/arm64
+          - abi: x86_64
+            xray: android/amd64
+    env:
+      NDK_HOME: /usr/local/lib/android/sdk/ndk/29.0.14206865
+      ANDROID_NDK_HOME: /usr/local/lib/android/sdk/ndk/29.0.14206865
+      DICODE_GEODATA_PINS: scripts/geodata-pins-5.0.9.json
+      DICODE_ANDROID_XRAY_WRAPPER: 31b8ca3bdab48f1726cbe6951ed83b7edd0a1431
+      DICODE_ANDROID_XRAY_CORE: 15494e07126ff81ca9fbd898aabfeabb9690aa4e
+      DICODE_XRAY_ANDROID_API: '28'
+      DICODE_XRAY_ANDROID_TARGET: ${{ matrix.xray }}
+      ABI: ${{ matrix.abi }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Assert disposable runner and exact source
+        run: |
+          test "$RUNNER_ENVIRONMENT" = github-hosted
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          echo 'API 28 debug proof, not an official package or handset test.'
+          echo 'ARM64 payload inspection; x86_64 emulator startup and owned loopback only. No optional engines or Fox WARP.'
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.15'
+      - uses: actions/setup-go@v6
+        with:
+          go-version: '1.27.3'
+          cache: false
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '27'
+      - uses: android-actions/setup-android@v4
+      - name: Install pinned SDK and NDK
+        run: sdkmanager 'platforms;android-37.0' 'build-tools;37.0.0' 'ndk;29.0.14206865'
+      - name: Stage pinned required native engines, omitting optional engines
+        run: |
+          git clone --branch 2.4.4-P78 --depth 1 https://github.com/patterniha/PattNG.git native-upstream
+          test "$(git -C native-upstream rev-parse HEAD)" = 79e2b783a692e8926a2060bfa4e1dafcf11cbfba
+          git -C native-upstream submodule update --init --recursive --depth 1 AndroidLibXrayLite hev-socks5-tunnel
+          git -C native-upstream/hev-socks5-tunnel fetch --depth 1 origin refs/tags/2.20.0
+          git -C native-upstream/hev-socks5-tunnel checkout --detach FETCH_HEAD
+          test "$(git -C native-upstream/hev-socks5-tunnel rev-parse HEAD)" = 75dbc1e9ace6c70d3d1b94df7c283efe1de7effc
+          git -C native-upstream/hev-socks5-tunnel submodule update --init --recursive --depth 1
+          bash scripts/stage-android9-hev.sh "$ABI" native-upstream apps/android/app/libs
+          python scripts/stage-fox.py --version 5.1.2 --android --android9-proof-abi "$ABI" --output apps/android/app/libs
+          bash scripts/build-android-core.sh
+      - name: Compile the debug-only API 28 candidate
+        working-directory: apps/android
+        shell: bash
+        run: |
+          for attempt in 1 2 3; do
+            if ./gradlew :app:assembleFdroidDebug --no-daemon -PdicodeAndroid9Proof=true -PdicodeVersion=5.1.4-api28-proof "-PABI_FILTERS=$ABI" 2>&1 | tee "$RUNNER_TEMP/gradle-api28.log"; then
+              break
+            fi
+            if [ "$attempt" -eq 3 ] || ! grep -Eq 'could not resolve plugin artifact|Could not resolve all artifacts for configuration|Could not (GET|HEAD)|Read timed out|Connection reset' "$RUNNER_TEMP/gradle-api28.log"; then
+              exit 1
+            fi
+            sleep $((attempt * 15))
+          done
+      - name: Verify install identity, ABI, native payload and disposable signature
+        run: |
+          apk="apps/android/app/build/outputs/apk/fdroid/debug/DicodePing-5.1.4-api28-proof-$ABI.apk"
+          tools="$ANDROID_HOME/build-tools/37.0.0"
+          badging="$("$tools/aapt" dump badging "$apk")"
+          printf '%s\n' "$badging" | grep -Fx "sdkVersion:'28'"
+          printf '%s\n' "$badging" | grep -Fx "targetSdkVersion:'36'"
+          printf '%s\n' "$badging" | grep -E "^package: name='ir\.dicode\.ping\.fdroid' versionCode='[0-9]+' versionName='5\.1\.4-api28-proof'( |$)"
+          printf '%s\n' "$badging" | grep -Fx "native-code: '$ABI'"
+          printf '%s\n' "$badging" | grep -Fx "application-debuggable"
+          "$tools/apksigner" verify --min-sdk-version 28 "$apk"
+          python - "$apk" "$ABI" <<'PY'
+          import os, pathlib, re, subprocess, sys, tempfile, zipfile
+          with zipfile.ZipFile(sys.argv[1]) as apk:
+              names = apk.namelist()
+              libs = set(names)
+              if len(names) != len(libs):
+                  raise SystemExit("Duplicate ZIP entries in candidate")
+              if any(n.endswith("/libdicode_fox_owned_entry.so") or
+                     n.startswith("assets/dicode/fox-owned-entry/") for n in names):
+                  raise SystemExit("Owned Fox WARP is outside this proof")
+              tools = pathlib.Path(os.environ["NDK_HOME"]) / "toolchains/llvm/prebuilt/linux-x86_64/bin"
+              with tempfile.TemporaryDirectory() as work:
+                  for lib in ("gojni", "dicodefox", "hev-socks5-tunnel", "hevsockstun"):
+                      name = f"lib/{sys.argv[2]}/lib{lib}.so"
+                      path = pathlib.Path(work) / f"lib{lib}.so"
+                      path.write_bytes(apk.read(name))
+                      note = subprocess.check_output([tools / "llvm-readelf", "-n", path], text=True)
+                      if not re.search(r"description data: 1c 00 00 00(?: |$)", note):
+                          raise SystemExit(f"Incorrect Android API note in {name}")
+          print("PASS required native Android API 28 binary notes")
+          base = 'lib/' + sys.argv[2] + '/'
+          for lib in ('gojni', 'dicodefox', 'hev-socks5-tunnel', 'hevsockstun'):
+              if base + 'lib' + lib + '.so' not in libs:
+                  raise SystemExit(f'Missing required native payload: {lib}')
+          for lib in ('singbox', 'aether', 'lyrebird', 'psiphon-tunnel-core'):
+              if base + 'lib' + lib + '.so' in libs:
+                  raise SystemExit(f'Optional native payload unexpectedly bundled: {lib}')
+          PY
+      - name: Enable accelerator on disposable emulator runner
+        if: matrix.abi == 'x86_64'
+        run: sudo chmod a+rw /dev/kvm
+      - name: Prepare API 28 instrumentation and the disposable emulator
+        if: matrix.abi == 'x86_64'
+        run: |
+          python -B tools/qa/android/test_verify_api28_instrumentation.py
+          sdkmanager 'emulator' 'platform-tools' 'system-images;android-28;default;x86_64'
+          printf 'no\n' | avdmanager create avd --name dicode-api28-514 --package 'system-images;android-28;default;x86_64'
+          cd apps/android
+          ./gradlew :app:assembleFdroidDebugAndroidTest --no-daemon -PdicodeAndroid9Proof=true \
+            -PdicodeVersion=5.1.4-api28-proof -PABI_FILTERS=x86_64
+      - name: Confirm startup and owned loopback on Android 9 with no egress
+        if: matrix.abi == 'x86_64'
+        run: bash scripts/run-android9-isolated-proof-514.sh

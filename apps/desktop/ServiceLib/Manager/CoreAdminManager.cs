@@ -26,7 +26,7 @@ public class CoreAdminManager
 
     private async Task UpdateFunc(bool notify, string msg)
     {
-        await _updateFunc?.Invoke(notify, msg);
+        await (_updateFunc?.Invoke(notify, msg) ?? Task.CompletedTask);
     }
 
     public async Task<ProcessService?> RunProcessAsLinuxSudo(string fileName, CoreInfo coreInfo, string configPath)
@@ -38,7 +38,7 @@ public class CoreAdminManager
         // Passing environment variables to the sudo command, here it only xray or sing-box.
         if (coreInfo.Environment.Count > 0)
         {
-            var envArgs = string.Join(" ", coreInfo.Environment.Where(kv => kv.Value.IsNotEmpty()).Select(kv => $"{kv.Key}={kv.Value.AppendQuotes()}"));
+            var envArgs = string.Join(" ", coreInfo.Environment.Where(kv => kv.Value.IsNotEmpty()).Select(kv => $"{kv.Key}={string.Format(kv.Value, Utils.GetBinConfigPath(configPath)).AppendQuotes()}"));
             sb.AppendLine($"exec sudo -S -- env {envArgs} {cmdLine}");
         }
         else
@@ -55,7 +55,8 @@ public class CoreAdminManager
             displayLog: true,
             redirectInput: true,
             environmentVars: null,
-            updateFunc: _updateFunc
+            updateFunc: _updateFunc,
+            privateDiagnosticOutput: XDriveProfileConfig.ContainsPrivateTransport(Utils.GetBinConfigPath(configPath))
         );
 
         await procService.StartAsync(AppManager.Instance.LinuxSudoPwd);
@@ -65,7 +66,11 @@ public class CoreAdminManager
             throw new Exception(ResUI.FailedToRunCore);
         }
         _linuxSudoPid = procService.Id;
-
+        try {
+            if (coreInfo.CoreType is ECoreType.sing_box or ECoreType.Xray) await procService.WaitForStartupAsync(TimeSpan.FromSeconds(30));
+        } catch {
+            await KillProcessAsLinuxSudo(); await procService.StopAsync(); procService.Dispose(); throw;
+        }
         return procService;
     }
 

@@ -18,7 +18,7 @@ public static class CoreConfigHandler
             result = node.CoreType switch
             {
                 ECoreType.mihomo => await new CoreConfigClashService(config, context.IsTunEnabled).GenerateClientCustomConfig(node, fileName),
-                _ => await GenerateClientCustomConfig(config, node, fileName)
+                _ => await GenerateClientCustomConfig(context, node, fileName)
             };
         }
         else if (context.RunCoreType == ECoreType.sing_box)
@@ -33,6 +33,16 @@ public static class CoreConfigHandler
         {
             return result;
         }
+        if (result.Data is string content) {
+            if (context.RunCoreType == ECoreType.sing_box && FoxProfiles.Read(context.Node) is not null
+                && JsonNode.Parse(content) is JsonObject foxRoot) {
+                var route = foxRoot["route"] as JsonObject ?? new JsonObject();
+                var rules = route["rules"] as JsonArray ?? new JsonArray();
+                rules.Insert(0, new JsonObject { ["network"] = "udp", ["port"] = new JsonArray(443), ["action"] = "reject" });
+                route["rules"] = rules; foxRoot["route"] = route; content = foxRoot.ToJsonString();
+            }
+            result.Data = EntryHopConfiguration.Apply(content, context);
+        }
         if (fileName.IsNotEmpty() && result.Data != null)
         {
             await File.WriteAllTextAsync(fileName, result.Data.ToString());
@@ -41,8 +51,9 @@ public static class CoreConfigHandler
         return result;
     }
 
-    private static async Task<RetResult> GenerateClientCustomConfig(Config config, ProfileItem node, string? fileName)
+    private static async Task<RetResult> GenerateClientCustomConfig(CoreConfigContext context, ProfileItem node, string? fileName)
     {
+        var config = context.AppConfig;
         var ret = new RetResult();
         try
         {
@@ -68,9 +79,44 @@ public static class CoreConfigHandler
                 ret.Msg = ResUI.FailedGenDefaultConfiguration;
                 return ret;
             }
-            File.Copy(addressFileName, fileName);
-            File.SetAttributes(fileName, FileAttributes.Normal); //Copy will keep the attributes of addressFileName, so we need to add write permissions to fileName just in case of addressFileName is a read-only file.
+            if (XDriveProfileConfig.IsManaged(node))
+                await XDriveProfileConfig.WritePrivateNewFileAsync(fileName, await File.ReadAllTextAsync(addressFileName));
+            else
+            {
+                File.Copy(addressFileName, fileName);
+                File.SetAttributes(fileName, FileAttributes.Normal);
+            }
 
+            if (node.CoreType is null or ECoreType.Xray && JsonNode.Parse(await File.ReadAllTextAsync(fileName)) is JsonObject root)
+            {
+                root.Remove("dicodeFox");
+                var generated = new CoreConfigV2rayService(context).GenerateRuntimeInbounds();
+                var inbounds = root["inbounds"] as JsonArray ?? new JsonArray();
+                var local = inbounds.OfType<JsonObject>().FirstOrDefault(i => i["protocol"]?.ToString() is "socks" or "mixed" or "http");
+                var mixed = JsonNode.Parse(JsonUtils.Serialize(generated.First(i => i.protocol == "mixed")))!.AsObject();
+                if (local is not null) {
+                    mixed["tag"] = local["tag"]?.DeepClone() ?? JsonValue.Create("socks");
+                    inbounds.Remove(local);
+                }
+                inbounds.Insert(0, mixed);
+                foreach (var oldTun in inbounds.OfType<JsonObject>().Where(i => i["protocol"]?.ToString() == "tun").ToList()) inbounds.Remove(oldTun);
+                if (context.IsTunEnabled) {
+                    foreach (var tun in generated.Where(i => i.protocol == "tun")) inbounds.Add(JsonNode.Parse(JsonUtils.Serialize(tun)));
+                }
+                root["inbounds"] = inbounds;
+                CustomFakeDnsPolicy.Apply(root);
+
+                if (config.GuiItem.EnableStatistics || config.GuiItem.DisplayRealTimeSpeed || FoxProfiles.Read(node) is not null)
+                {
+                    root["stats"] = new JsonObject();
+                    root["metrics"] = new JsonObject { ["listen"] = $"{Global.Loopback}:{AppManager.Instance.StatePort}" };
+                    var policy = root["policy"] as JsonObject ?? new JsonObject();
+                    var system = policy["system"] as JsonObject ?? new JsonObject();
+                    system["statsOutboundUplink"] = true; system["statsOutboundDownlink"] = true;
+                    policy["system"] = system; root["policy"] = policy;
+                }
+                await File.WriteAllTextAsync(fileName, root.ToJsonString());
+            }
             ApplyDomainFilterToCustomConfig(config, fileName);
 
             //check again
@@ -188,7 +234,13 @@ public static class CoreConfigHandler
         var port = Utils.GetFreePort(initPort + testItem.QueueNum);
         testItem.Port = port;
 
-        if (context.RunCoreType == ECoreType.sing_box)
+        if (context.Node.ConfigType == EConfigType.Custom)
+        {
+            var source = context.Node.Address;
+            if (!File.Exists(source)) source = Utils.GetConfigPath(source);
+            result = new RetResult { Success = true, Data = CustomProbeConfiguration.Build(await File.ReadAllTextAsync(source), context.RunCoreType, port) };
+        }
+        else if (context.RunCoreType == ECoreType.sing_box)
         {
             result = new CoreConfigSingboxService(context).GenerateClientSpeedtestConfig(port);
         }
@@ -201,7 +253,11 @@ public static class CoreConfigHandler
             return result;
         }
 
-        await File.WriteAllTextAsync(fileName, result.Data.ToString());
+        result.Data = EntryHopConfiguration.Apply(result.Data.ToString(), context);
+        if (XDriveProfileConfig.IsManaged(context.Node))
+            await XDriveProfileConfig.WritePrivateNewFileAsync(fileName, result.Data.ToString());
+        else
+            await File.WriteAllTextAsync(fileName, result.Data.ToString());
         return result;
     }
 }

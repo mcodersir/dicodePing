@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="onboarding_step">Bước %1$d trên 2</string>
+    <string name="onboarding_appearance">Chào mừng đến với DicodePing</string>
+    <string name="onboarding_modules">Thiết lập các mô-đun</string>
+    <string name="onboarding_language">Ngôn ngữ ứng dụng</string>
+    <string name="onboarding_system">Theo hệ thống</string>
+    <string name="onboarding_light">Sáng</string>
+    <string name="onboarding_dark">Tối</string>
+    <string name="onboarding_continue">Tiếp tục</string>
+    <string name="onboarding_done">Hoàn tất thiết lập</string>
+    <string name="onboarding_back">Quay lại</string>
+    <string name="onboarding_keep_settings">Giữ cài đặt của tôi</string>
+    <string name="onboarding_modules_intro">Các tùy chọn này không bắt buộc. Không có gì thay đổi cho đến khi bạn hoàn tất. Bộ lọc kết nối có hiệu lực khi bạn kết nối lại.</string>
+    <string name="onboarding_ads_example">Ví dụ: chặn các tên miền quảng cáo đã biết như doubleclick.net trên hồ sơ được hỗ trợ. Tùy chọn này không bảo đảm loại bỏ quảng cáo trong video YouTube.</string>
+    <string name="onboarding_trackers_example">Ví dụ: lọc yêu cầu đến các tên miền phân tích đã biết như google-analytics.com trên hồ sơ được hỗ trợ. Tùy chọn này không ngăn mọi hình thức theo dõi.</string>
+    <string name="onboarding_udp_example">Hãy thử tùy chọn này khi khắc phục sự cố HTTP/3. Một số trang web có thể chuyển sang TCP, còn ứng dụng cần UDP cổng 443 có thể ngừng hoạt động.</string>
+    <string name="onboarding_check_example">Đo độ trễ một lần sau khi kết nối trong lúc DicodePing đang mở, bằng địa chỉ kiểm tra đã thiết lập.</string>
+    <string name="onboarding_gps_info">Bạn có thể kiểm tra GPS tạm thời trên Android sau trong mục Mô-đun. Tính năng này cần được thiết lập trong phần Tùy chọn cho nhà phát triển và không được bật tại đây.</string>
+</resources>

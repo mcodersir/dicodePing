@@ -7,12 +7,26 @@ public partial class CoreConfigV2rayService(CoreConfigContext context)
     private readonly ProfileItem _node = context.Node;
 
     private V2rayConfig _coreConfig = new();
+    private RulesItem4Ray? _managedAdvertisingRule;
+    private RulesItem4Ray? _managedTrackingRule;
+    private RulesItem4Ray? _managedUdp443Rule;
+    private DesktopManagedFilterConfiguration _advertisingConfiguration;
+    private DesktopManagedFilterConfiguration _trackingConfiguration;
+    private DesktopManagedFilterConfiguration _udp443Configuration;
 
     #region public gen function
+
+    public List<Inbounds4Ray> GenerateRuntimeInbounds()
+    {
+        GenInbounds();
+        return _coreConfig.inbounds;
+    }
 
     public RetResult GenerateClientConfigContent()
     {
         var ret = new RetResult();
+        _managedAdvertisingRule = _managedTrackingRule = _managedUdp443Rule = null;
+        _advertisingConfiguration = _trackingConfiguration = _udp443Configuration = DesktopManagedFilterConfiguration.Unknown;
         try
         {
             if (_node == null
@@ -44,6 +58,8 @@ public partial class CoreConfigV2rayService(CoreConfigContext context)
                 return ret;
             }
 
+            // PattN: the ECH outbounds of this config are collected while its outbounds are built
+            context.EchOutbounds.Clear();
             GenLog();
 
             GenInbounds();
@@ -53,6 +69,19 @@ public partial class CoreConfigV2rayService(CoreConfigContext context)
             GenRouting();
 
             GenDns();
+
+            if (context.IsTunEnabled)
+            {
+                // PattN: with the TUN inbound, freedom must resolve domain targets via the built-in
+                // DNS instead of the OS resolver, whose queries would detour back through the tun
+                var directOutbound = _coreConfig.outbounds.FirstOrDefault(t => t is { protocol: "freedom", tag: Global.DirectTag });
+                if (directOutbound != null)
+                {
+                    directOutbound.streamSettings ??= new();
+                    directOutbound.streamSettings.sockopt ??= new();
+                    directOutbound.streamSettings.sockopt.domainStrategy ??= "ForceIP";
+                }
+            }
 
             GenStatistic();
 
@@ -71,9 +100,28 @@ public partial class CoreConfigV2rayService(CoreConfigContext context)
                 _coreConfig.routing.rules.Add(finalRule);
             }
 
+            var coreConfigContent = ApplyFinalConfigModifiers();
+            // PattN: the ECH outbounds go after every other outbound
+            var echOutboundError = AppendEchOutbounds(ref coreConfigContent);
+            if (echOutboundError != null)
+            {
+                ret.Msg = echOutboundError;
+                return ret;
+            }
+
             ret.Msg = string.Format(ResUI.SuccessfulConfiguration, "");
             ret.Success = true;
-            ret.Data = ApplyFinalConfigModifiers();
+            ret.Data = coreConfigContent;
+            if (context.RunCoreType == ECoreType.Xray && !context.IsTunEnabled &&
+                !context.UseEntryHop && context.FullConfigTemplate is not { Enabled: true } &&
+                context.CustomOutboundMap.Count == 0 && context.CustomOutboundContent.Count == 0 &&
+                context.EchOutbounds.Count == 0)
+            {
+                ret.ManagedFilterStartup = new(
+                    Observe(_managedAdvertisingRule, _advertisingConfiguration),
+                    Observe(_managedTrackingRule, _trackingConfiguration),
+                    ObserveUdp443());
+            }
             return ret;
         }
         catch (Exception ex)
@@ -83,6 +131,19 @@ public partial class CoreConfigV2rayService(CoreConfigContext context)
             return ret;
         }
     }
+
+    private DesktopManagedFilterConfiguration Observe(RulesItem4Ray? rule, DesktopManagedFilterConfiguration fallback) =>
+        rule is { type: "field", outboundTag: Global.BlockTag, balancerTag: null, domain.Count: > 0 } &&
+        _coreConfig.routing.rules.Any(candidate => ReferenceEquals(candidate, rule))
+            ? DesktopManagedFilterConfiguration.RuleIncluded : fallback;
+
+    private DesktopManagedFilterConfiguration ObserveUdp443() =>
+        _managedUdp443Rule is
+        {
+            type: "field", outboundTag: Global.BlockTag, balancerTag: null, network: "udp", port: "443",
+            inboundTag: null, domain: null, ip: null, process: null, protocol: null,
+        } rule && _coreConfig.routing.rules.Any(candidate => ReferenceEquals(candidate, rule))
+            ? DesktopManagedFilterConfiguration.RuleIncluded : _udp443Configuration;
 
     public RetResult GenerateClientSpeedtestConfig(List<ServerTestItem> selecteds)
     {
@@ -108,6 +169,8 @@ public partial class CoreConfigV2rayService(CoreConfigContext context)
 
             var (lstIpEndPoints, lstTcpConns) = Utils.GetActiveNetworkInfo();
 
+            // PattN: the ECH outbounds of this config are collected while its outbounds are built
+            context.EchOutbounds.Clear();
             GenLog();
             _coreConfig.inbounds.Clear();
             _coreConfig.outbounds.Clear();
@@ -212,9 +275,18 @@ public partial class CoreConfigV2rayService(CoreConfigContext context)
             }
             ApplyOutboundBindInterface();
             ApplyOutboundSendThrough();
+            var coreConfigContent = ApplyCustomOutboundReplace();
+            // PattN: the ECH outbounds go after every other outbound
+            var echOutboundError = AppendEchOutbounds(ref coreConfigContent);
+            if (echOutboundError != null)
+            {
+                ret.Msg = echOutboundError;
+                return ret;
+            }
+
             //ret.Msg =string.Format(ResUI.SuccessfulConfiguration"), node.getSummary());
             ret.Success = true;
-            ret.Data = ApplyCustomOutboundReplace();
+            ret.Data = coreConfigContent;
             return ret;
         }
         catch (Exception ex)
@@ -257,6 +329,8 @@ public partial class CoreConfigV2rayService(CoreConfigContext context)
                 return ret;
             }
 
+            // PattN: the ECH outbounds of this config are collected while its outbounds are built
+            context.EchOutbounds.Clear();
             GenLog();
             GenOutbounds();
 
@@ -289,9 +363,18 @@ public partial class CoreConfigV2rayService(CoreConfigContext context)
             ApplyOutboundBindInterface();
             ApplyOutboundSendThrough();
 
+            var coreConfigContent = ApplyCustomOutboundReplace();
+            // PattN: the ECH outbounds go after every other outbound
+            var echOutboundError = AppendEchOutbounds(ref coreConfigContent);
+            if (echOutboundError != null)
+            {
+                ret.Msg = echOutboundError;
+                return ret;
+            }
+
             ret.Msg = string.Format(ResUI.SuccessfulConfiguration, "");
             ret.Success = true;
-            ret.Data = ApplyCustomOutboundReplace();
+            ret.Data = coreConfigContent;
             return ret;
         }
         catch (Exception ex)

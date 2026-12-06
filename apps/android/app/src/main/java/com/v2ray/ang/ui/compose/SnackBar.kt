@@ -9,13 +9,11 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.layout.wrapContentWidth
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarVisuals
-import androidx.compose.material3.Surface
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -27,20 +25,18 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
+import com.v2ray.ang.extension.delay
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.channels.BufferOverflow
-import com.v2ray.ang.extension.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.launch
-import kotlin.time.Duration.Companion.milliseconds
 
 enum class ToastType {
-    NORMAL, SUCCESS, ERROR, INFO
+    NORMAL, SUCCESS, ERROR, INFO, WARNING
 }
 
 data class AppSnackbarMessage(
@@ -150,11 +146,10 @@ fun AppSnackbarBridge(
     }
 }
 
-private val ToastCornerRadius = 24.dp
 private val ToastHorizontalPad = 16.dp
 private val ToastVerticalPad = 12.dp
 private const val ToastMaxLines = 8
-private const val ToastMaxWidthFraction = 0.75f
+private const val ToastMaxWidthFraction = 0.89f
 private val ToastBottomOffset = 100.dp
 private const val SnackbarThrottleMs = 2000L
 
@@ -165,6 +160,7 @@ fun AppSnackbarHost(
 ) {
     BoxWithConstraints(modifier = modifier) {
         val maxSnackbarWidth = maxWidth * ToastMaxWidthFraction
+        val bottomGap = minOf(ToastBottomOffset, maxHeight / 5)
         val density = LocalDensity.current
         val navigationBarHeight = with(density) {
             WindowInsets.navigationBars.getBottom(this).toDp()
@@ -176,45 +172,29 @@ fun AppSnackbarHost(
         ) { data ->
             val type = (data.visuals as? AppSnackbarVisuals)?.type ?: ToastType.NORMAL
 
-            val isDark = LocalDarkTheme.current
-            val bgColor = when (type) {
-                ToastType.NORMAL -> if (isDark) toastNormalBgDark else toastNormalBgLight
-                ToastType.SUCCESS -> toastSuccessBg
-                ToastType.ERROR -> toastErrorBg
-                ToastType.INFO -> toastInfoBg
-            }
-
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(bottom = ToastBottomOffset + navigationBarHeight),
+                    .padding(bottom = bottomGap + navigationBarHeight),
                 contentAlignment = Alignment.BottomCenter
             ) {
-                Surface(
+                Row(
                     modifier = Modifier
-                        .wrapContentWidth()
-                        .widthIn(max = maxSnackbarWidth),
-                    shape = RoundedCornerShape(ToastCornerRadius),
-                    color = bgColor,
-                    shadowElevation = 0.dp,
+                        .widthIn(max = maxSnackbarWidth)
+                        .glassPanel(blurBackdrop = true)
+                        .padding(horizontal = ToastHorizontalPad, vertical = ToastVerticalPad),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Row(
-                        modifier = Modifier.padding(
-                            horizontal = ToastHorizontalPad,
-                            vertical = ToastVerticalPad
-                        ),
-                        horizontalArrangement = Arrangement.Center,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(
-                            text = data.visuals.message,
-                            color = toastTextColor,
-                            fontSize = 14.sp,
-                            maxLines = ToastMaxLines,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.wrapContentWidth()
-                        )
-                    }
+                    NoticeIcon(type)
+                    Text(
+                        text = data.visuals.message,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        style = MaterialTheme.typography.bodyMedium,
+                        maxLines = ToastMaxLines,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f, fill = false),
+                    )
                 }
             }
         }

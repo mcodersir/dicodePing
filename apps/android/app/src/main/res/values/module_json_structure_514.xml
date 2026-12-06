@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools" tools:locale="en">
+    <string name="module_json_title">JSON structure check</string>
+    <string name="module_json_scope">Check pasted JSON offline. This checks structure only. It does not import, change, test a connection, or run either core.</string>
+    <string name="module_json_open">Open structure check</string>
+    <string name="module_json_choose_core">Choose the intended core</string>
+    <string name="module_json_xray">Xray</string>
+    <string name="module_json_singbox">sing-box</string>
+    <string name="module_json_paste">Paste JSON text</string>
+    <string name="module_json_loaded">Text loaded for this check only.</string>
+    <string name="module_json_clipboard_plain">The clipboard does not contain one plain text item.</string>
+    <string name="module_json_check">Check structure</string>
+    <string name="module_json_close">Close</string>
+    <string name="module_json_pass">The expected JSON structure passed. Core compatibility and connectivity were not tested.</string>
+    <string name="module_json_empty">There is no JSON text to check.</string>
+    <string name="module_json_too_large">The text exceeds the 256 KiB UTF-8 limit.</string>
+    <string name="module_json_malformed">The text is not strict JSON.</string>
+    <string name="module_json_too_deep">Nesting exceeds the limit of 32 containers.</string>
+    <string name="module_json_duplicate_key">An object contains a duplicate key.</string>
+    <string name="module_json_root">The JSON root must be an object.</string>
+    <string name="module_json_outbounds">A non-empty outbounds array is required.</string>
+    <string name="module_json_outbound_object">Each outbound must be an object.</string>
+    <string name="module_json_outbound_kind">An outbound is missing a nonblank protocol (Xray) or type (sing-box).</string>
+    <string name="module_json_inbounds">If present, inbounds must be an array.</string>
+    <string name="module_json_inbound_object">Each inbound must be an object.</string>
+    <string name="module_json_inbound_kind">An inbound is missing a nonblank protocol (Xray) or type (sing-box).</string>
+    <string name="module_json_tag_type">A tag, if present, must be text.</string>
+    <string name="module_json_duplicate_tag">A nonblank tag is duplicated in the same direction.</string>
+    <string name="module_json_busy">Another structure check is running. Paste the text again to retry.</string>
+    <string name="module_json_unavailable">This offline structure check is unavailable. No data was checked.</string>
+</resources>

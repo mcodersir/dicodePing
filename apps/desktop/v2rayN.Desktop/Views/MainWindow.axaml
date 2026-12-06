@@ -7,108 +7,437 @@
     xmlns:dialogHost="clr-namespace:DialogHostAvalonia;assembly=DialogHost.Avalonia"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:resx="clr-namespace:ServiceLib.Resx;assembly=ServiceLib"
-    xmlns:vms="clr-namespace:ServiceLib.ViewModels;assembly=ServiceLib"
     xmlns:views="clr-namespace:v2rayN.Desktop.Views"
+    xmlns:vms="clr-namespace:ServiceLib.ViewModels;assembly=ServiceLib"
     Title="DicodePing"
+    FlowDirection="{DynamicResource DicodeLoc.FlowDirection}"
     Width="1200"
     Height="800"
-    MinWidth="600"
+    MinWidth="320"
+    MinHeight="360"
     x:DataType="vms:MainWindowViewModel"
     Design.DataContext="{x:Static dd:DesignData.MainWindow}"
     Icon="/Assets/DicodePing.ico"
-    Background="{DynamicResource DicodePageBackground}"
     ShowInTaskbar="True"
     WindowStartupLocation="CenterScreen"
     mc:Ignorable="d">
-    <dialogHost:DialogHost Background="{DynamicResource DicodePageBackground}" CloseOnClickAway="True" DisableOpeningAnimation="True">
-        <DockPanel Background="{DynamicResource DicodePageBackground}">
-            <Border Margin="12,12,12,8" Padding="6" Classes="DicodeCard" DockPanel.Dock="Top">
-              <DockPanel>
-                <ContentControl x:Name="conTheme" DockPanel.Dock="Right" />
-                <Menu Margin="{StaticResource Margin4}">
-                    <MenuItem Header="{x:Static resx:ResUI.menuServers}">
-                        <MenuItem
-                            x:Name="menuAddServerViaClipboard"
-                            Header="{x:Static resx:ResUI.menuAddServerViaClipboard}"
-                            InputGesture="Ctrl+V" />
-                        <MenuItem
-                            x:Name="menuAddServerViaScan"
-                            Header="{x:Static resx:ResUI.menuAddServerViaScan}"
-                            InputGesture="Ctrl+S" />
-                        <MenuItem x:Name="menuAddServerViaImage" Header="{x:Static resx:ResUI.menuAddServerViaImage}" />
-                        <Separator />
-                        <MenuItem x:Name="menuAddCustomServer" Header="{x:Static resx:ResUI.menuAddCustomServer}" />
-                        <MenuItem x:Name="menuAddPolicyGroupServer" Header="{x:Static resx:ResUI.menuAddPolicyGroupServer}" />
-                        <MenuItem x:Name="menuAddProxyChainServer" Header="{x:Static resx:ResUI.menuAddProxyChainServer}" />
-                        <MenuItem x:Name="menuAddCustomOutboundServer" Header="{x:Static resx:ResUI.menuAddCustomOutboundServer}" />
-                        <Separator />
-                        <MenuItem x:Name="menuAddVmessServer" Header="{x:Static resx:ResUI.menuAddVmessServer}" />
-                        <MenuItem x:Name="menuAddVlessServer" Header="{x:Static resx:ResUI.menuAddVlessServer}" />
-                        <MenuItem x:Name="menuAddShadowsocksServer" Header="{x:Static resx:ResUI.menuAddShadowsocksServer}" />
-                        <MenuItem x:Name="menuAddTrojanServer" Header="{x:Static resx:ResUI.menuAddTrojanServer}" />
-                        <MenuItem x:Name="menuAddHysteria2Server" Header="{x:Static resx:ResUI.menuAddHysteria2Server}" />
-                        <MenuItem x:Name="menuAddWireguardServer" Header="{x:Static resx:ResUI.menuAddWireguardServer}" />
-                        <MenuItem x:Name="menuAddSocksServer" Header="{x:Static resx:ResUI.menuAddSocksServer}" />
-                        <MenuItem x:Name="menuAddHttpServer" Header="{x:Static resx:ResUI.menuAddHttpServer}" />
-                        <Separator />
-                        <MenuItem x:Name="menuAddTuicServer" Header="{x:Static resx:ResUI.menuAddTuicServer}" />
-                        <MenuItem x:Name="menuAddAnytlsServer" Header="{x:Static resx:ResUI.menuAddAnytlsServer}" />
-                        <MenuItem x:Name="menuAddNaiveServer" Header="{x:Static resx:ResUI.menuAddNaiveServer}" />
-                    </MenuItem>
+    <Window.Resources>
+        <!--  Minimal 24x24 line icons: single-stroke geometry, round caps, no fills.  -->
+        <StreamGeometry x:Key="DicodeIconHome">M3.5,11.5 L12,4 L20.5,11.5 M5.5,9.75 V19.5 A1,1 0 0,0 6.5,20.5 H17.5 A1,1 0 0,0 18.5,19.5 V9.75 M9.5,20.5 V14.5 A1,1 0 0,1 10.5,13.5 H13.5 A1,1 0 0,1 14.5,14.5 V20.5</StreamGeometry>
+        <StreamGeometry x:Key="DicodeIconProfiles">M4,6.5 H20 M4,12 H20 M4,17.5 H13.5</StreamGeometry>
+        <StreamGeometry x:Key="DicodeIconProxies">M12,3 A9,9 0 1,0 12,21 A9,9 0 1,0 12,3 Z M3,12 H21 M12,3 C8.4,6.8 8.4,17.2 12,21 C15.6,17.2 15.6,6.8 12,3 Z</StreamGeometry>
+        <StreamGeometry x:Key="DicodeIconSettings">M4,7.5 H20 M4,12 H20 M4,16.5 H20 M9,5.8 A1.7,1.7 0 1,0 9,9.2 A1.7,1.7 0 1,0 9,5.8 Z M15,10.3 A1.7,1.7 0 1,0 15,13.7 A1.7,1.7 0 1,0 15,10.3 Z M7.5,14.8 A1.7,1.7 0 1,0 7.5,18.2 A1.7,1.7 0 1,0 7.5,14.8 Z</StreamGeometry>
+        <StreamGeometry x:Key="DicodeIconReports">M4,20 H20 M7,16.5 V11.5 M12,16.5 V7 M17,16.5 V13</StreamGeometry>
+        <StreamGeometry x:Key="DicodeIconAbout">M12,3 A9,9 0 1,0 12,21 A9,9 0 1,0 12,3 Z M12,7.6 V7.61 M12,11 V16.5</StreamGeometry>
+        <StreamGeometry x:Key="DicodeIconPool">M12,3.5 L21,8.25 L12,13 L3,8.25 Z M4.6,12.1 L12,16.1 L19.4,12.1 M4.6,16 L12,20 L19.4,16</StreamGeometry>
+        <StreamGeometry x:Key="DicodeIconZap">M13.2,2.5 L5,13.5 H11 L10.8,21.5 L19,10.5 H13 Z</StreamGeometry>
+        <StreamGeometry x:Key="DicodeIconTelegram">M21.5,4.5 L2.8,11.7 C2.3,11.9 2.3,12.5 2.8,12.7 L7.5,14.2 L9.3,19.8 C9.5,20.3 10,20.4 10.4,20 L12.9,17.5 L17.4,20.9 C17.8,21.2 18.4,21 18.5,20.4 L21.9,5.4 C22,4.8 21.6,4.3 21.5,4.5 Z M7.5,14.2 L17.8,7.6 L10.4,15.4 L10.2,18.9</StreamGeometry>
+        <StreamGeometry x:Key="DicodeIconShield">M12,3 L19.5,6 V11.2 C19.5,16 16.2,19.6 12,21 C7.8,19.6 4.5,16 4.5,11.2 V6 Z M12,8.2 V12.6 M12,15.4 V15.41</StreamGeometry>
+        <StreamGeometry x:Key="DicodeIconRefresh">M20.5,12 A8.5,8.5 0 1,1 17.8,5.9 M20.5,3.2 V7.4 H16.3</StreamGeometry>
+    </Window.Resources>
+    <dialogHost:DialogHost Background="Transparent" CloseOnClickAway="True" DisableOpeningAnimation="True">
+        <Grid RowDefinitions="Auto,*">
+            <Border x:Name="mainHeader" Grid.Row="0" Margin="16,14,16,8" Padding="12,8" Classes="DicodeCard" MaxHeight="220">
+                <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto" AllowAutoHide="True">
+                    <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto" RowSpacing="4" FlowDirection="LeftToRight">
+                    <StackPanel x:Name="brandHeader" Grid.Column="0" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center" Margin="8,0">
+                        <Image x:Name="brandIcon" Width="28" Height="28" Source="/Assets/DicodePing.ico" />
+                        <StackPanel x:Name="brandWords" Spacing="0">
+                            <TextBlock FontSize="18" FontWeight="SemiBold" Text="DicodePing" />
+                            <TextBlock FontSize="12" Opacity="0.72" Text="{DynamicResource DicodeLoc.DicodeAppSubtitle}" />
+                        </StackPanel>
+                    </StackPanel>
 
-                    <MenuItem Header="{x:Static resx:ResUI.menuSubscription}">
-                        <MenuItem x:Name="menuSubUpdate" Header="{x:Static resx:ResUI.menuSubUpdate}" />
-                    </MenuItem>
+                    <WrapPanel x:Name="headerTools" Grid.Column="1" FlowDirection="{ReflectionBinding FlowDirection, RelativeSource={RelativeSource AncestorType=Window}}" Orientation="Horizontal" VerticalAlignment="Center">
+                        <Button x:Name="btnNewUpdate" Margin="4" IsVisible="False"
+                            ToolTip.Tip="{DynamicResource DicodeLoc.menuNewUpdate}" AutomationProperties.Name="{DynamicResource DicodeLoc.menuNewUpdate}">
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <Path Width="16" Height="16" Stretch="Uniform" StrokeThickness="1.5" StrokeLineCap="Round"
+                                    Stroke="{DynamicResource DicodeTextPrimary}" Data="M12,3 V15 M7,10 L12,15 L17,10 M4,15 V20 H20 V15" />
+                                <TextBlock x:Name="updateLabel" MaxWidth="154" TextTrimming="CharacterEllipsis" Text="{DynamicResource DicodeLoc.menuNewUpdate}" />
+                            </StackPanel>
+                        </Button>
+                        <Button Margin="4" Content="···" ToolTip.Tip="{DynamicResource DicodeLoc.menuServers}">
+                            <Button.Flyout><Flyout><StackPanel Spacing="8" MaxWidth="300">
+                                <Button x:Name="btnProxyChain" HorizontalAlignment="Stretch" Content="{DynamicResource DicodeLoc.menuAddProxyChainServer}" />
+                                <Button x:Name="btnNativeMethods" HorizontalAlignment="Stretch" Click="OpenNativeMethods" />
+                                <Button HorizontalAlignment="Stretch" Content="{DynamicResource DicodeLoc.DicodeEntryTitle}" Click="OpenEntryHop" />
+                            </StackPanel></Flyout></Button.Flyout>
+                        </Button>
+                        <Button Margin="4" Click="OpenFox" ToolTip.Tip="{DynamicResource DicodeLoc.DicodeFoxTitle}" AutomationProperties.Name="{DynamicResource DicodeLoc.DicodeFoxTitle}"><Path Width="22" Height="22" Stretch="Uniform" StrokeThickness="1.8" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" Data="M4,3 L8,7 L12,5 L16,7 L20,3 L22,13 L17,19 L12,22 L7,19 L2,13 Z M8,12 L10,14 M16,12 L14,14 M10,18 L14,18" /></Button>
+                        <Button Margin="4" Click="OpenServerPool" ToolTip.Tip="{DynamicResource DicodeLoc.DicodeServerPool}" AutomationProperties.Name="{DynamicResource DicodeLoc.DicodeServerPool}">
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <Path
+                                    Width="16"
+                                    Height="16"
+                                    Data="{StaticResource DicodeIconPool}"
+                                    Stretch="Uniform"
+                                    Stroke="{DynamicResource DicodeTextSecondary}"
+                                    StrokeLineCap="Round"
+                                    StrokeThickness="1.5" />
+                                <TextBlock x:Name="poolLabel" TextWrapping="Wrap" VerticalAlignment="Center" Text="{DynamicResource DicodeLoc.DicodeServerPool}" />
+                            </StackPanel>
+                        </Button>
 
-                    <MenuItem Header="{x:Static resx:ResUI.menuSetting}">
-                        <MenuItem x:Name="menuOptionSetting" Header="{x:Static resx:ResUI.menuOptionSetting}" />
-                        <MenuItem x:Name="menuRoutingSetting" Header="{x:Static resx:ResUI.menuRoutingSetting}" />
-                        <MenuItem x:Name="menuDomainFilterSetting" Header="فیلتر دامنه" />
-                        <MenuItem x:Name="menuDNSSetting" Header="{x:Static resx:ResUI.menuDNSSetting}" />
-                        <MenuItem x:Name="menuFullConfigTemplate" Header="{x:Static resx:ResUI.menuFullConfigTemplate}" IsVisible="False" />
-                        <MenuItem
-                            x:Name="menuGlobalHotkeySetting"
-                            Header="{x:Static resx:ResUI.menuGlobalHotkeySetting}"
-                            IsVisible="False" />
-                        <Separator />
-                        <MenuItem
-                            x:Name="menuRebootAsAdmin"
-                            Header="{x:Static resx:ResUI.menuRebootAsAdmin}"
-                            IsVisible="{Binding BlIsWindows}" />
-                        <MenuItem
-                            x:Name="menuSettingsSetUWP"
-                            Header="{x:Static resx:ResUI.TbSettingsSetUWP}"
-                            IsVisible="False" />
-                        <MenuItem x:Name="menuClearServerStatistics" Header="{x:Static resx:ResUI.menuClearServerStatistics}" />
-                        <MenuItem x:Name="menuViewLog" Header="مشاهده گزارش‌ها" />
-                        <MenuItem x:Name="menuCheckUpdate" Header="بروزرسانی DicodePing و هسته‌ها" />
-                        <Separator />
-                        <MenuItem Header="{x:Static resx:ResUI.menuRegionalPresets}">
-                            <MenuItem x:Name="menuRegionalPresetsDefault" Header="{x:Static resx:ResUI.menuRegionalPresetsDefault}" />
-                            <MenuItem x:Name="menuRegionalPresetsRussia" Header="{x:Static resx:ResUI.menuRegionalPresetsRussia}" IsVisible="False" />
-                            <MenuItem x:Name="menuRegionalPresetsIran" Header="{x:Static resx:ResUI.menuRegionalPresetsIran}" />
-                        </MenuItem>
-                        <MenuItem x:Name="menuBackupAndRestore" Header="{x:Static resx:ResUI.menuBackupAndRestore}" />
-                        <MenuItem x:Name="menuOpenTheFileLocation" Header="{x:Static resx:ResUI.menuOpenTheFileLocation}" />
-                    </MenuItem>
+                        <Button Margin="4" Command="{Binding ReloadCmd}" IsEnabled="{Binding !IsRefreshing}" ToolTip.Tip="{DynamicResource DicodeLoc.DicodeRefresh}" AutomationProperties.Name="{DynamicResource DicodeLoc.DicodeRefresh}">
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <Path
+                                    Width="16"
+                                    Height="16"
+                                    Data="{StaticResource DicodeIconRefresh}"
+                                    Stretch="Uniform"
+                                    Stroke="{DynamicResource DicodeTextSecondary}"
+                                    StrokeLineCap="Round"
+                                    StrokeJoin="Round"
+                                    StrokeThickness="1.5" />
+                                <TextBlock x:Name="refreshLabel" TextWrapping="Wrap" VerticalAlignment="Center" Text="{DynamicResource DicodeLoc.DicodeRefresh}" />
+                            </StackPanel>
+                        </Button>
+                        <ContentControl x:Name="conTheme" Margin="4" />
+                    </WrapPanel>
 
-                    <MenuItem x:Name="menuReload" Header="{x:Static resx:ResUI.menuReload}" />
+                    <Grid Grid.Row="1" Grid.ColumnSpan="2" FlowDirection="{ReflectionBinding FlowDirection, RelativeSource={RelativeSource AncestorType=Window}}" ColumnDefinitions="*,Auto" ColumnSpacing="8" IsVisible="{Binding IsRefreshing, FallbackValue=False}">
+                        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8" VerticalAlignment="Center">
+                            <views:StaticBusyCue x:Name="headerRefreshCue" />
+                            <TextBlock Grid.Column="1" Text="{Binding RefreshStatus}" TextWrapping="Wrap" MaxLines="2"
+                                AutomationProperties.LiveSetting="Polite" TextTrimming="CharacterEllipsis"
+                                FontSize="12" Foreground="{DynamicResource DicodeTextSecondary}" />
+                        </Grid>
+                        <Button x:Name="headerCancelRefresh" Grid.Column="1" Command="{Binding CancelRefreshCmd}"
+                            ToolTip.Tip="{DynamicResource DicodeLoc.DicodeStopDiagnostics}" AutomationProperties.Name="{DynamicResource DicodeLoc.DicodeStopDiagnostics}">
+                            <TextBlock MaxWidth="108" TextTrimming="CharacterEllipsis" Text="{DynamicResource DicodeLoc.DicodeStopDiagnostics}" />
+                        </Button>
+                    </Grid>
 
-                    <MenuItem x:Name="menuClose" Header="{x:Static resx:ResUI.menuExit}" />
-                </Menu>
-
-                <Button
-                    x:Name="btnNewUpdate"
-                    Margin="{StaticResource MarginLr8}"
-                    HorizontalAlignment="Left"
-                    Content="{x:Static resx:ResUI.menuNewUpdate}"
-                    IsVisible="False" />
-              </DockPanel>
+                </Grid></ScrollViewer>
             </Border>
 
-            <ContentControl x:Name="contentStatusBarView" DockPanel.Dock="Bottom" />
+            <!--  A plain two-column grid keeps the nav rail on the visual right in  -->
+            <!--  Persian (RTL) and on the visual left in English (LTR), because      -->
+            <!--  Avalonia grids mirror their columns with the flow direction.       -->
+            <Grid x:Name="mainBody" Grid.Row="1" Margin="16,0,16,16" ColumnDefinitions="Auto,*">
+                <Border x:Name="navRail" Classes="DicodeCard" Classes.DicodeNavRail="True" MinWidth="48" Width="208" Padding="12" VerticalAlignment="Stretch">
+                    <ScrollViewer HorizontalScrollBarVisibility="Disabled"><StackPanel Spacing="4">
+                        <RadioButton
+                            x:Name="navHome"
+                            Classes="DicodeNav"
+                            GroupName="DicodeNav"
+                            IsChecked="True"
+                            Tag="home">
+                            <Grid ColumnDefinitions="24,*" ColumnSpacing="12">
+                                <Path
+                                    Width="20"
+                                    Height="20"
+                                    Data="{StaticResource DicodeIconHome}"
+                                    Stretch="Uniform"
+                                    Stroke="{DynamicResource DicodeTextSecondary}"
+                                    StrokeLineCap="Round"
+                                    StrokeThickness="1.5" />
+                                <TextBlock Grid.Column="1" TextWrapping="Wrap" VerticalAlignment="Center" Text="{DynamicResource DicodeLoc.DicodeHome}" />
+                            </Grid>
+                        </RadioButton>
+                        <RadioButton
+                            x:Name="navProfiles"
+                            Classes="DicodeNav"
+                            GroupName="DicodeNav"
+                            Tag="profiles">
+                            <Grid ColumnDefinitions="24,*" ColumnSpacing="12">
+                                <Path
+                                    Width="20"
+                                    Height="20"
+                                    Data="{StaticResource DicodeIconProfiles}"
+                                    Stretch="Uniform"
+                                    Stroke="{DynamicResource DicodeTextSecondary}"
+                                    StrokeLineCap="Round"
+                                    StrokeThickness="1.5" />
+                                <TextBlock Grid.Column="1" TextWrapping="Wrap" VerticalAlignment="Center" Text="{DynamicResource DicodeLoc.DicodeProfiles}" />
+                            </Grid>
+                        </RadioButton>
+                        <RadioButton
+                            x:Name="navProxies"
+                            Classes="DicodeNav"
+                            GroupName="DicodeNav"
+                            Tag="proxies">
+                            <Grid ColumnDefinitions="24,*" ColumnSpacing="12">
+                                <Path
+                                    Width="20"
+                                    Height="20"
+                                    Data="{StaticResource DicodeIconProxies}"
+                                    Stretch="Uniform"
+                                    Stroke="{DynamicResource DicodeTextSecondary}"
+                                    StrokeLineCap="Round"
+                                    StrokeThickness="1.5" />
+                                <TextBlock Grid.Column="1" TextWrapping="Wrap" VerticalAlignment="Center" Text="{DynamicResource DicodeLoc.DicodeProxies}" />
+                            </Grid>
+                        </RadioButton>
+                        <RadioButton
+                            x:Name="navModules"
+                            Classes="DicodeNav"
+                            GroupName="DicodeNav"
+                            Tag="modules">
+                            <Grid ColumnDefinitions="24,*" ColumnSpacing="12">
+                                <Path Width="20" Height="20" Stretch="Uniform"
+                                      Data="M 1,1 L 7,1 7,7 1,7 Z M 11,1 L 17,1 17,7 11,7 Z M 1,11 L 7,11 7,17 1,17 Z M 11,11 L 17,11 17,17 11,17 Z"
+                                      Stroke="{DynamicResource DicodeTextSecondary}" StrokeThickness="1.5" />
+                                <TextBlock x:Name="navModulesLabel" Grid.Column="1" VerticalAlignment="Center" TextWrapping="Wrap" />
+                            </Grid>
+                        </RadioButton>
+                        <RadioButton
+                            x:Name="navSettings"
+                            Classes="DicodeNav"
+                            GroupName="DicodeNav"
+                            Tag="settings">
+                            <Grid ColumnDefinitions="24,*" ColumnSpacing="12">
+                                <Path
+                                    Width="20"
+                                    Height="20"
+                                    Data="{StaticResource DicodeIconSettings}"
+                                    Stretch="Uniform"
+                                    Stroke="{DynamicResource DicodeTextSecondary}"
+                                    StrokeLineCap="Round"
+                                    StrokeThickness="1.5" />
+                                <TextBlock Grid.Column="1" TextWrapping="Wrap" VerticalAlignment="Center" Text="{DynamicResource DicodeLoc.DicodeSettings}" />
+                            </Grid>
+                        </RadioButton>
+                        <RadioButton
+                            x:Name="navReports"
+                            Classes="DicodeNav"
+                            GroupName="DicodeNav"
+                            Tag="reports">
+                            <Grid ColumnDefinitions="24,*" ColumnSpacing="12">
+                                <Path
+                                    Width="20"
+                                    Height="20"
+                                    Data="{StaticResource DicodeIconReports}"
+                                    Stretch="Uniform"
+                                    Stroke="{DynamicResource DicodeTextSecondary}"
+                                    StrokeLineCap="Round"
+                                    StrokeThickness="1.5" />
+                                <TextBlock Grid.Column="1" TextWrapping="Wrap" VerticalAlignment="Center" Text="{DynamicResource DicodeLoc.DicodeReports}" />
+                            </Grid>
+                        </RadioButton>
+                        <RadioButton
+                            x:Name="navAbout"
+                            Classes="DicodeNav"
+                            GroupName="DicodeNav"
+                            Tag="about">
+                            <Grid ColumnDefinitions="24,*" ColumnSpacing="12">
+                                <Path
+                                    Width="20"
+                                    Height="20"
+                                    Data="{StaticResource DicodeIconAbout}"
+                                    Stretch="Uniform"
+                                    Stroke="{DynamicResource DicodeTextSecondary}"
+                                    StrokeLineCap="Round"
+                                    StrokeThickness="1.5" />
+                                <TextBlock Grid.Column="1" TextWrapping="Wrap" VerticalAlignment="Center" Text="{DynamicResource DicodeLoc.DicodeAbout}" />
+                            </Grid>
+                        </RadioButton>
+                    </StackPanel></ScrollViewer>
+                </Border>
 
-            <ContentControl x:Name="tabProfiles" />
-        </DockPanel>
+                <Panel x:Name="pageHost" Grid.Column="1" Margin="14,0,0,0">
+                    <Panel x:Name="pageHome" Classes="DicodePage">
+                        <Grid RowDefinitions="Auto,*" RowSpacing="14">
+                            <StackPanel Margin="4,0" Spacing="4">
+                                <TextBlock FontSize="22" FontWeight="SemiBold" TextWrapping="Wrap" Text="{DynamicResource DicodeLoc.DicodeHomeTitle}" />
+                                <views:SponsorBanner Placement="home" />
+                                <TextBlock Classes="HomeSubtitle" Opacity="0.72" Text="{DynamicResource DicodeLoc.DicodeHomeSubtitle}" TextWrapping="Wrap" />
+                            </StackPanel>
+                            <ContentControl x:Name="contentStatusBarView" Grid.Row="1" />
+                        </Grid>
+                    </Panel>
+
+                    <Panel x:Name="pageProfiles" Classes="DicodePage" IsVisible="False">
+                        <DockPanel><views:SponsorBanner Placement="profiles" DockPanel.Dock="Top" /><ContentControl x:Name="tabProfiles" /></DockPanel>
+                    </Panel>
+
+                    <Panel x:Name="pageProxies" Classes="DicodePage" IsVisible="False">
+                        <Grid RowDefinitions="Auto,*" RowSpacing="14">
+                            <Border Padding="18" Classes="DicodeCard" MaxWidth="1040">
+                                <StackPanel Spacing="6">
+                                    <TextBlock FontSize="26" FontWeight="SemiBold" Text="{DynamicResource DicodeLoc.DicodeProxiesTitle}" />
+                                    <TextBlock Opacity="0.72" Text="{DynamicResource DicodeLoc.DicodeProxiesSubtitle}" TextWrapping="Wrap" />
+                                </StackPanel>
+                            </Border>
+                            <ContentControl x:Name="tabProxies" Grid.Row="1" IsVisible="{Binding ShowClashUI, FallbackValue=False}" />
+                            <ScrollViewer x:Name="proxyUnavailablePanel" Grid.Row="1" IsVisible="{Binding !ShowClashUI, FallbackValue=True}" HorizontalScrollBarVisibility="Disabled">
+                                <Border Classes="DicodeCard" Padding="16" MaxWidth="720" VerticalAlignment="Top">
+                                    <StackPanel Spacing="8">
+                                        <TextBlock x:Name="proxyUnavailableTitle" FontSize="17" FontWeight="SemiBold" TextWrapping="Wrap" />
+                                        <TextBlock x:Name="proxyUnavailableDetails" Foreground="{DynamicResource DicodeTextSecondary}" TextWrapping="Wrap" />
+                                        <TextBlock Text="{Binding StatusBarViewModel.RunningServerDisplay}" TextWrapping="Wrap" />
+                                        <WrapPanel Orientation="Horizontal" ItemSpacing="8" LineSpacing="6">
+                                            <Button x:Name="proxyOpenProfiles" Click="OpenProxiesProfiles" Content="{DynamicResource DicodeLoc.DicodeProfiles}" />
+                                            <Button Click="OpenFox" Content="{DynamicResource DicodeLoc.DicodeFoxTitle}" />
+                                            <Button Click="OpenServerPool" Content="{DynamicResource DicodeLoc.DicodeServerPool}" />
+                                        </WrapPanel>
+                                    </StackPanel>
+                                </Border>
+                            </ScrollViewer>
+                        </Grid>
+                    </Panel>
+
+                    <Panel x:Name="pageModules" Classes="DicodePage" IsVisible="False">
+                        <ContentControl x:Name="modulesHost" />
+                    </Panel>
+
+                    <Panel x:Name="pageSettings" Classes="DicodePage" IsVisible="False">
+                        <Grid RowDefinitions="Auto,*" RowSpacing="10">
+                            <StackPanel Spacing="8">
+                                <TextBlock FontSize="23" FontWeight="SemiBold" Text="{DynamicResource DicodeLoc.DicodeSettingsTitle}" />
+                                <Border x:Name="settingsModeMenu" Padding="14" Classes="DicodeCard">
+                                    <WrapPanel Orientation="Horizontal" ItemSpacing="8" LineSpacing="6">
+                                        <Button x:Name="settingsSimpleMode" Click="OpenSimpleSettings" />
+                                        <Button x:Name="settingsAdvancedMode" Click="OpenAdvancedSettings" />
+                                    </WrapPanel>
+                                </Border>
+                                <StackPanel x:Name="settingsModeNav" IsVisible="False" Spacing="6">
+                                    <Button x:Name="settingsBack" Click="ShowSettingsMenu" />
+                                    <WrapPanel x:Name="simpleSettingsLinks" Orientation="Horizontal" ItemSpacing="6" LineSpacing="6">
+                                        <Button Tag="1" Click="OpenSettingsLink" Content="{DynamicResource DicodeLoc.DicodeInterfaceStyle}" />
+                                        <Button Tag="5" Click="OpenSettingsLink" Content="{DynamicResource DicodeLoc.DicodeCheckUpdates}" />
+                                        <Button Tag="6" Click="OpenSettingsLink" Content="{DynamicResource DicodeLoc.menuBackupAndRestore}" />
+                                    </WrapPanel>
+                                    <StackPanel x:Name="simpleAutoCheckSettings" Spacing="3">
+                                        <CheckBox x:Name="simpleAutoCheck" />
+                                        <TextBlock x:Name="simpleAutoCheckDetails" FontSize="12" TextWrapping="Wrap" />
+                                    </StackPanel>
+                                    <WrapPanel x:Name="advancedSettingsLinks" Orientation="Horizontal" ItemSpacing="6" LineSpacing="6">
+                                        <Button Tag="0" Click="OpenSettingsLink" Content="{DynamicResource DicodeLoc.menuOptionSetting}" />
+                                        <Button Tag="2" Click="OpenSettingsLink" Content="{DynamicResource DicodeLoc.menuRoutingSetting}" />
+                                        <Button Tag="3" Click="OpenSettingsLink" Content="{DynamicResource DicodeLoc.DicodeDomainFilter}" />
+                                        <Button Tag="4" Click="OpenSettingsLink" Content="{DynamicResource DicodeLoc.menuDNSSetting}" />
+                                        <Button Tag="7" Click="OpenSettingsLink" Content="{DynamicResource DicodeLoc.DicodeSettingsTabSanctions}" />
+                                    </WrapPanel>
+                                </StackPanel>
+                            </StackPanel>
+                            <Grid x:Name="settingsTabs" Grid.Row="1" IsVisible="False">
+                                <views:OptionSettingView x:Name="embeddedOptionSetting" IsVisible="False" />
+                                <views:GlassAppearanceOptions IsVisible="False" />
+                                <views:RoutingSettingView IsVisible="False" />
+                                <views:DomainFilterSettingView x:Name="embeddedDomainFilterSetting" IsVisible="False" />
+                                <views:DNSSettingView x:Name="embeddedDNSSetting" IsVisible="False" />
+                                <views:CheckUpdateView x:Name="embeddedUpdates" IsVisible="False" />
+                                <views:BackupAndRestoreView x:Name="embeddedBackup" IsVisible="False" />
+                                <views:SanctionsServicesView x:Name="sanctionsSettingsView" IsVisible="False" Margin="4" />
+                            </Grid>
+                        </Grid>
+                    </Panel>
+
+                    <Panel x:Name="pageReports" Classes="DicodePage" IsVisible="False">
+                        <Grid RowDefinitions="Auto,*" RowSpacing="14">
+                            <Border Padding="18" Classes="DicodeCard" MaxWidth="1040">
+                                <StackPanel Spacing="6">
+                                    <TextBlock FontSize="26" FontWeight="SemiBold" Text="{DynamicResource DicodeLoc.DicodeReportsTitle}" />
+                                    <TextBlock Opacity="0.72" Text="{DynamicResource DicodeLoc.DicodeReportsSubtitle}" TextWrapping="Wrap" />
+                                </StackPanel>
+                            </Border>
+                            <ContentControl x:Name="tabReports" Grid.Row="1" />
+                        </Grid>
+                    </Panel>
+
+                    <Panel x:Name="pageAbout" Classes="DicodePage" IsVisible="False">
+                        <Border Padding="24" Classes="DicodeCard" VerticalAlignment="Top">
+                            <StackPanel Spacing="12">
+                                <TextBlock FontSize="26" FontWeight="SemiBold" Text="{DynamicResource DicodeLoc.DicodeAboutTitle}" />
+                                <TextBlock FontSize="14" Opacity="0.78" Text="{DynamicResource DicodeLoc.DicodeAboutText}" TextWrapping="Wrap" />
+                                <TextBlock x:Name="txtAboutVersion" Opacity="0.72" Text="" />
+                                <StackPanel Orientation="Horizontal" Spacing="10">
+                                    <Button Click="OpenTelegramChannel" Classes="DicodeTelegramButton">
+                                        <StackPanel Orientation="Horizontal" Spacing="8">
+                                            <Path
+                                                Width="16"
+                                                Height="16"
+                                                Data="{StaticResource DicodeIconTelegram}"
+                                                Stretch="Uniform"
+                                                Stroke="{DynamicResource DicodeTextSecondary}"
+                                                StrokeLineCap="Round"
+                                                StrokeJoin="Round"
+                                                StrokeThickness="1.5" />
+                                            <TextBlock TextWrapping="Wrap" VerticalAlignment="Center" Text="{DynamicResource DicodeLoc.DicodeJoinTelegram}" />
+                                        </StackPanel>
+                                    </Button>
+                                    <TextBlock VerticalAlignment="Center" Opacity="0.6" Text="t.me/dicodeping" />
+                                </StackPanel>
+                            </StackPanel>
+                        </Border>
+                    </Panel>
+                </Panel>
+            </Grid>
+
+            <Menu IsVisible="False">
+                <MenuItem Header="روش‌های اتصال" Click="OpenNativeMethods" /><MenuItem Header="{DynamicResource DicodeLoc.DicodeEntryTitle}" Click="OpenEntryHop" /><MenuItem Header="{DynamicResource DicodeLoc.DicodeServerPool}" Click="OpenServerPool" />
+                <MenuItem Header="{DynamicResource DicodeLoc.menuServers}">
+                    <MenuItem x:Name="menuAddServerViaClipboard" Header="{DynamicResource DicodeLoc.menuAddServerViaClipboard}" InputGesture="Ctrl+V" />
+                    <MenuItem x:Name="menuAddServerViaScan" Header="{DynamicResource DicodeLoc.menuAddServerViaScan}" InputGesture="Ctrl+S" />
+                    <MenuItem x:Name="menuAddServerViaImage" Header="{DynamicResource DicodeLoc.menuAddServerViaImage}" />
+                    <Separator />
+                    <MenuItem x:Name="menuAddCustomServer" Header="{DynamicResource DicodeLoc.menuAddCustomServer}" />
+                    <MenuItem x:Name="menuAddPolicyGroupServer" Header="{DynamicResource DicodeLoc.menuAddPolicyGroupServer}" />
+                    <MenuItem x:Name="menuAddProxyChainServer" Header="{DynamicResource DicodeLoc.menuAddProxyChainServer}" />
+                    <MenuItem x:Name="menuAddCustomOutboundServer" Header="{DynamicResource DicodeLoc.menuAddCustomOutboundServer}" />
+                    <Separator />
+                    <MenuItem x:Name="menuAddVmessServer" Header="{DynamicResource DicodeLoc.menuAddVmessServer}" />
+                    <MenuItem x:Name="menuAddVlessServer" Header="{DynamicResource DicodeLoc.menuAddVlessServer}" />
+                    <MenuItem Header="XDrive · Google Drive" Click="OpenXDriveEditor" />
+                    <MenuItem x:Name="menuAddShadowsocksServer" Header="{DynamicResource DicodeLoc.menuAddShadowsocksServer}" />
+                    <MenuItem x:Name="menuAddTrojanServer" Header="{DynamicResource DicodeLoc.menuAddTrojanServer}" />
+                    <MenuItem x:Name="menuAddHysteria2Server" Header="{DynamicResource DicodeLoc.menuAddHysteria2Server}" />
+                    <MenuItem x:Name="menuAddWireguardServer" Header="{DynamicResource DicodeLoc.menuAddWireguardServer}" />
+                    <MenuItem x:Name="menuAddSocksServer" Header="{DynamicResource DicodeLoc.menuAddSocksServer}" />
+                    <MenuItem x:Name="menuAddHttpServer" Header="{DynamicResource DicodeLoc.menuAddHttpServer}" />
+                    <Separator />
+                    <MenuItem x:Name="menuAddTuicServer" Header="{DynamicResource DicodeLoc.menuAddTuicServer}" />
+                    <MenuItem x:Name="menuAddAnytlsServer" Header="{DynamicResource DicodeLoc.menuAddAnytlsServer}" />
+                    <MenuItem x:Name="menuAddNaiveServer" Header="{DynamicResource DicodeLoc.menuAddNaiveServer}" />
+                </MenuItem>
+                <MenuItem Header="{DynamicResource DicodeLoc.menuSubscription}">
+                    <MenuItem x:Name="menuSubUpdate" Header="{DynamicResource DicodeLoc.menuSubUpdate}" />
+                </MenuItem>
+                <MenuItem Header="{DynamicResource DicodeLoc.menuSetting}">
+                    <MenuItem x:Name="menuOptionSetting" Header="{DynamicResource DicodeLoc.menuOptionSetting}" />
+                    <MenuItem x:Name="menuRoutingSetting" Header="{DynamicResource DicodeLoc.menuRoutingSetting}" />
+                    <MenuItem x:Name="menuDomainFilterSetting" Header="{DynamicResource DicodeLoc.DicodeDomainFilter}" />
+                    <MenuItem x:Name="menuDNSSetting" Header="{DynamicResource DicodeLoc.menuDNSSetting}" />
+                    <MenuItem x:Name="menuFullConfigTemplate" Header="{DynamicResource DicodeLoc.menuFullConfigTemplate}" IsVisible="False" />
+                    <MenuItem x:Name="menuGlobalHotkeySetting" Header="{DynamicResource DicodeLoc.menuGlobalHotkeySetting}" IsVisible="False" />
+                    <Separator />
+                    <MenuItem x:Name="menuRebootAsAdmin" Header="{DynamicResource DicodeLoc.menuRebootAsAdmin}" IsVisible="{Binding BlIsWindows}" />
+                    <MenuItem x:Name="menuSettingsSetUWP" Header="{DynamicResource DicodeLoc.TbSettingsSetUWP}" IsVisible="False" />
+                    <MenuItem x:Name="menuClearServerStatistics" Header="{DynamicResource DicodeLoc.menuClearServerStatistics}" />
+                    <MenuItem x:Name="menuViewLog" Header="{DynamicResource DicodeLoc.DicodeReports}" />
+                    <MenuItem x:Name="menuCheckUpdate" Header="{DynamicResource DicodeLoc.DicodeCheckUpdates}" />
+                    <Separator />
+                    <MenuItem Header="{DynamicResource DicodeLoc.menuRegionalPresets}">
+                        <MenuItem x:Name="menuRegionalPresetsDefault" Header="{DynamicResource DicodeLoc.menuRegionalPresetsDefault}" />
+                        <MenuItem x:Name="menuRegionalPresetsRussia" Header="{DynamicResource DicodeLoc.menuRegionalPresetsRussia}" IsVisible="False" />
+                        <MenuItem x:Name="menuRegionalPresetsIran" Header="{DynamicResource DicodeLoc.menuRegionalPresetsIran}" />
+                    </MenuItem>
+                    <MenuItem x:Name="menuBackupAndRestore" Header="{DynamicResource DicodeLoc.menuBackupAndRestore}" />
+                    <MenuItem x:Name="menuOpenTheFileLocation" Header="{DynamicResource DicodeLoc.menuOpenTheFileLocation}" />
+                </MenuItem>
+                <MenuItem x:Name="menuReload" Header="{DynamicResource DicodeLoc.menuReload}" />
+                <MenuItem x:Name="menuClose" Header="{DynamicResource DicodeLoc.menuExit}" />
+            </Menu>
+            <Border x:Name="preparationOverlay" Grid.RowSpan="2" ZIndex="100" Background="{DynamicResource DicodePageBackground}" IsVisible="{Binding IsPreparing}">
+                <Border Classes="DicodeCard" MaxWidth="600" Margin="16" Padding="24" VerticalAlignment="Center">
+                    <ScrollViewer HorizontalScrollBarVisibility="Disabled"><StackPanel Spacing="18">
+                        <Image Width="64" Height="64" Source="/Assets/DicodePing.ico" />
+                        <TextBlock FontSize="26" FontWeight="SemiBold" Text="{DynamicResource DicodeLoc.DicodePreparing}" TextWrapping="Wrap" TextAlignment="Center" />
+                        <TextBlock Text="{DynamicResource DicodeLoc.DicodePreparationHint}" TextWrapping="Wrap" Opacity="0.75" />
+                        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
+                            <views:StaticBusyCue x:Name="preparationRefreshCue" IsVisible="{Binding IsPreparationRefreshing}" />
+                            <TextBlock Grid.Column="1" Text="{Binding PreparationStatus}" TextWrapping="Wrap"
+                                       AutomationProperties.LiveSetting="Polite" />
+                        </Grid>
+                        <ItemsControl ItemsSource="{Binding ProfilesViewModel.ProbeRuns}">
+                            <ItemsControl.ItemTemplate><DataTemplate><StackPanel IsVisible="{Binding ShowProgress}" Spacing="8" Margin="0,4"><TextBlock Text="{Binding Summary}" TextWrapping="Wrap" /><TextBlock Text="{Binding Counter}" FlowDirection="LeftToRight" FontWeight="SemiBold" /><ProgressBar Value="{Binding Percent}" Height="6" CornerRadius="3" /></StackPanel></DataTemplate></ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                        <Button HorizontalAlignment="Center" Content="{DynamicResource DicodeLoc.DicodeSkipPreparation}" Click="SkipPreparation" />
+                    </StackPanel></ScrollViewer>
+                </Border>
+            </Border>
+        </Grid>
     </dialogHost:DialogHost>
 </Window>

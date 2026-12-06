@@ -3,6 +3,12 @@ namespace ServiceLib.Models.Dto;
 [Serializable]
 public class ServerSpeedItem : ServerStatItem
 {
+    public long RuntimeSessionId { get; set; } = -1;
+
+    public long SessionUp { get; set; }
+
+    public long SessionDown { get; set; }
+
     public long ProxyUp { get; set; }
 
     public long ProxyDown { get; set; }

@@ -1,4 +1,6 @@
 using Avalonia.VisualTree;
+using System.Collections.Specialized;
+using System.Text.Json;
 using DialogHostAvalonia;
 using v2rayN.Desktop.Common;
 
@@ -9,11 +11,187 @@ public partial class ProfilesView : ReactiveUserControl<ProfilesViewModel>
     private static Config _config;
     private static readonly string _tag = "ProfilesView";
 
+    // Appearance preference only: never mutate SubItem.Enabled or any stored
+    // profile, nor stop a connection when its subscription is hidden.
+    private const string HiddenSubscriptionsFile = "desktop-hidden-subscriptions.json";
+    private readonly HashSet<string> _hiddenSubscriptionIds = new(StringComparer.Ordinal);
+    private bool _showHiddenSubscriptions;
+    private bool _syncingSubscriptionPicker;
+    private bool _subscriptionDialogOpen;
+    private SubItem[] _visibleSubscriptions = [];
+
+    private sealed class VisibilitySubscription(Action unsubscribe) : IDisposable
+    {
+        private Action? _unsubscribe = unsubscribe;
+        public void Dispose() => Interlocked.Exchange(ref _unsubscribe, null)?.Invoke();
+    }
+
+    private static string VisibilityText(string fa, string en) =>
+        (ResUI.Culture ?? System.Globalization.CultureInfo.CurrentUICulture).TwoLetterISOLanguageName == "fa" ? fa : en;
+
+    private void ReadHiddenSubscriptionIds()
+    {
+        try
+        {
+            var file = Utils.GetConfigPath(HiddenSubscriptionsFile);
+            if (File.Exists(file) && new FileInfo(file).Length <= 1024 * 1024)
+                _hiddenSubscriptionIds.UnionWith(JsonSerializer.Deserialize<string[]>(File.ReadAllText(file)) ?? []);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException)
+        {
+            // An unreadable preference must not prevent opening Profiles.
+        }
+    }
+
+    private static void SaveHiddenSubscriptionIds(HashSet<string> ids)
+    {
+        var file = Utils.GetConfigPath(HiddenSubscriptionsFile);
+        var temporary = file + "." + Guid.NewGuid().ToString("N") + ".tmp";
+        try
+        {
+            File.WriteAllText(temporary, JsonSerializer.Serialize(ids.Order().ToArray()));
+            File.Move(temporary, file, overwrite: true);
+        }
+        finally
+        {
+            if (File.Exists(temporary))
+                try { File.Delete(temporary); } catch (IOException) { } catch (UnauthorizedAccessException) { }
+        }
+    }
+
+    private void ToggleSelectedSubscriptionVisibility()
+    {
+        if (ViewModel?.SelectedSub?.Id is not { Length: > 0 } id)
+            return;
+        var updated = new HashSet<string>(_hiddenSubscriptionIds, StringComparer.Ordinal);
+        if (!updated.Remove(id))
+            updated.Add(id);
+        try { SaveHiddenSubscriptionIds(updated); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            NoticeManager.Instance.Enqueue(VisibilityText("ذخیرهٔ وضعیت نمایش اشتراک ممکن نشد.", "Could not save subscription visibility."));
+            return;
+        }
+        _hiddenSubscriptionIds.Clear();
+        _hiddenSubscriptionIds.UnionWith(updated);
+        RefreshSubscriptionPicker();
+        RefreshVisibleProfiles();
+    }
+
+    private void ToggleShowHiddenSubscriptions()
+    {
+        _showHiddenSubscriptions = !_showHiddenSubscriptions;
+        RefreshSubscriptionPicker();
+        RefreshVisibleProfiles();
+    }
+
+    private void UpdateSubscriptionVisibilityLabels()
+    {
+        var selectedId = ViewModel?.SelectedSub?.Id;
+        menuToggleSubVisibility.IsEnabled = !string.IsNullOrEmpty(selectedId);
+        menuToggleSubVisibility.Header = selectedId is not null && _hiddenSubscriptionIds.Contains(selectedId)
+            ? VisibilityText("بازگرداندن این اشتراک", "Restore this subscription")
+            : VisibilityText("پنهان‌کردن این اشتراک", "Hide this subscription");
+        var hiddenCount = ViewModel?.SubItems.Count(item => item.Id is not null && _hiddenSubscriptionIds.Contains(item.Id)) ?? 0;
+        var toggleText = _showHiddenSubscriptions
+            ? VisibilityText("پنهان‌کردن اشتراک‌های مخفی", "Hide hidden subscriptions")
+            : VisibilityText($"نمایش اشتراک‌های مخفی ({hiddenCount})", $"Show hidden subscriptions ({hiddenCount})");
+        menuShowHiddenSubs.IsVisible = btnShowHiddenSubs.IsVisible = hiddenCount > 0;
+        menuShowHiddenSubs.Header = btnShowHiddenSubs.Content = toggleText;
+    }
+
+    private void RefreshSubscriptionPicker()
+    {
+        if (ViewModel is not { } model || _syncingSubscriptionPicker)
+            return;
+        _syncingSubscriptionPicker = true;
+        try
+        {
+            var groups = _showHiddenSubscriptions || _hiddenSubscriptionIds.Count == 0
+                ? model.SubItems.ToArray()
+                : model.SubItems.Where(item => item.Id is null || !_hiddenSubscriptionIds.Contains(item.Id)).ToArray();
+            _visibleSubscriptions = groups;
+            var selected = groups.FirstOrDefault(item => item.Id == model.SelectedSub?.Id) ?? groups.FirstOrDefault();
+            if (selected is not null && model.SelectedSub != selected)
+                model.SelectedSub = selected;
+            selectedSubscriptionText.Text = selected?.Remarks ?? ResUI.DicodeSources;
+            btnChooseSubscription.IsEnabled = groups.Length != 0;
+            UpdateSubscriptionVisibilityLabels();
+        }
+        finally { _syncingSubscriptionPicker = false; }
+    }
+
+    private async Task ChooseSubscriptionAsync()
+    {
+        if (_subscriptionDialogOpen || TopLevel.GetTopLevel(this) is not Window owner || ViewModel is not { } model)
+            return;
+        _subscriptionDialogOpen = true;
+        try
+        {
+            var chosen = await new SubscriptionPickerWindow(owner, _visibleSubscriptions, model.SelectedSub)
+                .ShowDialog<SubItem?>(owner);
+            // Resolve against current entries in case a sync replaced the rows while the dialog was open.
+            if (chosen is not null && _visibleSubscriptions.FirstOrDefault(item => item.Id == chosen.Id) is { } current)
+                model.SelectedSub = current;
+        }
+        finally { _subscriptionDialogOpen = false; }
+    }
+
+    private void RefreshVisibleProfiles()
+    {
+        if (ViewModel is not { } model)
+            return;
+        if (_showHiddenSubscriptions || _hiddenSubscriptionIds.Count == 0)
+        {
+            if (!ReferenceEquals(lstProfiles.ItemsSource, model.ProfileItems))
+                lstProfiles.ItemsSource = model.ProfileItems;
+            return;
+        }
+        var previous = lstProfiles.SelectedItem as ProfileItemModel;
+        var visible = model.ProfileItems
+            .Where(item => item.Subid is null || !_hiddenSubscriptionIds.Contains(item.Subid)).ToArray();
+        lstProfiles.ItemsSource = visible;
+        if (previous is not null)
+            lstProfiles.SelectedItem = visible.FirstOrDefault(item => item.IndexId == previous.IndexId);
+    }
+
+    private void ProfileRowSizeChanged(object? sender, SizeChangedEventArgs e)
+    {
+        if (sender is not Grid row) return;
+        var narrow = e.NewSize.Width < 640;
+        if (row.Tag is bool previous && previous == narrow) return;
+        row.Tag = narrow;
+        row.ColumnDefinitions = new ColumnDefinitions(narrow ? "36,*,76" : "36,2*,3*,76");
+        foreach (var control in row.Children)
+        {
+            if (control.Classes.Contains("ProfileActions")) Grid.SetColumn(control, narrow ? 2 : 3);
+            if (control.Classes.Contains("MetricRow"))
+            {
+                Grid.SetRow(control, narrow ? 1 : 0);
+                Grid.SetColumn(control, narrow ? 0 : 2);
+                Grid.SetColumnSpan(control, narrow ? 3 : 1);
+            }
+        }
+    }
+
     public ProfilesView()
     {
         InitializeComponent();
+        SizeChanged += (_, e) => {
+            profileToolsScroller.MaxHeight = Math.Clamp(e.NewSize.Height * 0.25, 64, 190);
+            btnChooseSubscription.Width = Math.Clamp(e.NewSize.Width - 44, 140, 236);
+            txtServerFilter.Width = Math.Clamp(e.NewSize.Width - 44, 120, 200);
+            listHint.IsVisible = e.NewSize.Width >= 480 && e.NewSize.Height >= 480;
+        };
+        lstProfiles.SizeChanged += (_, _) => lstProfiles.Classes.Set("narrow", lstProfiles.Bounds.Width < 660);
 
         _config = AppManager.Instance.Config;
+        if (!Design.IsDesignMode)
+            ReadHiddenSubscriptionIds();
+        menuToggleSubVisibility.Click += (_, _) => ToggleSelectedSubscriptionVisibility();
+        menuShowHiddenSubs.Click += (_, _) => ToggleShowHiddenSubscriptions();
+        btnShowHiddenSubs.Click += (_, _) => ToggleShowHiddenSubscriptions();
+        btnChooseSubscription.Click += async (_, _) => await ChooseSubscriptionAsync();
 
         menuSelectAll.Click += menuSelectAll_Click;
         btnAutofitColumnWidth.Click += BtnAutofitColumnWidth_Click;
@@ -21,25 +199,24 @@ public partial class ProfilesView : ReactiveUserControl<ProfilesViewModel>
         lstProfiles.KeyDown += LstProfiles_KeyDown;
         lstProfiles.SelectionChanged += lstProfiles_SelectionChanged;
         lstProfiles.DoubleTapped += LstProfiles_DoubleTapped;
-        lstProfiles.LoadingRow += LstProfiles_LoadingRow;
-        lstProfiles.Sorting += LstProfiles_Sorting;
-        lstProfiles.SizeChanged += (_, _) => ApplyResponsiveColumns();
-        if (_config.UiItem.EnableDragDropSort)
-        {
-            lstProfiles.SetValue(DragDrop.AllowDropProperty, true);
-
-            lstProfiles.AddHandler(PointerPressedEvent, LstProfiles_PointerPressed, RoutingStrategies.Bubble, true);
-            lstProfiles.AddHandler(DragDrop.DragOverEvent, LstProfiles_DragOver, RoutingStrategies.Bubble);
-            lstProfiles.AddHandler(DragDrop.DropEvent, LstProfiles_Drop, RoutingStrategies.Bubble);
-        }
 
         this.WhenActivated(disposables =>
         {
-            this.OneWayBind(ViewModel, vm => vm.ProfileItems, v => v.lstProfiles.ItemsSource).DisposeWith(disposables);
+            if (ViewModel is null) return;
+            var model = ViewModel;
+            NotifyCollectionChangedEventHandler updateGroups = (_, _) => RefreshSubscriptionPicker();
+            NotifyCollectionChangedEventHandler updateProfiles = (_, _) => RefreshVisibleProfiles();
+            model.SubItems.CollectionChanged += updateGroups;
+            model.ProfileItems.CollectionChanged += updateProfiles;
+            new VisibilitySubscription(() =>
+            {
+                model.SubItems.CollectionChanged -= updateGroups;
+                model.ProfileItems.CollectionChanged -= updateProfiles;
+            }).DisposeWith(disposables);
+            RefreshSubscriptionPicker();
+            RefreshVisibleProfiles();
             this.Bind(ViewModel, vm => vm.SelectedProfile, v => v.lstProfiles.SelectedItem).DisposeWith(disposables);
-
-            // this.OneWayBind(ViewModel, vm => vm.SubItems, v => v.lstGroup.ItemsSource).DisposeWith(disposables);
-            this.Bind(ViewModel, vm => vm.SelectedSub, v => v.lstGroup.SelectedItem).DisposeWith(disposables);
+            this.WhenAnyValue(v => v.ViewModel!.SelectedSub).Subscribe(_ => RefreshSubscriptionPicker()).DisposeWith(disposables);
             this.Bind(ViewModel, vm => vm.ServerFilter, v => v.txtServerFilter.Text).DisposeWith(disposables);
             this.BindCommand(ViewModel, vm => vm.AddSubCmd, v => v.btnAddSub).DisposeWith(disposables);
             this.BindCommand(ViewModel, vm => vm.EditSubCmd, v => v.btnEditSub).DisposeWith(disposables);
@@ -156,20 +333,7 @@ public partial class ProfilesView : ReactiveUserControl<ProfilesViewModel>
               .DisposeWith(disposables);
         });
 
-        RestoreUI();
-        ApplyResponsiveColumns();
-    }
 
-    private async void LstProfiles_Sorting(object? sender, DataGridColumnEventArgs e)
-    {
-        e.Handled = true;
-
-        if (ViewModel != null && e.Column?.Tag?.ToString() != null)
-        {
-            await ViewModel.SortServer(e.Column.Tag.ToString());
-        }
-
-        e.Handled = false;
     }
 
     #region Event
@@ -189,7 +353,7 @@ public partial class ProfilesView : ReactiveUserControl<ProfilesViewModel>
     {
         if (lstProfiles.SelectedIndex >= 0)
         {
-            lstProfiles.ScrollIntoView(lstProfiles.SelectedItem, null);
+            lstProfiles.ScrollIntoView(lstProfiles.SelectedItem);
         }
     }
 
@@ -219,29 +383,12 @@ public partial class ProfilesView : ReactiveUserControl<ProfilesViewModel>
         }
     }
 
-    private void LstProfiles_LoadingRow(object? sender, DataGridRowEventArgs e)
-    {
-        e.Row.Header = $" {e.Row.Index + 1}";
-    }
-
-    //private void LstProfiles_ColumnHeader_Click(object? sender, RoutedEventArgs e)
-    //{
-    //    var colHeader = sender as DataGridColumnHeader;
-    //    if (colHeader == null || colHeader.TabIndex < 0 || colHeader.Column == null)
-    //    {
-    //        return;
-    //    }
-
-    //    var colName = ((MyDGTextColumn)colHeader.Column).ExName;
-    //    ViewModel?.SortServer(colName);
-    //}
-
     private void menuSelectAll_Click(object? sender, RoutedEventArgs e)
     {
         lstProfiles.SelectAll();
     }
 
-    private void LstProfiles_KeyDown(object? sender, KeyEventArgs e)
+    private async void LstProfiles_KeyDown(object? sender, KeyEventArgs e)
     {
         if (e.KeyModifiers is KeyModifiers.Control or KeyModifiers.Meta)
         {
@@ -284,9 +431,14 @@ public partial class ProfilesView : ReactiveUserControl<ProfilesViewModel>
         {
             switch (e.Key)
             {
-                case Key.Enter:
-                    //case Key.Return:
-                    ViewModel?.SetDefaultServer();
+                case Key.Enter when e.KeyModifiers == KeyModifiers.None:
+                    if (lstProfiles.SelectedItems is { Count: 1 } &&
+                        lstProfiles.SelectedItem is ProfileItemModel profile && ViewModel is { } model)
+                    {
+                        e.Handled = true;
+                        try { await model.SetDefaultServer(profile.IndexId); }
+                        catch (Exception error) { Logging.SaveLog(_tag, error); }
+                    }
                     break;
 
                 case Key.Delete:
@@ -322,66 +474,30 @@ public partial class ProfilesView : ReactiveUserControl<ProfilesViewModel>
         AutofitColumnWidth();
     }
 
-    private void AutofitColumnWidth()
+    private void AutofitColumnWidth() { }
+    private async void ConnectProfile(object? sender, RoutedEventArgs e)
     {
-        try
-        {
-            //First scroll horizontally to the initial position to avoid the control crash bug
-            if (lstProfiles.SelectedIndex >= 0)
-            {
-                lstProfiles.ScrollIntoView(lstProfiles.SelectedItem, lstProfiles.Columns[0]);
-            }
-            else
-            {
-                var model = lstProfiles.ItemsSource.Cast<ProfileItemModel>();
-                if (model.Any())
-                {
-                    lstProfiles.ScrollIntoView(model.First(), lstProfiles.Columns[0]);
-                }
-                else
-                {
-                    return;
-                }
-            }
-
-            foreach (var it in lstProfiles.Columns)
-            {
-                it.Width = new DataGridLength(1, DataGridLengthUnitType.Auto);
-            }
-        }
-        catch (Exception ex)
-        {
-            Logging.SaveLog(_tag, ex);
-        }
+        if (ViewModel is null || sender is not Button { DataContext: ProfileItemModel item }) return;
+        try { await ViewModel.ConnectProfileAsync(item.IndexId); } catch (Exception ex) { Logging.SaveLog(_tag, ex); }
+        e.Handled = true;
+    }
+    private async void EditProfile(object? sender, RoutedEventArgs e)
+    {
+        if (ViewModel is null || sender is not Button { DataContext: ProfileItemModel item }) return;
+        lstProfiles.SelectedItem = item;
+        try { await ViewModel.EditServerAsync(); } catch (Exception ex) { Logging.SaveLog(_tag, ex); }
+        e.Handled = true;
+    }
+    private async void SortByLatency(object? sender, RoutedEventArgs e)
+    {
+        if (ViewModel != null) await ViewModel.SortServer(nameof(EServerColName.DelayVal), fixedAscending: true);
     }
 
-    private void ApplyResponsiveColumns()
+    private async void SortBySpeed(object? sender, RoutedEventArgs e)
     {
-        var width = lstProfiles.Bounds.Width;
-        if (width <= 0) return;
-        foreach (var column in lstProfiles.Columns)
-        {
-            var tag = column.Tag?.ToString();
-            if (tag.IsNullOrEmpty()) continue;
-            column.Width = tag switch
-            {
-                "Remarks" => new DataGridLength(2.3, DataGridLengthUnitType.Star),
-                "IpInfo" => new DataGridLength(2.1, DataGridLengthUnitType.Star),
-                "SubRemarks" => new DataGridLength(1.5, DataGridLengthUnitType.Star),
-                "SecurityInfo" or "SanctionsInfo" => new DataGridLength(1.35, DataGridLengthUnitType.Star),
-                _ => new DataGridLength(1, DataGridLengthUnitType.Star)
-            };
-            column.IsVisible = tag switch
-            {
-                "Address" or "Port" or "Network" or "StreamSecurity" or "TotalUp" or "TotalDown" => false,
-                "IpInfo" => !_config.UiItem.HideColumnIpInfo,
-                "SecurityInfo" or "SanctionsInfo" => width >= 1180,
-                "TodayUp" or "TodayDown" => width >= 1450 && _config.GuiItem.EnableStatistics,
-                "SpeedVal" or "SubRemarks" => width >= 980,
-                _ => true
-            };
-        }
+        if (ViewModel != null) await ViewModel.SortServer(nameof(EServerColName.SpeedVal), fixedAscending: false);
     }
+    private void StopDiagnostics(object? sender, RoutedEventArgs e) => ViewModel?.ServerSpeedtestStop();
 
     private void TxtServerFilter_KeyDown(object? sender, KeyEventArgs e)
     {
@@ -393,172 +509,5 @@ public partial class ProfilesView : ReactiveUserControl<ProfilesViewModel>
 
     #endregion Event
 
-    #region UI
-
-    private void RestoreUI()
-    {
-        try
-        {
-            var lvColumnItem = _config.UiItem.MainColumnItem.OrderBy(t => t.Index).ToList();
-            var displayIndex = 0;
-            foreach (var item in lvColumnItem)
-            {
-                foreach (var item2 in lstProfiles.Columns)
-                {
-                    if (item2.Tag == null)
-                    {
-                        continue;
-                    }
-                    if (item2.Tag.Equals(item.Name))
-                    {
-                        if (item.Width < 0)
-                        {
-                            item2.IsVisible = false;
-                        }
-                        else
-                        {
-                            item2.Width = new DataGridLength(item.Width, DataGridLengthUnitType.Pixel);
-                            item2.DisplayIndex = displayIndex++;
-                        }
-                        if (item.Name.StartsWith("to", StringComparison.CurrentCultureIgnoreCase))
-                        {
-                            item2.IsVisible = _config.GuiItem.EnableStatistics;
-                        }
-                        if (item.Name.Equals("IpInfo", StringComparison.CurrentCultureIgnoreCase))
-                        {
-                            item2.IsVisible = _config.SpeedTestItem.IPAPIUrl.IsNotEmpty() && !_config.UiItem.HideColumnIpInfo;
-                        }
-                    }
-                }
-            }
-        }
-        catch (Exception ex)
-        {
-            Logging.SaveLog(_tag, ex);
-        }
-    }
-
-    private void StorageUI()
-    {
-        try
-        {
-            List<ColumnItem> lvColumnItem = [];
-            foreach (var item2 in lstProfiles.Columns)
-            {
-                if (item2.Tag == null)
-                {
-                    continue;
-                }
-                lvColumnItem.Add(new()
-                {
-                    Name = (string)item2.Tag,
-                    Width = (int)(item2.IsVisible == true ? item2.ActualWidth : -1),
-                    Index = item2.DisplayIndex
-                });
-            }
-            _config.UiItem.MainColumnItem = lvColumnItem;
-        }
-        catch (Exception ex)
-        {
-            Logging.SaveLog(_tag, ex);
-        }
-    }
-
-    #endregion UI
-
-    #region Drag and Drop
-
-    private static readonly DataFormat<object> LstProfilesRowFormat =
-        DataFormat.CreateInProcessFormat<object>("LstProfilesRow");
-
-    private async void LstProfiles_PointerPressed(object? sender, PointerPressedEventArgs e)
-    {
-        try
-        {
-            if (e.Source is not Visual visualSource)
-            {
-                return;
-            }
-
-            var row = visualSource.FindAncestorOfType<DataGridRow>(true);
-            if (row?.DataContext == null)
-            {
-                return;
-            }
-
-            if (e.GetCurrentPoint(row).Properties.IsLeftButtonPressed)
-            {
-                var dragData = new DataTransfer();
-                var item = DataTransferItem.Create(LstProfilesRowFormat, row.DataContext);
-                dragData.Add(item);
-                await DragDrop.DoDragDropAsync(e, dragData, DragDropEffects.Move);
-            }
-        }
-        catch
-        {
-            // Ignore
-        }
-    }
-
-    private void LstProfiles_DragOver(object? sender, DragEventArgs e)
-    {
-        if (!e.DataTransfer.Contains(LstProfilesRowFormat))
-        {
-            e.DragEffects = DragDropEffects.None;
-            return;
-        }
-        e.DragEffects = DragDropEffects.Move;
-    }
-
-    private void LstProfiles_Drop(object? sender, DragEventArgs e)
-    {
-        if (!e.DataTransfer.Contains(LstProfilesRowFormat))
-        {
-            return;
-        }
-        ProfileItemModel? sourceItem = null;
-        foreach (var item in e.DataTransfer.Items)
-        {
-            if (!item.Formats.Contains(LstProfilesRowFormat))
-            {
-                continue;
-            }
-            if (item.TryGetRaw(LstProfilesRowFormat) is not ProfileItemModel model)
-            {
-                continue;
-            }
-            sourceItem = model;
-            break;
-        }
-        if (sourceItem == null)
-        {
-            return;
-        }
-        if (e.Source is not Visual visualTarget)
-        {
-            return;
-        }
-
-        var targetRow = visualTarget.FindAncestorOfType<DataGridRow>(true);
-        if (targetRow is not { DataContext: ProfileItemModel targetItem })
-        {
-            return;
-        }
-        if (ReferenceEquals(sourceItem, targetItem))
-        {
-            return;
-        }
-        if (lstProfiles.ItemsSource is not IList<ProfileItemModel> items)
-        {
-            return;
-        }
-        var oldIndex = items.IndexOf(sourceItem);
-        var newIndex = items.IndexOf(targetItem);
-        if (oldIndex >= 0 && newIndex >= 0)
-        {
-            ViewModel?.MoveServerTo(oldIndex, targetItem);
-        }
-    }
-
-    #endregion Drag and Drop
+    private void StorageUI() { }
 }

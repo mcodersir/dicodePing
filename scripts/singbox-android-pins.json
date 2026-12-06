@@ -1,0 +1,27 @@
+{
+  "version": "1.15.0-alpha.13",
+  "source_commit": "824dbcfb4dd0a95921840b1737b950cde590241e",
+  "build": "source with 16 KB ELF alignment; prebuilt Android binaries are not used",
+  "assets": [
+    {
+      "name": "sing-box-1.15.0-alpha.13-android-386.tar.gz",
+      "url": "https://github.com/SagerNet/sing-box/releases/download/v1.15.0-alpha.13/sing-box-1.15.0-alpha.13-android-386.tar.gz",
+      "sha256": "d698ca6b8c287a4de7c8853da6897caca9eeacc8d8dec143bb4ddc97b3169d6d"
+    },
+    {
+      "name": "sing-box-1.15.0-alpha.13-android-amd64.tar.gz",
+      "url": "https://github.com/SagerNet/sing-box/releases/download/v1.15.0-alpha.13/sing-box-1.15.0-alpha.13-android-amd64.tar.gz",
+      "sha256": "f3ff384c372a906b68eab36405b1e3765539bf4f574d99a0ef7b22e6a40599b7"
+    },
+    {
+      "name": "sing-box-1.15.0-alpha.13-android-arm.tar.gz",
+      "url": "https://github.com/SagerNet/sing-box/releases/download/v1.15.0-alpha.13/sing-box-1.15.0-alpha.13-android-arm.tar.gz",
+      "sha256": "b4cdc347f27f9be4609ea3c29e98bf7045f3bdf033277c5ecad125e42c652435"
+    },
+    {
+      "name": "sing-box-1.15.0-alpha.13-android-arm64.tar.gz",
+      "url": "https://github.com/SagerNet/sing-box/releases/download/v1.15.0-alpha.13/sing-box-1.15.0-alpha.13-android-arm64.tar.gz",
+      "sha256": "0ee45a6bf91edc27ca3497ca5c65048c65ce0c73305997f3b66e742ccdba30cd"
+    }
+  ]
+}

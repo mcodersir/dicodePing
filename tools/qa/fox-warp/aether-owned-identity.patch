@@ -1,0 +1,400 @@
+diff --git a/aether/src/account.rs b/aether/src/account.rs
+index c68d81c..9073101 100644
+--- a/aether/src/account.rs
++++ b/aether/src/account.rs
+@@ -12,6 +12,9 @@ use serde::{Deserialize, Serialize};
+ use crate::consts;
+ use crate::error::{AetherError, Result};
+ 
++#[path = "fox_owned_identity.rs"]
++pub mod fox_owned_identity;
++
+ #[derive(Debug, thiserror::Error)]
+ pub enum IdentityError {
+     #[error("identity has an unusable ipv4 {0}")]
+diff --git a/aether/src/fox_owned_identity.rs b/aether/src/fox_owned_identity.rs
+new file mode 100644
+index 0000000..cf76679
+--- /dev/null
++++ b/aether/src/fox_owned_identity.rs
+@@ -0,0 +1,380 @@
++//! Consumer-only identity bootstrap for the Fox-owned MASQUE route. Deliberately
++//! separate from generic Aether registration, account refresh and CLI settings.
++
++use std::{
++    net::{Ipv4Addr, Ipv6Addr},
++    time::Duration,
++};
++
++use base64::{engine::general_purpose::STANDARD, Engine};
++use serde::Deserialize;
++use tokio::sync::watch;
++
++use super::{
++    generate_masque_keypair, generate_x25519_keypair, now_unix, random_android_serial,
++    tos_timestamp, AccountData, DeviceUpdate, Identity, Registration,
++};
++use crate::{
++    config::PersistedIdentity,
++    consts,
++    fox_owned_enrollment::{EnrollmentError, Exchange, OwnedEnrollment},
++};
++
++const TOTAL_TIMEOUT: Duration = Duration::from_secs(60);
++
++/// Only a complete, validated dedicated identity is returned. Its decoded
++/// credentials are not exposed through Debug, process arguments, or logging.
++pub struct DedicatedIdentity(Identity);
++
++impl DedicatedIdentity {
++    /// Transfer the secret bytes to the owning platform's private storage/IPC.
++    /// No filesystem operation occurs here. The owner must not print or log
++    /// these bytes; it chooses a safe no-backup, owner-only atomic destination.
++    pub fn into_owner_toml(self) -> Result<Vec<u8>, IdentityEnrollmentError> {
++        toml::to_string(&PersistedIdentity::from(&self.0))
++            .map(String::into_bytes)
++            .map_err(|_| IdentityEnrollmentError::Encode)
++    }
++}
++
++#[derive(Debug, thiserror::Error, PartialEq, Eq)]
++pub enum IdentityEnrollmentError {
++    #[error("enrollment cancelled")]
++    Cancelled,
++    #[error("enrollment timed out")]
++    Timeout,
++    #[error("could not initialize local enrollment keys")]
++    Keys,
++    #[error("could not encode enrollment")]
++    Encode,
++    #[error("invalid or unexpected consumer enrollment response")]
++    Response,
++    #[error(transparent)]
++    Transport(EnrollmentError),
++}
++
++impl From<EnrollmentError> for IdentityEnrollmentError {
++    fn from(error: EnrollmentError) -> Self {
++        match error {
++            EnrollmentError::Cancelled => Self::Cancelled,
++            EnrollmentError::Timeout => Self::Timeout,
++            other => Self::Transport(other),
++        }
++    }
++}
++
++#[derive(Deserialize)]
++struct ConsumerResponse {
++    #[serde(flatten)]
++    data: AccountData,
++    #[serde(default)]
++    warp_enabled: Option<bool>,
++}
++
++trait Transport {
++    async fn call(
++        &self, request: Exchange<'_>, cancel: watch::Receiver<bool>,
++    ) -> Result<Vec<u8>, EnrollmentError>;
++}
++
++impl Transport for OwnedEnrollment {
++    async fn call(
++        &self, request: Exchange<'_>, cancel: watch::Receiver<bool>,
++    ) -> Result<Vec<u8>, EnrollmentError> {
++        self.exchange(request, cancel).await
++    }
++}
++
++/// A separately approved, already TLS-verified transport is the only public
++/// path for enrollment. The platform owner MUST call only before enabling
++/// VPN and revoke `cancel` on loss of owner or pre-VPN status. Subsequent
++/// active-VPN renewals require a separately real socket-protection mechanism.
++pub async fn enroll_consumer(
++    transport: &OwnedEnrollment, cancel: watch::Receiver<bool>,
++) -> Result<DedicatedIdentity, IdentityEnrollmentError> {
++    let identity = tokio::time::timeout(TOTAL_TIMEOUT, enroll(transport, cancel.clone()))
++        .await.map_err(|_| IdentityEnrollmentError::Timeout)??;
++    active(&cancel)?;
++    Ok(identity)
++}
++
++fn active(cancel: &watch::Receiver<bool>) -> Result<(), IdentityEnrollmentError> {
++    if *cancel.borrow() || cancel.has_changed().is_err() {
++        return Err(IdentityEnrollmentError::Cancelled);
++    }
++    Ok(())
++}
++
++async fn checked_call(
++    transport: &impl Transport, request: Exchange<'_>, cancel: &watch::Receiver<bool>,
++) -> Result<ConsumerResponse, IdentityEnrollmentError> {
++    active(cancel)?;
++    let raw = transport.call(request, cancel.clone()).await?;
++    active(cancel)?;
++    let response: ConsumerResponse =
++        serde_json::from_slice(&raw).map_err(|_| IdentityEnrollmentError::Response)?;
++    let account_type = response.data.account.account_type.trim().to_ascii_lowercase();
++    if !matches!(account_type.as_str(), "" | "free" | "limited" | "unlimited" | "plus" | "premium" | "consumer") ||
++        !valid_device(&response.data.id) ||
++        !response.data.account.organization.trim().is_empty() ||
++        !response.data.config.services.http_proxy.trim().is_empty()
++    {
++        return Err(IdentityEnrollmentError::Response);
++    }
++    Ok(response)
++}
++
++fn valid_device(device: &str) -> bool {
++    !device.is_empty() && device.len() <= 128 &&
++        device.bytes().all(|b| b.is_ascii_alphanumeric() || matches!(b, b'-' | b'_'))
++}
++
++fn valid_bearer(bearer: &str) -> bool {
++    !bearer.is_empty() && bearer.len() <= 8192 && bearer.bytes().all(|b| b.is_ascii_graphic())
++}
++
++fn same_device(
++    response: &ConsumerResponse, device: &str, bearer: &str,
++) -> Result<(), IdentityEnrollmentError> {
++    if response.data.id != device ||
++        (!response.data.token.is_empty() && response.data.token != bearer)
++    {
++        return Err(IdentityEnrollmentError::Response);
++    }
++    Ok(())
++}
++
++fn cidr(value: &str, default: u8) -> Option<(&str, u8)> {
++    match value.split_once('/') {
++        Some((addr, prefix)) => {
++            if prefix.is_empty() || !prefix.bytes().all(|b| b.is_ascii_digit()) {
++                return None;
++            }
++            let prefix: u8 = prefix.parse().ok()?;
++            (prefix > 0 && prefix <= default).then_some((addr, prefix))
++        }
++        None => Some((value, default)),
++    }
++}
++
++fn addresses(response: &AccountData) -> Result<(String, String), IdentityEnrollmentError> {
++    let (address, prefix) =
++        cidr(&response.config.interface.addresses.v4, 32).ok_or(IdentityEnrollmentError::Response)?;
++    let ip: Ipv4Addr = address.parse().map_err(|_| IdentityEnrollmentError::Response)?;
++    if ip.is_unspecified() || ip.is_loopback() || ip.is_link_local() ||
++        ip.is_multicast() || ip.is_broadcast()
++    {
++        return Err(IdentityEnrollmentError::Response);
++    }
++    let v4 = format!("{ip}/{prefix}");
++    let v6 = &response.config.interface.addresses.v6;
++    if v6.is_empty() {
++        return Ok((v4, String::new()));
++    }
++    let (address, prefix) = cidr(v6, 128).ok_or(IdentityEnrollmentError::Response)?;
++    let ip: Ipv6Addr = address.parse().map_err(|_| IdentityEnrollmentError::Response)?;
++    if ip.is_unspecified() || ip.is_loopback() || ip.is_unicast_link_local() ||
++        ip.is_multicast() || ip.to_ipv4_mapped().is_some()
++    {
++        return Err(IdentityEnrollmentError::Response);
++    }
++    Ok((v4, format!("{ip}/{prefix}")))
++}
++
++async fn enroll(
++    transport: &impl Transport, cancel: watch::Receiver<bool>,
++) -> Result<DedicatedIdentity, IdentityEnrollmentError> {
++    active(&cancel)?;
++    // The pinned consumer API bootstraps the device with an X25519 public key,
++    // then updates it to MASQUE. This dedicated mode never saves/uses that WG key.
++    let (_, public) = generate_x25519_keypair();
++    let registration = Registration {
++        key: public,
++        install_id: String::new(),
++        fcm_token: String::new(),
++        tos: tos_timestamp(),
++        model: consts::DEFAULT_MODEL.to_owned(),
++        serial_number: random_android_serial(),
++        os_version: String::new(),
++        key_type: "curve25519".to_owned(),
++        tunnel_type: "wireguard".to_owned(),
++        locale: consts::DEFAULT_LOCALE.to_owned(),
++    };
++    let pair = generate_masque_keypair().map_err(|_| IdentityEnrollmentError::Keys)?;
++    let register_json = serde_json::to_vec(&registration).map_err(|_| IdentityEnrollmentError::Encode)?;
++    let registered = checked_call(transport, Exchange::Register { json: &register_json }, &cancel).await?;
++    let device = registered.data.id;
++    let bearer = registered.data.token;
++    if !valid_bearer(&bearer) {
++        return Err(IdentityEnrollmentError::Response);
++    }
++
++    let enroll_json = serde_json::to_vec(&DeviceUpdate {
++        key: STANDARD.encode(&pair.spki_der),
++        key_type: consts::KEY_TYPE_MASQUE.to_owned(),
++        tunnel_type: consts::TUN_TYPE_MASQUE.to_owned(),
++        name: None,
++    }).map_err(|_| IdentityEnrollmentError::Encode)?;
++    let enrolled = checked_call(transport, Exchange::UpdateDevice {
++        device: &device, bearer: &bearer, json: &enroll_json,
++    }, &cancel).await?;
++    same_device(&enrolled, &device, &bearer)?;
++
++    // Refresh follows enable. A successful pinned API reply need not repeat
++    // warp_enabled, because the legacy response schema does not require that
++    // field. An explicit false on either response is never accepted.
++    let enabled = checked_call(transport, Exchange::UpdateDevice {
++        device: &device, bearer: &bearer, json: br#"{"warp_enabled":true}"#,
++    }, &cancel).await?;
++    same_device(&enabled, &device, &bearer)?;
++    if enabled.warp_enabled == Some(false) {
++        return Err(IdentityEnrollmentError::Response);
++    }
++
++    let fetched = checked_call(transport, Exchange::GetDevice {
++        device: &device, bearer: &bearer,
++    }, &cancel).await?;
++    same_device(&fetched, &device, &bearer)?;
++    if fetched.warp_enabled == Some(false) {
++        return Err(IdentityEnrollmentError::Response);
++    }
++    let (ipv4, ipv6) = addresses(&fetched.data)?;
++    let identity = Identity {
++        device_id: device,
++        access_token: bearer,
++        cert_pem: pair.cert_pem,
++        key_pem: pair.key_pem,
++        cert_issued_at: now_unix(),
++        ipv4,
++        ipv6,
++        wg_private_key: [0; 32],
++        wg_peer_public_key: [0; 32],
++        client_id: [0; 3],
++        organization: String::new(),
++        gateway_proxy: String::new(),
++        assigned_endpoint: String::new(),
++        refused: false,
++    };
++    if !identity.has_masque_credentials() {
++        return Err(IdentityEnrollmentError::Keys);
++    }
++    active(&cancel)?;
++    Ok(DedicatedIdentity(identity))
++}
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++    use std::{cell::RefCell, collections::VecDeque};
++
++    struct Synthetic {
++        replies: RefCell<VecDeque<Result<Vec<u8>, EnrollmentError>>>,
++        calls: RefCell<Vec<&'static str>>,
++        cancel_on: Option<(usize, watch::Sender<bool>)>,
++    }
++
++    impl Transport for Synthetic {
++        async fn call(&self, request: Exchange<'_>, _cancel: watch::Receiver<bool>)
++            -> Result<Vec<u8>, EnrollmentError>
++        {
++            let name = match request {
++                Exchange::Register { json } => {
++                    let parsed: serde_json::Value = serde_json::from_slice(json).unwrap();
++                    assert_eq!(parsed["key_type"], "curve25519");
++                    assert_eq!(STANDARD.decode(parsed["key"].as_str().unwrap()).unwrap().len(), 32);
++                    "register"
++                }
++                Exchange::UpdateDevice { device, bearer, json } => {
++                    assert_eq!((device, bearer), ("device-1", "fixture-token"));
++                    let parsed: serde_json::Value = serde_json::from_slice(json).unwrap();
++                    if parsed["tunnel_type"] == "masque" {
++                        assert!(STANDARD.decode(parsed["key"].as_str().unwrap()).unwrap().len() > 32);
++                        assert_eq!(parsed["key_type"], "secp256r1");
++                        assert!(parsed.get("name").is_none());
++                        "masque"
++                    } else {
++                        assert_eq!(parsed, serde_json::json!({"warp_enabled":true}));
++                        "enable"
++                    }
++                }
++                Exchange::GetDevice { device, bearer } => {
++                    assert_eq!((device, bearer), ("device-1", "fixture-token"));
++                    "fetch"
++                }
++            };
++            let mut calls = self.calls.borrow_mut();
++            calls.push(name);
++            if let Some((at, cancel)) = &self.cancel_on {
++                if calls.len() == *at { cancel.send(true).unwrap(); }
++            }
++            self.replies.borrow_mut().pop_front().expect("only fixture calls")
++        }
++    }
++
++    fn reply(value: &str) -> Result<Vec<u8>, EnrollmentError> { Ok(value.as_bytes().to_vec()) }
++
++    fn synthetic() -> Synthetic {
++        Synthetic {
++            replies: RefCell::new(VecDeque::from([
++                reply(r#"{"id":"device-1","token":"fixture-token"}"#),
++                reply(r#"{"id":"device-1"}"#),
++                reply(r#"{"id":"device-1","warp_enabled":true}"#),
++                reply(r#"{"id":"device-1","warp_enabled":true,"config":{"interface":{"addresses":{"v4":"172.16.0.2","v6":"2606:4700:110:0::2"}}}}"#),
++            ])),
++            calls: RefCell::new(Vec::new()),
++            cancel_on: None,
++        }
++    }
++
++    #[tokio::test]
++    async fn exact_sequence_returns_only_validated_owner_identity() {
++        let fixture = synthetic();
++        let (_owner, cancel) = watch::channel(false);
++        let identity = enroll(&fixture, cancel).await.unwrap();
++        assert_eq!(*fixture.calls.borrow(), ["register", "masque", "enable", "fetch"]);
++        let text = identity.into_owner_toml().unwrap();
++        let stored: PersistedIdentity = toml::from_str(std::str::from_utf8(&text).unwrap()).unwrap();
++        let stored = Identity::try_from(stored).unwrap();
++        assert!(stored.has_masque_credentials());
++        assert_eq!(stored.ipv4, "172.16.0.2/32");
++        assert_eq!(stored.ipv6, "2606:4700:110::2/128");
++        assert_eq!(stored.wg_private_key, [0; 32]);
++        assert!(stored.gateway_proxy.is_empty() && stored.assigned_endpoint.is_empty());
++    }
++
++    #[tokio::test]
++    async fn trust_failure_or_cancel_are_terminal_for_the_sequence() {
++        let fixture = synthetic();
++        fixture.replies.borrow_mut()[1] = Err(EnrollmentError::Transport);
++        let (owner, cancel) = watch::channel(false);
++        assert!(matches!(enroll(&fixture, cancel).await, Err(IdentityEnrollmentError::Transport(EnrollmentError::Transport))));
++        assert_eq!(*fixture.calls.borrow(), ["register", "masque"]);
++        let mut fixture = synthetic();
++        let cancel = owner.subscribe();
++        fixture.cancel_on = Some((2, owner));
++        assert!(matches!(enroll(&fixture, cancel).await, Err(IdentityEnrollmentError::Cancelled)));
++        assert_eq!(*fixture.calls.borrow(), ["register", "masque"]);
++    }
++
++    #[tokio::test]
++    async fn rejects_wrong_identity_non_consumer_and_invalid_addresses() {
++        for (stage, raw) in [
++            (0, r#"{"id":"not/a/device","token":"fixture-token"}"#),
++            (0, r#"{"id":"device-1","token":"invalid token"}"#),
++            (1, r#"{"id":"another-device"}"#),
++            (1, r#"{"id":"device-1","token":"different-token"}"#),
++            (1, r#"{"id":"device-1","account":{"organization":"team"}}"#),
++            (1, r#"{"id":"device-1","account":{"account_type":"team"}}"#),
++            (2, r#"{"id":"device-1","warp_enabled":false}"#),
++            (3, r#"{"id":"device-1","config":{"services":{"http_proxy":"remote.invalid"}}}"#),
++            (3, r#"{"id":"device-1","config":{"interface":{"addresses":{"v4":"127.0.0.1/32"}}}}"#),
++            (3, r#"{"id":"device-1","config":{"interface":{"addresses":{"v4":"172.16.0.2/33"}}}}"#),
++        ] {
++            let fixture = synthetic();
++            fixture.replies.borrow_mut()[stage] = reply(raw);
++            let (_owner, cancel) = watch::channel(false);
++            assert!(matches!(enroll(&fixture, cancel).await, Err(IdentityEnrollmentError::Response)));
++            assert_eq!(fixture.calls.borrow().len(), stage + 1);
++        }
++    }
++}

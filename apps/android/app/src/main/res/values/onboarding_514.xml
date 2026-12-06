@@ -1,0 +1,19 @@
+<resources xmlns:tools="http://schemas.android.com/tools" tools:locale="en">
+    <string name="onboarding_step">Step %1$d of 2</string>
+    <string name="onboarding_appearance">Welcome to DicodePing</string>
+    <string name="onboarding_modules">Set up your modules</string>
+    <string name="onboarding_language">App language</string>
+    <string name="onboarding_system">System</string>
+    <string name="onboarding_light">Light</string>
+    <string name="onboarding_dark">Dark</string>
+    <string name="onboarding_continue">Continue</string>
+    <string name="onboarding_done">Finish setup</string>
+    <string name="onboarding_back">Back</string>
+    <string name="onboarding_keep_settings">Keep my settings</string>
+    <string name="onboarding_modules_intro">These options are optional. Nothing changes until you finish. Connection filters take effect when you reconnect.</string>
+    <string name="onboarding_ads_example">For example, blocks known ad domains such as doubleclick.net on supported profiles. It does not reliably remove YouTube video ads.</string>
+    <string name="onboarding_trackers_example">For example, filters requests to known analytics domains such as google-analytics.com on supported profiles. It does not block all tracking.</string>
+    <string name="onboarding_udp_example">Try this when troubleshooting HTTP/3. Some sites may fall back to TCP, while apps that require UDP 443 can stop working.</string>
+    <string name="onboarding_check_example">Run one delay check after connecting while DicodePing is open, using your configured test address.</string>
+    <string name="onboarding_gps_info">You can run a temporary Android GPS test later in Modules. It requires setup in Developer options and is not turned on here.</string>
+</resources>

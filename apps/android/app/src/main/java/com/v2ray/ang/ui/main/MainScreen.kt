@@ -1,20 +1,25 @@
 package com.v2ray.ang.ui.main
 
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.calculateEndPadding
+import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
-import androidx.compose.material3.DrawerValue
-import androidx.compose.material3.FabPosition
+import androidx.activity.compose.BackHandler
 import androidx.compose.material3.FloatingActionButton
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Icon
+import androidx.compose.ui.res.painterResource
+import com.v2ray.ang.extension.toTrafficString
+import androidx.compose.material3.DrawerValue
 import androidx.compose.material3.ModalNavigationDrawer
-import androidx.compose.material3.Scaffold
+import com.v2ray.ang.ui.compose.AppScaffold as Scaffold
 import androidx.compose.material3.ScaffoldDefaults
 import androidx.compose.material3.rememberDrawerState
 import androidx.compose.runtime.Composable
@@ -25,21 +30,25 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.platform.LocalInputModeManager
+import androidx.compose.ui.input.InputMode
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.v2ray.ang.R
 import com.v2ray.ang.dto.entities.ProfileItem
+import com.v2ray.ang.extension.toastError
 import com.v2ray.ang.ui.compose.LocalDarkTheme
+import com.v2ray.ang.ui.compose.LocalGlassAppearance
 import com.v2ray.ang.ui.compose.QRCodeDialog
-import com.v2ray.ang.ui.compose.colorFabActive
-import com.v2ray.ang.extension.delay
-import com.v2ray.ang.extension.toTrafficString
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 
@@ -53,51 +62,74 @@ fun MainScreen(
     val groups = uiState.groups
     val isLoading by mainViewModel.isLoading.collectAsStateWithLifecycle()
     val isRunning = uiState.isRunning
-    val pingText = mainViewModel.formatPingStatus(uiState.status)
-    val locationText = mainViewModel.formatLocationStatus(uiState.status)
+    fun dispatchAction(action: MainAction) {
+        if (action is MainAction.ToggleService || action is MainAction.ConnectServer || action is MainAction.RestartService || action is MainAction.SelectServer) {
+            mainViewModel.cancelAllPing()
+        }
+        onAction(action)
+    }
+
+    LaunchedEffect(uiState.startupConnectGuid) {
+        mainViewModel.consumeStartupConnection()?.let { guid ->
+            if (!isRunning) dispatchAction(MainAction.ConnectServer(guid))
+        }
+    }
     val selectedGuid = uiState.selectedGuid
     val doubleColumnDisplay = uiState.doubleColumnDisplay
     val confirmRemove = uiState.confirmRemove
     val shareQRCodeBitmap = uiState.shareQRCodeBitmap
-    val smartConnectServers by remember(mainViewModel, uiState.selectedGroupId) {
-        mainViewModel.serversForGroup(uiState.selectedGroupId)
-    }.collectAsStateWithLifecycle()
+
+    // PattNG: a move of a profile the storage refused is told once, each refusal by its number, so that one set again
+    // right after the last was told is told too; the groups are shown anew, as stored.
+    val context = LocalContext.current
+    val connectFocus = remember { FocusRequester() }
+    val inputMode = LocalInputModeManager.current
+    LaunchedEffect(uiState.preparationVisible) {
+        if (com.v2ray.ang.BuildConfig.TV_BUILD && !uiState.preparationVisible) {
+            inputMode.requestInputMode(InputMode.Keyboard)
+            connectFocus.requestFocus()
+        }
+    }
+    val failureText = stringResource(R.string.toast_failure)
+    val moveRefusal = uiState.moveRefusal
+    LaunchedEffect(moveRefusal) {
+        if (moveRefusal != null) {
+            context.toastError(failureText)
+            dispatchAction(MainAction.MoveRefusalShown(moveRefusal))
+        }
+    }
 
     val isDarkTheme = LocalDarkTheme.current
     val drawerState = rememberDrawerState(DrawerValue.Closed)
     val scope = rememberCoroutineScope()
+    BackHandler(enabled = drawerState.isOpen) { scope.launch { drawerState.close() } }
+    var showFox by remember { mutableStateOf(false) }
+    if (showFox) FoxScreen(isRunning = isRunning, onDismiss = { showFox = false }, onChanged = { mainViewModel.setupGroupTab(forceRefresh = true) }, onConnect = { guid -> dispatchAction(MainAction.ConnectServer(guid)) }, isConnecting = uiState.status is MainStatus.Connecting || uiState.isSmartConnecting, onDisconnect = { dispatchAction(MainAction.ToggleService) })
+    var showNativeMethods by remember { mutableStateOf(false) }
+    if (showNativeMethods) NativeMethodsDialog(onDismiss = { showNativeMethods = false }, onImport = { dispatchAction(MainAction.ImportBatchConfig(it)) })
     var showSearch by remember { mutableStateOf(false) }
     var searchQuery by remember { mutableStateOf("") }
+    val closeSearch: () -> Unit = {
+        searchQuery = ""
+        dispatchAction(MainAction.Search(""))
+        showSearch = false
+    }
+    BackHandler(enabled = showSearch && drawerState.isClosed, onBack = closeSearch)
+    val glassAppearance = LocalGlassAppearance.current
     var showDelAllConfirm by remember { mutableStateOf(false) }
     var showDelDuplicateConfirm by remember { mutableStateOf(false) }
     var showDelInvalidConfirm by remember { mutableStateOf(false) }
-    var showRemoveConfirm by remember { mutableStateOf<String?>(null) }
-    var autoConnectPending by remember { mutableStateOf(false) }
-    var autoConnectStarted by remember { mutableStateOf(false) }
-
-    LaunchedEffect(autoConnectPending, uiState.isTesting, smartConnectServers) {
-        if (!autoConnectPending) return@LaunchedEffect
-        if (uiState.isTesting) {
-            autoConnectStarted = true
-            return@LaunchedEffect
-        }
-        if (!autoConnectStarted) return@LaunchedEffect
-
-        val best = smartConnectServers
-            .filter { it.testDelayMillis > 0L }
-            .minByOrNull { it.testDelayMillis }
-        autoConnectPending = false
-        autoConnectStarted = false
-        if (best != null) {
-            onAction(MainAction.SelectServer(best.guid))
-            delay(120)
-            onAction(MainAction.ToggleService)
-        }
+    var showRemoveConfirm by rememberSaveable(stateSaver = ServerDeleteTarget.Saver) {
+        mutableStateOf<ServerDeleteTarget?>(null)
     }
 
     var shareTarget by remember { mutableStateOf<Triple<String, ProfileItem, Boolean>?>(null) }
-    val removeServer: (String) -> Unit = { guid ->
-        if (confirmRemove) showRemoveConfirm = guid else onAction(MainAction.RemoveServer(guid))
+    val removeServer: (String, String) -> Unit = { guid, profileName ->
+        if (confirmRemove) {
+            showRemoveConfirm = ServerDeleteTarget(guid, profileName)
+        } else {
+            dispatchAction(MainAction.RemoveServer(guid))
+        }
     }
 
     val pagerState = rememberPagerState(
@@ -108,15 +140,11 @@ fun MainScreen(
     val lazyListStates = remember { mutableStateMapOf<String, LazyListState>() }
     val lazyGridStates = remember { mutableStateMapOf<String, LazyGridState>() }
 
-    var locateInProgress by remember { mutableStateOf(false) }
-
     LaunchedEffect(groups) {
         val validGroupIds = groups.map { it.id }.toSet()
         lazyListStates.keys.retainAll(validGroupIds)
         lazyGridStates.keys.retainAll(validGroupIds)
     }
-
-    val latestDoubleColumnDisplay by rememberUpdatedState(doubleColumnDisplay)
 
     LaunchedEffect(groups, uiState.selectedGroupId) {
         if (groups.isEmpty()) return@LaunchedEffect
@@ -128,81 +156,36 @@ fun MainScreen(
     }
 
     val latestGroups by rememberUpdatedState(groups)
-    val latestLocateInProgress by rememberUpdatedState(locateInProgress)
 
     LaunchedEffect(pagerState) {
         snapshotFlow { pagerState.settledPage }
             .distinctUntilChanged()
             .collect { page ->
                 val currentGroups = latestGroups
-                if (!latestLocateInProgress && page in currentGroups.indices) {
-                    onAction(MainAction.SelectGroup(currentGroups[page].id))
+                if (page in currentGroups.indices) {
+                    dispatchAction(MainAction.SelectGroup(currentGroups[page].id))
                 }
             }
     }
 
-    LaunchedEffect(uiState.locateTarget) {
-        val target = uiState.locateTarget ?: return@LaunchedEffect
-        if (target.groupIndex !in 0 until pagerState.pageCount) {
-            mainViewModel.onAction(MainAction.LocateHandled(target))
-            return@LaunchedEffect
-        }
-
-        locateInProgress = true
-        try {
-            if (pagerState.settledPage != target.groupIndex) {
-                pagerState.navigateToPageOptimized(
-                    targetPage = target.groupIndex,
-                    animateAdjacentPage = false
-                )
-            }
-            onAction(MainAction.SelectGroup(target.groupId))
-
-            repeat(10) {
-                val ready = if (latestDoubleColumnDisplay) {
-                    lazyGridStates[target.groupId] != null
-                } else {
-                    lazyListStates[target.groupId] != null
-                }
-                if (ready) return@repeat
-                delay(16)
-            }
-
-            if (latestDoubleColumnDisplay) {
-                lazyGridStates[target.groupId]?.let { gridState ->
-                    gridState.scrollToItem(
-                        index = target.itemPosition,
-                        scrollOffset = -gridState.layoutInfo.viewportSize.height / 3
-                    )
-                }
-            } else {
-                lazyListStates[target.groupId]?.let { listState ->
-                    listState.scrollToItem(
-                        index = target.itemPosition,
-                        scrollOffset = -listState.layoutInfo.viewportSize.height / 3
-                    )
-                }
-            }
-        } finally {
-            delay(32)
-            locateInProgress = false
-            mainViewModel.onAction(MainAction.LocateHandled(target))
-        }
+    if (uiState.preparationVisible) {
+        PreparationScreen(uiState, mainViewModel::skipPreparation)
+        return
     }
 
     MainDialogs(
         showDelAllConfirm = showDelAllConfirm,
         onDismissDelAll = { showDelAllConfirm = false },
-        onConfirmDelAll = { showDelAllConfirm = false; onAction(MainAction.RemoveAllServers) },
+        onConfirmDelAll = { showDelAllConfirm = false; dispatchAction(MainAction.RemoveAllServers) },
         showDelDuplicateConfirm = showDelDuplicateConfirm,
         onDismissDelDuplicate = { showDelDuplicateConfirm = false },
-        onConfirmDelDuplicate = { showDelDuplicateConfirm = false; onAction(MainAction.RemoveDuplicateServers) },
+        onConfirmDelDuplicate = { showDelDuplicateConfirm = false; dispatchAction(MainAction.RemoveDuplicateServers) },
         showDelInvalidConfirm = showDelInvalidConfirm,
         onDismissDelInvalid = { showDelInvalidConfirm = false },
-        onConfirmDelInvalid = { showDelInvalidConfirm = false; onAction(MainAction.RemoveInvalidServers) },
+        onConfirmDelInvalid = { showDelInvalidConfirm = false; dispatchAction(MainAction.RemoveInvalidServers) },
         showRemoveConfirm = showRemoveConfirm,
         onDismissRemove = { showRemoveConfirm = null },
-        onConfirmRemove = { guid -> showRemoveConfirm = null; onAction(MainAction.RemoveServer(guid)) }
+        onConfirmRemove = { guid -> showRemoveConfirm = null; dispatchAction(MainAction.RemoveServer(guid)) }
     )
 
     if (shareTarget != null) {
@@ -212,12 +195,12 @@ fun MainScreen(
             profile = profile,
             more = more,
             onDismiss = { shareTarget = null },
-            onAction = onAction,
+            onAction = ::dispatchAction,
             onRemove = removeServer,
         )
     }
     if (shareQRCodeBitmap != null) {
-        QRCodeDialog(bitmap = shareQRCodeBitmap, onDismiss = { onAction(MainAction.DismissQRCodeDialog) })
+        QRCodeDialog(bitmap = shareQRCodeBitmap, onDismiss = { dispatchAction(MainAction.DismissQRCodeDialog) })
     }
 
     ModalNavigationDrawer(
@@ -241,85 +224,84 @@ fun MainScreen(
                     searchQuery = searchQuery,
                     onSearchQueryChange = { query: String ->
                         searchQuery = query
-                        onAction(MainAction.Search(query))
+                        dispatchAction(MainAction.Search(query))
                     },
-                    onSearchClose = {
-                        searchQuery = ""
-                        onAction(MainAction.Search(""))
-                        showSearch = false
-                    },
+                    onSearchClose = closeSearch,
                     onSearchToggle = { show: Boolean -> showSearch = show },
                     onMenuClick = { scope.launch { drawerState.open() } },
-                    isAutoConnecting = autoConnectPending,
-                    onSmartConnect = {
-                        if (!isRunning && !autoConnectPending) {
-                            val cachedBest = smartConnectServers.filter { it.testDelayMillis > 0L }
-                                .minByOrNull { it.testDelayMillis }
-                            if (cachedBest != null) {
-                                onAction(MainAction.SelectServer(cachedBest.guid))
-                                scope.launch { delay(120); onAction(MainAction.ToggleService) }
-                            } else {
-                                autoConnectPending = true
-                                autoConnectStarted = false
-                                onAction(MainAction.TestRealAllServers)
-                            }
-                        }
+                    isAutoConnecting = uiState.isSmartConnecting,
+                    onSmartConnect = { quick ->
+                        if (isRunning) dispatchAction(MainAction.ToggleService)
+                        else if (uiState.isSmartConnecting) dispatchAction(MainAction.CancelTesting)
+                        else dispatchAction(MainAction.SmartConnect(quick))
                     },
-                    onAction = onAction,
+                    onAction = ::dispatchAction,
+                    onNativeMethods = { showNativeMethods = true },
+                    onFox = { showFox = true },
                     onMoreMenuAction = { action ->
                         when (action) {
-                            MainMoreMenuAction.RestartService -> onAction(MainAction.RestartService)
+                            MainMoreMenuAction.RestartService -> dispatchAction(MainAction.RestartService)
                             MainMoreMenuAction.DeleteAll -> showDelAllConfirm = true
                             MainMoreMenuAction.DeleteDuplicate -> showDelDuplicateConfirm = true
                             MainMoreMenuAction.DeleteInvalid -> showDelInvalidConfirm = true
-                            MainMoreMenuAction.ExportAll -> onAction(MainAction.ExportAll)
-                            MainMoreMenuAction.LocateSelected -> onAction(MainAction.LocateSelectedServer)
-                            MainMoreMenuAction.SortByTestResults -> onAction(MainAction.SortByTestResults)
-                            MainMoreMenuAction.TestAll -> onAction(MainAction.TestAllServers)
-                            MainMoreMenuAction.TestAllRealPing -> onAction(MainAction.TestRealAllServers)
-                            MainMoreMenuAction.TestLocationBeta -> onAction(MainAction.TestAllLocations)
-                            MainMoreMenuAction.TestSecurityBeta -> onAction(MainAction.TestAllSecurity)
-                            MainMoreMenuAction.TestSanctionsBeta -> onAction(MainAction.TestAllSanctions)
-                            MainMoreMenuAction.UpdateSubscriptions -> onAction(MainAction.UpdateSubscriptions)
+                            MainMoreMenuAction.ExportAll -> dispatchAction(MainAction.ExportAll)
+                            MainMoreMenuAction.LocateSelected -> dispatchAction(MainAction.LocateSelectedServer)
+                            MainMoreMenuAction.SortByTestResults -> dispatchAction(MainAction.SortByTestResults)
+                            MainMoreMenuAction.TestAll -> dispatchAction(MainAction.TestAllServers)
+                            MainMoreMenuAction.TestAllRealPing -> dispatchAction(MainAction.TestRealAllServers)
+                            MainMoreMenuAction.TestLocationBeta -> dispatchAction(MainAction.TestAllLocations)
+                            MainMoreMenuAction.RescanAether -> dispatchAction(MainAction.RescanAether)
+                            MainMoreMenuAction.DiscoverFinalMask -> dispatchAction(MainAction.DiscoverFinalMask)
+                            MainMoreMenuAction.TestSecurityBeta -> dispatchAction(MainAction.TestAllSecurity)
+                            MainMoreMenuAction.TestSanctionsBeta -> dispatchAction(MainAction.TestAllSanctions)
+                            MainMoreMenuAction.UpdateSubscriptions -> dispatchAction(MainAction.UpdateSubscriptions)
                         }
                     }
                 )
             },
             bottomBar = {
-                MainBottomBar(
-                    pingText = pingText,
-                    locationText = locationText,
-                    trafficText = "↑ ${uiState.trafficUplink.toTrafficString()}  •  ↓ ${uiState.trafficDownlink.toTrafficString()}",
-                    onClick = { onAction(MainAction.TestCurrentServer) }
+                val currentResult = (uiState.status as? MainStatus.ConnectionTest)?.result
+                val compactStatus = when (uiState.status) {
+                    MainStatus.Connected -> stringResource(R.string.connection_status_connected_short)
+                    is MainStatus.Connecting -> stringResource(R.string.connection_status_connecting_short)
+                    is MainStatus.ConnectionTest -> stringResource(
+                        if ((currentResult?.delayMillis ?: -1L) >= 0)
+                            R.string.connection_status_connected_short else R.string.connection_status_test_failed_short
+                    )
+                    else -> mainViewModel.formatStatus(uiState.status)
+                }
+                MainConnectionStatus(
+                    compactStatus = compactStatus,
+                    fullStatus = mainViewModel.formatStatus(uiState.status),
+                    result = currentResult,
+                    trafficText = if (isRunning) "↑ ${uiState.trafficUplink.toTrafficString()}  ↓ ${uiState.trafficDownlink.toTrafficString()}" else "",
+                    isRunning = isRunning,
+                    isTesting = uiState.isTesting || uiState.status is MainStatus.Connecting,
+                    onTest = { dispatchAction(MainAction.TestCurrentServer) },
                 )
             },
-            // Persian is RTL: End maps to the visual left edge requested for
-            // the manual-connect control, while Scaffold keeps it above the bar.
-            floatingActionButtonPosition = FabPosition.End,
             floatingActionButton = {
-                FloatingActionButton(
-                    onClick = { onAction(MainAction.ToggleService) },
-                    containerColor = if (isRunning) colorFabActive else MaterialTheme.colorScheme.primary,
-                    contentColor = MaterialTheme.colorScheme.onPrimary,
-                ) {
-                    Icon(
-                        painter = if (isRunning) painterResource(R.drawable.ic_stop_24dp)
-                        else painterResource(R.drawable.ic_play_24dp),
-                        contentDescription = stringResource(
-                            if (isRunning) R.string.acc_stop else R.string.fab_manual_connect
-                        ),
-                    )
+                FloatingActionButton(onClick = { dispatchAction(MainAction.ToggleService) }, modifier = Modifier.remoteFocus().focusRequester(connectFocus).then(if (com.v2ray.ang.BuildConfig.TV_BUILD) Modifier.size(80.dp) else Modifier), containerColor = MaterialTheme.colorScheme.primary) {
+                    Icon(painterResource(if (isRunning) R.drawable.ic_stop_24dp else R.drawable.ic_play_24dp), stringResource(if (isRunning) R.string.acc_stop else R.string.fab_manual_connect))
                 }
             },
         ) { innerPadding ->
             val layoutDirection = LocalLayoutDirection.current
+            // Keep the list visible behind glass chrome and reserve its exact measured
+            // height (including navigation insets) only at the end of the scroll range.
+            val bodyPadding = if (glassAppearance) PaddingValues(
+                start = innerPadding.calculateStartPadding(layoutDirection),
+                top = innerPadding.calculateTopPadding(),
+                end = innerPadding.calculateEndPadding(layoutDirection),
+            ) else innerPadding
 
             if (groups.isNotEmpty()) {
                 Column(
                     modifier = Modifier
                         .fillMaxSize()
-                        .padding(innerPadding)
+                        .padding(bodyPadding)
                 ) {
+                    if (isRunning && uiState.status !is MainStatus.Connecting) SponsorBanner("home", fallbackPlacement = "profiles")
                     if (groups.size > 1) {
                         GroupTabBar(
                             groups = groups,
@@ -349,13 +331,13 @@ fun MainScreen(
                             groupId = group.id,
                             mainViewModel = mainViewModel,
                             selectedGuid = selectedGuid,
+                            locateTarget = uiState.locateTarget,
                             doubleColumnDisplay = doubleColumnDisplay,
-                            confirmRemove = confirmRemove,
                             searchQuery = searchQuery,
                             lazyListStates = lazyListStates,
                             lazyGridStates = lazyGridStates,
-                            onSelectServer = { guid -> onAction(MainAction.SelectServer(guid)) },
-                            onEditServer = { guid, profile -> onAction(MainAction.EditServer(guid, profile)) },
+                            onSelectServer = { guid -> dispatchAction(MainAction.SelectServer(guid)) },
+                            onEditServer = { guid, profile -> dispatchAction(MainAction.EditServer(guid, profile)) },
                             onShareServer = { guid, profile ->
                                 shareTarget = Triple(guid, profile, false)
                             },
@@ -367,7 +349,7 @@ fun MainScreen(
                                 start = 0.dp,
                                 top = 0.dp,
                                 end = 0.dp,
-                                bottom = 80.dp
+                                bottom = 80.dp + if (glassAppearance) innerPadding.calculateBottomPadding() else 0.dp
                             )
                         )
                     }

@@ -1,10 +1,24 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
 
 	<PropertyGroup>
 		<OutputType>Library</OutputType>
 	</PropertyGroup>
 
+    <!-- Only the dedicated, verified packaging lane can populate this build-time capability. -->
+    <ItemGroup Condition="'$(DicodeFoxOwnedProviderSha256)' != ''">
+        <AssemblyMetadata Include="DicodeFoxOwnedProviderSha256" Value="$(DicodeFoxOwnedProviderSha256)" />
+    </ItemGroup>
+    <Target Name="ValidateFoxOwnedProviderPin" BeforeTargets="CoreCompile" Condition="'$(DicodeFoxOwnedProviderSha256)' != ''">
+        <Error Condition="!$([System.Text.RegularExpressions.Regex]::IsMatch('$(DicodeFoxOwnedProviderSha256)', '^[0-9a-f]{64}$'))"
+               Text="An exact lowercase SHA-256 pin is required for the dedicated Fox WARP provider." />
+    </Target>
+
+    <ItemGroup>
+        <InternalsVisibleTo Include="ServiceLib.Tests" />
+    </ItemGroup>
+
 	<ItemGroup>
+		<PackageReference Include="System.Security.Cryptography.ProtectedData" />
 		<PackageReference Include="Downloader" />
 		<PackageReference Include="IPNetwork2" />
 		<PackageReference Include="ReactiveUI">
@@ -12,7 +26,7 @@
 		</PackageReference>
 		<PackageReference Include="ReactiveUI.SourceGenerators">
 		  <PrivateAssets>all</PrivateAssets>
-		  <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+		  <IncludeAssets>compile; runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
 		</PackageReference>
 		<PackageReference Include="sqlite-net-e" />
 		<PackageReference Include="Repobot.SQLite.Unofficial" />
@@ -26,12 +40,15 @@
 	</ItemGroup>
 
 	<ItemGroup>
+        <EmbeddedResource Include="Resources/fox-browser.js" LogicalName="DicodePing.FoxBrowser.js" />
         <EmbeddedResource Include="Sample\chrome_roots_pem" />
 		<EmbeddedResource Include="Sample\clash_mixin_yaml" />
 		<EmbeddedResource Include="Sample\clash_tun_yaml" />
 		<EmbeddedResource Include="Sample\custom_routing_black" />
 		<EmbeddedResource Include="Sample\custom_routing_global" />
+		<EmbeddedResource Include="Sample\custom_routing_global_iran" />
 		<EmbeddedResource Include="Sample\custom_routing_white" />
+		<EmbeddedResource Include="Sample\custom_routing_white_iran" />
 		<EmbeddedResource Include="Sample\dns_singbox_normal" />
 		<EmbeddedResource Include="Sample\dns_v2ray_normal" />
 		<EmbeddedResource Include="Sample\kill_as_sudo_linux_sh" />
@@ -43,7 +60,8 @@
 		<EmbeddedResource Include="Sample\SampleClientConfig" />
 		<EmbeddedResource Include="Sample\SampleHttpRequest" />
 		<EmbeddedResource Include="Sample\SampleHttpResponse" />
-		<EmbeddedResource Include="Sample\SampleInbound" />
+		<EmbeddedResource Include="Sample\fox-countries.json" />
+    <EmbeddedResource Include="Sample\SampleInbound" />
 		<EmbeddedResource Include="Sample\SampleOutbound" />
 		<EmbeddedResource Include="Sample\SampleTunInbound" />
 		<EmbeddedResource Include="Sample\SampleTunRules" />
@@ -62,6 +80,9 @@
 			<DesignTime>True</DesignTime>
 			<AutoGen>True</AutoGen>
 		</Compile>
+		<EmbeddedResource Update="Resx\ResUI.az.resx">
+			<Generator>PublicResXFileCodeGenerator</Generator>
+		</EmbeddedResource>
 		<EmbeddedResource Update="Resx\ResUI.fa.resx">
 			<SubType>Designer</SubType>
 			<Generator>PublicResXFileCodeGenerator</Generator>

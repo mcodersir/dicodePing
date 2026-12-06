@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="fox_setup_video_android">فيديو إعداد Fox على أندرويد</string>
+    <string name="fox_setup_video_unavailable">لم يتم العثور على تطبيق يفتح رابط الشرح.</string>
+</resources>

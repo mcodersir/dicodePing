@@ -1,0 +1,4 @@
+<resources>
+    <string name="profile_sort_lowest_latency">أقل تأخير</string>
+    <string name="profile_sort_highest_speed">أعلى سرعة</string>
+</resources>

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="smart_route_removal_action">এই রুটের স্মার্ট সেটিংস সরান</string>
+    <string name="smart_route_removal_title">এই রুটের স্মার্ট সেটিংস সরাবেন?</string>
+    <string name="smart_route_removal_details">পরের বার এই রুট দিয়ে সংযোগ করলে আপনার সাধারণ মডিউল সেটিংস ব্যবহার করা হবে। বর্তমান সংযোগ ও সাধারণ সেটিংস বদলাবে না।</string>
+    <string name="smart_route_removal_done">সেটিংস সরানো হয়েছে। পরের বার এই রুট দিয়ে সংযোগ করলে আপনার সাধারণ মডিউল সেটিংস ব্যবহার করা হবে।</string>
+    <string name="smart_preview_target_unavailable">এই রুটে প্রয়োগ করা যায় না</string>
+    <string name="smart_preview_graph_constraint">এই পরিবর্তন বর্তমান মডিউল সেটিংসের সঙ্গে সাংঘর্ষিক অথবা এর জন্য অন্য একটি সেটিং প্রয়োজন।</string>
+</resources>

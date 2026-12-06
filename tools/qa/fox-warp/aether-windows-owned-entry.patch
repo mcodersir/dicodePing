@@ -1,0 +1,186 @@
+diff --git a/aether/src/fox_owned_entry_windows.rs b/aether/src/fox_owned_entry_windows.rs
+new file mode 100644
+index 0000000..4e64abb
+--- /dev/null
++++ b/aether/src/fox_owned_entry_windows.rs
+@@ -0,0 +1,95 @@
++//! Exact Windows carrier gateway binding; never used by the stock CLI.
++use std::{io, mem::size_of, net::SocketAddr, os::windows::io::AsRawSocket};
++use tokio::net::{TcpSocket, TcpStream};
++
++const IPPROTO_IP: i32 = 0;
++const IP_UNICAST_IF: i32 = 31;
++const MAX_IF_INDEX: u32 = 0x00ff_ffff;
++
++#[link(name = "ws2_32")]
++unsafe extern "system" {
++    fn setsockopt(socket: usize, level: i32, name: i32, value: *const u8, len: i32) -> i32;
++    fn getsockopt(socket: usize, level: i32, name: i32, value: *mut u8, len: *mut i32) -> i32;
++}
++
++#[derive(Clone)]
++pub struct GatewayProtection {
++    index: u32,
++    edge: SocketAddr,
++}
++
++impl GatewayProtection {
++    /// Caller supplies the audited physical adapter's IPv4 index and one
++    /// literal edge. IPv6 requires a separately validated IPv6 adapter index.
++    pub fn new(index: u32, edge: SocketAddr) -> io::Result<Self> {
++        let SocketAddr::V4(address) = edge else { return Err(denied()); };
++        let ip = address.ip();
++        if index == 0 || index > MAX_IF_INDEX || edge.port() != 443 ||
++            ip.is_loopback() || ip.is_unspecified() || ip.is_multicast() ||
++            ip.is_link_local() || ip.is_broadcast() {
++            return Err(denied());
++        }
++        Ok(Self { index, edge })
++    }
++
++    pub(crate) fn require_edge(&self, edge: SocketAddr) -> io::Result<()> {
++        if edge == self.edge { Ok(()) } else { Err(denied()) }
++    }
++
++    pub(crate) async fn connect(&self, edge: SocketAddr) -> io::Result<TcpStream> {
++        self.require_edge(edge)?;
++        let socket = TcpSocket::new_v4()?;
++        bind_interface(socket.as_raw_socket() as usize, self.index)?;
++        // No recovery through another adapter, DNS, a generic dialer, or QUIC.
++        socket.connect(edge).await
++    }
++}
++
++fn bind_interface(socket: usize, index: u32) -> io::Result<()> {
++    if index == 0 || index > MAX_IF_INDEX {
++        return Err(denied());
++    }
++    let bytes = index.to_be_bytes();
++    let mut read_back = [0u8; size_of::<u32>()];
++    let mut size = read_back.len() as i32;
++    // Winsock takes an IPv4 index in network order when setting, but returns
++    // the index in host order. Buffers live through each synchronous call.
++    let set = unsafe {
++        setsockopt(socket, IPPROTO_IP, IP_UNICAST_IF, bytes.as_ptr(), bytes.len() as i32)
++    };
++    if set != 0 {
++        return Err(denied());
++    }
++    let get = unsafe {
++        getsockopt(socket, IPPROTO_IP, IP_UNICAST_IF, read_back.as_mut_ptr(), &mut size)
++    };
++    if get != 0 || size != bytes.len() as i32 || u32::from_ne_bytes(read_back) != index {
++        return Err(denied());
++    }
++    Ok(())
++}
++
++fn denied() -> io::Error {
++    io::Error::new(io::ErrorKind::PermissionDenied, "Fox gateway protection unavailable")
++}
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++
++    #[tokio::test]
++    async fn fox_owned_entry_windows_rejects_another_endpoint_before_socket() {
++        let gateway = "192.0.2.1:443".parse().unwrap();
++        for index in [0, MAX_IF_INDEX + 1] {
++            assert!(GatewayProtection::new(index, gateway).is_err());
++        }
++        for address in ["0.0.0.0:443", "127.0.0.1:443", "224.1.1.1:443", "169.254.1.1:443", "255.255.255.255:443", "[2001:db8::1]:443", "192.0.2.1:80"] {
++            assert!(GatewayProtection::new(1, address.parse().unwrap()).is_err());
++        }
++        let guard = GatewayProtection::new(1, gateway).unwrap();
++        assert!(guard.require_edge(gateway).is_ok());
++        let err = guard.connect("192.0.2.2:443".parse().unwrap()).await.unwrap_err();
++        assert_eq!(err.kind(), io::ErrorKind::PermissionDenied);
++        assert!(bind_interface(usize::MAX, 1).is_err());
++    }
++}
+diff --git a/aether/src/lib.rs b/aether/src/lib.rs
+index 8ba3f01..edcb347 100644
+--- a/aether/src/lib.rs
++++ b/aether/src/lib.rs
+@@ -23,6 +23,9 @@ pub mod netstack;
+ pub mod noize;
+ pub mod prober;
+ mod prompt;
++#[cfg(all(feature = "fox-owned-entry", target_os = "windows"))]
++#[path = "fox_owned_entry_windows.rs"]
++pub mod fox_owned_entry;
+ mod provision;
+ pub mod psiphon;
+ pub mod quic;
+diff --git a/aether/src/masque_h2.rs b/aether/src/masque_h2.rs
+index 4e646fe..8dd3f38 100644
+--- a/aether/src/masque_h2.rs
++++ b/aether/src/masque_h2.rs
+@@ -150,7 +150,7 @@ pub fn h2_peer(quic_peer: SocketAddr) -> SocketAddr {
+ 
+ enum CarrierEgress {
+     Standard,
+-    #[cfg(all(feature = "fox-owned-entry", any(target_os = "android", target_os = "linux")))]
++    #[cfg(all(feature = "fox-owned-entry", any(target_os = "android", target_os = "linux", target_os = "windows")))]
+     OwnedFox(crate::fox_owned_entry::GatewayProtection),
+ }
+ 
+@@ -160,7 +160,7 @@ impl CarrierEgress {
+     async fn connect(&self, peer: SocketAddr) -> Result<TcpStream> {
+         match self {
+             Self::Standard => dial(peer).await,
+-            #[cfg(all(feature = "fox-owned-entry", any(target_os = "android", target_os = "linux")))]
++            #[cfg(all(feature = "fox-owned-entry", any(target_os = "android", target_os = "linux", target_os = "windows")))]
+             Self::OwnedFox(protection) => Ok(protection.connect(peer).await?),
+         }
+     }
+@@ -188,7 +188,7 @@ fn build_tls(cfg: &H2TunnelConfig, egress: &CarrierEgress) -> Result<boring::ssl
+         CarrierEgress::Standard => tls::install_verification_for_hostname(
+             &mut builder, cfg.pin_endpoint, cfg.expected_pins, Some(&cfg.authority),
+         )?,
+-        #[cfg(all(feature = "fox-owned-entry", any(target_os = "android", target_os = "linux")))]
++        #[cfg(all(feature = "fox-owned-entry", any(target_os = "android", target_os = "linux", target_os = "windows")))]
+         CarrierEgress::OwnedFox(_) => tls::install_required_fox_pins(&mut builder, &cfg.authority)?,
+     }
+ 
+@@ -294,7 +294,7 @@ pub async fn verify_h2(cfg: &H2TunnelConfig, timeout: Duration) -> Result<Durati
+     verify_h2_with(cfg, timeout, CarrierEgress::Standard).await
+ }
+ 
+-#[cfg(all(feature = "fox-owned-entry", any(target_os = "android", target_os = "linux")))]
++#[cfg(all(feature = "fox-owned-entry", any(target_os = "android", target_os = "linux", target_os = "windows")))]
+ fn validate_owned_fox(cfg: &H2TunnelConfig, protection: &crate::fox_owned_entry::GatewayProtection) -> Result<()> {
+     protection.require_edge(cfg.peer)?;
+     if cfg.authority != crate::quic::default_authority()
+@@ -307,7 +307,7 @@ fn validate_owned_fox(cfg: &H2TunnelConfig, protection: &crate::fox_owned_entry:
+     Ok(())
+ }
+ 
+-#[cfg(all(feature = "fox-owned-entry", any(target_os = "android", target_os = "linux")))]
++#[cfg(all(feature = "fox-owned-entry", any(target_os = "android", target_os = "linux", target_os = "windows")))]
+ pub async fn verify_owned_fox_h2(cfg: &H2TunnelConfig, timeout: Duration, protection: &crate::fox_owned_entry::GatewayProtection) -> Result<Duration> {
+     validate_owned_fox(cfg, protection)?;
+     verify_h2_with(cfg, timeout, CarrierEgress::OwnedFox(protection.clone())).await
+@@ -430,7 +430,7 @@ pub async fn run(
+ }
+ 
+ /// Runs a single owned H2 carrier, without scanner, DNS bootstrap or fallback.
+-#[cfg(all(feature = "fox-owned-entry", any(target_os = "android", target_os = "linux")))]
++#[cfg(all(feature = "fox-owned-entry", any(target_os = "android", target_os = "linux", target_os = "windows")))]
+ pub async fn run_owned_fox_h2(
+     cfg: H2TunnelConfig, internals: Internals,
+     addr_tx: Option<mpsc::Sender<AssignedAddr>>, ready_tx: Option<oneshot::Sender<()>>,
+diff --git a/aether/src/tls.rs b/aether/src/tls.rs
+index d384968..e4e30db 100644
+--- a/aether/src/tls.rs
++++ b/aether/src/tls.rs
+@@ -1002,7 +1002,7 @@ pub(crate) fn install_verification_for_hostname(
+     Ok(())
+ }
+ 
+-#[cfg(all(feature = "fox-owned-entry", any(target_os = "android", target_os = "linux")))]
++#[cfg(all(feature = "fox-owned-entry", any(target_os = "android", target_os = "linux", target_os = "windows")))]
+ pub(crate) fn install_required_fox_pins(
+     builder: &mut SslContextBuilder, hostname: &str,
+ ) -> Result<()> {

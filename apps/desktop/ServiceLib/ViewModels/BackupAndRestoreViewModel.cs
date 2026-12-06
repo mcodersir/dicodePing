@@ -3,7 +3,7 @@ namespace ServiceLib.ViewModels;
 public partial class BackupAndRestoreViewModel : MyReactiveObject
 {
     private readonly string _guiConfigs = "guiConfigs";
-    private static string BackupFileName => $"backup_{DateTime.Now:yyyyMMddHHmmss}.zip";
+    private static string BackupFileName => $"backup_{DateTime.Now:yyyyMMdd-HHmmss-fff}.zip";
 
     public ReactiveCommand<RxVoid, RxVoid> RemoteBackupCmd { get; }
     public ReactiveCommand<RxVoid, RxVoid> RemoteRestoreCmd { get; }
@@ -155,20 +155,7 @@ public partial class BackupAndRestoreViewModel : MyReactiveObject
         }
     }
 
-    private async Task<bool> CreateZipFileFromDirectory(string fileName)
-    {
-        if (fileName.IsNullOrEmpty())
-        {
-            return false;
-        }
-
-        var configDir = Utils.GetConfigPath();
-        var configDirZipTemp = Utils.GetTempPath($"v2rayN_{DateTime.Now:yyyyMMddHHmmss}");
-        var configDirTemp = Path.Combine(configDirZipTemp, _guiConfigs);
-
-        FileUtils.CopyDirectory(configDir, configDirTemp, false, true, "");
-        var ret = FileUtils.CreateFromDirectory(configDirZipTemp, fileName);
-        Directory.Delete(configDirZipTemp, true);
-        return await Task.FromResult(ret);
-    }
+    private Task<bool> CreateZipFileFromDirectory(string fileName) =>
+        Task.Run(() => !fileName.IsNullOrEmpty() &&
+            ConfigurationBackupArchive.Create(Utils.GetConfigPath(), fileName, _guiConfigs, DateTime.Now));
 }

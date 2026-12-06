@@ -1,0 +1,34 @@
+{
+  "schema_version": 1,
+  "default_mask": 0,
+  "groups": {
+    "ads": [
+      "aax.amazon-adsystem.com",
+      "adnxs.com",
+      "ads.pubmatic.com",
+      "adservice.google.com",
+      "adsrvr.org",
+      "doubleclick.net",
+      "googleadservices.com",
+      "googlesyndication.com"
+    ],
+    "trackers": [
+      "app-measurement.com",
+      "browser-intake-datadoghq.com",
+      "google-analytics.com",
+      "hotjar.io",
+      "metrics.icloud.com",
+      "segment.io"
+    ]
+  },
+  "cases": [
+    {"id":"legacy-empty-mask","mask":0,"ads":true,"trackers":true,"udp443":true,"omitted":[],"remaining":14},
+    {"id":"remove-ad-family-only","mask":32,"ads":true,"trackers":true,"udp443":true,"omitted":["doubleclick.net"],"remaining":13},
+    {"id":"remove-tracker-family-only","mask":1024,"ads":true,"trackers":true,"udp443":false,"omitted":["google-analytics.com"],"remaining":13},
+    {"id":"ads-disabled-preserves-tracking","mask":32,"ads":false,"trackers":true,"udp443":true,"omitted":[],"remaining":6},
+    {"id":"all-ads-excluded","mask":255,"ads":true,"trackers":true,"udp443":false,"omitted_group":"ads","remaining":6},
+    {"id":"all-tracker-families-excluded","mask":16128,"ads":true,"trackers":true,"udp443":true,"omitted_group":"trackers","remaining":8},
+    {"id":"all-filter-families-excluded","mask":16383,"ads":true,"trackers":true,"udp443":true,"omitted_group":"all","remaining":0},
+    {"id":"unknown-bit","mask":16384,"expect":"reject"}
+  ]
+}

@@ -11,7 +11,11 @@ internal class UI
     public static async Task<ButtonResult> ShowYesNo(string msg)
     {
         var owner = WindowDialog.TryGetOwnerWindow();
-        var box = new MessageBoxDialog(caption, msg);
+        var box = new MessageBoxDialog(caption, msg)
+        {
+            Width = Math.Clamp(owner.Bounds.Width - 24, 272, 460),
+            FlowDirection = owner.FlowDirection,
+        };
         var result = await box.ShowDialog<ButtonResult>(owner);
         return result == ButtonResult.Yes ? ButtonResult.Yes : ButtonResult.No;
     }

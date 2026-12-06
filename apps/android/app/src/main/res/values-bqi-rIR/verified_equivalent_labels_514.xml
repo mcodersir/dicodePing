@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Identical labels reuse the existing Bakhtiari translation already shipped by this app. -->
+    <string name="module_family_back">وورگشتن</string>
+    <string name="onboarding_back">وورگشتن</string>
+    <string name="module_json_close">بستن</string>
+    <string name="native_user">نوم منتوری</string>
+    <string name="pool_ui_8">لف گیری گوزارش</string>
+</resources>

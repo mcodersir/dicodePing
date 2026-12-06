@@ -7,7 +7,36 @@ runtime/
 coverage/
 *.log
 *.pem
+!/apps/android/app/src/main/assets/mozilla_roots.pem
 *.jks
 *.keystore
 .env
 .DS_Store
+
+# Local build caches and workspace tooling
+.gradle/
+.workbuddy-ai/
+
+# Generated build outputs
+/apps/desktop/**/bin/
+/apps/desktop/**/obj/
+/apps/android/**/build/
+/apps/android/.gradle/
+
+# UI verification output
+/desktop-qa/
+/web-qa-*.png
+
+__pycache__/
+*.pyc
+web-qa-*.png
+
+# Checksum-verified Android routing data staged during the build
+/apps/android/app/src/main/assets/geoip.dat
+/apps/android/app/src/main/assets/geosite.dat
+/apps/android/app/src/main/assets/geoip-only-cn-private.dat
+/apps/android/app/src/main/assets/*.dat.tmp
+
+/native-singbox/
+
+/native-upstream-singbox/

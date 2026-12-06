@@ -1,0 +1,282 @@
+name: Android development checks 5.1.4
+on:
+  push:
+    branches: [codex/dev-5.1.4]
+    paths: ['apps/android/**', 'apps/fox-helper/**', 'scripts/**', '.github/workflows/android-dev-514.yml']
+env:
+  DICODE_GEODATA_PINS: scripts/geodata-pins-5.0.9.json
+permissions:
+  contents: read
+concurrency:
+  group: android-dev-514
+  cancel-in-progress: false
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@v7
+    - uses: actions/setup-python@v6
+      with:
+        python-version: "3.15"
+    - uses: actions/setup-go@v6
+      with:
+        go-version: 1.27.3
+        cache: false
+    - uses: actions/setup-java@v5
+      with:
+        distribution: temurin
+        java-version: 27
+    - uses: android-actions/setup-android@v4
+    - name: Install SDK and NDK
+      run: yes | sdkmanager "platforms;android-37.0" "build-tools;37.0.0" "ndk;29.0.14206865"
+    - name: Compute Android native payload cache key
+      id: android-native-key
+      run: |
+        python scripts/test-android-native-cache-key.py
+        python scripts/android-native-cache-key.py >> "$GITHUB_OUTPUT"
+    - name: Restore pinned Android native payloads
+      id: android-native
+      uses: actions/cache/restore@v5
+      with:
+        path: |
+          apps/android/app/libs
+          apps/android/app/src/main/assets/fox
+          apps/android/app/src/main/assets/singbox
+          apps/android/app/src/main/assets/geo*.dat
+          apps/android/app/src/main/assets/psiphon_servers.*
+        key: ${{ steps.android-native-key.outputs.key }}
+    - name: Build pinned hev TUN
+      if: steps.android-native.outputs.cache-hit != 'true'
+      env:
+        NDK_HOME: ${{ env.ANDROID_HOME }}/ndk/29.0.14206865
+      run: |
+        git config --global http.version HTTP/1.1
+        for attempt in 1 2 3 4; do
+          if git clone --branch 2.4.4-P78 --depth 1 https://github.com/patterniha/PattNG.git native-upstream; then
+            break
+          fi
+          rm -rf native-upstream
+          test "$attempt" -lt 4
+          sleep $((attempt * 5))
+        done
+        test "$(git -C native-upstream rev-parse HEAD)" = "79e2b783a692e8926a2060bfa4e1dafcf11cbfba"
+        for attempt in 1 2 3 4; do
+          if git -C native-upstream submodule update --init --recursive --depth 1; then
+            break
+          fi
+          test "$attempt" -lt 4
+          sleep $((attempt * 5))
+        done
+        git -C native-upstream/hev-socks5-tunnel fetch --depth 1 origin refs/tags/2.20.0
+        git -C native-upstream/hev-socks5-tunnel checkout --detach FETCH_HEAD
+        test "$(git -C native-upstream/hev-socks5-tunnel rev-parse HEAD)" = "75dbc1e9ace6c70d3d1b94df7c283efe1de7effc"
+        git -C native-upstream/hev-socks5-tunnel submodule update --init --recursive --depth 1
+        bash native-upstream/compile-hevtun.sh
+        cp -r native-upstream/libs apps/android/app/
+    - name: Bundle verified Android Aether and Psiphon helpers
+      if: steps.android-native.outputs.cache-hit != 'true'
+      run: |
+        python scripts/stage-aether.py --android --output apps/android/app/libs
+        bash native-upstream/fetch-psiphon-servers.sh
+        cp native-upstream/V2rayNG/app/src/main/assets/psiphon_servers.* apps/android/app/src/main/assets/
+    - name: Build Fox helper for all Android architectures
+      if: steps.android-native.outputs.cache-hit != 'true'
+      run: python scripts/stage-fox.py --version 5.1.2 --android --output apps/android/app/libs
+    - name: Bundle independent sing-box for all Android architectures
+      if: steps.android-native.outputs.cache-hit != 'true'
+      run: python scripts/stage-singbox.py --release-build --android --output apps/android/app/libs
+    - name: Build pinned Android runtime with strict HTTP probes
+      if: steps.android-native.outputs.cache-hit != 'true'
+      run: bash scripts/build-android-core.sh
+      env:
+        ANDROID_NDK_HOME: ${{ env.ANDROID_HOME }}/ndk/29.0.14206865
+        DICODE_ANDROID_XRAY_WRAPPER: 31b8ca3bdab48f1726cbe6951ed83b7edd0a1431
+        DICODE_ANDROID_XRAY_CORE: 15494e07126ff81ca9fbd898aabfeabb9690aa4e
+    - name: Save verified Android native payloads
+      if: steps.android-native.outputs.cache-hit != 'true'
+      uses: actions/cache/save@v5
+      with:
+        path: |
+          apps/android/app/libs
+          apps/android/app/src/main/assets/fox
+          apps/android/app/src/main/assets/singbox
+          apps/android/app/src/main/assets/geo*.dat
+          apps/android/app/src/main/assets/psiphon_servers.*
+        key: ${{ steps.android-native-key.outputs.key }}
+    - name: Verify the isolated-emulator upgrade guard
+      run: python scripts/test-android-debug-upgrade.py
+    - name: Compile development APK and run Android tests
+      id: develop_apk
+      working-directory: apps/android
+      run: ./gradlew testFdroidDebugUnitTest assembleFdroidDebug --no-daemon -PdicodeVersion=5.1.4-dev -PdicodeDebugVersionCode=501004
+    - name: Build the exact v5.1.2 debug baseline
+      shell: bash
+      run: |
+        git fetch --no-tags --depth=1 origin refs/tags/v5.1.2
+        test "$(git rev-parse FETCH_HEAD)" = 107b3f612c8e680a1219610d5d23e841ca824ccd
+        baseline="$RUNNER_TEMP/dicode-debug-512"
+        mkdir -p "$baseline"
+        git archive FETCH_HEAD | tar -xf - -C "$baseline"
+        src="$GITHUB_WORKSPACE/apps/android/app"
+        dest="$baseline/apps/android/app"
+        mkdir -p "$dest/libs"
+        cp -a "$src/libs/." "$dest/libs/"
+        shopt -s nullglob
+        for data in "$src"/src/main/assets/{fox,singbox,geo*.dat,psiphon_servers.*}; do
+          cp -a "$data" "$dest/src/main/assets/"
+        done
+        cd "$baseline/apps/android"
+        ./gradlew assembleFdroidDebug --no-daemon
+        test -f app/build/outputs/apk/fdroid/debug/DicodePing-5.1.2-x86_64.apk
+    - name: Give the upgrade test one disposable signer and a wrong-signer control
+      shell: bash
+      run: |
+        work="$RUNNER_TEMP/dicode-debug-upgrade-apks"
+        mkdir -p "$work"
+        candidate="$GITHUB_WORKSPACE/apps/android/app/build/outputs/apk/fdroid/debug/DicodePing-5.1.4-dev-x86_64.apk"
+        baseline="$RUNNER_TEMP/dicode-debug-512/apps/android/app/build/outputs/apk/fdroid/debug/DicodePing-5.1.2-x86_64.apk"
+        signer="$ANDROID_HOME/build-tools/37.0.0/apksigner"
+        for key in upgrade different; do
+          keytool -genkeypair -noprompt -storetype PKCS12 -keyalg RSA -keysize 2048 -validity 30 -alias fixture -dname "CN=Dicode Emulator Fixture $key" -keystore "$work/$key.p12" -storepass android
+        done
+        sign_fixture() {
+          "$signer" sign --ks "$work/$1.p12" --ks-key-alias fixture --ks-pass pass:android --out "$work/$3.apk" "$2"
+          "$signer" verify --verbose --print-certs "$work/$3.apk" > "$work/$3-certs.txt"
+          # Build Tools formats certificate labels differently across signing schemes.
+          local expected actual
+          expected=$(keytool -exportcert -alias fixture -keystore "$work/$1.p12" -storepass android | sha256sum | cut -d ' ' -f1)
+          actual=$(grep -i 'signer.*certificate SHA-256 digest:' "$work/$3-certs.txt" | sed -E 's/^.*[Dd]igest:[[:space:]]*([[:xdigit:]]{64})[[:space:]]*$/\1/' | tr '[:upper:]' '[:lower:]' | sort -u || true)
+          if [ "$actual" != "$expected" ]; then
+            echo "Unexpected signer fingerprint for the $3 debug fixture." >&2
+            exit 1
+          fi
+          printf '%s\n' "$actual"
+        }
+        baseline_cert=$(sign_fixture upgrade "$baseline" baseline)
+        candidate_cert=$(sign_fixture upgrade "$candidate" candidate)
+        other_cert=$(sign_fixture different "$candidate" wrong-signer)
+        test -n "$baseline_cert" && test "$baseline_cert" = "$candidate_cert" && test -n "$other_cert" && test "$other_cert" != "$candidate_cert"
+    - name: Enable hardware acceleration for the emulator
+      run: sudo chmod a+rw /dev/kvm
+    - name: Prepare the single-script owned VLESS comparator
+      shell: bash
+      run: |
+        cat > "$RUNNER_TEMP/dicode-vless-api36.sh" <<'COMPARATOR_SCRIPT'
+        # Fresh state after the UI and disposable signer/upgrade fixtures. Run
+        # this selector by itself so the evidence comes from this exact case.
+        set -eu
+        test "$(adb shell getprop ro.build.version.sdk | tr -d '\r')" = 36
+        test "$(adb shell getprop ro.product.cpu.abi | tr -d '\r')" = x86_64
+        cd "$GITHUB_WORKSPACE/apps/android"
+        for package in ir.dicode.ping.fdroid ir.dicode.ping.fdroid.test; do
+          packages=$(adb shell pm list packages "$package" | tr -d '\r')
+          if printf '%s\n' "$packages" | grep -Fxq "package:$package"; then
+            adb uninstall "$package" | grep -Fx Success
+          fi
+        done
+        adb logcat -c
+        reports=app/build/outputs/androidTest-results
+        test -d "$reports/connected"
+        primary_reports="$RUNNER_TEMP/dicode-primary-api36-xml"
+        test ! -e "$primary_reports"
+        mv "$reports/connected" "$primary_reports"
+        status=0
+        ./gradlew connectedFdroidDebugAndroidTest --no-daemon -PdicodeVersion=5.1.4-dev -PdicodeDebugVersionCode=501004 \
+          '-Pandroid.testInstrumentationRunnerArguments.class=com.v2ray.ang.core.FoxNativeTest#normalVlessVpnStartsPassesTrafficAndSurvivesASecondSession' || status=$?
+        (adb logcat -d -s 'DicodeVlessProof514:I' '*:S' | grep -Eo \
+          'HEV=(true|false) TLS=(true|false) hits=[0-9]{1,6} server=(true|false) vpn=(true|false) http=(true|false) kind=[A-Za-z0-9]{1,80} stage=(idle|connect|response) localSocks=(true|false)|fixtureRaw=[a-z0-9_]{1,35} generated=(unavailable|socks_(true|false)_peer_(true|false))' | tail -n 8) || true
+        python - <<'PY'
+        from pathlib import Path
+        import xml.etree.ElementTree as ET
+        
+        name = "normalVlessVpnStartsPassesTrafficAndSurvivesASecondSession"
+        reports = Path("app/build/outputs/androidTest-results/connected")
+        files = sorted(reports.rglob("TEST-*.xml"))
+        cases = [
+            case for file in files for case in ET.parse(file).iter("testcase")
+            if case.get("classname") == "com.v2ray.ang.core.FoxNativeTest" and case.get("name") == name
+        ]
+        if len(cases) != 1 or any(cases[0].find(tag) is not None for tag in ("error", "failure", "skipped")):
+            raise SystemExit(f"API 36 owned VLESS comparator did not pass exactly once; observed matching cases: {len(cases)}")
+        print(f"PASS Android 16 owned VLESS comparator: {name}")
+        PY
+        test "$status" -eq 0
+        COMPARATOR_SCRIPT
+        bash -n "$RUNNER_TEMP/dicode-vless-api36.sh"
+    - name: Exercise Android UI, upgrade and owned-VLESS comparator
+      uses: reactivecircus/android-emulator-runner@v2
+      with:
+        api-level: 36
+        arch: x86_64
+        target: google_apis
+        ram-size: 4096M
+        disable-animations: true
+        script: |
+          cd "$GITHUB_WORKSPACE/apps/android" && ./gradlew connectedFdroidDebugAndroidTest --no-daemon -PdicodeVersion=5.1.4-dev -PdicodeDebugVersionCode=501004 -Pandroid.testInstrumentationRunnerArguments.class=com.v2ray.ang.ui.main.AppearanceSetupActivityTest,com.v2ray.ang.ui.modules.ModulesActivityTest,com.v2ray.ang.core.AndroidSmartRouteApplyIntegrationTest,com.v2ray.ang.ui.modules.ModuleRuntimeStatus514IntegrationTest,com.v2ray.ang.ui.modules.ModuleConnectionReport514Test,com.v2ray.ang.ui.modules.ModuleSettingsRecovery514IntegrationTest,com.v2ray.ang.ui.modules.ModuleJsonStructure514IntegrationTest,com.v2ray.ang.ui.modules.ModuleDomainExceptions514IntegrationTest,com.v2ray.ang.ui.main.MainGlassChromeTest,com.v2ray.ang.receiver.VpnNotificationActionNativeTest,com.v2ray.ang.ui.compose.GlassLoadingTest,com.v2ray.ang.ui.main.MainConnectionStatusTest,com.v2ray.ang.ui.settings.OptionalAndroidCoresTest,com.v2ray.ang.ui.settings.OptionalCoreSplitCatalogTest,com.v2ray.ang.ui.settings.LocalDeviceGpsCardTest,com.v2ray.ang.ui.settings.SettingsLanguageActivityTest,com.v2ray.ang.ui.main.FoxCountrySearchTest,com.v2ray.ang.ui.main.FoxLoginWebViewHostTest,com.v2ray.ang.ui.main.LivePingOrderTest,com.v2ray.ang.ui.main.RemoteNavigationTest,com.v2ray.ang.ui.main.MainActivityRemoteTest,com.v2ray.ang.ui.backup.LocalBackupMmkvNativeTest,com.v2ray.ang.ui.main.FoxAutomaticWarpCardTest,com.v2ray.ang.core.FoxGatewayProtectBrokerTest,com.v2ray.ang.core.FoxOwnedProviderUnixBridgeTest,com.v2ray.ang.core.FoxAutomaticWarpOwnerTest,com.v2ray.ang.core.FoxNativeTest#diagnosticArchiveContainsFailureDetailsWithoutCredentials
+          python "$GITHUB_WORKSPACE/scripts/verify-android-debug-upgrade.py" --baseline "$RUNNER_TEMP/dicode-debug-upgrade-apks/baseline.apk" --candidate "$RUNNER_TEMP/dicode-debug-upgrade-apks/candidate.apk" --wrong-signer "$RUNNER_TEMP/dicode-debug-upgrade-apks/wrong-signer.apk" --candidate-version-name 5.1.4-dev --candidate-version-code 55100400
+          bash "$RUNNER_TEMP/dicode-vless-api36.sh"
+    - name: Summarize Android emulator test results
+      if: always()
+      run: |
+        python - <<'PY'
+        import os
+        import pathlib
+        import xml.etree.ElementTree as ET
+        root = pathlib.Path("apps/android/app/build/outputs/androidTest-results")
+        primary = pathlib.Path(os.environ["RUNNER_TEMP"]) / "dicode-primary-api36-xml"
+        files = sorted(path for folder in (root, primary) for path in folder.rglob("TEST-*.xml"))
+        print(f"Android test result files: {len(files)}")
+        expected_module_cases = {
+            "com.v2ray.ang.core.AndroidSmartRouteApplyIntegrationTest.acceptedPresetChangesNextGeneratedConfigNotExportReloadOrUnrelatedProfile",
+            "com.v2ray.ang.ui.modules.ModulesActivityTest.smartApplyReviewCancellationConfirmationAndUndoUseActualButtons",
+            "com.v2ray.ang.ui.modules.ModuleRuntimeStatus514IntegrationTest.activeModuleReportedByDaemonAndClearedOnStop",
+            "com.v2ray.ang.ui.modules.ModuleConnectionReport514Test.availableFromModulesAndRealChooserOnlyOffersAllowlistedArchive",
+            "com.v2ray.ang.ui.modules.ModuleSettingsRecovery514IntegrationTest.saveReviewAndRestoreChangesOnlyModuleSwitchesWithoutRestart",
+            "com.v2ray.ang.ui.modules.ModuleJsonStructure514IntegrationTest.explicitClipboardAndEngineRequiredTextNeverRendered",
+            "com.v2ray.ang.ui.modules.ModuleDomainExceptions514IntegrationTest.reviewSaveRejectStaleAndClearWithoutReconnect",
+        }
+        expected_gps_cases = {
+            "com.v2ray.ang.ui.settings.LocalDeviceGpsCardTest.pauseHidesCoordinatesAndCancelsInFlightReadBeforeStop",
+            "com.v2ray.ang.ui.settings.LocalDeviceGpsCardTest.permissionGrantedWhilePausedWaitsForResumeButStopDiscardsIt",
+        }
+        expected_fox_view_cases = {
+            "com.v2ray.ang.ui.main.FoxLoginWebViewHostTest.rendererExitDetachesAndDestroysOnlyTheOwnedViewOnce",
+            "com.v2ray.ang.ui.main.FoxLoginWebViewHostTest.normalDisposalRunsWebCleanupBeforeDestroy",
+        }
+        required_results = {name: [] for name in expected_module_cases | expected_gps_cases | expected_fox_view_cases}
+        for path in files:
+            try:
+                result = ET.parse(path).getroot()
+            except ET.ParseError:
+                print("Incomplete JUnit result; see Gradle's runner status.")
+                continue
+            for case in result.iter("testcase"):
+                failure = case.find("failure")
+                if failure is None:
+                    failure = case.find("error")
+                name = f"{case.get('classname', '')}.{case.get('name', '')}"
+                if name in required_results:
+                    # The comparator moves the primary UI report aside before running the VLESS-only fixture.
+                    from_ui_runner = path.is_relative_to(primary)
+                    required_results[name].append(
+                        failure is None and case.find("skipped") is None and
+                        (name not in expected_gps_cases or from_ui_runner)
+                    )
+                if failure is not None and name == "com.v2ray.ang.core.FoxNativeTest.normalVlessVpnStartsPassesTrafficAndSurvivesASecondSession":
+                    print(f"FAIL {name}: see bounded controlled-fixture checkpoint above")
+                elif failure is not None:
+                    line = (failure.get("message") or (failure.text or "").strip() or "No assertion message").splitlines()[0]
+                    print(f"FAIL {name}: {line[:600]}")
+                else:
+                    print(f"{'SKIP' if case.find('skipped') is not None else 'PASS'} {name}")
+        missing_or_failed = sorted(name for name, result in required_results.items() if result != [True])
+        if missing_or_failed:
+            raise SystemExit("Expected exactly one successful receipt per required Android instrumentation test: " +
+                             ", ".join(missing_or_failed))
+        PY
+    - name: Run Android lint on all development distributions
+      if: ${{ !cancelled() && steps.develop_apk.outcome == 'success' }}
+      run: |
+        python scripts/test-android-development-lint.py
+        python scripts/android-development-lint.py
+    timeout-minutes: 60

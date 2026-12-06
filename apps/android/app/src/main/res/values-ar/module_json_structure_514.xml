@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="module_json_title">فحص بنية JSON</string>
+    <string name="module_json_scope">افحص بنية النص الملصق دون اتصال. لا تستورد الأداة شيئاً ولا تعدّله ولا تختبر الاتصال ولا تشغّل أياً من النواتين.</string>
+    <string name="module_json_open">فتح فحص البنية</string>
+    <string name="module_json_choose_core">اختر النواة المقصودة</string>
+    <string name="module_json_xray">Xray</string>
+    <string name="module_json_singbox">sing-box</string>
+    <string name="module_json_paste">لصق نص JSON</string>
+    <string name="module_json_loaded">حُمِّل النص لهذا الفحص فقط.</string>
+    <string name="module_json_clipboard_plain">لا تحتوي الحافظة على عنصر نصي عادي واحد.</string>
+    <string name="module_json_check">فحص البنية</string>
+    <string name="module_json_close">إغلاق</string>
+    <string name="module_json_pass">نجح فحص بنية JSON المتوقعة. لم يُختبر توافق النواة أو الاتصال.</string>
+    <string name="module_json_empty">لا يوجد نص JSON للفحص.</string>
+    <string name="module_json_too_large">يتجاوز النص الحد البالغ ٢٥٦ كيبيبايت عند ترميزه بصيغة UTF-8.</string>
+    <string name="module_json_malformed">النص لا يتوافق مع قواعد JSON الصارمة.</string>
+    <string name="module_json_too_deep">يتجاوز التداخل حد ٣٢ مستوىً.</string>
+    <string name="module_json_duplicate_key">يحتوي أحد الكائنات على مفتاح مكرر.</string>
+    <string name="module_json_root">يجب أن يكون جذر JSON كائناً.</string>
+    <string name="module_json_outbounds">يلزم وجود مصفوفة outbounds غير فارغة.</string>
+    <string name="module_json_outbound_object">يجب أن يكون كل عنصر في outbounds كائناً.</string>
+    <string name="module_json_outbound_kind">يفتقد أحد المخارج إلى protocol غير فارغ لـ Xray أو type غير فارغ لـ sing-box.</string>
+    <string name="module_json_inbounds">إذا وُجدت inbounds فيجب أن تكون مصفوفة.</string>
+    <string name="module_json_inbound_object">يجب أن يكون كل عنصر في inbounds كائناً.</string>
+    <string name="module_json_inbound_kind">يفتقد أحد المداخل إلى protocol غير فارغ لـ Xray أو type غير فارغ لـ sing-box.</string>
+    <string name="module_json_tag_type">يجب أن يكون tag نصاً إن وُجد.</string>
+    <string name="module_json_duplicate_tag">تكررت قيمة tag غير فارغة في الاتجاه نفسه.</string>
+    <string name="module_json_busy">يجري فحص آخر للبنية. ألصق النص مجددًا لإعادة المحاولة.</string>
+    <string name="module_json_unavailable">فحص البنية دون اتصال غير متاح. لم تُفحص أي بيانات.</string>
+</resources>

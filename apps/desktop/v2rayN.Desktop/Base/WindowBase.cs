@@ -12,6 +12,20 @@ public class WindowBase<TViewModel> : ReactiveWindow<TViewModel> where TViewMode
                 CanMinimize = false;
             }
         };
+
+        // Respect the selected script, including Arabic, Pashto and Bakhtiari Luri.
+        try
+        {
+            var language = AppManager.Instance.Config?.UiItem?.CurrentLanguage;
+            FlowDirection = language is not null && (new System.Globalization.CultureInfo(language).TextInfo.IsRightToLeft
+                || language.Split('-')[0] is "fa" or "ar" or "ps" or "bqi" or "ckb")
+                ? FlowDirection.RightToLeft
+                : FlowDirection.LeftToRight;
+        }
+        catch
+        {
+            FlowDirection = FlowDirection.LeftToRight;
+        }
     }
 
     private void ReactiveWindowBase_Closed(object? sender, EventArgs e)

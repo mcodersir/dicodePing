@@ -1,0 +1,73 @@
+diff --git a/aether/src/bin/fox_owned_provider.rs b/aether/src/bin/fox_owned_provider.rs
+index 81f028c..9beba4c 100644
+--- a/aether/src/bin/fox_owned_provider.rs
++++ b/aether/src/bin/fox_owned_provider.rs
+@@ -1,5 +1,5 @@
+ // This binary is never the default Aether CLI and opens no SOCKS listener.
+-#[cfg(any(target_os = "android", target_os = "linux"))]
++#[cfg(any(target_os = "android", target_os = "linux", target_os = "windows"))]
+ mod owned {
+     use aether::{config, consts, fox_owned_entry::GatewayProtection, masque_h2, netstack, quic};
+     use aether::fox_bridge_wire::{self as wire, Frame, PinnedFoxRoute};
+@@ -14,7 +14,7 @@ mod owned {
+         let args: Vec<String> = std::env::args().skip(1).collect();
+         if args.len() != 6 { return Err(invalid().into()); }
+         let edge: SocketAddr = args[2].parse()?;
+-        let protection = GatewayProtection::new(&args[0], args[1].parse()?, edge)?;
++        let protection = owner_gateway(&args[0], &args[1], edge)?;
+         let route = PinnedFoxRoute::from_owner(&args[4], args[5].parse()?)?;
+         let identity = config::load(&args[3])?.ok_or_else(invalid)?;
+         if identity.refused || !identity.has_masque_credentials() { return Err(invalid().into()); }
+@@ -142,15 +142,50 @@ mod owned {
+         result
+     }
+ 
++    #[cfg(any(target_os = "android", target_os = "linux"))]
++    fn owner_gateway(owner: &str, pid: &str, edge: SocketAddr) -> io::Result<GatewayProtection> {
++        GatewayProtection::new(owner, pid.parse().map_err(|_| invalid())?, edge)
++    }
++
++    #[cfg(target_os = "windows")]
++    fn owner_gateway(uplink: &str, pid: &str, edge: SocketAddr) -> io::Result<GatewayProtection> {
++        // The Windows owner separately checks the child PID from its private
++        // inherited stdout and holds the pipes for the generation's lifetime.
++        // No process lookup or link to a system-wide proxy is used here.
++        let pid: u32 = pid.parse().map_err(|_| invalid())?;
++        if pid == 0 || pid == std::process::id() || !owned_windows_pipes() {
++            return Err(invalid());
++        }
++        GatewayProtection::new(uplink.parse().map_err(|_| invalid())?, edge)
++    }
++
++    #[cfg(target_os = "windows")]
++    fn owned_windows_pipes() -> bool {
++        use std::ffi::c_void;
++        #[link(name = "kernel32")]
++        unsafe extern "system" {
++            fn GetStdHandle(kind: u32) -> *mut c_void;
++            fn GetFileType(handle: *mut c_void) -> u32;
++        }
++        const FILE_TYPE_PIPE: u32 = 3;
++        const STD_INPUT_HANDLE: u32 = (-10i32) as u32;
++        const STD_OUTPUT_HANDLE: u32 = (-11i32) as u32;
++        // Only inspect the handle kinds; never close inherited handles here.
++        unsafe {
++            GetFileType(GetStdHandle(STD_INPUT_HANDLE)) == FILE_TYPE_PIPE &&
++                GetFileType(GetStdHandle(STD_OUTPUT_HANDLE)) == FILE_TYPE_PIPE
++        }
++    }
++
+     fn invalid() -> io::Error { io::Error::other("protected Fox provider unavailable") }
+ }
+ 
+-#[cfg(any(target_os = "android", target_os = "linux"))]
++#[cfg(any(target_os = "android", target_os = "linux", target_os = "windows"))]
+ #[tokio::main]
+ async fn main() {
+     // Don't log provider settings, identity data, endpoint parameters or native details.
+     if owned::run().await.is_err() { std::process::exit(1); }
+ }
+ 
+-#[cfg(not(any(target_os = "android", target_os = "linux")))]
++#[cfg(not(any(target_os = "android", target_os = "linux", target_os = "windows")))]
+ fn main() { std::process::exit(1); }

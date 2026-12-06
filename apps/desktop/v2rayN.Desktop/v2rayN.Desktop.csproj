@@ -11,7 +11,17 @@
 		<CETCompat>false</CETCompat>
 	</PropertyGroup>
 
+	<!-- RC packages must pass the exact tag at publish time; stable packages leave it unset. -->
+	<ItemGroup Condition="'$(DicodeOptionalCoreReleaseTag)' != ''">
+		<AssemblyMetadata Include="DicodeOptionalCoreReleaseTag" Value="$(DicodeOptionalCoreReleaseTag)" />
+	</ItemGroup>
+
 	<ItemGroup>
+        <PackageReference Include="NativeWebView" />
+        <PackageReference Include="NativeWebView.Platform.Windows" />
+        <PackageReference Include="NativeWebView.Platform.macOS" />
+        <ProjectReference Include="../NativeWebView.Linux/NativeWebView.Platform.Linux.csproj" />
+
 		<PackageReference Include="Avalonia.AvaloniaEdit" />
 		<PackageReference Include="Avalonia.Controls.DataGrid">
 			<TreatAsUsed>true</TreatAsUsed>
@@ -22,7 +32,7 @@
 		<PackageReference Include="ReactiveUI.Avalonia" />
 		<PackageReference Include="ReactiveUI.SourceGenerators">
 		  <PrivateAssets>all</PrivateAssets>
-		  <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+		  <IncludeAssets>compile; runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
 		</PackageReference>
 		<PackageReference Include="Semi.Avalonia" />
 		<PackageReference Include="Semi.Avalonia.AvaloniaEdit" />

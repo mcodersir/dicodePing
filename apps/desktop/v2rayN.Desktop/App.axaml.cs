@@ -8,6 +8,17 @@ public partial class App : Application
     public override void Initialize()
     {
         AvaloniaXamlLoader.Load(this);
+        if (!Design.IsDesignMode)
+        {
+            GlassSelectionAppearance.Register();
+            ScrollEdgeFade.Register();
+            Control.LoadedEvent.AddClassHandler<Window>((window, _) =>
+            {
+                WindowChrome.ApplyGlassBackdrop(window);
+                if (OperatingSystem.IsWindows())
+                    WindowChrome.Attach(window);
+            });
+        }
 
         AppDomain.CurrentDomain.UnhandledException += CurrentDomain_UnhandledException;
         TaskScheduler.UnobservedTaskException += TaskScheduler_UnobservedTaskException;
@@ -23,13 +34,35 @@ public partial class App : Application
             if (!Design.IsDesignMode)
             {
                 AppManager.Instance.InitComponents();
+                AppManager.Instance.Config.UiItem.AppearanceStyle = "glass";
+                ViewModels.ThemeSettingViewModel.RefreshAppearance();
+                ActualThemeVariantChanged += (_, _) =>
+                {
+                    if (ViewModels.ThemeSettingViewModel.ReadScene() == nameof(ETheme.FollowSystem))
+                        ViewModels.ThemeSettingViewModel.RefreshAppearance();
+                };
                 DataContext = StatusBarViewModel.Instance;
             }
 
-            var mainWindowViewModel = new MainWindowViewModel();
-            var mainWindow = (MainWindow)viewLocator.Build(mainWindowViewModel);
-            mainWindow.ViewModel = mainWindowViewModel;
-            desktop.MainWindow = mainWindow;
+            void CreateMainWindow(bool show) {
+                var mainWindowViewModel = new MainWindowViewModel();
+                var mainWindow = (MainWindow)viewLocator.Build(mainWindowViewModel);
+                mainWindow.ViewModel = mainWindowViewModel;
+                desktop.MainWindow = mainWindow;
+                if (!Design.IsDesignMode)
+                {
+                    mainWindow.Opened += (_, _) => Dispatcher.UIThread.Post(async () =>
+                    {
+                        if (!mainWindow.IsVisible)
+                            return;
+                        await mainWindow.PromptStartupUpdateAsync();
+                    });
+                }
+                if (show) mainWindow.Show();
+            }
+            if (!Design.IsDesignMode && AppearanceSetupWindow.NeedsSetup(AppearanceSetupWindow.MarkerPath))
+                desktop.MainWindow = new AppearanceSetupWindow(() => CreateMainWindow(true));
+            else CreateMainWindow(false);
 
             if (OperatingSystem.IsMacOS())
             {

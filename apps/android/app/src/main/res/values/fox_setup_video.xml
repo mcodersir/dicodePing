@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools" tools:locale="en">
+    <string name="fox_setup_video_android">Fox setup video for Android</string>
+    <string name="fox_setup_video_unavailable">No app could open the tutorial link.</string>
+</resources>

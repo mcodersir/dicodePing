@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dicode_settings_choose">دستهٔ تنظیمات را انتخاب کنید</string>
+    <string name="dicode_settings_basic">ساده</string>
+    <string name="dicode_settings_basic_summary">ظاهر، زبان و گزینه‌های روزمره</string>
+    <string name="dicode_settings_advanced">پیشرفته</string>
+    <string name="dicode_settings_advanced_summary">حالت اتصال، وی‌پی‌ان، DNS، هسته‌ها و عیب‌یابی</string>
+    <string name="dicode_settings_everyday">گزینه‌های روزمره</string>
+    <string name="dicode_settings_connection_automation">خودکارسازی اتصال</string>
+    <string name="dicode_settings_tests_filters">تست‌ها و فیلترها</string>
+</resources>

@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<TextView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/fox_route_widget_button"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/ic_rounded_corner_inactive"
+    android:gravity="center"
+    android:drawableStart="@drawable/ic_shortcut_fox"
+    android:drawablePadding="6dp"
+    android:padding="8dp"
+    android:text="@string/dicode_shortcut_fox"
+    android:textAppearance="@android:style/TextAppearance.DeviceDefault.Small"
+    android:textColor="@android:color/white" />

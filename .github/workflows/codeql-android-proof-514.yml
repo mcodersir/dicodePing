@@ -1,0 +1,152 @@
+name: DicodePing 5.1.4 detached Android Kotlin CodeQL proof (no upload)
+
+on:
+  push:
+    branches: [codex/dev-5.1.4]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: dicode-codeql-android-proof-514-${{ github.sha }}
+  cancel-in-progress: false
+
+jobs:
+  kotlin:
+    if: github.repository == 'mcodersir/dicodePing' && github.ref == 'refs/heads/codex/dev-5.1.4' && (contains(github.event.head_commit.message, '[codeql-android-proof-514]') || contains(github.event.head_commit.message, '[codeql-android-release-trace-514]'))
+    runs-on: ubuntu-24.04
+    env:
+      DICODE_CODEQL_TRACE_VARIANT: ${{ contains(github.event.head_commit.message, '[codeql-android-release-trace-514]') && 'release-compile-only' || 'debug' }}
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.15"
+      - uses: actions/setup-go@v6
+        with:
+          go-version: 1.27.3
+          cache: false
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          # Production CI also tests JDK 27, but the CodeQL Java extractor advertises through 26.
+          # App sources and bytecode still use the project's unchanged Java 17 target.
+          java-version: '25'
+      - uses: android-actions/setup-android@v4
+      - name: Require exact sources and install pinned Android SDK
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$RUNNER_ENVIRONMENT" = github-hosted
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(uname -m)" = x86_64
+          sdkmanager 'platforms;android-37.0' 'build-tools;37.0.0' 'ndk;29.0.14206865'
+          python3 -B tools/qa/codeql/test_detached_android_report.py
+      - name: Stage only the pinned Android compile-time AAR
+        shell: bash
+        env:
+          DICODE_GEODATA_PINS: scripts/geodata-pins-5.0.9.json
+          DICODE_ANDROID_XRAY_WRAPPER: 31b8ca3bdab48f1726cbe6951ed83b7edd0a1431
+          DICODE_ANDROID_XRAY_CORE: 15494e07126ff81ca9fbd898aabfeabb9690aa4e
+        run: |
+          set -euo pipefail
+          export ANDROID_NDK_HOME="$ANDROID_HOME/ndk/29.0.14206865"
+          git clone --quiet --branch 2.4.4-P78 --depth 1 https://github.com/patterniha/PattNG.git native-upstream
+          test "$(git -C native-upstream rev-parse HEAD)" = 79e2b783a692e8926a2060bfa4e1dafcf11cbfba
+          git -C native-upstream submodule update --init --recursive --depth 1 AndroidLibXrayLite
+          bash scripts/build-android-core.sh
+          test -s apps/android/app/libs/libv2ray.aar
+      - name: Run traced Kotlin compile and pinned CodeQL with no egress
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          scratch=$(mktemp -d "${RUNNER_TEMP:?}/dicode-codeql-android-514.XXXXXXXX")
+          trap 'rm -rf -- "$scratch"' EXIT
+          mkdir -p "$scratch"/{bundle,source,warm,home,tmp,gradle}
+
+          url='https://github.com/github/codeql-action/releases/download/codeql-bundle-v2.27.6/codeql-bundle-java-linux64.tar.zst'
+          sha='8682d0809eb607a4f08bd2038bde129463908bb8465dda9ae3f790b45b84e599'
+          curl --disable --proto '=https' --proto-redir '=https' --fail --silent --show-error \
+            --location --retry 2 --max-time 240 --output "$scratch/bundle.tar.zst" "$url"
+          test "$(stat -c '%s' "$scratch/bundle.tar.zst")" -eq 278440710
+          printf '%s  %s\n' "$sha" "$scratch/bundle.tar.zst" | sha256sum --strict -c >/dev/null
+          tar --zstd --extract --file "$scratch/bundle.tar.zst" --directory "$scratch/bundle"
+          rm -- "$scratch/bundle.tar.zst"
+          codeql="$scratch/bundle/codeql/codeql"
+          test -x "$codeql"
+          for source in "$scratch/warm" "$scratch/source"; do
+            git archive --format=tar "$GITHUB_SHA" | tar -xf - -C "$source"
+            install -D -m 600 apps/android/app/libs/libv2ray.aar "$source/apps/android/app/libs/libv2ray.aar"
+          done
+
+          sdk="${ANDROID_HOME:?}"
+          jdk="${JAVA_HOME:?}"
+          case "$DICODE_CODEQL_TRACE_VARIANT" in
+            debug) task=:app:compileFdroidDebugKotlin; version=5.1.4-dev ;;
+            release-compile-only) task=:app:compileFdroidReleaseKotlin; version=5.1.4 ;;
+            *) exit 2 ;;
+          esac
+          echo "Tracing Android variant: $DICODE_CODEQL_TRACE_VARIANT (compile only; no signing or packaging)."
+          clean_env=(/usr/bin/env -i HOME="$scratch/home" TMPDIR="$scratch/tmp"
+            GRADLE_USER_HOME="$scratch/gradle" ANDROID_HOME="$sdk" ANDROID_SDK_ROOT="$sdk"
+            JAVA_HOME="$jdk" PATH="$jdk/bin:/usr/bin:/bin" LANG=C.UTF-8 TRACE_TASK="$task" TRACE_VERSION="$version")
+          # Populate dependency caches from a separate checkout. The traced path
+          # stays pristine, so AGP never reuses a warmed project output.
+          if ! (
+            cd "$scratch/warm/apps/android"
+            "${clean_env[@]}" ./gradlew "$task" --no-daemon \
+              --no-build-cache --no-configuration-cache --console=plain \
+              -Pkotlin.incremental=false -Pkotlin.compiler.execution.strategy=in-process \
+              -PdicodeVersion="$version"
+          ) >"$scratch/warm.log" 2>&1; then
+            echo 'Detached Android CodeQL dependency warm-up failed; raw logs are not published.' >&2
+            exit 2
+          fi
+
+          cat >"$scratch/compile-kotlin.sh" <<'TRACE'
+          #!/usr/bin/env bash
+          set -euo pipefail
+          cd "$(dirname "$0")/source/apps/android"
+          test ! -e app/build
+          exec ./gradlew "$TRACE_TASK" --offline --rerun-tasks --no-daemon \
+            --no-build-cache --no-configuration-cache --console=plain \
+            -Pkotlin.incremental=false -Pkotlin.compiler.execution.strategy=in-process \
+            -PdicodeVersion="$TRACE_VERSION"
+          TRACE
+          # A new namespace contains only loopback for Gradle's local JVM IPC.
+          # The CLI/Gradle run with the normal runner uid, no inherited env.
+          quiet_stage() {
+            local stage=$1
+            shift
+            if ! sudo -n /usr/bin/unshare --net -- /bin/sh -eu -c '
+              /usr/sbin/ip link set lo up
+              uid=$1 gid=$2
+              shift 2
+              exec /usr/bin/setpriv --reuid="$uid" --regid="$gid" --clear-groups --no-new-privs "$@"
+            ' sh "$(id -u)" "$(id -g)" "${clean_env[@]}" "$@" \
+              >"$scratch/$stage.stdout" 2>"$scratch/$stage.stderr"; then
+              printf 'Detached Android CodeQL stage failed: %s. Raw output is not published.\n' "$stage" >&2
+              exit 2
+            fi
+          }
+          suite='codeql/java-queries:codeql-suites/java-code-scanning.qls'
+          cd "$scratch"
+          quiet_stage cli-version "$codeql" version --format=json
+          quiet_stage resolve "$codeql" resolve queries --format=json -- "$suite"
+          quiet_stage extract "$codeql" database create --language=java-kotlin --build-mode=manual \
+            --command="/bin/bash $scratch/compile-kotlin.sh" --source-root="$scratch/source" -- "$scratch/db"
+          quiet_stage analyze "$codeql" database analyze --no-download --no-database-extension-packs \
+            --no-sarif-group-rules-by-pack --no-sarif-add-snippets --no-sarif-add-file-contents \
+            --sublanguage-file-coverage --sarif-include-query-help=never --sarif-add-baseline-file-info \
+            --threads=2 --ram=5000 --format=sarifv2.1.0 --output="$scratch/local.sarif" \
+            -- "$scratch/db" "$suite"
+          echo "Detached traced Android Kotlin analysis of $GITHUB_SHA; no SARIF upload or alert changes."
+          python3 -B "$GITHUB_WORKSPACE/tools/qa/codeql/detached_android_report.py" \
+            --bundle "$scratch/bundle" --source-root "$scratch/source" \
+            --source-archive "$scratch/db/src.zip" --queries "$scratch/resolve.stdout" \
+            --cli-version "$scratch/cli-version.stdout" --sarif "$scratch/local.sarif"
