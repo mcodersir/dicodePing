@@ -6,11 +6,9 @@ import android.text.TextUtils
 import com.v2ray.ang.AppConfig
 import com.v2ray.ang.AppConfig.ANG_PACKAGE
 import com.v2ray.ang.AppConfig.DEFAULT_SUBSCRIPTION_ID
-import com.v2ray.ang.AppConfig.GEOIP_PRIVATE
-import com.v2ray.ang.AppConfig.GEOSITE_PRIVATE
-import com.v2ray.ang.AppConfig.TAG_DIRECT
 import com.v2ray.ang.AppConfig.VPN
 import com.v2ray.ang.core.AetherCoreManager
+import com.v2ray.ang.core.AndroidLanRoutingPolicy
 import com.v2ray.ang.core.PsiphonServerList
 import com.v2ray.ang.dto.ByName
 import com.v2ray.ang.dto.V2rayConfig
@@ -232,34 +230,36 @@ object SettingsManager {
         MmkvManager.encodeRoutingRulesets(rulesetList)
     }
 
-    /**
-     * Check if routing rulesets bypass LAN.
-     * @return True if bypassing LAN, false otherwise.
-     */
-    fun routingRulesetsBypassLan(): Boolean {
-        val vpnBypassLan = MmkvManager.decodeSettingsString(AppConfig.PREF_VPN_BYPASS_LAN, AppConfig.DEFAULT_VPN_BYPASS_LAN)
-        if (vpnBypassLan == "1") {
-            return true
-        } else if (vpnBypassLan == "2") {
-            return false
+    /** One read of the existing Android VPN LAN mode and, only in automatic mode, its selected rule source. */
+    internal fun routingRulesetsLanPolicy(): AndroidLanRoutingPolicy.Decision =
+        try {
+            AndroidLanRoutingPolicy.resolve(
+                MmkvManager.decodeSettingsString(AppConfig.PREF_VPN_BYPASS_LAN, AppConfig.DEFAULT_VPN_BYPASS_LAN),
+                ::readAutomaticLanRoutingEvidence,
+            )
+        } catch (_: Exception) {
+            // Do not log parsing errors; an imported configuration can contain private material.
+            AndroidLanRoutingPolicy.Decision.Unavailable
         }
 
-        val guid = MmkvManager.getSelectServer() ?: return false
-        val config = decodeServerConfig(guid) ?: return false
-        if (config.configType == EConfigType.CUSTOM) {
-            val raw = MmkvManager.decodeServerRaw(guid) ?: return false
-            val v2rayConfig = JsonUtil.fromJsonSafe(raw, V2rayConfig::class.java)
-            val exist = v2rayConfig?.routing?.rules?.filter { it.outboundTag == TAG_DIRECT }?.any {
-                it.domain?.contains(GEOSITE_PRIVATE) == true || it.ip?.contains(GEOIP_PRIVATE) == true
+    fun routingRulesetsBypassLan(): Boolean = routingRulesetsLanPolicy().excludeLocalRoutes
+
+    private fun readAutomaticLanRoutingEvidence(): Boolean? {
+        val guid = MmkvManager.getSelectServer()?.takeIf(String::isNotBlank) ?: return null
+        val profile = decodeServerConfig(guid) ?: return null
+        val matches = if (profile.configType == EConfigType.CUSTOM) {
+            val raw = MmkvManager.decodeServerRaw(guid) ?: return null
+            val rules = JsonUtil.fromJson(raw, V2rayConfig::class.java)?.routing?.rules ?: return null
+            rules.any { AndroidLanRoutingPolicy.isLegacyPrivateDirectRule(true, it.outboundTag, it.domain, it.ip) }
+        } else {
+            // Read the same value/DTO as decodeRoutingRulesets() without collapsing malformed JSON to an empty list.
+            val raw = MmkvManager.decodeSettingsString(AppConfig.PREF_ROUTING_RULESET) ?: return null
+            if (raw.isEmpty()) false else {
+                val rules = JsonUtil.fromJson(raw, Array<RulesetItem>::class.java) ?: return null
+                rules.any { AndroidLanRoutingPolicy.isLegacyPrivateDirectRule(it.enabled, it.outboundTag, it.domain, it.ip) }
             }
-            return exist == true
         }
-
-        val rulesetItems = MmkvManager.decodeRoutingRulesets()
-        val exist = rulesetItems?.filter { it.enabled && it.outboundTag == TAG_DIRECT }?.any {
-            it.domain?.contains(GEOSITE_PRIVATE) == true || it.ip?.contains(GEOIP_PRIVATE) == true
-        }
-        return exist == true
+        return matches.takeIf { MmkvManager.getSelectServer() == guid }
     }
 
     /**

@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="module_lockdown_title">حظر الاتصالات دون VPN في أندرويد</string>
+    <string name="module_lockdown_inspect">تحقق من حماية VPN في أندرويد</string>
+    <string name="module_lockdown_open_settings">افتح إعدادات VPN في أندرويد</string>
+    <string name="module_lockdown_setup">اختر DicodePing في إعدادات أندرويد وابحث عن VPN دائم التشغيل وحظر الاتصالات دون VPN. قد يحظر أندرويد الوصول إلى الإنترنت عند توقف VPN.</string>
+    <string name="module_lockdown_settings_unavailable">تعذر فتح إعدادات VPN. افتحها يدويًا من تطبيق إعدادات أندرويد.</string>
+    <string name="module_lockdown_not_checked">لم يُفحص بعد. يقرأ الفحص سياسة أندرويد فقط دون اختبار حركة المرور.</string>
+    <string name="module_lockdown_confirmed">أبلغ أندرويد أن VPN دائم التشغيل والحظر مفعّلان لهذا الاتصال. لم تُختبر حركة المرور أو تسرب البيانات.</string>
+    <string name="module_lockdown_always_on_off">أبلغ أندرويد أن VPN دائم التشغيل غير مفعّل. تعذر تأكيد الحظر.</string>
+    <string name="module_lockdown_off">أبلغ أندرويد أن VPN دائم التشغيل مفعّل، لكن حظر الاتصالات دون VPN غير مفعّل.</string>
+    <string name="module_lockdown_api">يمكن للتطبيق قراءة حالة الحظر بدءًا من أندرويد 10. تحقق منها في إعدادات أندرويد على هذا الإصدار.</string>
+    <string name="module_lockdown_mode">لا يعمل هذا الاتصال في وضع VPN في أندرويد. لا تتوفر هذه الحالة في وضع الوكيل فقط أو وضع الجذر.</string>
+    <string name="module_lockdown_no_owner">لم يُبلغ أي اتصال VPN حالي لـ DicodePing بسياسته. اتصل في وضع VPN وتحقق مجددًا.</string>
+    <string name="module_lockdown_changed">تغير الاتصال النشط أثناء التحقق. تحقق مجددًا بعد أن يصبح جاهزًا.</string>
+    <string name="module_lockdown_flags_unknown">لم يقدم أندرويد حالة سياسة متسقة. تعذر تأكيد الحظر.</string>
+</resources>

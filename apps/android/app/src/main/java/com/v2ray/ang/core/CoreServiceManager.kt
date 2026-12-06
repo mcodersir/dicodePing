@@ -59,6 +59,7 @@ import libv2ray.CoreController
 import libv2ray.ProcessFinder
 import java.lang.ref.SoftReference
 import java.net.InetSocketAddress
+import java.util.concurrent.atomic.AtomicBoolean
 
 object CoreServiceManager {
 
@@ -99,6 +100,7 @@ object CoreServiceManager {
     private val connectionTestScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val automaticCheckAdmission = DaemonAutomaticCheckAdmission()
     private val moduleLifecycle = AndroidModuleLifecycle514(android.os.SystemClock::elapsedRealtime)
+    private val lockdownObservationBusy = AtomicBoolean(false)
     @Volatile private var smartModuleRuntime: AndroidSmartRoutePolicy.Runtime? = null
 
     /** Owns the Aether warm-up wait; cancelled on every start and stop so a stale wait cannot report. */
@@ -897,6 +899,46 @@ object CoreServiceManager {
      * Gets the current service instance.
      * @return The current service instance, or null if not available.
      */
+    /** Read Android policy for the exact ready VPN without touching routing or service state. */
+    private fun sendVpnLockdownObservation(owner: Service, nonce: String) {
+        fun respond(status: AndroidVpnLockdownEvidence514.Status) {
+            MessageHelper.sendMsg2UI(owner, AppConfig.MSG_MODULE_VPN_LOCKDOWN_RESPONSE,
+                AndroidVpnLockdownEvidence514.encode(status), nonce)
+        }
+        if (!lockdownObservationBusy.compareAndSet(false, true)) {
+            respond(AndroidVpnLockdownEvidence514.Status.SystemFlagsUnavailable)
+            return
+        }
+        val generation = moduleLifecycle.readySequence()
+        val interfaceFd = currentVpnInterface
+        val request = LauncherManager.connectionRequestVersion()
+        val job = connectionTestScope.launch {
+            fun ownsReady(service: Service): Boolean =
+                generation != null && moduleLifecycle.readySequence() == generation &&
+                    service === owner && getService() === owner && sessionOwner.owns(owner) &&
+                    !isStarting && !isReloading && isRunning() && currentVpnInterface === interfaceFd &&
+                    LauncherManager.isConnectionRequestCurrent(request)
+
+            val result = when {
+                Build.VERSION.SDK_INT < Build.VERSION_CODES.Q -> AndroidVpnLockdownEvidence514.Status.UnsupportedApi
+                owner is CoreVpnService -> AndroidVpnLockdownPlatform514.observe(owner, interfaceFd, ::ownsReady)
+                (owner is CoreProxyOnlyService || owner is CoreRootService) && ownsReady(owner) ->
+                    AndroidVpnLockdownEvidence514.Status.NotVpnMode
+                else -> AndroidVpnLockdownEvidence514.Status.NoReadyOwner
+            }
+            ensureActive()
+            val observedForOwner = result in setOf(AndroidVpnLockdownEvidence514.Status.ConfirmedOsLockdown,
+                AndroidVpnLockdownEvidence514.Status.AlwaysOnDisabled, AndroidVpnLockdownEvidence514.Status.LockdownDisabled,
+                AndroidVpnLockdownEvidence514.Status.NotVpnMode)
+            val stillOwnsVpnInterface = (owner !is CoreVpnService ||
+                interfaceFd?.let(owner::appliedSplitTunnelFor) != null)
+            respond(if (observedForOwner && (!ownsReady(owner) || !stillOwnsVpnInterface)) {
+                AndroidVpnLockdownEvidence514.Status.OwnerChanged
+            } else result)
+        }
+        job.invokeOnCompletion { lockdownObservationBusy.set(false) }
+    }
+
     private fun getService(): Service? {
         return serviceControl?.get()?.getService()
     }
@@ -1031,6 +1073,12 @@ object CoreServiceManager {
                     pendingRestarts[serviceControl.getService()] = requestVersion
                     serviceControl.stopService()
 
+                }
+
+                AppConfig.MSG_MODULE_VPN_LOCKDOWN_REQUEST -> {
+                    val nonce = intent.getStringExtra("content").orEmpty()
+                    if (!AndroidModuleStatus514.nonce(nonce)) return
+                    sendVpnLockdownObservation(serviceControl.getService(), nonce)
                 }
 
                 AppConfig.MSG_MODULE_RUNTIME_REQUEST, AppConfig.MSG_MODULE_CHECK_HISTORY_CLEAR -> {

@@ -132,6 +132,7 @@ internal fun AndroidModuleRuntimeStatusCard514() {
         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(stringResource(R.string.module_manager_live_title),
                 modifier = Modifier.semantics { heading() }, style = MaterialTheme.typography.titleMedium)
+            AndroidVpnLockdownCard514()
             val live = status
             if (live == null) {
                 Text(stringResource(R.string.module_manager_live_unknown), style = MaterialTheme.typography.bodyMedium)

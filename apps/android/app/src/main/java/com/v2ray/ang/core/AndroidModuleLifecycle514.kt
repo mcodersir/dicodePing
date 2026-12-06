@@ -184,6 +184,9 @@ internal class AndroidModuleLifecycle514(private val clockMs: () -> Long) {
         if (expected == null || active?.generation == expected) active = null
     }
 
+    /** Process-local ready-owner fence, never an IPC identifier. */
+    @Synchronized fun readySequence(): Long? = active?.takeIf { it.ready && !it.failed }?.sequence
+
     @Synchronized fun snapshot(
         includeHistory: Boolean = true,
         getSplitTunnel: () -> AppliedVpnSplitTunnel? = { null },

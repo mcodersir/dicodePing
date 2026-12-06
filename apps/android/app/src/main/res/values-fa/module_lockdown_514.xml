@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="module_lockdown_title">مسدودسازی اتصال بدون وی‌پی‌ان در اندروید</string>
+    <string name="module_lockdown_inspect">بررسی حفاظت وی‌پی‌ان اندروید</string>
+    <string name="module_lockdown_open_settings">بازکردن تنظیمات وی‌پی‌ان اندروید</string>
+    <string name="module_lockdown_setup">در تنظیمات اندروید دیکد پینگ را انتخاب کنید و گزینه‌های «وی‌پی‌ان همیشه‌روشن» و «مسدودکردن اتصال بدون وی‌پی‌ان» را پیدا کنید. اگر وی‌پی‌ان قطع شود، ممکن است اندروید دسترسی به اینترنت را مسدود کند.</string>
+    <string name="module_lockdown_settings_unavailable">تنظیمات وی‌پی‌ان باز نشد. آن را از برنامهٔ تنظیمات اندروید باز کنید.</string>
+    <string name="module_lockdown_not_checked">هنوز بررسی نشده است. فقط تنظیمات اندروید خوانده می‌شود و ترافیک آزمایش نمی‌شود.</string>
+    <string name="module_lockdown_confirmed">اندروید گزارش کرد که وی‌پی‌ان همیشه‌روشن و مسدودسازی اتصال بدون وی‌پی‌ان برای این اتصال روشن‌اند. ترافیک یا نشت داده آزمایش نشده است.</string>
+    <string name="module_lockdown_always_on_off">اندروید گزارش کرد که وی‌پی‌ان همیشه‌روشن خاموش است. مسدودسازی تأیید نشد.</string>
+    <string name="module_lockdown_off">اندروید گزارش کرد که وی‌پی‌ان همیشه‌روشن فعال است، اما مسدودسازی اتصال بدون وی‌پی‌ان خاموش است.</string>
+    <string name="module_lockdown_api">این برنامه از اندروید ۱۰ به بعد می‌تواند وضعیت مسدودسازی را بخواند. در این نسخه آن را در تنظیمات اندروید بررسی کنید.</string>
+    <string name="module_lockdown_mode">این اتصال در حالت وی‌پی‌ان اندروید اجرا نمی‌شود. حالت فقط پراکسی و حالت روت چنین وضعیتی ندارند.</string>
+    <string name="module_lockdown_no_owner">وی‌پی‌ان فعال دیکد پینگ وضعیت خود را گزارش نکرد. در حالت وی‌پی‌ان وصل شوید و دوباره بررسی کنید.</string>
+    <string name="module_lockdown_changed">اتصال فعال در حین بررسی عوض شد. بعد از آماده‌شدن دوباره بررسی کنید.</string>
+    <string name="module_lockdown_flags_unknown">اندروید اطلاعات یکسانی گزارش نکرد. مسدودسازی تأیید نشد.</string>
+</resources>

@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="module_lockdown_title">Android VPN lockdown</string>
+    <string name="module_lockdown_inspect">Check Android VPN protection</string>
+    <string name="module_lockdown_open_settings">Open Android VPN settings</string>
+    <string name="module_lockdown_setup">In Android settings, select DicodePing and look for Always-on VPN and Block connections without VPN. Android may block internet access while the VPN is down.</string>
+    <string name="module_lockdown_settings_unavailable">Android VPN settings could not be opened. Open VPN settings manually from the Android Settings app.</string>
+    <string name="module_lockdown_not_checked">Not checked. This reads Android policy only; it does not test traffic.</string>
+    <string name="module_lockdown_confirmed">Android reported Always-on VPN and VPN lockdown enabled for this running VPN. This is not a traffic or leak test.</string>
+    <string name="module_lockdown_always_on_off">Android reported Always-on VPN disabled. Lockdown could not be confirmed.</string>
+    <string name="module_lockdown_off">Android reported Always-on VPN enabled, but lockdown disabled.</string>
+    <string name="module_lockdown_api">This app can read Android lockdown from Android 10 onward. On this version, check the policy in Android settings.</string>
+    <string name="module_lockdown_mode">This connection is not running as an Android VPN. Proxy-only and root modes do not have this VPN receipt.</string>
+    <string name="module_lockdown_no_owner">No current DicodePing VPN reported its policy. Connect using VPN mode and check again.</string>
+    <string name="module_lockdown_changed">The active connection changed while checking. Check again after it is ready.</string>
+    <string name="module_lockdown_flags_unknown">Android did not provide consistent policy flags. Lockdown could not be confirmed.</string>
+</resources>
