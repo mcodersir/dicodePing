@@ -1,5 +1,6 @@
 package com.v2ray.ang.service
 
+import android.annotation.SuppressLint
 import android.content.Context
 import android.graphics.drawable.Icon
 import android.os.Build
@@ -32,6 +33,8 @@ abstract class RouteShortcutTileService : TileService() {
         if (isLocked) unlockAndRun(::openRouteActivity) else openRouteActivity()
     }
 
+    // Android 9–13 need the Intent overload. Lint checks the target SDK, not this runtime guard.
+    @SuppressLint("StartActivityAndCollapseDeprecated")
     @Suppress("DEPRECATION")
     private fun openRouteActivity() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE)

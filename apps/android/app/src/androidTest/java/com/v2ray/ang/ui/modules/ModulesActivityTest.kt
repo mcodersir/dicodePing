@@ -267,7 +267,9 @@ class ModulesActivityTest {
         val previousSelected = MmkvManager.getSelectServer()
         val previousMode = settings.decodeString(AppConfig.PREF_MODE)
         val previousRoot = settings.decodeBool(AppConfig.PREF_ROOT_MODE_ENABLE)
-        val originalSmart = requireNotNull(MmkvManager.withSmartRoutePreferences { _, store -> store.read() })
+        val originalSmart = requireNotNull(MmkvManager.withSmartRoutePreferences { _, store -> store.read() }) {
+            "Smart UI: original Smart route record is unavailable"
+        }
         val selected = MmkvManager.encodeServerConfig(
             "", ProfileItem(configType = EConfigType.SOCKS, remarks = "Smart apply UI fixture",
                 server = "127.0.0.1", serverPort = "39002"),
@@ -275,6 +277,12 @@ class ModulesActivityTest {
         val seeded = requireNotNull(ModulePreferenceRecord.legacy(Values()).next(mapOf(Module.Udp443 to true)))
         try {
             assertTrue(settings.encode(ModulePreferenceRecord.KEY, seeded.encode()))
+            // The archive epoch deliberately is not serialized. Another test may already have
+            // advanced it while restoring these same bytes. Capture the full production CAS token.
+            val expectedBase = requireNotNull(MmkvManager.readModulePreferences(300)) {
+                "Smart UI: seeded manual module record cannot be read"
+            }
+            assertEquals(seeded.encode(), expectedBase.encode())
             assertTrue(MmkvManager.encodeSettings(AppConfig.PREF_MODE, AppConfig.VPN))
             assertTrue(MmkvManager.encodeSettings(AppConfig.PREF_ROOT_MODE_ENABLE, false))
             MmkvManager.setSelectServer(selected)
@@ -311,7 +319,12 @@ class ModulesActivityTest {
             }
             // A manual switch edit takes precedence but must not strand the saved
             // inactive preset. Reopen Modules and exercise the real Remove controls.
-            val manual = requireNotNull(MmkvManager.updateModulePreferences(mapOf(Module.Udp443 to false), seeded))
+            assertEquals("Smart review, save, and Undo must not change the manual record", expectedBase,
+                MmkvManager.readModulePreferences(300))
+            val manual = requireNotNull(MmkvManager.updateModulePreferences(mapOf(Module.Udp443 to false), expectedBase)) {
+                "Smart UI: exact manual module edit was rejected after saving the preset"
+            }
+            assertFalse(manual.values.udp443)
             val requestBeforeRemoval = LauncherManager.connectionRequestVersion()
             ActivityScenario.launch(ModulesActivity::class.java).use {
                 compose.waitUntil(5_000) {

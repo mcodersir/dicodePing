@@ -1038,6 +1038,25 @@ static void VerifyMainModules()
         WaitFor(() => page.IsVisible && !settings.IsVisible, "Could not return from routing editor to Modules");
         Console.WriteLine("PASS searchable Modules routing button opens the existing editor without applying or probing");
 
+        moduleSearch.Text = "encrypted secure dns";
+        var openDns = page.GetVisualDescendants().OfType<Button>().Single(x => x.Name == "modulesOpenSecureDns");
+        var dnsReceipt = page.GetVisualDescendants().OfType<TextBlock>().Single(x => x.Name == "modulesSecureDnsSummary");
+        var dnsBefore = (cfg.SimpleDNSItem.DirectDNS, cfg.SimpleDNSItem.RemoteDNS, cfg.SimpleDNSItem.BootstrapDNS, cfg.SimpleDNSItem.Hosts);
+        WaitFor(() => openDns.IsEffectivelyVisible && openDns.IsEnabled && !openRouting.IsEffectivelyVisible &&
+            dnsReceipt.Text?.Contains("برای اتصال فعلی تأیید نشده است", StringComparison.Ordinal) == true,
+            "Encrypted DNS entry was not searchable or reported a generation while disconnected");
+        openDns.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
+        WaitFor(() => settings.IsVisible &&
+            settings.GetVisualDescendants().OfType<DNSSettingView>().Single().IsEffectivelyVisible,
+            "The actual Modules DNS button did not open the existing DNS settings UI");
+        if (CoreManager.Instance.IsRunning || CoreManager.Instance.SessionId != activeSession ||
+            dnsBefore != (cfg.SimpleDNSItem.DirectDNS, cfg.SimpleDNSItem.RemoteDNS, cfg.SimpleDNSItem.BootstrapDNS, cfg.SimpleDNSItem.Hosts))
+            throw new Exception("Opening encrypted DNS settings started a connection or changed DNS selections");
+        shell.FindControl<RadioButton>("navModules")!.IsChecked = true;
+        moduleSearch.Text = "";
+        WaitFor(() => page.IsVisible && !settings.IsVisible, "Could not return from DNS editor to Modules");
+        Console.WriteLine("PASS searchable Modules encrypted DNS opens existing settings without altering resolver or hosts");
+
         var adsStatus = page.GetVisualDescendants().OfType<TextBlock>().Single(t => t.Name == "modulesStatusAdvertising");
         WaitFor(() => adsStatus.Text?.Contains("ابتدا یک پروفایل", StringComparison.Ordinal) == true && !ads.IsEnabled,
             "An unselected route should not enable the advertising module");

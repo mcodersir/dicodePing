@@ -59,6 +59,29 @@ class ModulePreferenceGateTest {
         assertTrue(next != restoredAgain)
     }
 
+    @Test fun sameStoredFixtureBytesNeedTheCurrentUnserializedEpochForCas() {
+        val gate = ModulePreferenceGate(directory.resolve("owned-setting.lock"))
+        val seed = checkNotNull(ModulePreferenceRecord.legacy(AndroidManagedModules.Values()).next(
+            mapOf(AndroidManagedModules.Module.Udp443 to true),
+        ))
+        val rawBytes = seed.encode()
+        fun readExact() = gate.run(150) {
+            ModulePreferenceRecord.decode(rawBytes)?.copy(archiveEpoch = checkNotNull(gate.currentArchiveEpoch()))
+        }
+
+        assertEquals(seed, readExact())
+        gate.run(150) { gate.invalidateArchiveEpoch() }
+        val onDisk = checkNotNull(readExact())
+        assertEquals(rawBytes, onDisk.encode())
+        assertFalse(seed == onDisk, "Exact CAS must reject a synthetic seed after restore.")
+        assertEquals(onDisk, readExact(), "A read-back from the current gate owns this fixture revision.")
+
+        gate.run(150) { gate.invalidateArchiveEpoch() }
+        val restoredAgain = checkNotNull(readExact())
+        assertEquals(rawBytes, restoredAgain.encode())
+        assertFalse(onDisk == restoredAgain, "An older real receipt must fail after a subsequent restore.")
+    }
+
     @Test fun helperHandlesAnotherProcessHoldingTheSameRealLock() {
         // Use the platform JVM, not a network service or device.
         val lock = directory.resolve("ipc.lock")

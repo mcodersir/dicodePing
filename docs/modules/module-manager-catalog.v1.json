@@ -146,9 +146,9 @@
       "version": 1,
       "category": "security",
       "lifecycle": "lazy",
-      "verification": "none",
+      "verification": "source_inventory",
       "permissions": [],
-      "effect": "unimplemented",
+      "effect": "local_lab",
       "reconnect": "none",
       "dependencies": [],
       "conflicts": [],
@@ -158,8 +158,29 @@
           "default": false
         }
       },
-      "support": [],
-      "notes": "Requested DoH/DoT/DoQ remain unqualified; no silent plaintext fallback."
+      "support": [
+        {
+          "platform": [
+            "windows",
+            "linux",
+            "macos"
+          ],
+          "mode": [
+            "local_lab"
+          ],
+          "ownership": null,
+          "core": null,
+          "capabilities": [
+            "existing_dns_editor",
+            "owned_encrypted_dns_generation",
+            "explicit_module_action"
+          ],
+          "result": "code_backed",
+          "reason": "local_dns_configuration_only"
+        }
+      ],
+      "notes": "Desktop explicit navigation to the existing DNS editor and display of configured encrypted transport kinds for qualified app-owned launches. Mixed or unknown upstreams are not certified encrypted. No handshake, leak prevention, interface ownership or DNS network test is inferred.",
+      "activation": "explicit_action"
     },
     {
       "id": "threat_protection",

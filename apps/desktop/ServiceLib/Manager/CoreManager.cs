@@ -17,6 +17,7 @@ public class CoreManager
     private readonly DesktopAutomaticCheckLifetime<ProcessService> _automaticChecks = new();
     private DesktopManagedFilterSessionReceipt<ProcessService>? _managedFilterReceipt;
     private DesktopManualRoutingSessionReceipt<ProcessService>? _manualRoutingReceipt;
+    private DesktopSecureDnsSessionReceipt<ProcessService>? _secureDnsReceipt;
     private ProcessService? _processPreService;
     private ProcessService? _foxProcess;
     private string? _activeConfigHash;
@@ -63,6 +64,15 @@ public class CoreManager
         var state = receipt.Read(Volatile.Read(ref _processService), SessionId, IsRunning,
             AppManager.Instance.Config);
         return ReferenceEquals(receipt, Volatile.Read(ref _manualRoutingReceipt)) && SessionId == receipt.Session &&
+            IsRunning && receipt.IsCurrent(AppManager.Instance.Config) ? state : null;
+    }
+
+    internal DesktopDnsGenerationSummary? ReadSecureDnsSummary()
+    {
+        var receipt = Volatile.Read(ref _secureDnsReceipt);
+        if (receipt is null) return null;
+        var state = receipt.Read(Volatile.Read(ref _processService), SessionId, IsRunning, AppManager.Instance.Config);
+        return ReferenceEquals(receipt, Volatile.Read(ref _secureDnsReceipt)) && SessionId == receipt.Session &&
             IsRunning && receipt.IsCurrent(AppManager.Instance.Config) ? state : null;
     }
 
@@ -341,6 +351,12 @@ public class CoreManager
                 result.ManualRoutingGeneration is { } manual && result.Data is string manualSource)
                 Volatile.Write(ref _manualRoutingReceipt, DesktopManualRoutingSessionReceipt<ProcessService>.Capture(
                     _processService, session, prepared, manualSource, generatedFile, manual, AppManager.Instance.Config));
+            // Observe only the app-owned simple DNS generation, never a custom DNS body or an imported profile.
+            if (IsRunning && preContext is null && fox is null && prepared is not null &&
+                mainContext.RawDnsItem is not { Enabled: true } && result.Data is string dnsSource &&
+                DesktopModuleManager.Instance.CanOpenSecureDns)
+                Volatile.Write(ref _secureDnsReceipt, DesktopSecureDnsSessionReceipt<ProcessService>.Capture(
+                    _processService, session, prepared, dnsSource, generatedFile, AppManager.Instance.Config));
             // BuildAll captured the exact requested profile before cloning.
             // Keep this selection even if already stale; dropping it would
             // turn an obsolete ready primary into an unproven legacy retry.
@@ -477,6 +493,7 @@ public class CoreManager
         _exitEvidence.RetirePrimary();
         Volatile.Write(ref _managedFilterReceipt, null);
         Volatile.Write(ref _manualRoutingReceipt, null);
+        Volatile.Write(ref _secureDnsReceipt, null);
         _chainReady = false;
         _trafficVerified = false;
         ActiveProfileId = null;

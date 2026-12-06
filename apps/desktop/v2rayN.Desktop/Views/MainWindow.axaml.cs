@@ -107,6 +107,7 @@ public partial class MainWindow : WindowBase<MainWindowViewModel>
         _config = AppManager.Instance.Config;
         _connectionModules = new ConnectionModulesView(_config, simpleAutoCheck, simpleAutoCheckDetails);
         _connectionModules.ManualRoutingEditorRequested += () => OpenSettingsTab(2);
+        _connectionModules.SecureDnsEditorRequested += () => OpenSettingsTab(4);
         modulesHost.Content = _connectionModules;
         _manager = new WindowNotificationManager(TopLevel.GetTopLevel(this)) { MaxItems = 3, Position = NotificationPosition.TopRight };
 

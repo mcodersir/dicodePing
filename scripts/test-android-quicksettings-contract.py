@@ -13,6 +13,10 @@ TILE = PACKAGE / "service/RouteShortcutTileService.kt"
 ACTIVITY = PACKAGE / "ui/shortcuts/RouteShortcutActivity.kt"
 
 STUBS = {
+    "SuppressLint.kt": """package android.annotation
+@Target(AnnotationTarget.FUNCTION)
+annotation class SuppressLint(vararg val value: String)
+""",
     "Context.kt": """package android.content
 open class Context {
     fun getString(id: Int) = id.toString()
