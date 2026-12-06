@@ -31,7 +31,7 @@ internal static class DesktopModuleRecoverySmoke
         config.GuiItem.BlockManagedTrackingDomains = true;
         ResUI.Culture = new CultureInfo("fa-IR");
         var type = typeof(MainWindow).Assembly.GetType("v2rayN.Desktop.Views.ConnectionModulesView")!;
-        var modules = (UserControl)Activator.CreateInstance(type, config, new CheckBox())!;
+        var modules = (UserControl)Activator.CreateInstance(type, config, new CheckBox(), new TextBlock())!;
         var width = new Size(320, 500);
         var owner = new Window { Width = 320, Height = 500, FlowDirection = FlowDirection.RightToLeft, Content = modules };
         try

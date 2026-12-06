@@ -42,7 +42,7 @@ internal static class DesktopSmartEnginePreviewSmoke
                 ResUI.Culture = new CultureInfo(fa ? "fa-IR" : "en-US");
                 config.IndexId = managed;
                 var modules = typeof(MainWindow).Assembly.GetType("v2rayN.Desktop.Views.ConnectionModulesView")!;
-                var view = (UserControl)Activator.CreateInstance(modules, config, new CheckBox())!;
+                var view = (UserControl)Activator.CreateInstance(modules, config, new CheckBox(), new TextBlock())!;
                 var size = new Size(320, 500);
                 var window = new Window
                 {
@@ -114,7 +114,7 @@ internal static class DesktopSmartEnginePreviewSmoke
         var previousCulture = ResUI.Culture;
         ResUI.Culture = new CultureInfo("en-US");
         var modules = typeof(MainWindow).Assembly.GetType("v2rayN.Desktop.Views.ConnectionModulesView")!;
-        var view = (UserControl)Activator.CreateInstance(modules, config, new CheckBox())!;
+        var view = (UserControl)Activator.CreateInstance(modules, config, new CheckBox(), new TextBlock())!;
         var size = new Size(320, 500);
         var window = new Window { Width = size.Width, Height = size.Height, Content = view };
         T Find<T>(string name) where T : Control =>

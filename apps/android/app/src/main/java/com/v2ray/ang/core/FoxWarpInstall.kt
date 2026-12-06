@@ -1,7 +1,6 @@
 package com.v2ray.ang.core
 
 import android.content.Context
-import android.os.Build
 import android.os.Process
 import java.io.File
 import java.io.InputStream
@@ -18,7 +17,7 @@ internal object FoxWarpInstall {
     fun pinnedDigest(context: Context): ByteArray? {
         // Use the ABI of the running process, not the list of ABIs the device can emulate.
         val arch = System.getProperty("os.arch") ?: return null
-        if (Build.VERSION.SDK_INT < 28 || !Process.is64Bit() || arch !in setOf("aarch64", "arm64")) return null
+        if (!Process.is64Bit() || arch !in setOf("aarch64", "arm64")) return null
         return runCatching {
             val root = File(context.applicationInfo.nativeLibraryDir).canonicalFile
             val provider = File(root, LIBRARY)
