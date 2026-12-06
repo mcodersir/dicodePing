@@ -27,6 +27,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import com.v2ray.ang.R
 import com.v2ray.ang.core.AndroidManagedModules.Module
+import com.v2ray.ang.core.AndroidModuleCatalogPolicy514
 import com.v2ray.ang.core.AndroidManagedModules.Outcome
 import com.v2ray.ang.core.AndroidManagedModules.Snapshot
 import com.v2ray.ang.core.AndroidSmartEnginePlanner
@@ -273,6 +274,9 @@ class ModulesActivity : BaseComponentActivity() {
                 stringResource(R.string.module_json_scope), "JSON config structure Xray sing-box validator")
             val showTroubleshooter = moduleMatches(query, stringResource(R.string.module_troubleshooter_title),
                 stringResource(R.string.module_troubleshooter_scope), "troubleshoot preflight")
+            val showBatterySaver = AndroidModuleCatalogPolicy514.current.supportsBatterySaverStatus() &&
+                moduleMatches(query, stringResource(R.string.module_battery_saver_title),
+                    stringResource(R.string.module_battery_saver_scope), "battery saver power saver")
             val showGps = moduleMatches(query, stringResource(R.string.dicode_mock_gps_title), stringResource(R.string.connection_modules_mock_summary), "GPS")
             val showSplitTunnel = moduleMatches(query, stringResource(R.string.title_pref_per_app_proxy),
                 stringResource(R.string.summary_pref_per_app_proxy), "split tunneling per-app bypass allowlist")
@@ -294,7 +298,7 @@ class ModulesActivity : BaseComponentActivity() {
                     } else null,
                     singleLine = true,
                 )
-                AndroidModuleRuntimeStatusCard514()
+                AndroidModuleRuntimeStatusCard514(showBatterySaver = showBatterySaver)
                 if (query.isBlank()) {
                     SmartEnginePreview(smartProfile, snapshot, smartState, !saving,
                         onApply = { smartReview = it }, onRemove = { smartRemoval = it }, onProfile = { smartProfile = it })
@@ -398,7 +402,7 @@ class ModulesActivity : BaseComponentActivity() {
                     }
                 }
                 if (routing.isEmpty() && !showCheck && !showGps && !showReport && !showJson &&
-                    !showTroubleshooter && !showSplitTunnel && !showLanAccess) Text(stringResource(R.string.module_manager_empty))
+                    !showTroubleshooter && !showSplitTunnel && !showLanAccess && !showBatterySaver) Text(stringResource(R.string.module_manager_empty))
             }
         }
     }

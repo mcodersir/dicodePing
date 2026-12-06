@@ -34,7 +34,7 @@ SUPPORT_REASONS = {"existing_narrow_scope", "desktop_tun_udp443_already_blocked"
                    "existing_sanitized_check_results", "android_current_generation_optional_check_only",
                    "local_troubleshooting_only", "android_selected_route_preflight_only",
                    "local_manual_routing_editor_only", "local_dns_configuration_only",
-                   "local_existing_core_selection_only"}
+                   "local_existing_core_selection_only", "android_power_saver_optional_check_only"}
 APP_OWNED_ROUTING = {"generated", "managed_fox_bridge"}
 
 @dataclass(frozen=True)

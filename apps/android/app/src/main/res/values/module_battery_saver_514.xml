@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="module_battery_saver_title">Battery Saver</string>
+
+    <string name="module_battery_saver_scope">When Android Battery Saver is on, the app may skip the optional automatic check on a new connection. A skipped check is not retried on that connection and does not count as a run. Manual checks and VPN protections do not change.</string>
+
+    <string name="module_battery_saver_no_live">No live check result is available yet.</string>
+
+    <string name="module_battery_saver_no_skip">No Battery Saver skip was reported for this connection. This does not show whether Battery Saver is currently on.</string>
+
+    <string name="module_battery_saver_skipped">The optional automatic check for this connection was skipped because Android Battery Saver was on.</string>
+
+</resources>

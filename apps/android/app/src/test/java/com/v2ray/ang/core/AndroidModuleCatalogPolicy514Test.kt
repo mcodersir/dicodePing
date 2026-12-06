@@ -42,6 +42,20 @@ class AndroidModuleCatalogPolicy514Test {
         assertFalse(AndroidModuleCatalogPolicy514.fromJson(root.toString()).supportsOptionalCheckHistory())
     }
 
+    @Test fun batterySaverStatusAdmitsOnlyTheQualifiedExplicitAndroidReceipt() {
+        assertTrue(AndroidModuleCatalogPolicy514.current.supportsBatterySaverStatus())
+        val root = JsonParser.parseString(ModuleCatalogData514.Json).asJsonObject
+        val row = root.getAsJsonArray("modules").first {
+            it.asJsonObject.get("id").asString == "battery_saver"
+        }.asJsonObject
+        row.addProperty("reconnect", "next_connection")
+        assertFalse(AndroidModuleCatalogPolicy514.fromJson(root.toString()).supportsBatterySaverStatus())
+        row.addProperty("reconnect", "none")
+        row.getAsJsonArray("support")[0].asJsonObject.add(
+            "platform", JsonParser.parseString("[\"android\",\"windows\"]"))
+        assertFalse(AndroidModuleCatalogPolicy514.fromJson(root.toString()).supportsBatterySaverStatus())
+    }
+
     @Test fun resolvesActualOwnershipAndIndependentDiagnostics() {
         val policy = AndroidModuleCatalogPolicy514.current
         assertEquals(Outcome.NextConnection, policy.capability(owned, Module.Ads))

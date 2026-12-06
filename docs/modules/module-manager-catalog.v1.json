@@ -759,9 +759,9 @@
       "version": 1,
       "category": "stability",
       "lifecycle": "lazy",
-      "verification": "none",
+      "verification": "source_inventory",
       "permissions": [],
-      "effect": "unimplemented",
+      "effect": "local_lab",
       "reconnect": "none",
       "dependencies": [],
       "conflicts": [],
@@ -771,8 +771,25 @@
           "default": false
         }
       },
-      "support": [],
-      "notes": "Requested; no qualified Module Manager adapter."
+      "support": [
+        {
+          "platform": [
+            "android"
+          ],
+          "mode": [
+            "local_lab"
+          ],
+          "ownership": null,
+          "core": null,
+          "capabilities": [
+            "android_active_optional_check_receipt"
+          ],
+          "result": "code_backed",
+          "reason": "android_power_saver_optional_check_only"
+        }
+      ],
+      "notes": "Android Battery Saver reduces already-opted-in optional automatic check work on a ready qualified session. This read-only card reports one current receipt, not battery level, OS flag state, measured savings, routing changes or suppression of user-initiated checks.",
+      "activation": "explicit_action"
     },
     {
       "id": "iran_smart_routing",

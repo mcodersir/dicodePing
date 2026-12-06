@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="module_battery_saver_title">صرفه‌جویی باتری</string>
+
+    <string name="module_battery_saver_scope">وقتی حالت صرفه‌جویی باتری اندروید روشن است، ممکن است برنامه بررسی خودکارِ اختیاری اتصال جدید را انجام ندهد. بررسیِ انجام‌نشده در همان اتصال تکرار نمی‌شود و یک اجرا به حساب نمی‌آید. بررسی‌های دستی و حفاظت وی‌پی‌ان تغییر نمی‌کنند.</string>
+
+    <string name="module_battery_saver_no_live">هنوز نتیجه‌ای از بررسی اتصال فعال در دسترس نیست.</string>
+
+    <string name="module_battery_saver_no_skip">برای این اتصال گزارشی از رد شدن بررسی به‌خاطر صرفه‌جویی باتری نداریم. این پیام وضعیت فعلیِ آن حالت را نشان نمی‌دهد.</string>
+
+    <string name="module_battery_saver_skipped">بررسی خودکارِ اختیاری این اتصال انجام نشد، چون صرفه‌جویی باتری اندروید روشن بود.</string>
+
+</resources>

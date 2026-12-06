@@ -185,6 +185,19 @@ internal static class DesktopModuleCapabilitySmoke
         openedBasic.GetAwaiter().GetResult();
         smartCore.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
         Wait(() => smartCoreStatus.Text?.Contains("Xray-specific transport or socket option") == true);
+        // Keep the selected ID and the existing Modules capability cache. Change the actual
+        // SQLite profile through the AppManager lookup without a general Modules refresh.
+        var fetchSameId = AppManager.Instance.GetProfileItem(automatic);
+        Wait(() => fetchSameId.IsCompleted);
+        var sameId = fetchSameId.GetAwaiter().GetResult() ?? throw new Exception("Missing fixture profile");
+        sameId.CoreType = ECoreType.sing_box;
+        var updateSameId = SQLiteHelper.Instance.UpdateAsync(sameId);
+        Wait(() => updateSameId.IsCompleted);
+        if (updateSameId.GetAwaiter().GetResult() != 1 || config.IndexId != automatic)
+            throw new Exception("The same selected test profile could not be edited in place");
+        smartCore.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        Wait(() => smartCoreStatus.Text?.Contains("Expected core at check: sing-box.") == true &&
+            smartCoreStatus.Text.Contains("explicit core selected on this profile"));
         config.IndexId = raw;
         openedBasic = (Task)refreshBasic.Invoke(control, null)!;
         Wait(() => openedBasic.IsCompleted);
@@ -200,7 +213,7 @@ internal static class DesktopModuleCapabilitySmoke
         Wait(() => openedBasic.IsCompleted && basic.IsEnabled);
         openedBasic.GetAwaiter().GetResult();
         search.Text = "";
-        Console.WriteLine("PASS actual desktop Smart Core shows profile override and VLESS automatic decision, keeps imported JSON out of scope");
+        Console.WriteLine("PASS actual desktop Smart Core refreshes same-ID profile edits and keeps imported JSON out of scope");
 
         DesktopConfigStructureSmoke.Verify(window, Find<Button>("modulesConfigStructure"), search, applyLanguage, Wait);
         applyLanguage.Invoke(null, ["fa"]);

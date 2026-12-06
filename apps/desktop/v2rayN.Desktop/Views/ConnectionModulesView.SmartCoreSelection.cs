@@ -23,18 +23,44 @@ internal sealed partial class ConnectionModulesView
             "Explains the expected core for an ordinary profile. It does not test connection, speed or latency or change settings.", inspect);
         Avalonia.Automation.AutomationProperties.SetName(inspect, inspect.Content?.ToString());
         ((StackPanel)card.Child!).Children.Add(status);
-        inspect.Click += (_, _) =>
+        long request = 0;
+        DetachedFromVisualTree += (_, _) =>
         {
-            if (!inspect.IsEnabled) return;
+            request++;
+            status.Text = null;
+            status.IsVisible = false;
+            inspect.IsEnabled = _modules.CanInspectCoreSelection;
+        };
+        inspect.Click += async (_, _) =>
+        {
+            if (!inspect.IsEnabled || TopLevel.GetTopLevel(this) is not { } owner) return;
+            var generation = ++request;
             var checkedRoute = SelectedRoute;
-            var candidate = _modules.InspectCoreSelection(CurrentCapability);
-            if (!IsCurrentRoute(checkedRoute)) candidate = null;
+            inspect.IsEnabled = false;
+            status.Text = null;
+            status.IsVisible = false;
+            DesktopCoreSelection? candidate;
+            try
+            {
+                // AppManager queries the profile store for every explicit inspection. The Modules
+                // capability cache cannot see same-ID edits to the selected profile.
+                var fresh = await ReadCapability(checkedRoute);
+                if (generation != request || !ReferenceEquals(TopLevel.GetTopLevel(this), owner) ||
+                    !IsCurrentRoute(checkedRoute) || !inspect.IsEffectivelyVisible)
+                    return;
+                candidate = _modules.InspectCoreSelection(fresh);
+            }
+            finally
+            {
+                if (generation == request) inspect.IsEnabled = _modules.CanInspectCoreSelection;
+            }
+
             status.IsVisible = true;
             if (candidate is not { } choice)
             {
                 status.Text = FoxUi.T(
-                    "برای این مسیر انتخاب هسته گزارش نشده است. ابتدا یک پروفایل عادی سازگار را انتخاب کنید و وضعیت ماژول‌ها را به‌روزرسانی کنید. JSON واردشده، زنجیره‌ها و TUN خارج از محدودهٔ این گزارش‌اند.",
-                    "No core decision is available for this route. Select a compatible ordinary profile and refresh modules. Imported JSON, chains and TUN are outside this report.");
+                    "برای این مسیر انتخاب هسته گزارش نشده است. ابتدا یک پروفایل عادی سازگار را انتخاب و دوباره بررسی کنید. JSON واردشده، زنجیره‌ها و TUN خارج از محدودهٔ این گزارش‌اند.",
+                    "No core decision is available for this route. Select a compatible ordinary profile and inspect again. Imported JSON, chains and TUN are outside this report.");
                 return;
             }
             var name = choice.Core == ECoreType.Xray ? "Xray" : "sing-box";

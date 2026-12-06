@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="module_battery_saver_title">توفير البطارية</string>
+
+    <string name="module_battery_saver_scope">عند تشغيل توفير البطارية في أندرويد، قد يتخطى التطبيق الفحص التلقائي الاختياري للاتصال الجديد. لا يُعاد الفحص المتخطى في الاتصال نفسه ولا يُحسب تنفيذًا. لا تتغير الفحوصات اليدوية أو حماية VPN.</string>
+
+    <string name="module_battery_saver_no_live">لا تتوفر نتيجة فحص مباشرة بعد.</string>
+
+    <string name="module_battery_saver_no_skip">لم يُبلّغ عن تخطي الفحص بسبب توفير البطارية لهذا الاتصال. لا يوضح ذلك حالة توفير البطارية الآن.</string>
+
+    <string name="module_battery_saver_skipped">تم تخطي الفحص التلقائي الاختياري لهذا الاتصال لأن توفير البطارية في أندرويد كان مفعّلًا.</string>
+
+</resources>

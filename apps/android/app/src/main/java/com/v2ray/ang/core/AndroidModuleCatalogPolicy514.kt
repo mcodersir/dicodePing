@@ -19,7 +19,7 @@ internal class AndroidModuleCatalogPolicy514 private constructor(private val ent
     private data class Entry(
         val dependencies: Set<String>, val conflicts: Set<String>, val support: List<Rule>,
         val reconnect: String, val offlineAction: Boolean, val developerLocationFixture: Boolean,
-        val checkHistoryAction: Boolean, val troubleshootAction: Boolean,
+        val checkHistoryAction: Boolean, val troubleshootAction: Boolean, val batterySaverAction: Boolean,
     )
 
     fun capability(scope: Scope, module: Module): Outcome {
@@ -108,6 +108,18 @@ internal class AndroidModuleCatalogPolicy514 private constructor(private val ent
         return row.platforms == setOf("android") && row.modes == setOf("local_lab") &&
             row.ownership == null && row.cores == null &&
             row.capabilities == setOf("android_offline_route_preflight") && row.result == "code_backed"
+    }
+
+    fun supportsBatterySaverStatus(): Boolean {
+        val entry = entries["battery_saver"] ?: return false
+        if (!entry.batterySaverAction || entry.reconnect != "none" ||
+            entry.dependencies.isNotEmpty() || entry.conflicts.isNotEmpty()
+        ) return false
+        val row = entry.support.singleOrNull() ?: return false
+        return row.platforms == setOf("android") && row.modes == setOf("local_lab") &&
+            row.ownership == null && row.cores == null &&
+            row.capabilities == setOf("android_active_optional_check_receipt") &&
+            row.result == "code_backed"
     }
 
     private enum class ViolationKind { Unsupported, MissingDependency, Conflict }
@@ -205,8 +217,13 @@ internal class AndroidModuleCatalogPolicy514 private constructor(private val ent
                     row.get("effect")?.asString == "local_lab" &&
                     row.get("lifecycle")?.asString == "lazy" &&
                     row.get("permissions")?.strings() == emptySet<String>()
+                val batterySaverAction = id == "battery_saver" &&
+                    row.get("activation")?.asString == "explicit_action" &&
+                    row.get("effect")?.asString == "local_lab" &&
+                    row.get("lifecycle")?.asString == "lazy" &&
+                    row.get("permissions")?.strings() == emptySet<String>()
                 id to Entry(requireNotNull(row.values("dependencies")), requireNotNull(row.values("conflicts")),
-                    support, reconnect, offlineAction, developerLocationFixture, checkHistoryAction, troubleshootAction)
+                    support, reconnect, offlineAction, developerLocationFixture, checkHistoryAction, troubleshootAction, batterySaverAction)
             }
             val entries = rows.toMap()
             require(entries.size == rows.size)
