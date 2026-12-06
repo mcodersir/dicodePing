@@ -1,5 +1,6 @@
 package com.v2ray.ang.ui.modules
 
+import android.os.Build
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.*
@@ -32,6 +33,41 @@ import org.junit.Test
 
 class ModulesActivityTest {
     @get:Rule val compose = createEmptyComposeRule()
+
+    @Test fun androidVpnLockdownSearchUsesCanonicalAndLocalizedNamesAndHidesForUnrelatedQuery() {
+        val request = LauncherManager.connectionRequestVersion()
+        ActivityScenario.launch(ModulesActivity::class.java).use { scenario ->
+            var localizedTitle = ""
+            var initialStatus = ""
+            var emptyLabel = ""
+            scenario.onActivity {
+                localizedTitle = it.getString(R.string.module_lockdown_title)
+                initialStatus = it.getString(if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q)
+                    R.string.module_lockdown_api else R.string.module_lockdown_not_checked)
+                emptyLabel = it.getString(R.string.module_manager_empty)
+            }
+            val search = compose.onNodeWithTag("modules-search")
+            val status = compose.onNodeWithTag("module-lockdown-status")
+            val settings = compose.onNodeWithTag("module-lockdown-settings")
+            val inspect = compose.onNodeWithTag("module-lockdown-inspect")
+
+            for (query in listOf("kill switch", localizedTitle)) {
+                search.performTextReplacement(query)
+                status.assertTextEquals(initialStatus)
+                settings.assertHasClickAction()
+                if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) inspect.assertDoesNotExist()
+                else inspect.assertHasClickAction()
+                compose.onNodeWithText(emptyLabel).assertDoesNotExist()
+            }
+
+            search.performTextReplacement("zzunrelated514key")
+            status.assertDoesNotExist()
+            settings.assertDoesNotExist()
+            inspect.assertDoesNotExist()
+            compose.onNodeWithText(emptyLabel).assertExists()
+            assertEquals(request, LauncherManager.connectionRequestVersion())
+        }
+    }
 
     @Test fun localNetworkSearchOpensExistingVpnLanPreferenceWithoutEditingOrConnecting() {
         val instrumentation = InstrumentationRegistry.getInstrumentation()

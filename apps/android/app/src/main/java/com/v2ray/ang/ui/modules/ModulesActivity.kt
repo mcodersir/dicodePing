@@ -277,6 +277,8 @@ class ModulesActivity : BaseComponentActivity() {
             val showBatterySaver = AndroidModuleCatalogPolicy514.current.supportsBatterySaverStatus() &&
                 moduleMatches(query, stringResource(R.string.module_battery_saver_title),
                     stringResource(R.string.module_battery_saver_scope), "battery saver power saver")
+            val showVpnLockdown = moduleMatches(query, stringResource(R.string.module_lockdown_title),
+                "", "kill switch kill-switch lockdown")
             val showGps = moduleMatches(query, stringResource(R.string.dicode_mock_gps_title), stringResource(R.string.connection_modules_mock_summary), "GPS")
             val showSplitTunnel = moduleMatches(query, stringResource(R.string.title_pref_per_app_proxy),
                 stringResource(R.string.summary_pref_per_app_proxy), "split tunneling per-app bypass allowlist")
@@ -301,7 +303,7 @@ class ModulesActivity : BaseComponentActivity() {
                     } else null,
                     singleLine = true,
                 )
-                AndroidModuleRuntimeStatusCard514(showBatterySaver = showBatterySaver)
+                AndroidModuleRuntimeStatusCard514(showBatterySaver = showBatterySaver, showVpnLockdown = showVpnLockdown)
                 if (showSmartEngine) {
                     SmartEnginePreview(smartProfile, snapshot, smartState, !saving,
                         onApply = { smartReview = it }, onRemove = { smartRemoval = it }, onProfile = { smartProfile = it })
@@ -407,7 +409,7 @@ class ModulesActivity : BaseComponentActivity() {
                     }
                 }
                 if (routing.isEmpty() && !showCheck && !showGps && !showReport && !showJson &&
-                    !showTroubleshooter && !showSplitTunnel && !showLanAccess && !showBatterySaver && !showSmartEngine) Text(stringResource(R.string.module_manager_empty))
+                    !showTroubleshooter && !showSplitTunnel && !showLanAccess && !showBatterySaver && !showSmartEngine && !showVpnLockdown) Text(stringResource(R.string.module_manager_empty))
             }
         }
     }

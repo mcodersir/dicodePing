@@ -43,7 +43,7 @@ import java.util.UUID
 
 /** Reads only an already-running daemon. Opening this card never starts a service or probe. */
 @Composable
-internal fun AndroidModuleRuntimeStatusCard514(showBatterySaver: Boolean = false) {
+internal fun AndroidModuleRuntimeStatusCard514(showBatterySaver: Boolean = false, showVpnLockdown: Boolean = true) {
     val context = LocalContext.current.applicationContext
     val owner = LocalLifecycleOwner.current
     var status by remember { mutableStateOf<AndroidModuleStatus514.Snapshot?>(null) }
@@ -132,7 +132,7 @@ internal fun AndroidModuleRuntimeStatusCard514(showBatterySaver: Boolean = false
         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(stringResource(R.string.module_manager_live_title),
                 modifier = Modifier.semantics { heading() }, style = MaterialTheme.typography.titleMedium)
-            AndroidVpnLockdownCard514()
+            if (showVpnLockdown) AndroidVpnLockdownCard514()
             val live = status
             if (showBatterySaver) AndroidBatterySaverCard514(live)
             if (live == null) {

@@ -11,6 +11,7 @@ import android.os.Build
 import android.os.ParcelFileDescriptor
 import android.os.SystemClock
 import androidx.core.content.ContextCompat
+import androidx.test.core.app.ActivityScenario
 import androidx.test.platform.app.InstrumentationRegistry
 import com.tencent.mmkv.MMKV
 import com.v2ray.ang.AppConfig
@@ -22,7 +23,9 @@ import com.v2ray.ang.handler.MmkvManager
 import com.v2ray.ang.helper.MessageHelper
 import com.v2ray.ang.service.AppliedVpnSplitTunnel
 import com.v2ray.ang.service.VpnSplitMode
+import com.v2ray.ang.ui.perappproxy.PerAppProxyActivity
 import org.junit.Assert.*
+import org.junit.Assume.assumeTrue
 import org.junit.Test
 import java.net.InetAddress
 import java.net.ServerSocket
@@ -39,8 +42,8 @@ class SplitTunnelOwnedVpn514Test {
     @Suppress("DEPRECATION")
     @Test fun allowlistAppliesToItsExactVpnAndLeavesNoReceiptAfterStopOrFailedReplacement() {
         val instrumentation = InstrumentationRegistry.getInstrumentation()
-        assertEquals("Use only the explicitly opted-in, disposable API 36 emulator",
-            "true", InstrumentationRegistry.getArguments().getString("dicodeOwnedSplitVpnApi36"))
+        assumeTrue("Requires explicit opt-in on a disposable, offline API 36 emulator",
+            InstrumentationRegistry.getArguments().getString("dicodeOwnedSplitVpnApi36") == "true")
         assertEquals(36, Build.VERSION.SDK_INT)
         val context = instrumentation.targetContext
         val ownerUid = context.applicationInfo.uid
@@ -150,6 +153,8 @@ class SplitTunnelOwnedVpn514Test {
                 network.singleUid == shellUid && network.singleUid != ownerUid)
             assertEquals(AppliedVpnSplitTunnel(VpnSplitMode.AllowSelected, 1, expectedUnavailable),
                 requestStatus(5_000)?.splitTunnel)
+            assertEquals("The same Android interface must still own the receipt after the nonce round trip",
+                network, osVpn())
             requireOfflineCarrier()
             return network
         }
@@ -163,6 +168,7 @@ class SplitTunnelOwnedVpn514Test {
         }
 
         var createdGuid: String? = null
+        var foreground: ActivityScenario<PerAppProxyActivity>? = null
         ContextCompat.registerReceiver(context, receiver, IntentFilter(AppConfig.BROADCAST_ACTION_ACTIVITY),
             ContextCompat.RECEIVER_NOT_EXPORTED)
         try {
@@ -170,6 +176,9 @@ class SplitTunnelOwnedVpn514Test {
             assertTrue(preferences.encode(ModulePreferenceRecord.KEY, manualRecord.encode()))
             boolKeys.forEach { (key, value) -> assertTrue(preferences.encode(key, value)) }
             stringKeys.forEach { (key, value) -> assertTrue(preferences.encode(key, value)) }
+            // The real launcher starts a foreground service. Keep the existing local-only
+            // app picker resumed, like a normal visible caller, without toggling any setting.
+            foreground = ActivityScenario.launch(PerAppProxyActivity::class.java)
             // Only a reserved IPv4 loopback endpoint. No HTTP, DNS, shell networking or packet probes.
             ServerSocket(0, 4, InetAddress.getByName("127.0.0.1")).use { upstream ->
                 val guid = MmkvManager.encodeServerConfig("", ProfileItem(configType = EConfigType.SOCKS,
@@ -228,6 +237,7 @@ class SplitTunnelOwnedVpn514Test {
                 else preferences.encode(AppConfig.PREF_PER_APP_PROXY_SET, oldPackages)
                 if (previousRecord == null) preferences.removeValueForKey(ModulePreferenceRecord.KEY)
                 else preferences.encode(ModulePreferenceRecord.KEY, previousRecord)
+                foreground?.close()
             }
         }
     }
