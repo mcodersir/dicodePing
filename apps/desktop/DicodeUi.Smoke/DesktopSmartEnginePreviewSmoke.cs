@@ -123,19 +123,32 @@ internal static class DesktopSmartEnginePreviewSmoke
         {
             window.Show(); window.Measure(size); window.Arrange(new Rect(size));
             var selector = Find<ComboBox>("modulesSmartProfile");
+            var review = Find<Button>("modulesSmartReview");
+            var cancel = Find<Button>("modulesSmartCancel");
             var apply = Find<Button>("modulesSmartApply");
             var result = Find<TextBlock>("modulesSmartResult");
             var expected = config.GuiItem.ReadModulePreferences();
             var before = File.ReadAllBytes(path);
-            if (apply.IsEnabled || string.IsNullOrEmpty(AutomationProperties.GetName(apply)))
-                throw new Exception("Custom must not offer an unlabelled or enabled Smart Engine apply");
+            if (review.IsEnabled || apply.IsEnabled || apply.IsVisible ||
+                new[] { review, apply, cancel }.Any(b => string.IsNullOrEmpty(AutomationProperties.GetName(b))))
+                throw new Exception("Custom must not offer an unlabelled or enabled Smart Engine confirmation");
 
             selector.SelectedIndex = 2;  // Security, which proposes enabling ads.
-            Wait(() => apply.IsEnabled);
+            Wait(() => review.IsEnabled);
+            if (!ReferenceEquals(expected, config.GuiItem.ReadModulePreferences()) ||
+                !before.SequenceEqual(File.ReadAllBytes(path)) || apply.IsVisible)
+                throw new Exception("Choosing a preset wrote preferences or exposed confirmation before review");
+            BeginReview();
             if (!ReferenceEquals(expected, config.GuiItem.ReadModulePreferences()) ||
                 !before.SequenceEqual(File.ReadAllBytes(path)))
-                throw new Exception("Choosing a preset wrote preferences without an explicit action");
+                throw new Exception("Review wrote preferences before confirmation");
+            cancel.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            Wait(() => review.IsEnabled && !apply.IsVisible && (result.Text ?? "").Contains("nothing was saved"));
+            if (!ReferenceEquals(expected, config.GuiItem.ReadModulePreferences()) ||
+                !before.SequenceEqual(File.ReadAllBytes(path)) || CoreManager.Instance.IsRunning)
+                throw new Exception("Cancelling the actual review changed settings or the running core");
 
+            BeginReview();
             config.IndexId = raw;       // Change the underlying route after rendering the plan.
             apply.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             Wait(() => result.IsVisible && (result.Text ?? "").Contains("route or preferences changed"));
@@ -145,14 +158,16 @@ internal static class DesktopSmartEnginePreviewSmoke
 
             config.IndexId = managed;
             Find<Button>("modulesRefresh").RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-            Wait(() => apply.IsEnabled);
+            Wait(() => review.IsEnabled);
+            BeginReview();
             config.GuiItem.BlockManagedUdp443 = true; // Another surface updates an unrelated setting.
             apply.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             Wait(() => result.IsVisible && (result.Text ?? "").Contains("route or preferences changed"));
             if (config.GuiItem.BlockManagedAdvertisingDomains || !before.SequenceEqual(File.ReadAllBytes(path)))
                 throw new Exception("A superseded preference revision was accepted");
 
-            Wait(() => apply.IsEnabled);
+            Wait(() => review.IsEnabled);
+            BeginReview();
             var priorRevision = config.GuiItem.ReadModulePreferences().Values;
             apply.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             apply.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
@@ -170,13 +185,20 @@ internal static class DesktopSmartEnginePreviewSmoke
             if (reloaded.GuiItem.ReadModulePreferences().Values != priorRevision ||
                 config.GuiItem.ReadModulePreferences().Values != priorRevision || undo.IsEnabled || CoreManager.Instance.IsRunning)
                 throw new Exception("Undo failed to restore the prior choices without a reconnect");
+
+            void BeginReview()
+            {
+                review.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                Wait(() => apply.IsVisible && apply.IsEnabled && cancel.IsVisible && cancel.IsEnabled && !review.IsVisible &&
+                    !selector.IsEnabled && (Find<TextBlock>("modulesSmartSummary").Text ?? "").Contains("Nothing has been saved yet"));
+            }
         }
         finally
         {
             ResUI.Culture = previousCulture;
             window.Close();
         }
-        Console.WriteLine("PASS Smart Engine explicit apply: Custom no-op, raw/stale refusal, re-confirmation, persisted module preferences and exact revision Undo");
+        Console.WriteLine("PASS Smart Engine explicit review: Custom no-op, real cancel without a write, raw/stale refusal, re-confirmation, persisted module preferences and exact revision Undo");
     }
 
     private static string AddFixture(EConfigType type)

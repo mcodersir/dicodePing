@@ -19,7 +19,7 @@ internal class AndroidModuleCatalogPolicy514 private constructor(private val ent
     private data class Entry(
         val dependencies: Set<String>, val conflicts: Set<String>, val support: List<Rule>,
         val reconnect: String, val offlineAction: Boolean, val developerLocationFixture: Boolean,
-        val checkHistoryAction: Boolean, val troubleshootAction: Boolean, val batterySaverAction: Boolean,
+        val checkHistoryAction: Boolean, val troubleshootAction: Boolean, val batterySaverAction: Boolean, val smartAction: Boolean, val lanAction: Boolean,
     )
 
     fun capability(scope: Scope, module: Module): Outcome {
@@ -122,6 +122,23 @@ internal class AndroidModuleCatalogPolicy514 private constructor(private val ent
             row.result == "code_backed"
     }
 
+    fun supportsSmartReview(): Boolean = localExplicitReview("smart_engine",
+        setOf("android_owned_route_smart_review", "explicit_module_action")) { it.smartAction }
+
+    fun supportsLanPreference(): Boolean = localExplicitReview("local_network_access",
+        setOf("android_saved_lan_preference", "explicit_module_action")) { it.lanAction }
+
+    private fun localExplicitReview(id: String, capabilities: Set<String>, admitted: (Entry) -> Boolean): Boolean {
+        val entry = entries[id] ?: return false
+        if (!admitted(entry) || entry.reconnect != "none" ||
+            entry.dependencies.isNotEmpty() || entry.conflicts.isNotEmpty()
+        ) return false
+        val row = entry.support.singleOrNull { "android" in it.platforms.orEmpty() } ?: return false
+        return row.platforms == setOf("android") && row.modes == setOf("local_lab") &&
+            row.ownership == null && row.cores == null &&
+            row.capabilities == capabilities && row.result == "code_backed"
+    }
+
     private enum class ViolationKind { Unsupported, MissingDependency, Conflict }
     private data class Violation(val module: String, val kind: ViolationKind, val related: String? = null)
 
@@ -222,8 +239,13 @@ internal class AndroidModuleCatalogPolicy514 private constructor(private val ent
                     row.get("effect")?.asString == "local_lab" &&
                     row.get("lifecycle")?.asString == "lazy" &&
                     row.get("permissions")?.strings() == emptySet<String>()
+                val explicitReview = row.get("activation")?.asString == "explicit_action" &&
+                    row.get("effect")?.asString == "local_lab" &&
+                    row.get("lifecycle")?.asString == "lazy" &&
+                    row.get("permissions")?.strings() == emptySet<String>()
                 id to Entry(requireNotNull(row.values("dependencies")), requireNotNull(row.values("conflicts")),
-                    support, reconnect, offlineAction, developerLocationFixture, checkHistoryAction, troubleshootAction, batterySaverAction)
+                    support, reconnect, offlineAction, developerLocationFixture, checkHistoryAction, troubleshootAction, batterySaverAction,
+                    explicitReview && id == "smart_engine", explicitReview && id == "local_network_access")
             }
             val entries = rows.toMap()
             require(entries.size == rows.size)

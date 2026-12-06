@@ -24,9 +24,9 @@
       "version": 1,
       "category": "smart_engine",
       "lifecycle": "lazy",
-      "verification": "none",
+      "verification": "source_inventory",
       "permissions": [],
-      "effect": "unimplemented",
+      "effect": "local_lab",
       "reconnect": "none",
       "dependencies": [],
       "conflicts": [],
@@ -36,8 +36,44 @@
           "default": false
         }
       },
-      "support": [],
-      "notes": "Requested; no qualified Module Manager adapter."
+      "support": [
+        {
+          "platform": [
+            "windows",
+            "linux",
+            "macos"
+          ],
+          "mode": [
+            "local_lab"
+          ],
+          "ownership": null,
+          "core": null,
+          "capabilities": [
+            "owned_desktop_smart_review",
+            "explicit_module_action"
+          ],
+          "result": "code_backed",
+          "reason": "local_reviewed_smart_preferences_only"
+        },
+        {
+          "platform": [
+            "android"
+          ],
+          "mode": [
+            "local_lab"
+          ],
+          "ownership": null,
+          "core": null,
+          "capabilities": [
+            "android_owned_route_smart_review",
+            "explicit_module_action"
+          ],
+          "result": "code_backed",
+          "reason": "android_reviewed_route_smart_only"
+        }
+      ],
+      "notes": "Explicit Smart preference review, cancellation, confirmation and Undo on supported app-owned paths only. Changes require the next compatible connection where indicated; no immediate restart, health proof, imported JSON mutation, or blanket automatic optimization.",
+      "activation": "explicit_action"
     },
     {
       "id": "successful_connection_memory",
@@ -999,9 +1035,9 @@
       "version": 1,
       "category": "traffic",
       "lifecycle": "lazy",
-      "verification": "none",
+      "verification": "source_inventory",
       "permissions": [],
-      "effect": "unimplemented",
+      "effect": "local_lab",
       "reconnect": "none",
       "dependencies": [],
       "conflicts": [],
@@ -1011,8 +1047,26 @@
           "default": false
         }
       },
-      "support": [],
-      "notes": "Requested; no qualified Module Manager adapter."
+      "support": [
+        {
+          "platform": [
+            "android"
+          ],
+          "mode": [
+            "local_lab"
+          ],
+          "ownership": null,
+          "core": null,
+          "capabilities": [
+            "android_saved_lan_preference",
+            "explicit_module_action"
+          ],
+          "result": "code_backed",
+          "reason": "android_lan_preference_only"
+        }
+      ],
+      "notes": "Android local read of the saved VPN LAN preference and navigation to its existing setting. Native route-plan mapping for Force/Auto/No VPN paths is tested separately; this cannot claim local reachability, active traffic, firewall, sharing or lockdown.",
+      "activation": "explicit_action"
     },
     {
       "id": "gaming_mode",

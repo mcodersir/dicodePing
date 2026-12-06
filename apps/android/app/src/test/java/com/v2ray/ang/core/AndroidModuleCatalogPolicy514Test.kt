@@ -56,6 +56,19 @@ class AndroidModuleCatalogPolicy514Test {
         assertFalse(AndroidModuleCatalogPolicy514.fromJson(root.toString()).supportsBatterySaverStatus())
     }
 
+    @Test fun smartAndLanAllowOnlyTheirExplicitLocalAndroidRows() {
+        assertTrue(AndroidModuleCatalogPolicy514.current.supportsSmartReview())
+        assertTrue(AndroidModuleCatalogPolicy514.current.supportsLanPreference())
+        val root = JsonParser.parseString(ModuleCatalogData514.Json).asJsonObject
+        val rows = root.getAsJsonArray("modules")
+        val smart = rows.first { it.asJsonObject.get("id").asString == "smart_engine" }.asJsonObject
+        smart.addProperty("activation", "automatic")
+        assertFalse(AndroidModuleCatalogPolicy514.fromJson(root.toString()).supportsSmartReview())
+        val lan = rows.first { it.asJsonObject.get("id").asString == "local_network_access" }.asJsonObject
+        lan.getAsJsonArray("support")[0].asJsonObject.add("core", JsonParser.parseString("[\"xray\"]"))
+        assertFalse(AndroidModuleCatalogPolicy514.fromJson(root.toString()).supportsLanPreference())
+    }
+
     @Test fun resolvesActualOwnershipAndIndependentDiagnostics() {
         val policy = AndroidModuleCatalogPolicy514.current
         assertEquals(Outcome.NextConnection, policy.capability(owned, Module.Ads))

@@ -301,32 +301,19 @@ class CoreVpnService : VpnService(), ServiceControl {
             .maxByOrNull { (_, caps) -> if (caps.hasCapability(android.net.NetworkCapabilities.NET_CAPABILITY_VALIDATED)) 1 else 0 }?.first
         if (carrier != null) builder.setUnderlyingNetworks(arrayOf(carrier))
         val vpnConfig = SettingsManager.getCurrentVpnInterfaceAddressConfig()
-        val bypassLan = SettingsManager.routingRulesetsBypassLan()
+        val lanPolicy = SettingsManager.routingRulesetsLanPolicy()
 
         // Configure IPv4 settings
         val fox = com.v2ray.ang.core.FoxAccounts.resolveProfile(this, MmkvManager.getSelectServer()?.let { MmkvManager.decodeServerConfig(it) }) != null
         builder.setMtu(if (fox) minOf(SettingsManager.getVpnMtu(), 1400) else SettingsManager.getVpnMtu())
         builder.addAddress(vpnConfig.ipv4Client, 30)
 
-        // Configure routing rules
-        if (bypassLan) {
-            AppConfig.ROUTED_IP_LIST.forEach {
-                val addr = it.split('/')
-                builder.addRoute(addr[0], addr[1].toInt())
-            }
-        } else {
-            builder.addRoute("0.0.0.0", 0)
-        }
-
-        // Configure IPv6 if enabled
-        if (ipv6) {
-            builder.addAddress(vpnConfig.ipv6Client, 126)
-            if (bypassLan) {
-                builder.addRoute("2000::", 3) // Currently only 1/8 of total IPv6 is in use
-            } else {
-                builder.addRoute("::", 0)
-            }
-        }
+        configureVpnLanRoutes(
+            decision = lanPolicy,
+            ipv6 = ipv6,
+            addIpv6Address = { builder.addAddress(vpnConfig.ipv6Client, 126) },
+            addRoute = { address, prefix -> builder.addRoute(address, prefix) },
+        )
 
         // Configure DNS servers
         //if (MmkvManager.decodeSettingsBool(AppConfig.PREF_LOCAL_DNS_ENABLED) == true) {

@@ -120,13 +120,28 @@ internal sealed partial class ConnectionModulesView : UserControl
         };
         var smartSummary = new TextBlock { Name = "modulesSmartSummary", TextWrapping = TextWrapping.Wrap, FontSize = 13 };
         var smartRows = new StackPanel { Name = "modulesSmartRows", Spacing = 6 };
+        var smartReview = new Button
+        {
+            Name = "modulesSmartReview",
+            Content = FoxUi.T("بازبینی پیشنهادها", "Review suggestions"),
+            HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Stretch,
+        };
+        var smartCancel = new Button
+        {
+            Name = "modulesSmartCancel",
+            Content = FoxUi.T("لغو بازبینی", "Cancel review"),
+            HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Stretch,
+            IsVisible = false,
+        };
         var smartApply = new Button
         {
             Name = "modulesSmartApply",
-            Content = FoxUi.T("ذخیرهٔ پیشنهادهای نمایش‌داده‌شده", "Save displayed suggestions"),
+            Content = FoxUi.T("تأیید و ذخیرهٔ پیشنهادها", "Confirm and save suggestions"),
+            IsVisible = false,
             HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Stretch,
         };
-        Avalonia.Automation.AutomationProperties.SetName(smartApply, smartApply.Content?.ToString());
+        foreach (var button in new[] { smartReview, smartApply, smartCancel })
+            Avalonia.Automation.AutomationProperties.SetName(button, button.Content?.ToString());
         var undo = new Button
         {
             Name = "modulesUndo", Content = FoxUi.T("بازگردانی آخرین تغییر", "Undo last change"),
@@ -136,14 +151,17 @@ internal sealed partial class ConnectionModulesView : UserControl
         smartResult.Name = "modulesSmartResult";
         smartResult.IsVisible = false;
         DisplayedProposal? displayed = null;
+        DisplayedProposal? underReview = null;
         CancellationTokenSource? activeApply = null;
         var smartCard = Card("◎", "پیشنهاد هوشمند ماژول‌ها", "Smart Engine preview",
-            "انتخاب حالت چیزی ذخیره نمی‌کند. برای پذیرش پیشنهادهای همین مسیر، دکمهٔ ذخیره را بزنید. اگر بررسی خودکار را روشن کنید، بعد از اتصال یک درخواست اندازه‌گیری به مقصد تست تأخیرِ تنظیم‌شده فرستاده می‌شود. اتصال فعلی دوباره برقرار نمی‌شود.",
-            "Choosing a profile saves nothing. Use Save to accept the shown suggestions for this route. Enabling the automatic check sends one delay request to the configured test destination after connecting. The current connection will not restart.",
+            "انتخاب حالت یا بازبینی چیزی ذخیره نمی‌کند. تأیید، فقط پیشنهادهای سازگار را برای اتصال سازگار بعدی ذخیره می‌کند و اتصال فعلی را دوباره راه نمی‌اندازد. اگر بررسی خودکار را روشن کنید، پس از اتصال یک درخواست به مقصد تست تأخیرِ تنظیم‌شده فرستاده می‌شود.",
+            "Choosing a profile or reviewing saves nothing. Confirmation stores eligible preferences for the next compatible connection without restarting the current one. Enabling the automatic check sends one request to the configured delay-test destination after connecting.",
             smartMode);
         ((StackPanel)smartCard.Child!).Children.Add(smartSummary);
         ((StackPanel)smartCard.Child!).Children.Add(smartRows);
+        ((StackPanel)smartCard.Child!).Children.Add(smartReview);
         ((StackPanel)smartCard.Child!).Children.Add(smartApply);
+        ((StackPanel)smartCard.Child!).Children.Add(smartCancel);
         ((StackPanel)smartCard.Child!).Children.Add(undo);
         ((StackPanel)smartCard.Child!).Children.Add(smartResult);
         var privacyHeading = Text("حریم خصوصی", "Privacy", 17);
@@ -219,6 +237,8 @@ internal sealed partial class ConnectionModulesView : UserControl
         void Filter()
         {
             var query = SearchKey(search.Text);
+            smartCard.IsVisible = _modules.CanReviewSmartEngine && filters.SelectedIndex != 2 &&
+                (query.Length == 0 || SearchKey("پیشنهاد هوشمند ماژول‌ها smart engine presets").Contains(query, StringComparison.OrdinalIgnoreCase));
             foreach (var item in privacy.Concat(route))
                 item.Card.IsVisible =
                     (query.Length == 0 || item.Search.Contains(query, StringComparison.OrdinalIgnoreCase)) &&
@@ -255,7 +275,7 @@ internal sealed partial class ConnectionModulesView : UserControl
                 (query.Length == 0 || SearchKey("بازیابی ذخیره نقطه بازگشت module settings recovery checkpoint").Contains(query, StringComparison.OrdinalIgnoreCase));
             structure.IsVisible = filters.SelectedIndex != 2 &&
                 (query.Length == 0 || SearchKey("بررسی ساختار کانفیگ JSON configuration structure check").Contains(query, StringComparison.OrdinalIgnoreCase));
-            empty.IsVisible = !privacyHeading.IsVisible && !routeHeading.IsVisible && !labHeading.IsVisible &&
+            empty.IsVisible = !smartCard.IsVisible && !privacyHeading.IsVisible && !routeHeading.IsVisible && !labHeading.IsVisible &&
                 !primaryLifecycle.IsVisible && !troubleshooter.IsVisible && !manualRouting.IsVisible && !secureDns.IsVisible && !coreSelection.IsVisible && !report.IsVisible && !structure.IsVisible && recovery?.IsVisible != true;
         }
 
@@ -294,7 +314,8 @@ internal sealed partial class ConnectionModulesView : UserControl
         {
             UpdateStatus();
             Filter();
-            smartMode.IsEnabled = refresh.IsEnabled = !_syncing;
+            smartMode.IsEnabled = !_syncing && underReview is null;
+            refresh.IsEnabled = !_syncing && underReview is null;
 
             var index = smartMode.SelectedIndex;
             var mode = index >= 0 && index < smartProfiles.Length ? smartProfiles[index].Mode : DesktopSmartEngineProfile.Custom;
@@ -302,15 +323,23 @@ internal sealed partial class ConnectionModulesView : UserControl
             var capability = CurrentCapability;
             var preview = DesktopSmartEnginePlanner.Preview(mode, baseline.Values, capability);
             displayed = new(SelectedRoute, capability, baseline, preview);
-            smartApply.IsEnabled = !_syncing && preview.Rows.Any(row => row.EligibleChange.HasValue);
-            undo.IsEnabled = !_syncing && _undo is { } history && ReferenceEquals(history.Saved, baseline);
+            smartReview.IsVisible = underReview is null;
+            smartReview.IsEnabled = _modules.CanReviewSmartEngine && !_syncing && underReview is null &&
+                preview.Rows.Any(row => row.EligibleChange.HasValue);
+            smartApply.IsVisible = smartCancel.IsVisible = underReview is not null;
+            smartApply.IsEnabled = smartCancel.IsEnabled = _modules.CanReviewSmartEngine && !_syncing && underReview is not null;
+            undo.IsEnabled = _modules.CanReviewSmartEngine && !_syncing && underReview is null &&
+                _undo is { } history && ReferenceEquals(history.Saved, baseline);
 
-            smartSummary.Text = preview.Rows.Any(row => row.EligibleChange.HasValue)
-                ? FoxUi.T("پیشنهادهای قابل تغییر برای مسیر بررسی‌شده. وضعیت فعلی اتصال اندازه‌گیری نشده است.",
-                    "Suggestions available for the checked route. Current connection effects have not been measured.")
-                : FoxUi.T("برای مسیر بررسی‌شده تغییری پیشنهاد نمی‌شود.", "No changes are suggested for the checked route.");
+            smartSummary.Text = underReview is not null
+                ? FoxUi.T("این پیشنهادها برای بازبینی ثابت شده‌اند. هنوز چیزی ذخیره نشده است.",
+                    "These are the fixed suggestions under review. Nothing has been saved yet.")
+                : preview.Rows.Any(row => row.EligibleChange.HasValue)
+                    ? FoxUi.T("پیشنهادهای قابل تغییر برای مسیر بررسی‌شده. وضعیت فعلی اتصال اندازه‌گیری نشده است.",
+                        "Suggestions available for the checked route. Current connection effects have not been measured.")
+                    : FoxUi.T("برای مسیر بررسی‌شده تغییری پیشنهاد نمی‌شود.", "No changes are suggested for the checked route.");
             smartRows.Children.Clear();
-            foreach (var row in preview.Rows)
+            foreach (var row in (underReview?.Preview ?? preview).Rows)
             {
                 var line = new TextBlock
                 {
@@ -339,13 +368,31 @@ internal sealed partial class ConnectionModulesView : UserControl
             smartResult.IsVisible = false;
             await RefreshAndUpdate();
         };
+        smartReview.Click += (_, _) =>
+        {
+            if (_syncing || !smartReview.IsEnabled || underReview is not null ||
+                displayed is not { } plan || !plan.Preview.Rows.Any(row => row.EligibleChange.HasValue))
+                return;
+            underReview = plan;
+            smartResult.IsVisible = false;
+            UpdateAndFilter();
+            smartCancel.Focus();
+        };
+        smartCancel.Click += (_, _) =>
+        {
+            if (_syncing || !smartCancel.IsEnabled || underReview is null) return;
+            underReview = null;
+            smartResult.Text = FoxUi.T("بازبینی لغو شد؛ چیزی ذخیره نشد.", "Review cancelled; nothing was saved.");
+            smartResult.IsVisible = true;
+            UpdateAndFilter();
+            smartReview.Focus();
+        };
         smartApply.Click += async (_, _) =>
         {
-            // Capture the exact rendered plan before any UI refresh or asynchronous lookup.
-            if (_syncing || !smartApply.IsEnabled || displayed is not { } accepted ||
-                !accepted.Preview.Rows.Any(row => row.EligibleChange.HasValue))
-                return;
-
+            // Never replace a reviewed plan with the one most recently computed in the background.
+            if (_syncing || !smartApply.IsEnabled || underReview is not { } accepted) return;
+            underReview = null;
+            smartResult.IsVisible = false;
             _syncing = true;
             using var cancel = new CancellationTokenSource();
             activeApply = cancel;
@@ -406,7 +453,7 @@ internal sealed partial class ConnectionModulesView : UserControl
         };
         undo.Click += async (_, _) =>
         {
-            if (_syncing || _undo is not { } entry ||
+            if (_syncing || !undo.IsEnabled || _undo is not { } entry ||
                 !ReferenceEquals(entry.Saved, _config.GuiItem.ReadModulePreferences())) return;
             _syncing = true;
             UpdateAndFilter();
@@ -433,6 +480,7 @@ internal sealed partial class ConnectionModulesView : UserControl
         {
             statusLocale?.Dispose();
             statusLocale = null;
+            underReview = null;
             activeApply?.Cancel();
         };
         _refreshCapabilityUi = RefreshAndUpdate;

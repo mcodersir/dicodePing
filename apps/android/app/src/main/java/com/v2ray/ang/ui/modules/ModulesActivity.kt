@@ -280,7 +280,10 @@ class ModulesActivity : BaseComponentActivity() {
             val showGps = moduleMatches(query, stringResource(R.string.dicode_mock_gps_title), stringResource(R.string.connection_modules_mock_summary), "GPS")
             val showSplitTunnel = moduleMatches(query, stringResource(R.string.title_pref_per_app_proxy),
                 stringResource(R.string.summary_pref_per_app_proxy), "split tunneling per-app bypass allowlist")
-            val showLanAccess = moduleMatches(query, stringResource(R.string.title_pref_vpn_bypass_lan),
+            val showSmartEngine = AndroidModuleCatalogPolicy514.current.supportsSmartReview() &&
+                moduleMatches(query, stringResource(R.string.smart_preview_title), "", "smart engine profiles")
+            val showLanAccess = AndroidModuleCatalogPolicy514.current.supportsLanPreference() &&
+                moduleMatches(query, stringResource(R.string.title_pref_vpn_bypass_lan),
                 stringResource(R.string.module_lan_settings_summary), "local network access LAN bypass")
             Column(
                 Modifier.fillMaxSize().padding(insets).verticalScroll(rememberScrollState())
@@ -299,10 +302,18 @@ class ModulesActivity : BaseComponentActivity() {
                     singleLine = true,
                 )
                 AndroidModuleRuntimeStatusCard514(showBatterySaver = showBatterySaver)
-                if (query.isBlank()) {
+                if (showSmartEngine) {
                     SmartEnginePreview(smartProfile, snapshot, smartState, !saving,
                         onApply = { smartReview = it }, onRemove = { smartRemoval = it }, onProfile = { smartProfile = it })
                     smartMessage?.let { Text(stringResource(it), modifier = Modifier.testTag("smart-apply-status")) }
+                    if (smartUndo != null) {
+                        TextButton(onClick = { undoSmart(smartUndo) }, enabled = !saving,
+                            modifier = Modifier.testTag("smart-undo")) {
+                            Text(stringResource(R.string.module_manager_undo_preference))
+                        }
+                    }
+                }
+                if (query.isBlank()) {
                     AndroidModuleDomainExceptionsCard514(!saving)
                     AndroidModuleCheckpointCard514(snapshot, !saving) { restored ->
                         snapshot = restored
@@ -310,12 +321,6 @@ class ModulesActivity : BaseComponentActivity() {
                         smartUndoState.clear()
                         smartMessage = null
                         uiScope.launch { refreshSmart() }
-                    }
-                    if (smartUndo != null) {
-                        TextButton(onClick = { undoSmart(smartUndo) }, enabled = !saving,
-                            modifier = Modifier.testTag("smart-undo")) {
-                            Text(stringResource(R.string.module_manager_undo_preference))
-                        }
                     }
                 }
                 if (snapshot == null) {
@@ -402,7 +407,7 @@ class ModulesActivity : BaseComponentActivity() {
                     }
                 }
                 if (routing.isEmpty() && !showCheck && !showGps && !showReport && !showJson &&
-                    !showTroubleshooter && !showSplitTunnel && !showLanAccess && !showBatterySaver) Text(stringResource(R.string.module_manager_empty))
+                    !showTroubleshooter && !showSplitTunnel && !showLanAccess && !showBatterySaver && !showSmartEngine) Text(stringResource(R.string.module_manager_empty))
             }
         }
     }

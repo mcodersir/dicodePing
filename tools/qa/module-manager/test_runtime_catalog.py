@@ -188,6 +188,22 @@ class RuntimeCatalog(unittest.TestCase):
         plan = contract.plan(Snapshot(0, frozenset()), selected, {"iran_smart_routing": True})
         self.assertEqual(dict(plan.decisions)["iran_smart_routing"].reason, "explicit_user_action_required")
 
+    def test_smart_and_lan_routes_never_auto_apply_explicit_review(self):
+        contract = Contract(projection(self.catalog))
+        desktop = Context("windows", "local_lab", "measurement", "none",
+                          frozenset({"owned_desktop_smart_review", "explicit_module_action"}))
+        mobile = Context("android", "local_lab", "measurement", "none",
+                         frozenset({"android_owned_route_smart_review", "explicit_module_action"}))
+        lan = Context("android", "local_lab", "measurement", "none",
+                      frozenset({"android_saved_lan_preference", "explicit_module_action"}))
+        for module, context in (("smart_engine", desktop), ("smart_engine", mobile),
+                                ("local_network_access", lan)):
+            self.assertEqual(contract.support(module, context).state, "code_backed")
+            plan = contract.plan(Snapshot(0, frozenset()), context, {module: True})
+            self.assertFalse(plan.allowed)
+            self.assertEqual(dict(plan.decisions)[module].reason, "explicit_user_action_required")
+        self.assertEqual(contract.support("local_network_access", desktop).reason, "unsupported_path")
+
     def test_invalid_module_cannot_enter_either_projection(self):
         broken = copy.deepcopy(self.catalog)
         broken["modules"].append(broken["modules"][0])
