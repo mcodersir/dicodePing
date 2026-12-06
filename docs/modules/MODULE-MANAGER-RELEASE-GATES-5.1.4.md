@@ -77,6 +77,22 @@ not the final executable or any user network.
   test exercised the real screen and verified no automatic reconnect.
   [Desktop CI](https://github.com/mcodersir/dicodePing/actions/runs/47591549925),
   [Android CI](https://github.com/mcodersir/dicodePing/actions/runs/47591549900).
+- [x] Development Smart Engine Apply/Cancel/Undo reached the supported
+  app-owned route on both apps. The Android emulator proved the eligible
+  generated Xray route consumed the setting on the next compatible connection.
+  This is not qualification for imported JSON, proxy chains, or all presets and
+  cores. [Desktop CI](https://github.com/mcodersir/dicodePing/actions/runs/47586774039),
+  [Android CI](https://github.com/mcodersir/dicodePing/actions/runs/47586774021).
+- [x] Reopened module status and stop cleanup were exercised by real Android
+  daemon instrumentation on `2b95ac57`. The same CI run verified a test-signed
+  5.1.2 upgrade with preserved data, not official signing.
+  [Android CI](https://github.com/mcodersir/dicodePing/actions/runs/47594751140).
+- [x] Desktop Persian and English module review rejects a stale profile
+  selection after an A → B → A switch. The setting does not start a core.
+  [Desktop CI](https://github.com/mcodersir/dicodePing/actions/runs/47596339223).
+- [ ] Desktop recovery still needs independent Windows proof. The prepared
+  configuration checks and ready-selection refusals are not proof that network
+  changes already in flight can be rolled back.
 - [ ] The controlled WARP and Community Configs scenarios are not mobile
   network or ISP field results. Those field results are not release gates;
   document the boundary without marking live behavior as passed.
