@@ -26,6 +26,7 @@ internal sealed class DesktopCoreExitEvidence<TOwner> where TOwner : class
     private long? _readySession;
     private bool _exitObserved;
     private DesktopPreparedPrimaryConfig? _prepared;
+    private DesktopReadyPrimaryExit<TOwner>? _issuedReceipt;
 
     public void BeginPrimary(TOwner owner)
     {
@@ -35,6 +36,7 @@ internal sealed class DesktopCoreExitEvidence<TOwner> where TOwner : class
             _primary = owner;
             _readySession = null;
             _prepared = null;
+            _issuedReceipt = null;
             _exitObserved = false;
         }
     }
@@ -62,10 +64,15 @@ internal sealed class DesktopCoreExitEvidence<TOwner> where TOwner : class
             _exitObserved = true;
             var prepared = _prepared;
             _prepared = null;
-            return _readySession is { } acceptedSession
-                ? new(DesktopCoreExitKind.ReadyPrimary, new(owner, acceptedSession, prepared))
-                : new(DesktopCoreExitKind.StartingPrimary);
+            if (_readySession is not { } acceptedSession) return new(DesktopCoreExitKind.StartingPrimary);
+            _issuedReceipt = new(owner, acceptedSession, prepared);
+            return new(DesktopCoreExitKind.ReadyPrimary, _issuedReceipt);
         }
+    }
+
+    internal bool IsCurrentReadyExit(DesktopReadyPrimaryExit<TOwner> receipt)
+    {
+        lock (_gate) return ReferenceEquals(_issuedReceipt, receipt);
     }
 
     public void RetirePrimary()
@@ -75,6 +82,7 @@ internal sealed class DesktopCoreExitEvidence<TOwner> where TOwner : class
             _primary = null;
             _readySession = null;
             _prepared = null;
+            _issuedReceipt = null;
             _exitObserved = false;
         }
     }

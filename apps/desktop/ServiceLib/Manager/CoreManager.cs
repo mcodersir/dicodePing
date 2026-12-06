@@ -44,6 +44,17 @@ public class CoreManager
         && (_foxProcess is null || !_foxProcess.HasExited);
     public event Func<int, Task>? UnexpectedExit;
 
+    // No OS effects, launcher or lifecycle calls are allowed from here. The
+    // old integer event remains untouched until a later fenced commit exists.
+    internal Task<DesktopRecoveryStageResult> StageDesktopRecoveryAsync(
+        DesktopReadyPrimaryExit<ProcessService> receipt, CancellationToken cancellation = default) =>
+        DesktopRecoveryStage.PrepareAsync(receipt.PreparedConfig,
+            () => AppManager.Instance.Config,
+            () => ReferenceEquals(Volatile.Read(ref _processService), receipt.Owner) &&
+                !receipt.Owner.StopRequested && receipt.Session == SessionId &&
+                Volatile.Read(ref _intentionalStopDepth) == 0 && _exitEvidence.IsCurrentReadyExit(receipt),
+            () => SQLiteHelper.Instance, cancellation);
+
     public async Task<bool> VerifyTrafficAsync(CancellationToken token = default)
     {
         if (!IsRunning) return false;

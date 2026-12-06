@@ -34,8 +34,20 @@ internal sealed class DesktopPreparedPrimaryConfig(DesktopActiveSelection select
             main.OriginalActiveSelection is not { } selected || !IsEligible(main, null, live) ||
             TryDigest(emittedText) is not { } hash || !selected.IsCurrent(live))
             return null;
-        return new(selected, main.RunCoreType, hash);
+        return new(selected, main.RunCoreType, hash)
+        {
+            RequestedPort = main.RequestedLocalPort,
+            RoutingId = main.RoutingItem?.Id,
+            EffectivePort = main.AppConfig.Inbound.FirstOrDefault(item =>
+                item.Protocol == nameof(EInboundProtocol.socks))?.LocalPort ?? 0,
+        };
     }
+
+    internal DesktopActiveSelection Selection => selection;
+    internal ECoreType Core => core;
+    internal int RequestedPort { get; private init; }
+    internal string? RoutingId { get; private init; }
+    internal int EffectivePort { get; private init; }
 
     internal bool IsCurrent(Config live) => selection.IsCurrent(live);
 

@@ -9,6 +9,28 @@ public class Logging
     private static readonly Logger _logger1 = LogManager.GetLogger("Log1");
     private static readonly Logger _logger2 = LogManager.GetLogger("Log2");
 
+    private static readonly AsyncLocal<int> QuietPreparationDepth = new();
+    internal static bool IsQuietPreparation => QuietPreparationDepth.Value != 0;
+
+    // Only the calling asynchronous preparation flow is quiet. Do not use
+    // this for runtime startup, child-process diagnostics, or process-wide UI.
+    internal static IDisposable BeginQuietPreparation() => new QuietPreparation();
+
+    private sealed class QuietPreparation : IDisposable
+    {
+        private readonly int _previous = QuietPreparationDepth.Value;
+        private bool _disposed;
+
+        public QuietPreparation() => QuietPreparationDepth.Value = _previous + 1;
+
+        public void Dispose()
+        {
+            if (_disposed) return;
+            _disposed = true;
+            QuietPreparationDepth.Value = _previous;
+        }
+    }
+
     public static void Setup()
     {
         LoggingConfiguration config = new();
@@ -32,7 +54,7 @@ public class Logging
 
     public static void SaveLog(string strContent)
     {
-        if (!LogManager.IsLoggingEnabled())
+        if (IsQuietPreparation || !LogManager.IsLoggingEnabled())
         {
             return;
         }
@@ -46,7 +68,7 @@ public class Logging
 
     public static void SaveLog(string strTitle, Exception ex)
     {
-        if (!LogManager.IsLoggingEnabled())
+        if (IsQuietPreparation || !LogManager.IsLoggingEnabled())
         {
             return;
         }

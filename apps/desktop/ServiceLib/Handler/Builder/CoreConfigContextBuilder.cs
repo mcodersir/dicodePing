@@ -33,12 +33,25 @@ public class CoreConfigContextBuilder
     ///     Builds a <see cref="CoreConfigContext" /> for the given node, resolves its proxy map,
     ///     and processes outbound nodes referenced by routing rules.
     /// </summary>
-    public static async Task<CoreConfigContextBuilderResult> Build(Config config, ProfileItem node)
+    public static Task<CoreConfigContextBuilderResult> Build(Config config, ProfileItem node) =>
+        BuildImpl(config, node, null);
+
+    // Non-null only after recovery has captured one explicit ordinary route.
+    // Avoid fallback writes or virtual subscription chain resolution here.
+    internal static Task<CoreConfigContextBuilderResult> BuildRecoveryCandidate(
+        Config snapshot, ProfileItem node, RoutingItem explicitRouting, FullConfigTemplateItem? template, DNSItem? dns) =>
+        BuildImpl(snapshot, node, new RecoveryRows(explicitRouting, template, dns));
+
+    private sealed record RecoveryRows(RoutingItem Routing, FullConfigTemplateItem? Template, DNSItem? Dns);
+
+    private static async Task<CoreConfigContextBuilderResult> BuildImpl(
+        Config config, ProfileItem node, RecoveryRows? recovery)
     {
+        var staging = recovery is not null;
         config = JsonUtils.DeepCopy(config);
         if (Utils.IsWindows() && config.TunModeItem.EnableTun && config.CoreBasicItem.BindInterface.IsNullOrEmpty())
             config.CoreBasicItem.BindInterface = PhysicalUplink.Find();
-        node = FoxProfiles.ForConnection(await FoxProfiles.ResolveLocalAsync(node));
+        if (!staging) node = FoxProfiles.ForConnection(await FoxProfiles.ResolveLocalAsync(node));
         if (FoxProfiles.Read(node) is not null) config.TunModeItem.Mtu = Math.Min(config.TunModeItem.Mtu > 0 ? config.TunModeItem.Mtu : 1400, 1400);
         var runCoreType = AppManager.Instance.GetCoreType(node, node.ConfigType);
         var coreType = runCoreType == ECoreType.sing_box ? ECoreType.sing_box : ECoreType.Xray;
@@ -49,12 +62,12 @@ public class CoreConfigContextBuilder
             RunCoreType = runCoreType,
             AllProxiesMap = [],
             AppConfig = config,
-            FullConfigTemplate = await AppManager.Instance.GetFullConfigTemplateItem(coreType),
+            FullConfigTemplate = recovery is null ? await AppManager.Instance.GetFullConfigTemplateItem(coreType) : recovery.Template,
             IsTunEnabled = config.TunModeItem.EnableTun,
             SimpleDnsItem = config.SimpleDNSItem,
             ProtectDomainList = [],
-            RawDnsItem = await AppManager.Instance.GetDNSItem(coreType),
-            RoutingItem = await ConfigHandler.GetDefaultRouting(config),
+            RawDnsItem = recovery is null ? await AppManager.Instance.GetDNSItem(coreType) : recovery.Dns,
+            RoutingItem = recovery?.Routing ?? await ConfigHandler.GetDefaultRouting(config),
             IsWindows = Utils.IsWindows(),
             IsMacOS = Utils.IsMacOS(),
             IsLinux = Utils.IsLinux(),
@@ -62,7 +75,9 @@ public class CoreConfigContextBuilder
             ProtectCoreTypeList = config.TunModeItem.EnableTun ? [ECoreType.Xray, ECoreType.sing_box] : []
         };
         var validatorResult = NodeValidatorResult.Empty();
-        var (actNode, nodeValidatorResult) = await ResolveNodeAsync(context, node);
+        // The staging caller has already ruled out non-built-in outbound
+        // tags and a subscription chain. Never synthesize one during staging.
+        var (actNode, nodeValidatorResult) = await ResolveNodeAsync(context, node, includeSubChain: !staging);
         if (!nodeValidatorResult.Success)
         {
             return new CoreConfigContextBuilderResult(context, nodeValidatorResult);
