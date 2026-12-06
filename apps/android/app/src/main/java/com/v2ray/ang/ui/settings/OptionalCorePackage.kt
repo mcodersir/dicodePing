@@ -71,11 +71,11 @@ private suspend fun stageVerifiedOptionalPackage(
                 }
             }
         }
-        val flag = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) PackageManager.GET_SIGNING_CERTIFICATES else PackageManager.GET_SIGNATURES
+        val flag = PackageManager.GET_SIGNING_CERTIFICATES
         val app = pm.getPackageInfo(context.packageName, flag)
         val candidate = pm.getPackageArchiveInfo(file.absolutePath, flag) ?: return@withContext null
         if (!OptionalCorePackagePolicy.compatible(
-                app.packageName, candidate.packageName, app.coreVersionCode(), candidate.coreVersionCode(),
+                app.packageName, candidate.packageName, app.longVersionCode, candidate.longVersionCode,
                 version, candidate.versionName, app.coreSignerDigests(), candidate.coreSignerDigests(),
             )
         ) return@withContext null
@@ -92,12 +92,7 @@ private suspend fun stageVerifiedOptionalPackage(
     }
 }
 
-@Suppress("DEPRECATION")
-private fun PackageInfo.coreVersionCode(): Long =
-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) longVersionCode else versionCode.toLong()
-
-@Suppress("DEPRECATION")
 private fun PackageInfo.coreSignerDigests(): Set<String> =
-    (if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) signingInfo?.apkContentsSigners else signatures).orEmpty().map { signature ->
+    signingInfo?.apkContentsSigners.orEmpty().map { signature ->
         MessageDigest.getInstance("SHA-256").digest(signature.toByteArray()).joinToString("") { "%02x".format(it) }
     }.toSet()

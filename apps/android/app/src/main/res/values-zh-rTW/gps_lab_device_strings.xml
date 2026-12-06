@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="gps_lab_device_heading">裝置 GPS（讀取一次）</string>
+    <string name="gps_lab_mock_heading">測試位置（模擬）</string>
+    <string name="gps_lab_device_privacy">只有在你輕觸時才會讀取一次新的衛星定位。應用程式不會儲存、複製或傳送此位置。這與 IP 位置或瀏覽器位置無關。</string>
+    <string name="gps_lab_device_blocked">讀取裝置 GPS 前，請停止模擬定位。</string>
+    <string name="gps_lab_device_read">讀取裝置 GPS</string>
+    <string name="gps_lab_device_result">裝置 GPS：%1$s</string>
+    <string name="gps_lab_device_reading">正在等候新的衛星定位…</string>
+    <string name="gps_lab_device_permission">取得衛星定位需要精確位置權限。</string>
+    <string name="gps_lab_device_unavailable">裝置 GPS 無法使用。請確認已開啟定位服務。</string>
+    <string name="gps_lab_device_timeout">12 秒內未取得新的衛星定位。請到視野較開闊的地方再試一次。</string>
+    <string name="gps_lab_device_mocked">Android 將這次定位標記為模擬。應用程式不會顯示實際位置。</string>
+</resources>
