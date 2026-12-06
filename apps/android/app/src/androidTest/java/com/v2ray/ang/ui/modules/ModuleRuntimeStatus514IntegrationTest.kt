@@ -20,6 +20,7 @@ import com.v2ray.ang.core.ModulePreferenceRecord
 import com.v2ray.ang.dto.entities.ProfileItem
 import com.v2ray.ang.enums.EConfigType
 import com.v2ray.ang.handler.MmkvManager
+import com.v2ray.ang.helper.MessageHelper
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -93,6 +94,26 @@ class ModuleRuntimeStatus514IntegrationTest {
                     compose.onNodeWithTag("module-runtime-connection_route_check")
                         .assertTextContains(optOutLabel, substring = true)
                     compose.onNodeWithTag("module-runtime-recent-check-0").assertDoesNotExist()
+
+                    // Model a transition in the UI while the owned old daemon can still answer.
+                    // Neither the previous active row nor a history refresh may restore it.
+                    MessageHelper.sendMsg2UI(ctx, AppConfig.MSG_STATE_CONNECTING, "")
+                    MessageHelper.sendMsg2UI(ctx, AppConfig.MSG_MODULE_RUNTIME_CHANGED, "")
+                    awaitEvent(AppConfig.MSG_MODULE_RUNTIME_CHANGED)
+                    compose.waitUntil(5_000) { compose.onAllNodesWithTag(tag).fetchSemanticsNodes().isEmpty() }
+                    compose.waitForIdle()
+                    compose.onNodeWithTag(tag).assertDoesNotExist()
+
+                    // Only a new running notification allows a fresh authoritative read.
+                    MessageHelper.sendMsg2UI(ctx, AppConfig.MSG_STATE_RUNNING, "")
+                    compose.waitUntil(7_500) { compose.onAllNodesWithTag(tag).fetchSemanticsNodes().isNotEmpty() }
+                    compose.onNodeWithTag(tag).assertTextContains(activeLabel, substring = true)
+
+                    // A failed launch likewise must not present the old successful state.
+                    MessageHelper.sendMsg2UI(ctx, AppConfig.MSG_STATE_START_FAILURE, "")
+                    awaitEvent(AppConfig.MSG_STATE_START_FAILURE)
+                    compose.waitUntil(5_000) { compose.onAllNodesWithTag(tag).fetchSemanticsNodes().isEmpty() }
+
                     LauncherManager.stopService(ctx)
                     awaitEvent(AppConfig.MSG_STATE_STOP_SUCCESS)
                     compose.waitUntil(5_000) { compose.onAllNodesWithTag(tag).fetchSemanticsNodes().isEmpty() }

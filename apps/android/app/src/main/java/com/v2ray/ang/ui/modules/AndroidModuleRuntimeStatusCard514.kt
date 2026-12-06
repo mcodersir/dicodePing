@@ -47,7 +47,13 @@ internal fun AndroidModuleRuntimeStatusCard514() {
     LaunchedEffect(context, owner) {
         owner.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
             var pending: String? = null
+            var refreshAllowed = true
+            fun invalidate() {
+                pending = null
+                status = null
+            }
             fun request() {
+                invalidate()
                 val nonce = UUID.randomUUID().toString()
                 pending = nonce
                 MessageHelper.sendMsg2Service(context, AppConfig.MSG_MODULE_RUNTIME_REQUEST, nonce)
@@ -60,13 +66,17 @@ internal fun AndroidModuleRuntimeStatusCard514() {
                             pending = null
                             status = AndroidModuleStatus514.decode(intent.getStringExtra("content").orEmpty())
                         }
+                        AppConfig.MSG_STATE_CONNECTING, AppConfig.MSG_STATE_START_FAILURE,
                         AppConfig.MSG_STATE_NOT_RUNNING, AppConfig.MSG_STATE_STOP_SUCCESS -> {
-                            pending = null
-                            status = null
+                            // A previous connection cannot keep claiming its modules are active.
+                            refreshAllowed = false
+                            invalidate()
                         }
-                        AppConfig.MSG_STATE_START_SUCCESS, AppConfig.MSG_STATE_START_FAILURE,
-                        AppConfig.MSG_STATE_CONNECTING, AppConfig.MSG_STATE_RUNNING,
-                        AppConfig.MSG_MODULE_RUNTIME_CHANGED -> request()
+                        AppConfig.MSG_STATE_START_SUCCESS, AppConfig.MSG_STATE_RUNNING -> {
+                            refreshAllowed = true
+                            request()
+                        }
+                        AppConfig.MSG_MODULE_RUNTIME_CHANGED -> if (refreshAllowed) request()
                     }
                 }
             }
@@ -77,6 +87,7 @@ internal fun AndroidModuleRuntimeStatusCard514() {
                 request()
                 awaitCancellation()
             } finally {
+                invalidate()
                 context.unregisterReceiver(receiver)
             }
         }
