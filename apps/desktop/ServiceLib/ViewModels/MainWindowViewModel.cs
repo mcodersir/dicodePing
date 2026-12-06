@@ -387,11 +387,12 @@ public partial class MainWindowViewModel : MyReactiveObject
         await ConfigHandler.InitBuiltinFullConfigTemplate(_config);
         await ProfileExManager.Instance.Init();
         await CoreManager.Instance.Init(_config, UpdateHandler);
-        CoreManager.Instance.UnexpectedExit += RecoverUnexpectedCoreExitAsync;
+        CoreManager.Instance.RecoveryExit += RecoverUnexpectedCoreExitAsync;
         EntryHopService.Failed += async () => {
             var selected = await AppManager.Instance.GetProfileItem(_config.IndexId);
             if (selected is not null && _config.EntryHopItem.Applies(selected)) {
-                await CoreManager.Instance.CoreStop(); await RecoverUnexpectedCoreExitAsync(-1);
+                await CoreManager.Instance.CoreStop();
+                await RecoverUnexpectedCoreExitAsync(DesktopRecoveryExit.FromEntryHop());
             }
         };
         await CertPemManager.Instance.Init(_config);
@@ -831,22 +832,30 @@ public partial class MainWindowViewModel : MyReactiveObject
         await ProfilesViewModel.RefreshServers();
     }
 
-    private async Task RecoverUnexpectedCoreExitAsync(int exitCode)
+    private readonly record struct RecoveryRetry(DesktopRecoveryExit Exit, long Intent);
+
+    private async Task RecoverUnexpectedCoreExitAsync(DesktopRecoveryExit exit)
     {
-        if (!_connectionDesired || Volatile.Read(ref _lastRecoveryIntent) == Volatile.Read(ref _connectionIntentVersion)
-            || Interlocked.Exchange(ref _unexpectedExitRecovery, 1) == 1)
+        var disposition = DesktopRecoveryIntake.Classify(exit);
+        var intentVersion = Volatile.Read(ref _connectionIntentVersion);
+        if (disposition == DesktopRecoveryIntakeDisposition.Ignore || !_connectionDesired ||
+            Volatile.Read(ref _lastRecoveryIntent) == intentVersion ||
+            Interlocked.Exchange(ref _unexpectedExitRecovery, 1) == 1)
         {
             return;
         }
         try
         {
-            var intentVersion = Volatile.Read(ref _connectionIntentVersion);
+            if (intentVersion != Volatile.Read(ref _connectionIntentVersion)) return;
             Interlocked.Exchange(ref _lastRecoveryIntent, intentVersion);
-            Logging.SaveLog($"TUN watchdog: unexpected core exit {exitCode}; recovering the requested connection.");
+            Logging.SaveLog($"TUN watchdog: unexpected core exit {exit.ExitCode}; recovering the requested connection.");
             await Task.Delay(1200);
             if (_connectionDesired && intentVersion == Volatile.Read(ref _connectionIntentVersion) && !CoreManager.Instance.IsRunning)
             {
-                await Reload(forceStart: true);
+                if (disposition == DesktopRecoveryIntakeDisposition.Stage)
+                    await ReloadCoreAsync(forceStart: true, new RecoveryRetry(exit, intentVersion));
+                else
+                    await Reload(forceStart: true);
             }
         }
         finally
@@ -880,7 +889,9 @@ public partial class MainWindowViewModel : MyReactiveObject
         NoticeManager.Instance.Enqueue(ResUI.DicodeTunDisconnected);
     }
 
-    public async Task Reload(bool forceStart = false)
+    public Task Reload(bool forceStart = false) => ReloadCoreAsync(forceStart, null);
+
+    private async Task ReloadCoreAsync(bool forceStart, RecoveryRetry? retry)
     {
         // Settings, selection, subscription refreshes and background jobs may ask for a
         // reload.  They are allowed to replace an already-running core, but must never
@@ -890,11 +901,24 @@ public partial class MainWindowViewModel : MyReactiveObject
             return;
         }
 
-        var intentVersion = Interlocked.Read(ref _connectionIntentVersion);
-        // Explicit connection callers await the actual replacement, including when a
-        // background reload already owns the gate. Returning early reports a false
-        // connection failure and lets a second start race the queued replacement.
-        if (forceStart)
+        var intentVersion = retry?.Intent ?? Interlocked.Read(ref _connectionIntentVersion);
+        var scopedReceipt = retry?.Exit.Primary.ReadyPrimary;
+        var core = CoreManager.Instance;
+        bool RetryStillCurrent() => scopedReceipt is not null &&
+            _connectionDesired && intentVersion == Interlocked.Read(ref _connectionIntentVersion) &&
+            scopedReceipt.PreparedConfig?.IsCurrent(AppManager.Instance.Config) == true &&
+            core.IsCurrentRecoveryReceipt(scopedReceipt) && !core.IsRunning;
+
+        if (retry is { } known)
+        {
+            // A typed veto never enters legacy lookup, startup, cleanup, or OS
+            // work. Continuing the old path is not a staged launch permit.
+            if (DesignMode || !await DesktopRecoveryIntake.TryEnterExistingReloadAsync(
+                    _reloadSemaphore, known.Exit, RetryStillCurrent, receipt => core.StageDesktopRecoveryAsync(receipt)))
+                return;
+        }
+        // Explicit callers must wait for an in-flight replacement to finish.
+        else if (forceStart)
         {
             await _reloadSemaphore.WaitAsync();
         }
@@ -912,6 +936,7 @@ public partial class MainWindowViewModel : MyReactiveObject
 
         try
         {
+            if (retry.HasValue && !RetryStillCurrent()) return;
             SetReloadEnabled(false);
 
             RxSchedulers.MainThreadScheduler.Schedule(() =>
@@ -921,13 +946,21 @@ public partial class MainWindowViewModel : MyReactiveObject
                     TabMainSelectedIndex = 0;
                 }
             });
-            var profileItem = await ConfigHandler.GetDefaultServer(_config);
+            // The default lookup can change the selection on missing rows.
+            // An existing receipt-bound retry never gets that fallback.
+            var profileItem = scopedReceipt is not null
+                ? await AppManager.Instance.GetProfileItem(scopedReceipt.PreparedConfig!.Selection.IndexId)
+                : await ConfigHandler.GetDefaultServer(_config);
+            if (retry.HasValue && (!RetryStillCurrent() || profileItem is null ||
+                !string.Equals(profileItem.IndexId, scopedReceipt?.PreparedConfig?.Selection.IndexId, StringComparison.Ordinal)))
+                return;
             if (profileItem == null)
             {
                 NoticeManager.Instance.Enqueue(ResUI.CheckServerSettings);
                 return;
             }
             if (!await StatusBarViewModel.EnsureTunPermissionAsync()) return;
+            if (retry.HasValue && !RetryStillCurrent()) return;
             var allResult = await CoreConfigContextBuilder.BuildAll(_config, profileItem);
             if (NoticeManager.Instance.NotifyValidatorResult(allResult.CombinedValidatorResult) && !allResult.Success)
             {
@@ -939,12 +972,15 @@ public partial class MainWindowViewModel : MyReactiveObject
                 return;
             }
 
+            var enteredLegacyLoad = false;
             await Task.Run(async () =>
             {
-                if (!_connectionDesired || intentVersion != Interlocked.Read(ref _connectionIntentVersion))
+                if (!_connectionDesired || intentVersion != Interlocked.Read(ref _connectionIntentVersion) ||
+                    retry.HasValue && !RetryStillCurrent())
                 {
                     return;
                 }
+                enteredLegacyLoad = true;
                 await LoadCore(allResult.MainResult.Context, allResult.PreSocksResult?.Context);
                 if (!_connectionDesired || intentVersion != Interlocked.Read(ref _connectionIntentVersion)) return;
                 if (!CoreManager.Instance.IsRunning) throw new IOException(CoreManager.Instance.LastStartupError ?? ResUI.DicodeTunFailedNotice);
@@ -963,6 +999,7 @@ public partial class MainWindowViewModel : MyReactiveObject
                 if (!_connectionDesired || intentVersion != Interlocked.Read(ref _connectionIntentVersion)) return;
                 await Task.Delay(1000);
             });
+            if (retry.HasValue && !enteredLegacyLoad) return;
             if (!CoreManager.Instance.IsRunning)
             {
                 _connectionDesired = false;

@@ -52,11 +52,15 @@ public class DesktopRecoveryStageTests
             var proof = DesktopPreparedPrimaryConfig.Capture(expectedContext, ECoreType.Xray, Assert.IsType<string>(expected.Data), cfg);
             Assert.NotNull(proof);
 
-            var gate = new DesktopCoreExitEvidence<object>();
-            var owner = new object();
+            var gate = new DesktopCoreExitEvidence<ProcessService>();
+            using var owner = new ProcessService("owned-unstarted-fixture", "", dataDir, false, false, null, null);
+            using var reload = new SemaphoreSlim(1);
             gate.BeginPrimary(owner);
             Assert.True(gate.MarkReady(owner, 1, chainRunning: true, proof));
-            var receipt = gate.ObservePrimaryExit(owner, 1).ReadyPrimary!;
+            var observation = gate.ObservePrimaryExit(owner, 1);
+            var receipt = observation.ReadyPrimary!;
+            var signal = DesktopRecoveryExit.FromPrimary(-9, observation);
+            Assert.Equal(DesktopRecoveryIntakeDisposition.Stage, DesktopRecoveryIntake.Classify(signal));
             Assert.True(gate.IsCurrentReadyExit(receipt));
             Assert.False(gate.IsCurrentReadyExit(receipt with { }));
 
@@ -68,6 +72,11 @@ public class DesktopRecoveryStageTests
             Assert.Equal(requestedPort, cfg.Inbound[0].LocalPort);
             Assert.Equal(route.Id, result.Candidate.RoutingItem!.Id);
             Assert.Same(receipt.PreparedConfig, proof);
+            // A match is allowed to return to the existing reload boundary.
+            // There is no launcher or OS callback inside this production gate.
+            Assert.True(await EnterExistingReload());
+            Assert.Equal(0, reload.CurrentCount);
+            reload.Release();
             Assert.Equal(filesBefore.Keys.Order(), Directory.GetFiles(dataDir, "*", SearchOption.AllDirectories).Order());
             foreach (var (file, before) in filesBefore)
                 Assert.Equal(before, await File.ReadAllBytesAsync(file, token));
@@ -75,8 +84,12 @@ public class DesktopRecoveryStageTests
             original.Address = "127.0.0.2";
             await store.ReplaceAsync(original);
             Assert.Equal(DesktopRecoveryStageKind.ConfigurationChanged, (await Stage()).Kind);
+            Assert.False(await EnterExistingReload());
+            Assert.Equal(1, reload.CurrentCount);
             await store.DeleteAsync(original);
             Assert.Equal(DesktopRecoveryStageKind.MissingProfile, (await Stage()).Kind);
+            Assert.False(await EnterExistingReload());
+            Assert.Equal(1, reload.CurrentCount);
 
             original.Address = "127.0.0.1";
             await store.InsertAsync(original);
@@ -92,15 +105,27 @@ public class DesktopRecoveryStageTests
             await store.UpdateAsync(route);
             Assert.Equal(DesktopRecoveryStageKind.NoUniqueActiveRouting, (await Stage()).Kind);
 
+            // The real intake waits for the reload gate before reading anything.
+            // A selection change while queued must keep the legacy body unreachable.
+            await reload.WaitAsync(token);
+            var queued = EnterExistingReload();
+            Assert.False(queued.IsCompleted);
             cfg.IndexId = "another-profile";
+            reload.Release();
+            Assert.False(await queued);
+            Assert.Equal(1, reload.CurrentCount);
             cfg.IndexId = id;
+            Assert.False(await EnterExistingReload());
             Assert.Equal(DesktopRecoveryStageKind.Stale, (await Stage()).Kind);
             gate.RetirePrimary();
             Assert.False(gate.IsCurrentReadyExit(receipt));
+            Assert.False(await EnterExistingReload());
             Assert.Equal("owned fixture; do not modify", await File.ReadAllTextAsync(activeFile, token));
 
             Task<DesktopRecoveryStageResult> Stage() => DesktopRecoveryStage.PrepareAsync(
                 receipt.PreparedConfig, () => AppManager.Instance.Config, () => gate.IsCurrentReadyExit(receipt), () => store, token);
+            Task<bool> EnterExistingReload() => DesktopRecoveryIntake.TryEnterExistingReloadAsync(
+                reload, signal, () => gate.IsCurrentReadyExit(receipt), _ => Stage());
         }
         finally
         {
@@ -109,6 +134,21 @@ public class DesktopRecoveryStageTests
             Environment.SetEnvironmentVariable("DICODE_DATA_DIR", previousData);
             Directory.Delete(dataDir, recursive: true);
         }
+    }
+
+    [Fact]
+    public void BridgeEntryHopAndUnprovenPrimaryKeepSeparateLegacyDisposition()
+    {
+        Assert.Equal(DesktopRecoveryIntakeDisposition.Legacy,
+            DesktopRecoveryIntake.Classify(DesktopRecoveryExit.FromBridge(-1)));
+        Assert.Equal(DesktopRecoveryIntakeDisposition.Legacy,
+            DesktopRecoveryIntake.Classify(DesktopRecoveryExit.FromEntryHop()));
+        Assert.Equal(DesktopRecoveryIntakeDisposition.Legacy, DesktopRecoveryIntake.Classify(
+            DesktopRecoveryExit.FromPrimary(-1, new(DesktopCoreExitKind.StartingPrimary))));
+        Assert.Equal(DesktopRecoveryIntakeDisposition.Ignore, DesktopRecoveryIntake.Classify(
+            DesktopRecoveryExit.FromPrimary(-1, new(DesktopCoreExitKind.StalePrimary))));
+        Assert.Equal(DesktopRecoveryIntakeDisposition.Ignore, DesktopRecoveryIntake.Classify(
+            DesktopRecoveryExit.FromPrimary(-1, new(DesktopCoreExitKind.DuplicatePrimary))));
     }
 
     [Fact]

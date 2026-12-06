@@ -43,6 +43,15 @@ public class CoreManager
         && (_processPreService is null || !_processPreService.HasExited)
         && (_foxProcess is null || !_foxProcess.HasExited);
     public event Func<int, Task>? UnexpectedExit;
+    internal event Func<DesktopRecoveryExit, Task>? RecoveryExit;
+
+    private Task NotifyUnexpectedExitAsync(DesktopRecoveryExit exit)
+    {
+        // Preserve the original public notification for other consumers.
+        var existing = UnexpectedExit?.Invoke(exit.ExitCode) ?? Task.CompletedTask;
+        var typed = RecoveryExit?.Invoke(exit) ?? Task.CompletedTask;
+        return Task.WhenAll(existing, typed);
+    }
 
     // No OS effects, launcher or lifecycle calls are allowed from here. The
     // old integer event remains untouched until a later fenced commit exists.
@@ -50,10 +59,13 @@ public class CoreManager
         DesktopReadyPrimaryExit<ProcessService> receipt, CancellationToken cancellation = default) =>
         DesktopRecoveryStage.PrepareAsync(receipt.PreparedConfig,
             () => AppManager.Instance.Config,
-            () => ReferenceEquals(Volatile.Read(ref _processService), receipt.Owner) &&
-                !receipt.Owner.StopRequested && receipt.Session == SessionId &&
-                Volatile.Read(ref _intentionalStopDepth) == 0 && _exitEvidence.IsCurrentReadyExit(receipt),
+            () => IsCurrentRecoveryReceipt(receipt),
             () => SQLiteHelper.Instance, cancellation);
+
+    internal bool IsCurrentRecoveryReceipt(DesktopReadyPrimaryExit<ProcessService> receipt) =>
+        ReferenceEquals(Volatile.Read(ref _processService), receipt.Owner) &&
+        !receipt.Owner.StopRequested && receipt.Session == SessionId &&
+        Volatile.Read(ref _intentionalStopDepth) == 0 && _exitEvidence.IsCurrentReadyExit(receipt);
 
     public async Task<bool> VerifyTrafficAsync(CancellationToken token = default)
     {
@@ -415,11 +427,7 @@ public class CoreManager
             {
                 var exit = _exitEvidence.ObservePrimaryExit(proc, SessionId);
                 Logging.SaveLog($"CoreHandler: active core exited unexpectedly with code {exitCode}. Classification: {exit.Kind}.");
-                var handler = UnexpectedExit;
-                if (handler != null)
-                {
-                    _ = handler(exitCode);
-                }
+                _ = NotifyUnexpectedExitAsync(DesktopRecoveryExit.FromPrimary(exitCode, exit));
             }
         };
         return DesktopPreparedPrimaryConfig.Capture(context, coreInfo?.CoreType,
@@ -464,7 +472,7 @@ public class CoreManager
             Logging.SaveLog($"CoreHandler: proxy/TUN bridge exited with code {code}; stopping the full chain. Classification: {exit.Kind}.");
             await CoreStopExclusive();
             } finally { _lifecycleGate.Release(); }
-            if (UnexpectedExit is { } handler) await handler(code);
+            await NotifyUnexpectedExitAsync(DesktopRecoveryExit.FromBridge(code));
         } catch (Exception error) { Logging.SaveLog("Bridge failure cleanup", error); }
     }
 
