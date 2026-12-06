@@ -31,7 +31,7 @@ jobs:
       ASSET_ARCH: ${{ matrix.asset }}
       RETAIN_ENCRYPTED: ${{ contains(github.event.head_commit.message, '[retain-router-514]') }}
       # The candidate is pinned independently of this workflow's tooling commit.
-      ROUTER_SOURCE_SHA: ${{ contains(github.event.head_commit.message, '[retain-router-514]') && '660afcfd9ce0890128884099aabaf68aef8ea228' || github.sha }}
+      ROUTER_SOURCE_SHA: ${{ github.sha }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:

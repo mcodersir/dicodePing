@@ -8,6 +8,15 @@ on:
       source_sha:
         required: true
         type: string
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        required: true
+        type: string
+        default: v5.1.4
+      source_sha:
+        required: true
+        type: string
 permissions: {}
 concurrency:
   group: pages
