@@ -13,4 +13,6 @@
     <string name="smart_preview_target_unchanged">پیشنهاد: حفظ تنظیم ذخیره‌شده</string>
     <string name="smart_preview_saved_unknown">تنظیم ذخیره‌شده: در دسترس نیست</string>
     <string name="smart_preview_comparison">%1$s · %2$s</string>
+    <string name="smart_preview_target_unavailable">برای این مسیر قابل اعمال نیست</string>
+    <string name="smart_preview_graph_constraint">این تغییر با تنظیمات فعلی ماژول‌ها تداخل دارد یا به تنظیم دیگری وابسته است.</string>
 </resources>

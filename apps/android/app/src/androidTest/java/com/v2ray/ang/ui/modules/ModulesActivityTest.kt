@@ -127,15 +127,17 @@ class ModulesActivityTest {
                 compose.waitUntil(5_000) {
                     compose.onAllNodesWithTag("modules-switch-Udp443").fetchSemanticsNodes().isNotEmpty()
                 }
-                var adsOn = ""
+                var adsUnavailable = ""
+                var excludedReason = ""
                 var adsUnchanged = ""
                 var udpUnchanged = ""
                 scenario.onActivity { activity ->
                     val savedOn = activity.getString(R.string.module_manager_saved_on)
                     val savedOff = activity.getString(R.string.module_manager_saved_off)
                     val keep = activity.getString(R.string.smart_preview_target_unchanged)
-                    adsOn = activity.getString(R.string.smart_preview_comparison,
-                        savedOff, activity.getString(R.string.smart_preview_target_on))
+                    adsUnavailable = activity.getString(R.string.smart_preview_comparison,
+                        savedOff, activity.getString(R.string.smart_preview_target_unavailable))
+                    excludedReason = activity.getString(R.string.module_manager_raw_readonly)
                     adsUnchanged = activity.getString(R.string.smart_preview_comparison, savedOff, keep)
                     udpUnchanged = activity.getString(R.string.smart_preview_comparison, savedOn, keep)
                 }
@@ -145,8 +147,15 @@ class ModulesActivityTest {
                     compose.onNodeWithTag("smart-profile-$preset").performScrollTo()
                         .assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.RadioButton))
                         .performClick().assertIsSelected()
+                    val adsExcluded = preset == "Balanced" || preset == "Security"
+                    if (adsExcluded) compose.waitUntil(5_000) {
+                        compose.onAllNodesWithText(excludedReason).fetchSemanticsNodes().isNotEmpty()
+                    }
                     compose.onNodeWithTag("smart-comparison-Ads").performScrollTo()
-                        .assertTextEquals(if (preset == "Balanced" || preset == "Security") adsOn else adsUnchanged)
+                        .assertTextEquals(if (adsExcluded) adsUnavailable else adsUnchanged)
+                    val reason = compose.onNodeWithTag("smart-exclusion-Ads")
+                    if (adsExcluded) reason.performScrollTo().assertTextEquals(excludedReason)
+                    else reason.assertDoesNotExist()
                     compose.onNodeWithTag("smart-comparison-Udp443").performScrollTo().assertTextEquals(udpUnchanged)
                     assertEquals(seeded.encode(), settings.decodeString(ModulePreferenceRecord.KEY))
                     compose.onNodeWithTag("smart-apply").assertDoesNotExist()

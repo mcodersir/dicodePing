@@ -13,4 +13,6 @@
     <string name="smart_preview_target_unchanged">مقترح: الاحتفاظ بالإعداد المحفوظ</string>
     <string name="smart_preview_saved_unknown">الإعداد المحفوظ: غير متاح</string>
     <string name="smart_preview_comparison">%1$s · %2$s</string>
+    <string name="smart_preview_target_unavailable">غير متاح لهذا المسار</string>
+    <string name="smart_preview_graph_constraint">يتعارض هذا التغيير مع إعدادات الوحدات الحالية أو يتطلّب إعداداً آخر.</string>
 </resources>

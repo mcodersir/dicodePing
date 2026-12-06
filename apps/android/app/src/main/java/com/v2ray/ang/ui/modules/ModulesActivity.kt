@@ -25,6 +25,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import com.v2ray.ang.R
 import com.v2ray.ang.core.AndroidManagedModules.Module
+import com.v2ray.ang.core.AndroidManagedModules.Outcome
 import com.v2ray.ang.core.AndroidManagedModules.Snapshot
 import com.v2ray.ang.core.AndroidSmartEnginePlanner
 import com.v2ray.ang.core.AndroidSmartRoutePolicy
@@ -421,10 +422,18 @@ private fun SmartEnginePreview(
             }
             proposal.rows.forEach { row ->
                 val module = (trafficModules + checkModule).first { it.module == row.module }
-                val requested = when (row.requested) {
-                    true -> R.string.smart_preview_target_on
-                    false -> R.string.smart_preview_target_off
-                    null -> R.string.smart_preview_target_unchanged
+                val exclusion = when {
+                    row.requested == null -> null
+                    reason != null -> reason.smartRes()
+                    review == null -> R.string.smart_apply_loading
+                    row.saved == null -> R.string.connection_modules_unavailable
+                    else -> row.capability.smartExclusionRes()
+                }
+                val requested = when {
+                    exclusion != null -> R.string.smart_preview_target_unavailable
+                    row.eligibleChange == true -> R.string.smart_preview_target_on
+                    row.eligibleChange == false -> R.string.smart_preview_target_off
+                    else -> R.string.smart_preview_target_unchanged
                 }
                 val saved = when (row.saved) {
                     true -> R.string.module_manager_saved_on
@@ -438,8 +447,9 @@ private fun SmartEnginePreview(
                         style = MaterialTheme.typography.bodySmall,
                         modifier = Modifier.testTag("smart-comparison-${row.module.name}"),
                     )
-                    if (row.capability == com.v2ray.ang.core.AndroidManagedModules.Outcome.DiagnosticPathUnavailable) {
-                        Text(stringResource(R.string.smart_apply_diagnostic_unavailable), style = MaterialTheme.typography.bodySmall)
+                    if (exclusion != null) {
+                        Text(stringResource(exclusion), style = MaterialTheme.typography.bodySmall,
+                            modifier = Modifier.testTag("smart-exclusion-${row.module.name}"))
                     }
                 }
             }
@@ -455,6 +465,18 @@ private fun SmartEnginePreview(
             }
         }
     }
+}
+
+private fun Outcome?.smartExclusionRes(): Int? = when (this) {
+    Outcome.NextConnection, Outcome.NextReadyEvent, Outcome.Unchanged -> null
+    Outcome.ReadOnlyConfiguration -> R.string.module_manager_raw_readonly
+    Outcome.UnsupportedMode -> R.string.smart_apply_unsupported_mode
+    Outcome.UnsupportedPath -> R.string.smart_apply_additional_core
+    Outcome.BlockRouteUnavailable -> R.string.smart_apply_invalid_route
+    Outcome.DiagnosticPathUnavailable -> R.string.smart_apply_diagnostic_unavailable
+    Outcome.AlreadyEnforced -> R.string.module_runtime_mandatory
+    Outcome.GraphConstraint -> R.string.smart_preview_graph_constraint
+    null -> R.string.module_manager_profile_unknown
 }
 
 private fun AndroidSmartRuntime514.Reason.smartRes(): Int = when (this) {

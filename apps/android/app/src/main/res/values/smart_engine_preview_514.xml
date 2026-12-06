@@ -13,4 +13,6 @@
     <string name="smart_preview_target_unchanged">Suggested: keep saved setting</string>
     <string name="smart_preview_saved_unknown">Saved: unavailable</string>
     <string name="smart_preview_comparison">%1$s · %2$s</string>
+    <string name="smart_preview_target_unavailable">Not offered for this route</string>
+    <string name="smart_preview_graph_constraint">This change conflicts with the current module settings or requires another setting.</string>
 </resources>
