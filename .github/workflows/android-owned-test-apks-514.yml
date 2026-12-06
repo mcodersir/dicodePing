@@ -1,0 +1,244 @@
+name: Android owned enforcement 5.1.4 (isolated QA staging)
+# Only a reviewed fast-forward from the exact frozen source on the fixed staging ref.
+on:
+  push:
+    branches: [qa/android-owned-apks-514]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-owned-test-apks-514-${{ github.sha }}
+  cancel-in-progress: false
+
+jobs:
+  package:
+    if: github.repository == 'mcodersir/dicodePing' && github.ref == 'refs/heads/qa/android-owned-apks-514' && !github.event.created && !github.event.deleted && !github.event.forced && github.event.before == '41bcf41a843aafa00f4dc20531381ceef15b27e1' && startsWith(github.event.head_commit.message, '[android-owned-apks-514] ')
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      SOURCE_SHA: 41bcf41a843aafa00f4dc20531381ceef15b27e1
+      SOURCE_TREE: f75770fb0699b8124e6502d89e4048ccfb1c96bd
+      SOURCE_REF: refs/heads/codex/dev-5.1.4
+      DICODE_GEODATA_PINS: scripts/geodata-pins-5.0.9.json
+      DICODE_ANDROID_XRAY_WRAPPER: 31b8ca3bdab48f1726cbe6951ed83b7edd0a1431
+      DICODE_ANDROID_XRAY_CORE: 15494e07126ff81ca9fbd898aabfeabb9690aa4e
+    steps:
+      - name: Require this exact development ref, source and workflow
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$RUNNER_ENVIRONMENT" == github-hosted && "$GITHUB_EVENT_NAME" == push ]]
+          [[ "$GITHUB_REPOSITORY" == mcodersir/dicodePing && "$GITHUB_REF" == refs/heads/qa/android-owned-apks-514 ]]
+          [[ "$GITHUB_WORKFLOW_REF" == "$GITHUB_REPOSITORY/.github/workflows/android-owned-test-apks-514.yml@$GITHUB_REF" ]]
+          [[ "$GITHUB_SHA" =~ ^[0-9a-f]{40}$ && "$GITHUB_WORKFLOW_SHA" == "$GITHUB_SHA" ]]
+          python3 - <<'PY'
+          import json, os
+          with open(os.environ["GITHUB_EVENT_PATH"], encoding="utf-8") as file:
+              event = json.load(file)
+          sha = os.environ["GITHUB_SHA"]
+          head = event["head_commit"]
+          assert event["created"] is False and event["deleted"] is False and event["forced"] is False
+          assert event["before"] == os.environ["SOURCE_SHA"]
+          assert event["ref"] == os.environ["GITHUB_REF"] and event["repository"]["full_name"] == os.environ["GITHUB_REPOSITORY"]
+          assert event["after"] == sha and head["id"] == sha
+          assert head["message"].startswith("[android-owned-apks-514] ")
+          PY
+          if compgen -e | grep -E '^DICODE_(KEY|ANDROID_RELEASE|ANDROID9_RELEASE)' >/dev/null; then
+            echo "Production signing inputs are forbidden" >&2
+            exit 1
+          fi
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          fetch-depth: 2
+      - name: Verify the staging overlay and check out only the reviewed product source
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git show -s --format=%P HEAD)" = "$SOURCE_SHA"
+          test "$(git rev-parse "$SOURCE_SHA^{tree}")" = "$SOURCE_TREE"
+          test "$(git diff --name-only --no-renames "$SOURCE_SHA" HEAD)" = ".github/workflows/android-owned-test-apks-514.yml"
+          git checkout --detach "$SOURCE_SHA"
+          test "$(git rev-parse HEAD)" = "$SOURCE_SHA"
+          git worktree add --detach "$RUNNER_TEMP/owned-enforcement-build-514" "$SOURCE_SHA"
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: "3.15"
+      - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16
+        with:
+          go-version: 1.27.3
+          cache: false
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961
+        with:
+          distribution: temurin
+          java-version: 27
+      - uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd
+      - name: Install pinned Android build tools
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -c /dev/kvm && test -r /dev/kvm && test -w /dev/kvm
+          sudo -n -- unshare --net -- true
+          sdkmanager "platforms;android-37.0" "build-tools;37.0.0" "ndk;29.0.14206865" \
+            "platform-tools" "emulator" "platforms;android-35" "build-tools;35.0.0" \
+            "system-images;android-36;google_apis;x86_64"
+      - name: Build pinned app-owned runtime from source
+        shell: bash
+        working-directory: ${{ runner.temp }}/owned-enforcement-build-514
+        run: |
+          set -euo pipefail
+          export NDK_HOME="$ANDROID_HOME/ndk/29.0.14206865"
+          export ANDROID_NDK_HOME="$NDK_HOME"
+          git config --global http.version HTTP/1.1
+          git clone --branch 2.4.4-P78 --depth 1 https://github.com/patterniha/PattNG.git native-upstream
+          test "$(git -C native-upstream rev-parse HEAD)" = 79e2b783a692e8926a2060bfa4e1dafcf11cbfba
+          git -C native-upstream submodule update --init --recursive --depth 1
+          git -C native-upstream/hev-socks5-tunnel fetch --depth 1 origin refs/tags/2.20.0
+          git -C native-upstream/hev-socks5-tunnel checkout --detach FETCH_HEAD
+          test "$(git -C native-upstream/hev-socks5-tunnel rev-parse HEAD)" = 75dbc1e9ace6c70d3d1b94df7c283efe1de7effc
+          git -C native-upstream/hev-socks5-tunnel submodule update --init --recursive --depth 1
+          bash native-upstream/compile-hevtun.sh
+          cp -r native-upstream/libs apps/android/app/
+          python scripts/stage-fox.py --version 5.1.2 --android --output apps/android/app/libs
+          python scripts/stage-singbox.py --release-build --android --output apps/android/app/libs
+          # Includes existing native host unit tests (loopback only); no emulator or provider probes.
+          bash scripts/build-android-core.sh
+      - name: Assemble the main and instrumentation debug APKS
+        shell: bash
+        working-directory: ${{ runner.temp }}/owned-enforcement-build-514/apps/android
+        run: |
+          ./gradlew --no-daemon --no-build-cache assembleFdroidDebug assembleFdroidDebugAndroidTest \
+            -PABI_FILTERS=x86_64 -PdicodeVersion=5.1.4-dev -PdicodeDebugVersionCode=501004
+      - name: Verify and seal the disposable APK pair
+        id: seal
+        shell: bash
+        working-directory: ${{ runner.temp }}/owned-enforcement-build-514
+        run: |
+          set -euo pipefail
+          umask 077
+          tools="$ANDROID_HOME/build-tools/37.0.0"
+          outputs=apps/android/app/build/outputs/apk
+          local_paths="$RUNNER_TEMP/owned-test-apks-514"
+          mkdir "$local_paths"
+          stage="$local_paths/artifact"
+          mkdir "$stage"
+          main="$outputs/fdroid/debug/DicodePing-5.1.4-dev-x86_64.apk"
+          test -f "$main"
+          mapfile -d '' -t tests < <(find "$outputs/androidTest/fdroid/debug" -maxdepth 1 -type f -name '*.apk' -print0)
+          test "${#tests[@]}" -eq 1
+          key="$local_paths/fixture.p12"
+          keytool -genkeypair -noprompt -storetype PKCS12 -keyalg RSA -keysize 2048 -validity 30 \
+            -alias ownedfixture -dname "CN=Dicode Owned Emulator Fixture" -keystore "$key" -storepass android
+          cert="$(keytool -exportcert -alias ownedfixture -keystore "$key" -storepass android | sha256sum | cut -d ' ' -f1)"
+          export cert
+          verify_and_sign() {
+            local input="$1" output="$2"
+            "$tools/apksigner" sign --ks "$key" --ks-key-alias ownedfixture --ks-pass pass:android --out "$output" "$input"
+            "$tools/apksigner" verify --min-sdk-version 29 --verbose --print-certs-pem "$output" > "$local_paths/cert.txt"
+            python - "$local_paths/cert.txt" <<'PY_CERT'
+          import os, runpy, sys
+          from pathlib import Path
+          verify = runpy.run_path("scripts/verify-android9-disposable-proof.py")["verify_certs"]
+          verify(Path(sys.argv[1]).read_text(encoding="utf-8"), os.environ["cert"])
+          PY_CERT
+          }
+          app="$stage/debug.apk"
+          test_apk="$stage/instrumentation.apk"
+          verify_and_sign "$main" "$app"
+          verify_and_sign "${tests[0]}" "$test_apk"
+          "$tools/aapt" dump badging "$app" > "$local_paths/main.txt"
+          "$tools/aapt" dump badging "$test_apk" > "$local_paths/test.txt"
+          grep -q "^package: name='ir.dicode.ping.fdroid' versionCode='55100400' versionName='5.1.4-dev'" "$local_paths/main.txt"
+          grep -Fxq "native-code: 'x86_64'" "$local_paths/main.txt"
+          grep -q "^package: name='ir.dicode.ping.fdroid.test' " "$local_paths/test.txt"
+          grep -Fxq 'application-debuggable' "$local_paths/main.txt"
+          "$tools/aapt" dump xmltree "$test_apk" AndroidManifest.xml > "$local_paths/test-xml.txt"
+          awk '/^[ ]+E: instrumentation / { valid++; in_runner=1; next } /^[ ]+E: / { in_runner=0 } in_runner { print } END { if (valid != 1) exit 1 }' "$local_paths/test-xml.txt" > "$local_paths/runner.txt"
+          grep -Eq 'A: android:name\(0x[0-9a-f]+\)="androidx\.test\.runner\.AndroidJUnitRunner"' "$local_paths/runner.txt"
+          grep -Eq 'A: android:targetPackage\(0x[0-9a-f]+\)="ir\.dicode\.ping\.fdroid"' "$local_paths/runner.txt"
+          export stage
+          python - <<'PY'
+          import hashlib
+          import json
+          import os
+          from pathlib import Path
+          import zipfile
+
+          stage = Path(os.environ["stage"])
+          # Record actual staged native payloads, not cache identity or source alone.
+          root = Path("apps/android/app")
+          native_root = root / "libs"
+          assets = root / "src/main/assets"
+          inputs = [native_root / "libv2ray.aar", *native_root.rglob("*.so"), *assets.glob("geo*.dat")]
+          if len(inputs) < 3 or not all(file.is_file() for file in inputs):
+              raise SystemExit("Missing native build inputs")
+          def sha256(file):
+              with file.open("rb") as stream:
+                  return hashlib.file_digest(stream, "sha256").hexdigest()
+          (stage / "native-inputs.sha256").write_text("".join(
+              f"{sha256(file)}  {file.as_posix()}\n" for file in sorted(inputs)
+          ), encoding="utf-8")
+          # Signature verification alone does not establish a usable split fixture.
+          main = stage / "debug.apk"
+          with zipfile.ZipFile(main) as archive:
+              names = set(archive.namelist())
+              required = {"libgojni.so", "libdicodefox.so", "libhev-socks5-tunnel.so", "libhevsockstun.so"}
+              missing = {f"lib/x86_64/{name}" for name in required} - names
+              if missing:
+                  raise SystemExit(f"Mandatory fixture libraries missing: {sorted(missing)}")
+          files = [stage / name for name in ("debug.apk", "instrumentation.apk", "native-inputs.sha256")]
+          manifest = {
+              "schema": 1,
+              "purpose": "android-owned-enforcement-debug-pair-514",
+              "source_sha": os.environ["SOURCE_SHA"],
+              "source_tree": os.environ["SOURCE_TREE"],
+              "source_ref": os.environ["SOURCE_REF"],
+              "workflow_sha": os.environ["GITHUB_WORKFLOW_SHA"],
+              "workflow_ref": os.environ["GITHUB_REF"],
+              "workflow_path": ".github/workflows/android-owned-test-apks-514.yml",
+              "event": "push",
+              "repository": os.environ["GITHUB_REPOSITORY"],
+              "run_id": int(os.environ["GITHUB_RUN_ID"]),
+              "run_attempt": int(os.environ["GITHUB_RUN_ATTEMPT"]),
+              "signer_sha256": os.environ["cert"],
+              "app_id": "ir.dicode.ping.fdroid",
+              "instrumentation_id": "ir.dicode.ping.fdroid.test",
+              "runner": "androidx.test.runner.AndroidJUnitRunner",
+              "abi": "x86_64",
+              "artifacts": {},
+          }
+          for file in files:
+              with file.open("rb") as stream:
+                  manifest["artifacts"][file.name] = {
+                      "size": file.stat().st_size,
+                      "sha256": hashlib.file_digest(stream, "sha256").hexdigest(),
+                  }
+          (stage / "provenance.json").write_text(json.dumps(manifest, indent=2) + "\n")
+          PY
+          (
+            cd "$stage"
+            for pair in 'debug_sha256:debug.apk' 'instrumentation_sha256:instrumentation.apk' 'native_sha256:native-inputs.sha256' 'provenance_sha256:provenance.json'; do
+              filename="${pair#*:}"
+              digest="$(sha256sum -- "$filename" | cut -d ' ' -f1)"
+              [[ "$digest" =~ ^[0-9a-f]{64}$ ]]
+              printf '%s=%s\n' "${pair%%:*}" "$digest" >> "$GITHUB_OUTPUT"
+            done
+          )
+          rm -- "$key"
+      - name: Run both owned Android API36 checks without exporting APKs
+        shell: bash
+        env:
+          QA_SOURCE: ${{ env.SOURCE_SHA }}
+          QA_WORKFLOW_SHA: ${{ github.sha }}
+          QA_DEBUG_SHA256: ${{ steps.seal.outputs.debug_sha256 }}
+          QA_INSTRUMENTATION_SHA256: ${{ steps.seal.outputs.instrumentation_sha256 }}
+          QA_NATIVE_SHA256: ${{ steps.seal.outputs.native_sha256 }}
+          QA_PROVENANCE_SHA256: ${{ steps.seal.outputs.provenance_sha256 }}
+        run: |
+          set -euo pipefail
+          git diff --quiet HEAD --
+          python3 tools/qa/android-owned-enforcement/run_host_isolated_phone_pair.py \
+            --i-confirm-two-disposable-staging-avds --sdk "$ANDROID_HOME"
