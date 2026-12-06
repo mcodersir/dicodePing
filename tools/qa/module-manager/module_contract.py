@@ -13,7 +13,8 @@ MODES = {"tun", "system_proxy", "proxy_only", "local_lab", "root_tproxy"}
 OWNERSHIP = {"generated", "managed_fox_bridge", "imported_json", "proxy_chain", "measurement"}
 CORES = {"xray", "sing_box", "mihomo", "aether", "fox", "other", "none"}
 CAPABILITIES = {"generated_route_editor", "tun_permission", "route_measurement_ready",
-                "embedded_local_browser", "developer_mock_location_permission"}
+                "embedded_local_browser", "developer_mock_location_permission",
+                "private_report_writer", "explicit_report_export"}
 ID = re.compile(r"[a-z][a-z0-9_]{0,62}\Z")
 RECONNECT = {"none", "next_connection"}
 SUPPORT = {"code_backed", "already_enforced"}
@@ -22,7 +23,7 @@ CATEGORIES = {"smart_engine", "security", "stability", "iran", "traffic",
 EFFECTS = {"unimplemented", "managed_routing", "measurement", "local_lab"}
 PERMISSIONS = {"tun_permission", "developer_mock_location_permission"}
 SUPPORT_REASONS = {"existing_narrow_scope", "desktop_tun_udp443_already_blocked",
-                   "offline_browser_only", "developer_mock_location_only"}
+                   "offline_browser_only", "developer_mock_location_only", "local_private_report_only"}
 APP_OWNED_ROUTING = {"generated", "managed_fox_bridge"}
 
 @dataclass(frozen=True)
@@ -102,6 +103,11 @@ def validate_catalog(catalog):
             or type(entry["version"]) is not int or entry["version"] < 1):
             raise ValueError("invalid/duplicate module ID or version")
         modules[key] = entry
+        activation = entry.get("activation", "preference")
+        if not is_enum(activation, {"preference", "explicit_action"}):
+            raise ValueError("invalid module activation")
+        if activation == "explicit_action" and (entry["reconnect"] != "none" or entry["effect"] != "local_lab"):
+            raise ValueError("an explicit local action cannot change the active route")
         if (not is_enum(entry["reconnect"], RECONNECT) or entry["lifecycle"] != "lazy"
             or not is_enum(entry["verification"], {"none", "source_inventory"})):
             raise ValueError("invalid module state/evidence")
@@ -190,6 +196,8 @@ class Contract:
         for module, enabled in sorted(requested.items()):
             if module not in self.modules:
                 decisions[module] = Decision("incompatible", "unknown_module")
+            elif enabled and self.modules[module].get("activation") == "explicit_action":
+                decisions[module] = Decision("incompatible", "explicit_user_action_required")
             elif enabled == (module in snapshot.enabled):
                 decisions[module] = Decision("unchanged", "already_requested")
             elif not enabled:

@@ -3,7 +3,7 @@ using v2rayN.Desktop.Common;
 
 namespace v2rayN.Desktop.Views;
 
-internal sealed class ConnectionModulesView : UserControl
+internal sealed partial class ConnectionModulesView : UserControl
 {
     private readonly Config _config;
     private readonly DesktopModuleManager _modules = DesktopModuleManager.Instance;
@@ -149,8 +149,10 @@ internal sealed class ConnectionModulesView : UserControl
             new Avalonia.Markup.Xaml.MarkupExtensions.DynamicResourceExtension(reportCaption));
         reportButton.Click += async (_, _) => await ConnectionReportSave.SaveAsync(reportButton);
 
+        Border? recovery = null;
+        recovery = BuildModuleRecoveryCard(UpdateAndFilter);
         var stack = new StackPanel { MaxWidth = 720, Spacing = 10, Margin = new Thickness(4, 6, 8, 12),
-            Children = { title, _active, search, filters, refresh, smartCard, privacyHeading } };
+            Children = { title, _active, search, filters, refresh, smartCard, recovery, privacyHeading } };
         foreach (var card in privacy) stack.Children.Add(card.Card);
         stack.Children.Add(routeHeading);
         foreach (var card in route) stack.Children.Add(card.Card);
@@ -181,7 +183,10 @@ internal sealed class ConnectionModulesView : UserControl
                 (query.Length == 0 || "آزمایش موقعیت GPS Location lab".Contains(query, StringComparison.OrdinalIgnoreCase));
             report.IsVisible = filters.SelectedIndex != 2 &&
                 (query.Length == 0 || SearchKey("گزارش اتصال عیب یابی connection diagnostics report").Contains(query, StringComparison.OrdinalIgnoreCase));
-            empty.IsVisible = !privacyHeading.IsVisible && !routeHeading.IsVisible && !labHeading.IsVisible && !report.IsVisible;
+            if (recovery is not null) recovery.IsVisible = filters.SelectedIndex == 0 &&
+                (query.Length == 0 || SearchKey("بازیابی ذخیره نقطه بازگشت module settings recovery checkpoint").Contains(query, StringComparison.OrdinalIgnoreCase));
+            empty.IsVisible = !privacyHeading.IsVisible && !routeHeading.IsVisible && !labHeading.IsVisible &&
+                !report.IsVisible && recovery?.IsVisible != true;
         }
 
         (DesktopConnectionModule Id, Border Card, string Search) Make(DesktopConnectionModule id, string icon,

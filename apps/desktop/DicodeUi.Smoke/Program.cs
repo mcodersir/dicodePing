@@ -69,6 +69,14 @@ if (args is ["--desktop-smart-preview"])
     return;
 }
 
+if (args.Contains("--desktop-module-recovery"))
+{
+    Environment.SetEnvironmentVariable("DICODE_DATA_DIR", Path.Combine(Path.GetTempPath(), "dicode-module-recovery-ui-" + Guid.NewGuid()));
+    if (!AppManager.Instance.InitApp()) throw new Exception("Could not initialize recovery UI fixture");
+    DesktopModuleRecoverySmoke.Verify();
+    return;
+}
+
 if (args.Contains("--desktop-module-capabilities"))
 {
     Environment.SetEnvironmentVariable("DICODE_DATA_DIR", Path.Combine(Path.GetTempPath(), "dicode-modules-ui-" + Guid.NewGuid()));

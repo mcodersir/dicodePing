@@ -1149,9 +1149,10 @@
       "version": 1,
       "category": "diagnostics",
       "lifecycle": "lazy",
-      "verification": "none",
+      "activation": "explicit_action",
+      "verification": "source_inventory",
       "permissions": [],
-      "effect": "unimplemented",
+      "effect": "local_lab",
       "reconnect": "none",
       "dependencies": [],
       "conflicts": [],
@@ -1161,8 +1162,18 @@
           "default": false
         }
       },
-      "support": [],
-      "notes": "Requested; no qualified Module Manager adapter."
+      "support": [
+        {
+          "platform": ["windows", "linux", "macos", "android"],
+          "mode": ["local_lab"],
+          "ownership": null,
+          "core": null,
+          "capabilities": ["private_report_writer", "explicit_report_export"],
+          "result": "code_backed",
+          "reason": "local_private_report_only"
+        }
+      ],
+      "notes": "Explicit local report in Modules and Logs; filtered entries only. Desktop chooses a save destination; Android chooses whether to share through the system. Not full support logs, automatic upload, or an active connection test."
     },
     {
       "id": "settings_recovery",

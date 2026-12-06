@@ -238,6 +238,13 @@ class ModulesActivity : BaseComponentActivity() {
                     SmartEnginePreview(smartProfile, snapshot, smartState, !saving,
                         onApply = { smartReview = it }, onProfile = { smartProfile = it })
                     smartMessage?.let { Text(stringResource(it), modifier = Modifier.testTag("smart-apply-status")) }
+                    AndroidModuleCheckpointCard514(snapshot, !saving) { restored ->
+                        snapshot = restored
+                        undo = null
+                        smartUndo = null
+                        smartMessage = null
+                        uiScope.launch { refreshSmart() }
+                    }
                     smartUndo?.let { last ->
                         TextButton(onClick = { undoSmart(last) }, enabled = !saving,
                             modifier = Modifier.testTag("smart-undo")) {

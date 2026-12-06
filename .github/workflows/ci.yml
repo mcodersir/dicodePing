@@ -60,6 +60,9 @@ jobs:
       - name: Verify 5.1.4 desktop module routing capability and settings safety
         if: github.ref == 'refs/heads/codex/dev-5.1.4'
         run: dotnet run --project apps/desktop/DicodeUi.Smoke -c Release -- --desktop-module-capabilities
+      - name: Use Desktop module checkpoint buttons and restore saved switches
+        if: github.ref == 'refs/heads/codex/dev-5.1.4'
+        run: dotnet run --project apps/desktop/DicodeUi.Smoke -c Release -- --desktop-module-recovery
 
       - name: Install Linux browser smoke dependencies
         timeout-minutes: 14

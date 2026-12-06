@@ -6,7 +6,7 @@ import re
 import unittest
 
 from generate_runtime_catalog import projection, render
-from module_contract import Context, Contract, load, validate_catalog
+from module_contract import Context, Contract, Snapshot, load, validate_catalog
 
 
 class RuntimeCatalog(unittest.TestCase):
@@ -44,6 +44,21 @@ class RuntimeCatalog(unittest.TestCase):
         self.assertEqual(contract.support("ad_block", raw_tun).reason, "configuration_not_app_owned")
         self.assertEqual(contract.support("ad_block", revoked).reason, "required_capability_missing")
         self.assertEqual(contract.support("connection_route_check", raw_tun).state, "code_backed")
+
+    def test_private_export_is_an_explicit_action_not_a_toggle(self):
+        contract = Contract(projection(self.catalog))
+        enabled = frozenset({"private_report_writer", "explicit_report_export"})
+        for platform in ("windows", "linux", "macos", "android"):
+            with self.subTest(platform=platform):
+                local_action = Context(platform, "local_lab", "imported_json", "none", enabled)
+                no_consent = Context(platform, "local_lab", "imported_json", "none",
+                                     frozenset({"private_report_writer"}))
+                self.assertEqual(contract.support("diagnostic_report", local_action).state, "code_backed")
+                self.assertEqual(contract.support("diagnostic_report", no_consent).reason,
+                                 "required_capability_missing")
+                plan = contract.plan(Snapshot(0, frozenset()), local_action, {"diagnostic_report": True})
+                self.assertFalse(plan.allowed)
+                self.assertEqual(dict(plan.decisions)["diagnostic_report"].reason, "explicit_user_action_required")
 
     def test_invalid_module_cannot_enter_either_projection(self):
         broken = copy.deepcopy(self.catalog)

@@ -23,6 +23,7 @@ import com.v2ray.ang.core.AndroidManagedModules
 import com.v2ray.ang.core.AndroidSmartRoutePolicy
 import com.v2ray.ang.core.ModulePreferenceRecord
 import com.v2ray.ang.core.ModulePreferenceGate
+import com.v2ray.ang.core.ModuleSettingsCheckpoint514
 import com.v2ray.ang.dto.entities.AssetUrlCache
 import com.v2ray.ang.dto.entities.AssetUrlItem
 import com.v2ray.ang.dto.entities.ProfileItem
@@ -87,6 +88,7 @@ object MmkvManager {
 
     @Volatile private var moduleGate: ModulePreferenceGate? = null
     @Volatile private var smartRouteStore: AndroidSmartRoutePolicy.Store? = null
+    @Volatile private var moduleCheckpointStore: ModuleSettingsCheckpoint514.Store? = null
 
     private fun <T> withModuleGate(waitMillis: Long, block: () -> T): T? = moduleGate?.run(waitMillis, block)
 
@@ -121,6 +123,36 @@ object MmkvManager {
     ): T? = withModuleGate(300) {
         val store = smartRouteStore ?: return@withModuleGate null
         block(::readModulePreferencesLocked, store)
+    }
+
+    internal fun readModuleCheckpoint(): ModuleSettingsCheckpoint514.Read =
+        withModuleGate(300) { moduleCheckpointStore?.read() } ?: ModuleSettingsCheckpoint514.Read.Unavailable
+
+    internal fun saveModuleCheckpoint(expected: ModulePreferenceRecord, prior: ModuleSettingsCheckpoint514.Read,
+                                      beforeWrite: () -> Unit): Boolean =
+        withModuleGate(300) {
+            val current = readModulePreferencesLocked() ?: return@withModuleGate false
+            val store = moduleCheckpointStore ?: return@withModuleGate false
+            if (current != expected || store.read() != prior) return@withModuleGate false
+            store.save(current.values) {
+                beforeWrite()
+                readModulePreferencesLocked() == expected
+            } != null
+        } == true
+
+    internal fun restoreModuleCheckpoint(
+        review: ModuleSettingsCheckpoint514.Review,
+        readBinding: (ModulePreferenceRecord) -> AndroidSmartRoutePolicy.Binding?,
+        beforeWrite: () -> Unit,
+    ): ModulePreferenceRecord? = withModuleGate(300) {
+        val current = readModulePreferencesLocked() ?: return@withModuleGate null
+        val saved = moduleCheckpointStore?.read() ?: return@withModuleGate null
+        ModuleSettingsCheckpoint514.restoreIfCurrent(review, current, readBinding(current), saved, beforeWrite) { changes ->
+            // The scoped preview is occurrence-local; only switches go to MMKV.
+            if (readBinding(current) != review.binding || readModulePreferencesLocked() != current) return@restoreIfCurrent null
+            val after = current.next(changes) ?: return@restoreIfCurrent null
+            if (settingsStorage.encode(ModulePreferenceRecord.KEY, after.encode())) after else null
+        }
     }
 
     /** Restore one acknowledged change only if its exact committed snapshot remains current. */
@@ -237,6 +269,7 @@ object MmkvManager {
             recoveryHandler
         )
         smartRouteStore = AndroidSmartRoutePolicy.Store(context.noBackupFilesDir)
+        moduleCheckpointStore = ModuleSettingsCheckpoint514.Store(context.noBackupFilesDir)
         moduleGate = ModulePreferenceGate(context.noBackupFilesDir.resolve("connection-module-preferences.lock"))
     }
 
