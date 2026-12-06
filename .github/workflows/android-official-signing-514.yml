@@ -160,6 +160,24 @@ jobs:
             python3 scripts/verify-android-installation.py --verify-exact-replacement
             --version 5.1.4 --code 55100400 --baselines 5.1.2-optimized 5.1.2-full-universal
             --candidate "$ANDROID514_PRIVATE/signed/DicodePing-5.1.4-universal.apk"
+      - name: Seal retained APKs only after official upgrade proof
+        shell: bash
+        run: |
+          set -euo pipefail
+          work="$ANDROID514_PRIVATE"
+          python3 scripts/retain-signed-android-514.py --signed "$work/signed" \
+            --recipient "$work/transport-cert.pem" --recipient-sha256 "$RECIPIENT_SHA" \
+            --source-sha "$SOURCE_SHA" --receipt-sha256 "$RECEIPT_SHA" \
+            --run-id "$GITHUB_RUN_ID" --run-attempt "$GITHUB_RUN_ATTEMPT" \
+            --output "$work/android-5.1.4-signed.cms"
+      - name: Retain only the encrypted signed output
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: android-514-signed-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ env.ANDROID514_PRIVATE }}/android-5.1.4-signed.cms
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 1
       - name: Remove all private inputs and signed proof packages without publishing
         if: always()
         shell: bash

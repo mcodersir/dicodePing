@@ -1,0 +1,131 @@
+name: DicodePing 5.1.4 verify exact stable files
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: dicodeping-stable-assembly-514
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    if: github.repository == 'mcodersir/dicodePing' && github.ref == 'refs/heads/main'
+    environment: android-signing-5-1-4
+    runs-on: ubuntu-latest
+    timeout-minutes: 55
+    env:
+      APPLICATION: '660afcfd9ce0890128884099aabaf68aef8ea228'
+      TOOLING: '65fa392cbf43f754b5b734ab326eec3f9027ec25'
+      RECIPIENT_SHA: '31bdbd4561024335cddda11da057d835ba6bbf3aac9a1e682a6f94372e48d09c'
+      OUTER_SHA: '613e3801561f9070ef1d5e269904200692a06b728e65ba41df6ad6c8e23f67f2'
+      INNER_SHA: '871b088722b5656e75007b98e05584431c94807675ef41c5a6c55ef76deaca8a'
+    steps:
+      - name: Require exact protected runner before admitting artifacts
+        env:
+          LANE: ${{ vars.ANDROID_514_SIGNER_LANE }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$RUNNER_ENVIRONMENT" = github-hosted
+          test "$LANE" = v5.1.4-protected
+          umask 077
+          work="$(mktemp -d "$RUNNER_TEMP/stable514.XXXXXXXX")"
+          printf 'ASSEMBLY_WORK=%s\n' "$work" >> "$GITHUB_ENV"
+          mkdir "$work/sealed" "$work/decoded"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ env.TOOLING }}
+          path: tooling
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ env.APPLICATION }}
+          path: application
+          persist-credentials: false
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961
+        with:
+          distribution: temurin
+          java-version: '27'
+      - uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd
+      - name: Prepare tools and check immutable application checkout
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git -C tooling rev-parse HEAD)" = "$TOOLING"
+          test "$(git -C application rev-parse HEAD)" = "$APPLICATION"
+          test "$(git -C application rev-parse 'HEAD^{tree}')" = 8474f48d5aed9cddab649d719c8fe80832dd4abc
+          test -z "$(git --no-optional-locks -C application status --porcelain --untracked-files=all)"
+          sdkmanager 'build-tools;37.0.0'
+      - name: Check every outer archive before unsealing
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          tools=tooling/tools/release-assembly-514
+          python3 -B "$tools/bind_upload_plan.py" --outer "$tools/outer-pins.json" \
+            --inner "$tools/inner-pins.json" --outer-sha256 "$OUTER_SHA" \
+            --inner-sha256 "$INNER_SHA" > "$ASSEMBLY_WORK/pins.json"
+          jq -er 'to_entries[] | [.key, .value.run_id, .value.run_attempt, .value.artifact_id, .value.head_sha, .value.archive_sha256] | @tsv' "$ASSEMBLY_WORK/pins.json" > "$ASSEMBLY_WORK/rows.tsv"
+          test "$(wc -l < "$ASSEMBLY_WORK/rows.tsv")" -eq 7
+          api=repos/mcodersir/dicodePing/actions
+          while IFS=$'\t' read -r lane run attempt artifact head sha; do
+            gh api "$api/runs/$run" > "$ASSEMBLY_WORK/run.json"
+            gh api "$api/artifacts/$artifact" > "$ASSEMBLY_WORK/artifact.json"
+            gh api "$api/artifacts/$artifact/zip" > "$ASSEMBLY_WORK/outer.zip"
+            env -u GH_TOKEN python3 -B "$tools/admit_capsule.py" --lane "$lane" --run-id "$run" \
+              --attempt "$attempt" --artifact-id "$artifact" --head "$head" --archive-sha256 "$sha" \
+              --artifact-info "$ASSEMBLY_WORK/artifact.json" --run-info "$ASSEMBLY_WORK/run.json" \
+              --archive "$ASSEMBLY_WORK/outer.zip" --output "$ASSEMBLY_WORK/sealed/$lane.cms"
+            rm -- "$ASSEMBLY_WORK/outer.zip"
+          done < "$ASSEMBLY_WORK/rows.tsv"
+      - name: Unseal only with the temporary transport identity
+        env:
+          TRANSPORT_IDENTITY: ${{ secrets.ANDROID_514_TRANSPORT_KEY_B64 }}
+          TRANSPORT_CERT: ${{ vars.ANDROID_514_TRANSPORT_CERT_B64 }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          work="$ASSEMBLY_WORK"
+          trap 'rm -f -- "$work/recipient.pem" "$work/recipient.key" "$work/unseal.tmp"' EXIT
+          test -n "$TRANSPORT_IDENTITY" && test -n "$TRANSPORT_CERT"
+          printf '%s' "$TRANSPORT_IDENTITY" | base64 --decode > "$work/recipient.key"
+          printf '%s' "$TRANSPORT_CERT" | base64 --decode > "$work/recipient.pem"
+          unset TRANSPORT_IDENTITY TRANSPORT_CERT
+          test "$(openssl x509 -in "$work/recipient.pem" -outform DER | sha256sum | cut -d' ' -f1)" = "$RECIPIENT_SHA"
+          test "$(openssl x509 -in "$work/recipient.pem" -pubkey -noout)" = "$(openssl pkey -in "$work/recipient.key" -pubout)"
+          for lane in desktop-windows-x64 desktop-linux-x64 desktop-macos-x64 desktop-macos-arm64 android-signed routeros-arm64 routeros-x86_64; do
+            name="${lane#desktop-}.zip"
+            if [[ "$lane" = routeros-* ]]; then name="$lane.tar"; fi
+            openssl cms -decrypt -binary -inform DER -in "$work/sealed/$lane.cms" \
+              -recip "$work/recipient.pem" -inkey "$work/recipient.key" -out "$work/unseal.tmp"
+            test -s "$work/unseal.tmp"
+            mv -- "$work/unseal.tmp" "$work/decoded/$name"
+            rm -- "$work/sealed/$lane.cms"
+          done
+      - name: Check exact 42-file inventory and official signatures without publication
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          tools=tooling/tools/release-assembly-514
+          result="$ASSEMBLY_WORK/final"
+          python3 -B "$tools/assemble.py" --input "$ASSEMBLY_WORK/decoded" --output "$result" \
+            --plan "$tools/inner-pins.json" --plan-sha256 "$INNER_SHA" \
+            --inventory-script application/scripts/stage-release-candidate-514.py
+          apksigner="$ANDROID_SDK_ROOT/build-tools/37.0.0/apksigner"
+          python3 -B "$tools/verify_assembled.py" --application application --result "$result" --apksigner "$apksigner"
+      - name: Remove protected outputs and all scratch files without publishing
+        if: always()
+        shell: bash
+        run: |
+          path="${ASSEMBLY_WORK:-}"
+          if [[ -n "$path" && "$path" = "$RUNNER_TEMP"/stable514.* && "$path" != "$RUNNER_TEMP" ]]; then
+            rm -rf -- "$path"
+          fi
