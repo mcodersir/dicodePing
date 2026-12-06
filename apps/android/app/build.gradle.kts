@@ -143,6 +143,7 @@ android {
     ndkVersion = "29.0.14206865"
 
     defaultConfig {
+        manifestPlaceholders["dicodeLeanbackRequired"] = "false"
         applicationId = "ir.dicode.ping"
         minSdk = if (android9Proof || android9Release || android9Disposable) 28 else 29
         // Target the latest STABLE Android (16, API 36). Targeting a preview
@@ -218,6 +219,7 @@ android {
             buildConfigField("String", "DISTRIBUTION", "\"Play Store\"")
         }
         create("tv") {
+            manifestPlaceholders["dicodeLeanbackRequired"] = "true"
             dimension = "distribution"
             applicationIdSuffix = ".tv"
             buildConfigField("String", "DISTRIBUTION", "\"Android TV\"")

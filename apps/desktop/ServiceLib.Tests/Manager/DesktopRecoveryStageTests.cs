@@ -65,7 +65,7 @@ public class DesktopRecoveryStageTests
             Assert.False(gate.IsCurrentReadyExit(receipt with { }));
 
             var filesBefore = Directory.GetFiles(dataDir, "*", SearchOption.AllDirectories)
-                .ToDictionary(file => file, File.ReadAllBytes);
+                .ToDictionary(file => file, ReadSnapshotBytes);
             var result = await Stage();
             Assert.Equal(DesktopRecoveryStageKind.Prepared, result.Kind);
             Assert.Equal(effectivePort, result.Candidate!.AppConfig.Inbound[0].LocalPort);
@@ -79,7 +79,7 @@ public class DesktopRecoveryStageTests
             reload.Release();
             Assert.Equal(filesBefore.Keys.Order(), Directory.GetFiles(dataDir, "*", SearchOption.AllDirectories).Order());
             foreach (var (file, before) in filesBefore)
-                Assert.Equal(before, await File.ReadAllBytesAsync(file, token));
+                Assert.Equal(before, ReadSnapshotBytes(file));
 
             original.Address = "127.0.0.2";
             await store.ReplaceAsync(original);
@@ -265,5 +265,15 @@ public class DesktopRecoveryStageTests
             Assert.True(Logging.IsQuietPreparation);
         }
         Assert.False(Logging.IsQuietPreparation);
+    }
+
+    private static byte[] ReadSnapshotBytes(string path)
+    {
+        // SQLite retains read/write file handles on Windows. The fixture
+        // awaits all database work before taking each read-only snapshot.
+        using var source = File.Open(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
+        using var snapshot = new MemoryStream();
+        source.CopyTo(snapshot);
+        return snapshot.ToArray();
     }
 }

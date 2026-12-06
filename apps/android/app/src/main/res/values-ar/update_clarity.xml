@@ -11,4 +11,11 @@
     <string name="dicode_app_release_updates_summary">تحقق من توفر إصدار أحدث في GitHub. إضافة المحركات الاختيارية لا تغيّر إصدار التطبيق.</string>
     <string name="dicode_preview_updates_summary">تضمين الإصدارات الاختبارية التي قد تكون أقل استقرارًا.</string>
     <string name="dicode_update_in_progress">جارٍ التحقق من توفر تحديث…</string>
+    <string name="dicode_optional_core_installed">%1$s · مثبّت</string>
+    <string name="dicode_optional_core_in_full">%1$s · مضمّن في حزمة APK الكاملة</string>
+    <string name="dicode_optional_cancel">إلغاء التنزيل</string>
+    <string name="dicode_optional_canceling">جارٍ الإلغاء…</string>
+    <string name="dicode_optional_canceled">أُلغي التنزيل. لم يتغير التطبيق المثبّت.</string>
+    <string name="dicode_optional_cancel_failed">تعذر إلغاء هذا التنزيل. حاول مرة أخرى.</string>
+    <string name="dicode_optional_rejected">لم تُفتح حزمة APK لأنها لا تطابق التطبيق المثبّت أو لا تتضمن كلا المحركين.</string>
 </resources>

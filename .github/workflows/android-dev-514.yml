@@ -271,15 +271,53 @@ jobs:
         python - <<'PYLINT'
         import collections
         import pathlib
+        import re
+        import subprocess
         import xml.etree.ElementTree as ET
 
-        directory = pathlib.Path("apps/android/app/build/reports")
+        root = pathlib.Path.cwd().resolve()
+        source_root = root / "apps/android"
+        tracked = set(subprocess.check_output(
+            ["git", "ls-files", "-z", "--", "apps/android"],
+        ).decode().split("\0"))
+        directory = source_root / "app/build/reports"
+        reported = set()
         for report in sorted(directory.glob("lint-results-*.xml")):
             issues = ET.parse(report).getroot().findall("issue")
             counts = collections.Counter((i.get("severity"), i.get("id")) for i in issues)
             print(f"{report.name}: {len(issues)} issues")
             for (severity, issue_id), count in sorted(counts.items()):
                 print(f"{severity} {issue_id}: {count}")
+            # Print only metadata for tracked code, not source snippets,
+            # values, dependency paths, or verbose repeated translations.
+            for issue in issues:
+                issue_id = issue.get("id", "")
+                if not re.fullmatch(r"[A-Za-z][A-Za-z0-9_]*", issue_id) or issue_id in {
+                    "MissingTranslation", "Untranslatable", "UnusedResources", "TypographyDashes",
+                }:
+                    continue
+                severity = issue.get("severity")
+                if severity not in {"Fatal", "Error", "Warning"}:
+                    continue
+                location = issue.find("location")
+                if location is None:
+                    continue
+                file = pathlib.Path(location.get("file", ""))
+                line = location.get("line", "0")
+                if not re.fullmatch(r"[0-9]{1,6}", line):
+                    continue
+                for directory_base in (root, source_root, source_root / "app"):
+                    try:
+                        relative = (directory_base / file).resolve().relative_to(root).as_posix()
+                    except ValueError:
+                        continue
+                    if relative not in tracked or not re.fullmatch(r"[A-Za-z0-9_./-]+", relative):
+                        continue
+                    key = (severity, issue_id, relative, line)
+                    if key not in reported:
+                        print(f"{severity} {issue_id}: {relative}:{line}")
+                        reported.add(key)
+                    break
         if not any(directory.glob("lint-results-*.xml")):
             print("No lint report was generated. See the lint Gradle step.")
         PYLINT

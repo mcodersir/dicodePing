@@ -19,4 +19,9 @@
     <string name="dicode_mock_gps_duration_label">مدة الاختبار: %1$s</string>
     <string name="dicode_mock_gps_remaining">الوقت المتبقي: %1$s</string>
     <string name="dicode_mock_gps_expired">انتهى الوقت وأُزيل موقع الاختبار.</string>
+    <string name="dicode_mock_gps_show_presets">اختيار مدينة من القائمة</string>
+    <string name="dicode_mock_gps_hide_presets">إخفاء قائمة المدن</string>
+    <string name="dicode_mock_gps_search_presets">البحث عن مدينة أو بلد</string>
+    <string name="dicode_mock_gps_no_presets">لم يتم العثور على مدينة مطابقة.</string>
+    <string name="dicode_mock_gps_more_presets">ابحث بالاسم للعثور على المزيد من المدن.</string>
 </resources>
