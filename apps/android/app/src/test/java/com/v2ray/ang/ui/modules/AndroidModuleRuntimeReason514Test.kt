@@ -20,6 +20,7 @@ class AndroidModuleRuntimeReason514Test {
             Reason.LaunchFailed to AndroidModuleRuntimeCopy514.FailedToLaunch,
             Reason.Superseded to AndroidModuleRuntimeCopy514.Cancelled,
             Reason.Throttled to AndroidModuleRuntimeCopy514.Throttled,
+            Reason.DomainRuleNotIncluded to AndroidModuleRuntimeCopy514.DomainRuleNotIncluded,
         )
         val resolved = Reason.entries.associateWith { androidModuleRuntimeCopy514(it, "connection_route_check") }
         assertEquals(expected, resolved)

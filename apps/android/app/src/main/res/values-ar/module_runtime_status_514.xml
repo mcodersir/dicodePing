@@ -20,4 +20,5 @@
     <string name="module_runtime_waiting_next_connection">يسري التغيير المحفوظ على الاتصال المتوافق التالي</string>
     <string name="module_runtime_check_cancelled">أُلغي الفحص</string>
     <string name="module_runtime_check_throttled">لم يُنفَّذ: بدأ فحص آخر منذ وقت قريب</string>
+    <string name="module_runtime_domain_rule_not_included">لم تُضف قاعدة لتصفية النطاقات لهذا الاتصال</string>
 </resources>

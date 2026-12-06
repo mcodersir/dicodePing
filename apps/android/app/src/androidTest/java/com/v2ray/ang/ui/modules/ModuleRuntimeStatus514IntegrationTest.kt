@@ -15,7 +15,9 @@ import com.tencent.mmkv.MMKV
 import com.v2ray.ang.AppConfig
 import com.v2ray.ang.R
 import com.v2ray.ang.core.AndroidManagedModules
+import com.v2ray.ang.core.ConnectionAdBlock
 import com.v2ray.ang.core.LauncherManager
+import com.v2ray.ang.core.ModuleDomainExceptions514
 import com.v2ray.ang.core.ModulePreferenceRecord
 import com.v2ray.ang.dto.entities.ProfileItem
 import com.v2ray.ang.enums.EConfigType
@@ -24,6 +26,7 @@ import com.v2ray.ang.helper.MessageHelper
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
+import java.io.File
 import java.net.InetAddress
 import java.net.ServerSocket
 import java.util.concurrent.LinkedBlockingQueue
@@ -43,6 +46,8 @@ class ModuleRuntimeStatus514IntegrationTest {
             settings.decodeBool(AppConfig.PREF_PROXY_SHARING) else null
         val oldPort = MmkvManager.decodeSettingsString(AppConfig.PREF_SOCKS_PORT)
         val oldSelected = MmkvManager.getSelectServer()
+        val exceptionsFile = File(ctx.noBackupFilesDir, "connection-module-domain-exceptions-v1")
+        val previousExceptions = exceptionsFile.takeIf(File::isFile)?.readBytes()
         val events = LinkedBlockingQueue<Int>()
         val receiver = object : BroadcastReceiver() {
             override fun onReceive(context: Context?, intent: Intent?) {
@@ -64,10 +69,18 @@ class ModuleRuntimeStatus514IntegrationTest {
         try {
             settings.removeValueForKey(ModulePreferenceRecord.KEY)
             val snapshot = checkNotNull(MmkvManager.readModulePreferences(300))
-            assertTrue(MmkvManager.updateModulePreferences(
-                mapOf(AndroidManagedModules.Module.Ads to true, AndroidManagedModules.Module.PostConnectCheck to false),
+            val filters = checkNotNull(MmkvManager.updateModulePreferences(
+                mapOf(AndroidManagedModules.Module.Ads to true, AndroidManagedModules.Module.Trackers to true,
+                    AndroidManagedModules.Module.PostConnectCheck to false),
                 snapshot,
-            ) != null)
+            ))
+            if (exceptionsFile.exists()) assertTrue(exceptionsFile.delete())
+            val exceptEveryTracker = ConnectionAdBlock.trackerFamilies.indices.fold(ModuleDomainExceptions514.Families.Empty) {
+                mask, index -> mask.toggled(ConnectionAdBlock.adFamilies.size + index)
+            }
+            checkNotNull(MmkvManager.updateModuleDomainExceptions(
+                ModuleDomainExceptions514.Revision.Empty, exceptEveryTracker, filters,
+            ) { true })
             MmkvManager.encodeSettings(AppConfig.PREF_MODE, "PROXY")
             MmkvManager.encodeSettings(AppConfig.PREF_ROOT_MODE_ENABLE, false)
             MmkvManager.encodeSettings(AppConfig.PREF_PROXY_SHARING, false)
@@ -83,14 +96,17 @@ class ModuleRuntimeStatus514IntegrationTest {
                     compose.onNodeWithTag(tag).assertDoesNotExist()
                     var activeLabel = ""
                     var optOutLabel = ""
+                    var omittedLabel = ""
                     scenario.onActivity {
                         activeLabel = it.getString(R.string.module_runtime_active)
                         optOutLabel = it.getString(R.string.module_runtime_disabled)
+                        omittedLabel = it.getString(R.string.module_runtime_domain_rule_not_included)
                         LauncherManager.startService(it, key)
                     }
                     awaitEvent(AppConfig.MSG_STATE_START_SUCCESS)
                     compose.waitUntil(7_500) { compose.onAllNodesWithTag(tag).fetchSemanticsNodes().isNotEmpty() }
                     compose.onNodeWithTag(tag).assertTextContains(activeLabel, substring = true)
+                    compose.onNodeWithTag("module-runtime-anti_tracking").assertTextContains(omittedLabel, substring = true)
                     compose.onNodeWithTag("module-runtime-connection_route_check")
                         .assertTextContains(optOutLabel, substring = true)
                     compose.onNodeWithTag("module-runtime-recent-check-0").assertDoesNotExist()
@@ -122,6 +138,7 @@ class ModuleRuntimeStatus514IntegrationTest {
         } finally {
             LauncherManager.stopService(ctx)
             ctx.unregisterReceiver(receiver)
+            if (previousExceptions == null) exceptionsFile.delete() else exceptionsFile.writeBytes(previousExceptions)
             guid?.takeIf { it.isNotBlank() }?.let(MmkvManager::removeServer)
             oldSelected?.let(MmkvManager::setSelectServer)
             MmkvManager.encodeSettings(AppConfig.PREF_MODE, oldMode)

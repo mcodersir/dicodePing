@@ -39,18 +39,20 @@ internal object AndroidModuleRuntimePolicy {
     fun applyToGeneratedXray(
         config: V2rayConfig, modules: AndroidManagedModules.Snapshot, scope: AndroidManagedModules.Scope,
         exceptions: ModuleDomainExceptions514.Families,
-    ) {
-        val active = generatedXray(scope, modules, exceptions) ?: return
-        if (active.domainRules.isNotEmpty()) {
+    ): AndroidModuleLifecycle514.Evidence {
+        val active = generatedXray(scope, modules, exceptions)
+        val insertedDomains = active?.domainRules.orEmpty()
+        if (active != null && insertedDomains.isNotEmpty()) {
             config.dns?.let { dns -> dns.hosts = dns.hosts.orEmpty() + active.dnsHosts }
             config.routing.rules.add(
                 0,
-                V2rayConfig.RoutingBean.RulesBean(domain = active.domainRules, outboundTag = AppConfig.TAG_BLOCKED),
+                RulesBean(domain = insertedDomains, outboundTag = AppConfig.TAG_BLOCKED),
             )
         }
-        if (active.blockUdp443) {
+        if (active?.blockUdp443 == true) {
             prioritizeGeneratedUdp443Block(config.routing.rules, AppConfig.TAG_BLOCKED)
         }
+        return AndroidModuleLifecycle514.Evidence.forGeneratedXray(scope, modules.values, insertedDomains)
     }
 
     /** Xray uses first-match routing. A conditional or shadowed block is not enough. */

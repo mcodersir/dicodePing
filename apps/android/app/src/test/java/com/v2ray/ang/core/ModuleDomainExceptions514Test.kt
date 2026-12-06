@@ -52,14 +52,34 @@ class ModuleDomainExceptions514Test {
             val ordinary = RulesBean(network = "tcp,udp", outboundTag = "ordinary")
             val config = config(existing, ordinary)
             val values = Modules.Values(row.ads, row.trackers, row.udp)
-            AndroidModuleRuntimePolicy.applyToGeneratedXray(
+            val evidence = AndroidModuleRuntimePolicy.applyToGeneratedXray(
                 config, Modules.Snapshot(0, values), vpn.copy(mode = mode), Families(row.mask),
             )
+            assertEquals(values, evidence.requestedModuleValues)
+            val lifecycle = AndroidModuleLifecycle514 { 0L }
+            lifecycle.begin("owned-test-generation")
+            lifecycle.configure("owned-test-generation", evidence, null)
+            assertFalse(lifecycle.ready("owned-test-generation"))
+            val receipt = lifecycle.snapshot()
+            assertEquals(receipt, AndroidModuleStatus514.decode(AndroidModuleStatus514.encode(receipt)))
             val json = Gson().toJsonTree(config).asJsonObject
             val rules = json.getAsJsonObject("routing").getAsJsonArray("rules")
             val dnsHosts = json.getAsJsonObject("dns").getAsJsonObject("hosts")
             val expected = ((if (row.ads) canonical.take(8) else emptyList()) +
                 (if (row.trackers) canonical.drop(8) else emptyList())).filterNot(row.omit::contains)
+            for ((id, category, wanted) in listOf(
+                Triple("ad_block", canonical.take(8), row.ads), Triple("anti_tracking", canonical.drop(8), row.trackers),
+            )) {
+                val state = receipt.states.single { it.moduleId == id }
+                val applied = expected.any(category::contains)
+                assertEquals(wanted, state.desired)
+                assertEquals(applied, state.effective)
+                assertEquals(when {
+                    applied -> AndroidModuleLifecycle514.Reason.Activated
+                    wanted -> AndroidModuleLifecycle514.Reason.DomainRuleNotIncluded
+                    else -> AndroidModuleLifecycle514.Reason.NotRequested
+                }, state.reason)
+            }
             assertEquals(row.expected, expected.size)
             assertEquals(expected.map { "domain:$it" }.toSet() + "domain:existing-filter.test", dnsHosts.keySet())
             expected.forEach { assertEquals(listOf("0.0.0.0", "::"), dnsHosts.getAsJsonArray("domain:$it").map { v -> v.asString }) }

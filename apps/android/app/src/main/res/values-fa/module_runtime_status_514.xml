@@ -20,4 +20,5 @@
     <string name="module_runtime_waiting_next_connection">تغییر ذخیره‌شده در اتصال سازگار بعدی اعمال می‌شود</string>
     <string name="module_runtime_check_cancelled">بررسی لغو شد</string>
     <string name="module_runtime_check_throttled">انجام نشد: بررسی دیگری همین اواخر شروع شده</string>
+    <string name="module_runtime_domain_rule_not_included">برای این اتصال هیچ قانون فیلتر دامنه‌ای اضافه نشد</string>
 </resources>

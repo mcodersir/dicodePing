@@ -118,7 +118,9 @@ object CoreConfigManager {
                 values = moduleSnapshot.values,
                 read = MmkvManager::readModuleDomainExceptions,
             )
-            AndroidModuleRuntimePolicy.applyToGeneratedXray(v2rayConfig, moduleSnapshot, runtimeScope, exclusions)
+            val moduleEvidence = AndroidModuleRuntimePolicy.applyToGeneratedXray(
+                v2rayConfig, moduleSnapshot, runtimeScope, exclusions,
+            )
             unbuiltRoutingTarget(v2rayConfig)?.let { return routingTargetFailure(context, guid, it) }
             unbuiltGroupFallback(v2rayConfig)?.let { return groupFallbackFailure(context, guid, it) }
             // PattNG: what the Aether core sends out leaves through Xray.
@@ -137,7 +139,7 @@ object CoreConfigManager {
             return toConfigResult(context, configContext, v2rayConfig, core).also { result ->
                 if (result.status && smartMode != null) {
                     result.smartRuntime = smart
-                    result.moduleRuntimeEvidence = AndroidModuleLifecycle514.Evidence.from(runtimeScope, moduleSnapshot.values)
+                    result.moduleRuntimeEvidence = moduleEvidence
                 }
             }
         } catch (_: ModulePreferencesUnavailable) {

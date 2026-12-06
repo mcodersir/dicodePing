@@ -6,17 +6,34 @@ internal class AndroidModuleLifecycle514(private val clockMs: () -> Long) {
         val scope: AndroidManagedModules.Scope,
         val appliedModuleValues: AndroidManagedModules.Values,
         val requestedModuleValues: AndroidManagedModules.Values = appliedModuleValues,
+        val omittedDomainRules: Set<AndroidManagedModules.Module> = emptySet(),
     ) {
         companion object {
             fun from(scope: AndroidManagedModules.Scope, requested: AndroidManagedModules.Values): Evidence =
                 Evidence(scope, AndroidManagedModules.effectiveModuleValues(scope, requested), requested)
+
+            fun forGeneratedXray(
+                scope: AndroidManagedModules.Scope, requested: AndroidManagedModules.Values, domains: List<String>,
+            ): Evidence {
+                val eligible = from(scope, requested)
+                if (!ModuleDomainExceptions514.isQualifiedScope(scope)) return eligible
+                val ads = eligible.appliedModuleValues.ads && ConnectionAdBlock.adFamilies.any { "domain:$it" in domains }
+                val trackers = eligible.appliedModuleValues.trackers &&
+                    ConnectionAdBlock.trackerFamilies.any { "domain:$it" in domains }
+                val omitted = buildSet {
+                    if (eligible.appliedModuleValues.ads && !ads) add(AndroidManagedModules.Module.Ads)
+                    if (eligible.appliedModuleValues.trackers && !trackers) add(AndroidManagedModules.Module.Trackers)
+                }
+                return eligible.copy(appliedModuleValues = eligible.appliedModuleValues.copy(ads = ads, trackers = trackers),
+                    omittedDomainRules = omitted)
+            }
         }
     }
 
     enum class Phase { Waiting, Disabled, Running, Unsupported, Failed, Finished }
     enum class Reason {
         AwaitingCore, NotRequested, Activated, ModeUnavailable, RouteUnavailable, AwaitingOptIn,
-        MandatoryRule, Verified, ProbeFailed, Superseded, Throttled, LaunchFailed, NextConnection,
+        MandatoryRule, Verified, ProbeFailed, Superseded, Throttled, LaunchFailed, NextConnection, DomainRuleNotIncluded,
     }
 
     data class State(val moduleId: String, val phase: Phase, val reason: Reason, val effective: Boolean,
@@ -173,6 +190,8 @@ internal class AndroidModuleLifecycle514(private val clockMs: () -> Long) {
                 !supported(slot, id) -> State(id, Phase.Unsupported, Reason.RouteUnavailable, false, wanted)
                 AndroidManagedModules.capability(checkNotNull(evidence).scope, module) ==
                     AndroidManagedModules.Outcome.AlreadyEnforced -> State(id, Phase.Running, Reason.MandatoryRule, true, wanted)
+                wanted == true && evidence.omittedDomainRules.contains(module) ->
+                    State(id, Phase.Disabled, Reason.DomainRuleNotIncluded, false, wanted)
                 desiredNow == null && wanted == true && applied == false ->
                     State(id, Phase.Unsupported, Reason.RouteUnavailable, false, wanted)
                 desiredNow != null && wanted != applied ->
