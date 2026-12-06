@@ -4,10 +4,12 @@ namespace ServiceLib.Manager;
 public enum DesktopManagedFilterConfiguration { Unknown, NotRequested, AllFamiliesExcepted, RuleIncluded }
 
 public readonly record struct DesktopManagedFilterStartupState(
-    DesktopManagedFilterConfiguration Advertising, DesktopManagedFilterConfiguration Tracking)
+    DesktopManagedFilterConfiguration Advertising, DesktopManagedFilterConfiguration Tracking,
+    DesktopManagedFilterConfiguration Udp443)
 {
     internal bool IsKnown => Advertising != DesktopManagedFilterConfiguration.Unknown ||
-        Tracking != DesktopManagedFilterConfiguration.Unknown;
+        Tracking != DesktopManagedFilterConfiguration.Unknown ||
+        Udp443 != DesktopManagedFilterConfiguration.Unknown;
 }
 
 internal sealed record DesktopManagedFilterSessionReceipt<TOwner>(

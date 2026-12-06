@@ -93,12 +93,44 @@ public class ManagedConnectionAdBlockTests
         Assert.Equal(DesktopManagedFilterConfiguration.AllFamiliesExcepted, result.ManagedFilterStartup.Advertising);
     }
 
+    [Theory]
+    [InlineData(false, false, false, DesktopManagedFilterConfiguration.NotRequested)]
+    [InlineData(false, false, true, DesktopManagedFilterConfiguration.NotRequested)]
+    [InlineData(true, false, false, DesktopManagedFilterConfiguration.RuleIncluded)]
+    [InlineData(true, false, true, DesktopManagedFilterConfiguration.RuleIncluded)]
+    [InlineData(true, true, false, DesktopManagedFilterConfiguration.Unknown)]
+    [InlineData(false, true, false, DesktopManagedFilterConfiguration.Unknown)]
+    public void UdpReceiptTracksOnlyTheAppRuleInTheQualifiedStartupConfig(bool enabled, bool tun, bool userRule,
+        DesktopManagedFilterConfiguration expected)
+    {
+        var config = CoreConfigTestFactory.CreateConfig();
+        var node = CoreConfigTestFactory.CreateVmessNode(ECoreType.Xray);
+        CoreConfigTestFactory.BindAppManagerConfig(config);
+        config.GuiItem.BlockManagedUdp443 = enabled;
+        var context = CoreConfigTestFactory.CreateContext(config, node, ECoreType.Xray) with { IsTunEnabled = tun };
+        if (userRule)
+            context.RoutingItem!.RuleSet =
+                """[{"type":"field","enabled":true,"outboundTag":"block","network":"udp","port":"443"}]""";
+
+        var result = new CoreConfigV2rayService(context).GenerateClientConfigContent();
+        Assert.True(result.Success, result.Msg);
+        Assert.Equal(expected, result.ManagedFilterStartup.Udp443);
+        if (!tun)
+        {
+            var rules = JsonNode.Parse((string)result.Data!)!["routing"]!["rules"]!.AsArray();
+            Assert.Equal((enabled ? 1 : 0) + (userRule ? 1 : 0), rules.Count(rule =>
+                rule?["outboundTag"]?.GetValue<string>() == Global.BlockTag &&
+                rule?["network"]?.GetValue<string>() == "udp" && rule?["port"]?.GetValue<string>() == "443"));
+        }
+    }
+
     [Fact]
     public void ManagedFilterReceiptRequiresTheExactReadyCoreOwnerAndSession()
     {
         var owner = new object();
         var state = new DesktopManagedFilterStartupState(
-            DesktopManagedFilterConfiguration.AllFamiliesExcepted, DesktopManagedFilterConfiguration.RuleIncluded);
+            DesktopManagedFilterConfiguration.AllFamiliesExcepted, DesktopManagedFilterConfiguration.RuleIncluded,
+            DesktopManagedFilterConfiguration.RuleIncluded);
         var receipt = new DesktopManagedFilterSessionReceipt<object>(owner, 12, state);
         Assert.Equal(state, receipt.Read(owner, 12, ready: true));
         Assert.Equal(default, receipt.Read(owner, 12, ready: false));

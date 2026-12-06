@@ -49,6 +49,8 @@ internal static class DesktopModuleCapabilitySmoke
         var report = Find<Button>("modulesConnectionReport");
         var routeCheck = Find<ToggleSwitch>("modulesRouteCheck");
         var trackerDetails = Find<TextBlock>("modulesStatusTracking");
+        var udpDetails = Find<TextBlock>("modulesStatusUdp443");
+        Wait(() => udpDetails.Text?.Contains("در آخرین به‌روزرسانی وضعیت: وضعیت قانون UDP/443 برنامه تأیید نشد") == true);
         Wait(() => trackerDetails.Text?.Contains("در آخرین به‌روزرسانی وضعیت: وضعیت قانون ردیاب تأیید نشد") == true);
         Wait(() => badge.Text?.Contains("در آخرین به‌روزرسانی وضعیت: وضعیت قانون تبلیغات تأیید نشد") == true);
         if (CoreManager.Instance.ReadManagedFilterStartup() != default)
@@ -80,7 +82,8 @@ internal static class DesktopModuleCapabilitySmoke
             basicDetails.Text?.Contains("Imported JSON") == true &&
             basicDetails.Text.Contains("Does not look up IP location") &&
             trackerDetails.Text?.Contains("At last refresh: The tracking rule was unverified") == true &&
-            badge.Text?.Contains("At last refresh: The advertising rule was unverified") == true);
+            badge.Text?.Contains("At last refresh: The advertising rule was unverified") == true &&
+            udpDetails.Text?.Contains("At last refresh: The app's UDP/443 rule was unverified") == true);
         applyLanguage.Invoke(null, ["fa"]);
 
         config.IndexId = managed;

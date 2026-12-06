@@ -481,6 +481,8 @@ internal sealed partial class ConnectionModulesView : UserControl
                 badge.Text += "\n" + FilterStartupDetails(filterStartup.Advertising, saved, advertising: true);
             if (module == DesktopConnectionModule.Tracking)
                 badge.Text += "\n" + FilterStartupDetails(filterStartup.Tracking, saved, advertising: false);
+            if (module == DesktopConnectionModule.Udp443)
+                badge.Text += "\n" + UdpStartupDetails(filterStartup.Udp443, saved);
             var canToggle = !_syncing && (saved || DesktopModuleCapability.AllowsPreference(compatibility));
             _switches[module].IsEnabled = canToggle;
             if (module == DesktopConnectionModule.RouteCheck)
@@ -512,6 +514,24 @@ internal sealed partial class ConnectionModulesView : UserControl
 
         if (startup != DesktopManagedFilterConfiguration.Unknown &&
             saved != (startup != DesktopManagedFilterConfiguration.NotRequested))
+            details += " " + FoxUi.T("تغییر ذخیره‌شده در اتصال سازگار بعدی اعمال می‌شود.",
+                "The saved change applies on the next compatible connection.");
+        return details;
+    }
+
+    private static string UdpStartupDetails(DesktopManagedFilterConfiguration startup, bool saved)
+    {
+        var details = FoxUi.T("در آخرین به‌روزرسانی وضعیت: ", "At last refresh: ") + (startup switch
+        {
+            DesktopManagedFilterConfiguration.RuleIncluded => FoxUi.T(
+                "قانون UDP/443 در کانفیگ آغاز این اتصال بود؛ مسدودشدن ترافیک آزمایش نشده.",
+                "The UDP/443 rule was in this connection's startup config; traffic blocking was not tested."),
+            DesktopManagedFilterConfiguration.NotRequested => FoxUi.T(
+                "هنگام اتصال این تنظیم خاموش بود.", "This preference was off at startup."),
+            _ => FoxUi.T("وضعیت قانون UDP/443 برنامه تأیید نشد.", "The app's UDP/443 rule was unverified."),
+        });
+        if ((startup is DesktopManagedFilterConfiguration.RuleIncluded or DesktopManagedFilterConfiguration.NotRequested) &&
+            saved != (startup == DesktopManagedFilterConfiguration.RuleIncluded))
             details += " " + FoxUi.T("تغییر ذخیره‌شده در اتصال سازگار بعدی اعمال می‌شود.",
                 "The saved change applies on the next compatible connection.");
         return details;

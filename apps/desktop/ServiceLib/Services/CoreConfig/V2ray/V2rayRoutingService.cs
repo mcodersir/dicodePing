@@ -66,10 +66,13 @@ public partial class CoreConfigV2rayService
                         domain = ManagedConnectionAdBlock.XrayTrackingDomains(filterExceptions),
                         outboundTag = Global.BlockTag,
                     }, _coreConfig.routing.rules);
+                if (!modules.Udp443 && DesktopModuleManager.FromGeneration(context).Evaluate(DesktopConnectionModule.Udp443) ==
+                    DesktopModuleCompatibility.Supported)
+                    _udp443Configuration = DesktopManagedFilterConfiguration.NotRequested;
                 manager.Materialize(DesktopConnectionModule.Udp443, modules.Udp443 && !_coreConfig.routing.rules.Any(rule =>
                     rule.network == "udp" && rule.port == "443" && rule.outboundTag == Global.BlockTag &&
                     rule.inboundTag is not { Count: > 0 } && rule.domain is not { Count: > 0 } && rule.ip is not { Count: > 0 }),
-                    () => new RulesItem4Ray { type = "field", network = "udp", port = "443", outboundTag = Global.BlockTag },
+                    () => _managedUdp443Rule = new RulesItem4Ray { type = "field", network = "udp", port = "443", outboundTag = Global.BlockTag },
                     _coreConfig.routing.rules);
 
                 var routing = context.RoutingItem;

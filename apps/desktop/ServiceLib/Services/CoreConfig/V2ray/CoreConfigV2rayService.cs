@@ -9,8 +9,10 @@ public partial class CoreConfigV2rayService(CoreConfigContext context)
     private V2rayConfig _coreConfig = new();
     private RulesItem4Ray? _managedAdvertisingRule;
     private RulesItem4Ray? _managedTrackingRule;
+    private RulesItem4Ray? _managedUdp443Rule;
     private DesktopManagedFilterConfiguration _advertisingConfiguration;
     private DesktopManagedFilterConfiguration _trackingConfiguration;
+    private DesktopManagedFilterConfiguration _udp443Configuration;
 
     #region public gen function
 
@@ -23,8 +25,8 @@ public partial class CoreConfigV2rayService(CoreConfigContext context)
     public RetResult GenerateClientConfigContent()
     {
         var ret = new RetResult();
-        _managedAdvertisingRule = _managedTrackingRule = null;
-        _advertisingConfiguration = _trackingConfiguration = DesktopManagedFilterConfiguration.Unknown;
+        _managedAdvertisingRule = _managedTrackingRule = _managedUdp443Rule = null;
+        _advertisingConfiguration = _trackingConfiguration = _udp443Configuration = DesktopManagedFilterConfiguration.Unknown;
         try
         {
             if (_node == null
@@ -117,7 +119,8 @@ public partial class CoreConfigV2rayService(CoreConfigContext context)
             {
                 ret.ManagedFilterStartup = new(
                     Observe(_managedAdvertisingRule, _advertisingConfiguration),
-                    Observe(_managedTrackingRule, _trackingConfiguration));
+                    Observe(_managedTrackingRule, _trackingConfiguration),
+                    ObserveUdp443());
             }
             return ret;
         }
@@ -133,6 +136,14 @@ public partial class CoreConfigV2rayService(CoreConfigContext context)
         rule is { type: "field", outboundTag: Global.BlockTag, balancerTag: null, domain.Count: > 0 } &&
         _coreConfig.routing.rules.Any(candidate => ReferenceEquals(candidate, rule))
             ? DesktopManagedFilterConfiguration.RuleIncluded : fallback;
+
+    private DesktopManagedFilterConfiguration ObserveUdp443() =>
+        _managedUdp443Rule is
+        {
+            type: "field", outboundTag: Global.BlockTag, balancerTag: null, network: "udp", port: "443",
+            inboundTag: null, domain: null, ip: null, process: null, protocol: null,
+        } rule && _coreConfig.routing.rules.Any(candidate => ReferenceEquals(candidate, rule))
+            ? DesktopManagedFilterConfiguration.RuleIncluded : _udp443Configuration;
 
     public RetResult GenerateClientSpeedtestConfig(List<ServerTestItem> selecteds)
     {
