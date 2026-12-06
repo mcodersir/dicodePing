@@ -17,6 +17,28 @@ apk_path=$(adb shell pm path "$app" | tr -d '\r' | sed -n 's/^package://p' | hea
 test -n "$apk_path"
 native="$(dirname "$apk_path")/lib/x86_64/libdicodefox.so"
 adb shell run-as "$app" "$native" --version | grep -F 'DicodePing Fox 5.1.2 '
+if [[ -n "${DICODE_API28_HOST_NETNS:-}" ]]; then
+  [[ "$version" == 5.1.4-api28-proof && "$(readlink /proc/self/ns/net)" != "$DICODE_API28_HOST_NETNS" ]]
+  test_app="$app.test"
+  test_runner="$test_app/androidx.test.runner.AndroidJUnitRunner"
+  mapfile -d '' -t test_apks < <(find app/build/outputs/apk/androidTest/fdroid/debug -type f -name '*.apk' -print0)
+  [[ "${#test_apks[@]}" -eq 1 ]] || { echo 'Expected exactly one prebuilt API 28 test APK.' >&2; exit 1; }
+  adb install -t "${test_apks[0]}"
+  adb shell pm list instrumentation | tr -d '\r' | grep -Fxq "instrumentation:$test_runner (target=$app)"
+  verifier="../../tools/qa/android/verify_api28_instrumentation.py"
+  cases=$(python -B "$verifier" --cases)
+  receipt=$(mktemp)
+  trap 'rm -f -- "$receipt"' EXIT
+  adb logcat -c
+  status=0
+  timeout 780 adb shell am instrument -w -r -e class "$cases" "$test_runner" >"$receipt" || status=$?
+  # Emit fixed fixture diagnostics only, never raw instrumentation output.
+  (adb logcat -d -s 'DicodeVlessProof514:I' '*:S' | grep -Eo \
+    'HEV=(true|false) TLS=(true|false) hits=[0-9]{1,6} server=(true|false) vpn=(true|false) http=(true|false) kind=[A-Za-z0-9]{1,80} stage=(idle|connect|response) localSocks=(true|false)' | tail -n 8) || true
+  [[ "$status" == 0 ]] || { echo "Android 9 instrumentation transport failed: $status" >&2; exit 1; }
+  python -B "$verifier" "$receipt"
+  exit 0
+fi
 if [[ "$version" == 5.1.4-api28-proof ]]; then
   # The emulator action and Gradle may select different disposable debug
   # keys; avoid accidentally exercising an in-place upgrade in this lane.
@@ -29,12 +51,7 @@ if [[ "$version" == 5.1.4-api28-proof ]]; then
   cases="$cases,com.v2ray.ang.core.FoxNativeTest#api28ConnectionOwnerLookupReturnsUnknownWithoutPlatformCall"
 fi
 gradle_status=0
-offline=()
-if [[ -n "${DICODE_API28_HOST_NETNS:-}" ]]; then
-  [[ "$(readlink /proc/self/ns/net)" != "$DICODE_API28_HOST_NETNS" ]]
-  offline+=(--offline)
-fi
-./gradlew :app:connectedFdroidDebugAndroidTest "${offline[@]}" --no-daemon -PdicodeAndroid9Proof=true \
+./gradlew :app:connectedFdroidDebugAndroidTest --no-daemon -PdicodeAndroid9Proof=true \
   "-PdicodeVersion=$version" -PABI_FILTERS=x86_64 \
   "-Pandroid.testInstrumentationRunnerArguments.class=$cases" || gradle_status=$?
 if [[ "$version" == 5.1.4-api28-proof ]]; then

@@ -55,7 +55,7 @@ class DialerWebviewService : IDialerService {
                     override fun onRenderProcessGone(view: WebView, detail: RenderProcessGoneDetail): Boolean {
                         if (view === webView) {
                             webView = null
-                            handler.removeCallbacks(keepAliveRunnable)
+                            this@DialerWebviewService.handler.removeCallbacks(keepAliveRunnable)
                             // A dead renderer cannot be resumed or paused. This unattached
                             // WebView can be destroyed without affecting any other view.
                             view.destroy()

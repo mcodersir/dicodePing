@@ -4,7 +4,7 @@ name: DicodePing 5.1.4 Android 9 debug proof (no publication)
 on:
   push:
     branches: [codex/dev-5.1.4]
-    paths: ['.github/workflows/android9-proof-514.yml', 'scripts/stage-android9-hev.sh', 'scripts/test-android9-proof.sh', 'scripts/run-android9-isolated-proof-514.sh', 'apps/android/**']
+    paths: ['.github/workflows/android9-proof-514.yml', 'scripts/stage-android9-hev.sh', 'scripts/test-android9-proof.sh', 'scripts/run-android9-isolated-proof-514.sh', 'tools/qa/android/*api28*', 'apps/android/**']
 
 permissions:
   contents: read
@@ -129,6 +129,7 @@ jobs:
       - name: Prepare API 28 instrumentation and the disposable emulator
         if: matrix.abi == 'x86_64'
         run: |
+          python -B tools/qa/android/test_verify_api28_instrumentation.py
           sdkmanager 'emulator' 'platform-tools' 'system-images;android-28;default;x86_64'
           printf 'no\n' | avdmanager create avd --name dicode-api28-514 --package 'system-images;android-28;default;x86_64'
           cd apps/android
