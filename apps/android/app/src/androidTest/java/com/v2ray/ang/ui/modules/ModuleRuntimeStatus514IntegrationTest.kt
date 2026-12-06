@@ -4,10 +4,16 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import androidx.compose.ui.test.and
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextContains
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.isEnabled
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.core.content.ContextCompat
 import androidx.test.core.app.ActivityScenario
 import androidx.test.platform.app.InstrumentationRegistry
@@ -15,6 +21,8 @@ import com.tencent.mmkv.MMKV
 import com.v2ray.ang.AppConfig
 import com.v2ray.ang.R
 import com.v2ray.ang.core.AndroidManagedModules
+import com.v2ray.ang.core.AndroidSmartRoutePolicy
+import com.v2ray.ang.core.AndroidSmartRuntime514
 import com.v2ray.ang.core.ConnectionAdBlock
 import com.v2ray.ang.core.LauncherManager
 import com.v2ray.ang.core.ModuleDomainExceptions514
@@ -23,6 +31,7 @@ import com.v2ray.ang.dto.entities.ProfileItem
 import com.v2ray.ang.enums.EConfigType
 import com.v2ray.ang.handler.MmkvManager
 import com.v2ray.ang.helper.MessageHelper
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -46,6 +55,9 @@ class ModuleRuntimeStatus514IntegrationTest {
             settings.decodeBool(AppConfig.PREF_PROXY_SHARING) else null
         val oldPort = MmkvManager.decodeSettingsString(AppConfig.PREF_SOCKS_PORT)
         val oldSelected = MmkvManager.getSelectServer()
+        val oldUser = MmkvManager.decodeSettingsString(AppConfig.PREF_SOCKS_USERNAME)
+        val oldPassword = MmkvManager.decodeSettingsString(AppConfig.PREF_SOCKS_PASSWORD)
+        val oldSmart = checkNotNull(MmkvManager.withSmartRoutePreferences { _, store -> store.read() })
         val exceptionsFile = File(ctx.noBackupFilesDir, "connection-module-domain-exceptions-v1")
         val previousExceptions = exceptionsFile.takeIf(File::isFile)?.readBytes()
         val events = LinkedBlockingQueue<Int>()
@@ -70,7 +82,7 @@ class ModuleRuntimeStatus514IntegrationTest {
             settings.removeValueForKey(ModulePreferenceRecord.KEY)
             val snapshot = checkNotNull(MmkvManager.readModulePreferences(300))
             val filters = checkNotNull(MmkvManager.updateModulePreferences(
-                mapOf(AndroidManagedModules.Module.Ads to true, AndroidManagedModules.Module.Trackers to true,
+                mapOf(AndroidManagedModules.Module.Ads to false, AndroidManagedModules.Module.Trackers to true,
                     AndroidManagedModules.Module.PostConnectCheck to false),
                 snapshot,
             ))
@@ -81,7 +93,11 @@ class ModuleRuntimeStatus514IntegrationTest {
             checkNotNull(MmkvManager.updateModuleDomainExceptions(
                 ModuleDomainExceptions514.Revision.Empty, exceptEveryTracker, filters,
             ) { true })
-            MmkvManager.encodeSettings(AppConfig.PREF_MODE, "PROXY")
+            // The exact Settings option. Keep the fixture local-only and make the optional
+            // unauthenticated diagnostic structurally ineligible, regardless of preset.
+            MmkvManager.encodeSettings(AppConfig.PREF_MODE, "Proxy only")
+            MmkvManager.encodeSettings(AppConfig.PREF_SOCKS_USERNAME, "owned-fixture-user")
+            MmkvManager.encodeSettings(AppConfig.PREF_SOCKS_PASSWORD, "owned-fixture-password")
             MmkvManager.encodeSettings(AppConfig.PREF_ROOT_MODE_ENABLE, false)
             MmkvManager.encodeSettings(AppConfig.PREF_PROXY_SHARING, false)
             val port = ServerSocket(0, 1, InetAddress.getByName("127.0.0.1")).use { it.localPort }
@@ -91,9 +107,33 @@ class ModuleRuntimeStatus514IntegrationTest {
                 val key = MmkvManager.encodeServerConfig("", ProfileItem(configType = EConfigType.SOCKS,
                     remarks = "Module status fixture", server = "127.0.0.1", serverPort = upstream.localPort.toString()))
                 guid = key
+                MmkvManager.setSelectServer(key)
                 ActivityScenario.launch(ModulesActivity::class.java).use { scenario ->
                     val tag = "module-runtime-ad_block"
                     compose.onNodeWithTag(tag).assertDoesNotExist()
+                    val priorRequest = LauncherManager.connectionRequestVersion()
+                    val prior = assertSmartReady(ctx)
+                    assertEquals(AndroidManagedModules.Mode.ProxyOnly, prior.binding.route.mode)
+                    assertEquals(false, prior.binding.route.diagnosticAvailable)
+                    assertEquals(false, AndroidSmartRoutePolicy.savedValues(prior.version, prior.binding).ads)
+
+                    clickSmart("smart-profile-Security")
+                    clickSmart("smart-apply")
+                    compose.onNodeWithTag("smart-confirm").performClick()
+                    compose.waitUntil(7_500) {
+                        compose.onAllNodesWithTag("smart-remove").fetchSemanticsNodes().isNotEmpty()
+                    }
+                    val confirmed = assertSmartReady(ctx)
+                    assertEquals(true, confirmed.version.choice?.values?.ads)
+                    assertEquals(false, confirmed.version.choice?.values?.postConnectCheck)
+                    assertEquals(filters, MmkvManager.readModulePreferences(300))
+                    // Saving a preset neither creates a live receipt nor asks the launcher to connect.
+                    assertEquals(priorRequest, LauncherManager.connectionRequestVersion())
+                    compose.onNodeWithTag(tag).assertDoesNotExist()
+                    var diagnosticUnavailable = ""
+                    scenario.onActivity { diagnosticUnavailable = it.getString(R.string.smart_apply_diagnostic_unavailable) }
+                    compose.onNodeWithTag("smart-exclusion-PostConnectCheck").performScrollTo().assertIsDisplayed()
+                        .assertTextContains(diagnosticUnavailable)
                     var activeLabel = ""
                     var optOutLabel = ""
                     var omittedLabel = ""
@@ -105,7 +145,8 @@ class ModuleRuntimeStatus514IntegrationTest {
                     }
                     awaitEvent(AppConfig.MSG_STATE_START_SUCCESS)
                     compose.waitUntil(7_500) { compose.onAllNodesWithTag(tag).fetchSemanticsNodes().isNotEmpty() }
-                    compose.onNodeWithTag(tag).assertTextContains(activeLabel, substring = true)
+                    compose.onNodeWithTag(tag).performScrollTo().assertIsDisplayed()
+                        .assertTextContains(activeLabel, substring = true)
                     compose.onNodeWithTag("module-runtime-anti_tracking").assertTextContains(omittedLabel, substring = true)
                     compose.onNodeWithTag("module-runtime-connection_route_check")
                         .assertTextContains(optOutLabel, substring = true)
@@ -141,6 +182,14 @@ class ModuleRuntimeStatus514IntegrationTest {
             if (previousExceptions == null) exceptionsFile.delete() else exceptionsFile.writeBytes(previousExceptions)
             guid?.takeIf { it.isNotBlank() }?.let(MmkvManager::removeServer)
             oldSelected?.let(MmkvManager::setSelectServer)
+            MmkvManager.withSmartRoutePreferences { _, store ->
+                val latest = checkNotNull(store.read())
+                if (latest.choice != oldSmart.choice) {
+                    checkNotNull(store.replace(latest, oldSmart.choice) { true })
+                }
+            }
+            MmkvManager.encodeSettings(AppConfig.PREF_SOCKS_USERNAME, oldUser)
+            MmkvManager.encodeSettings(AppConfig.PREF_SOCKS_PASSWORD, oldPassword)
             MmkvManager.encodeSettings(AppConfig.PREF_MODE, oldMode)
             MmkvManager.encodeSettings(AppConfig.PREF_SOCKS_PORT, oldPort)
             if (oldRoot == null) settings.removeValueForKey(AppConfig.PREF_ROOT_MODE_ENABLE)
@@ -151,4 +200,24 @@ class ModuleRuntimeStatus514IntegrationTest {
             else settings.encode(ModulePreferenceRecord.KEY, oldRecord)
         }
     }
+
+    private fun assertSmartReady(context: Context): AndroidSmartRuntime514.State.Ready {
+        val state = AndroidSmartRuntime514.read(context)
+        return checkNotNull(state as? AndroidSmartRuntime514.State.Ready) {
+            "Proxy-only Smart fixture is ineligible: $state"
+        }
+    }
+
+    private fun clickSmart(tag: String) {
+        try {
+            compose.waitUntil(7_500) {
+                compose.onAllNodes(hasTestTag(tag) and isEnabled()).fetchSemanticsNodes().size == 1
+            }
+            compose.onNodeWithTag(tag).performScrollTo().assertIsDisplayed().performClick()
+        } catch (failure: AssertionError) {
+            throw AssertionError("Proxy-only Smart fixture could not click $tag: " +
+                failure.message?.lineSequence()?.firstOrNull()).apply { initCause(failure) }
+        }
+    }
+
 }

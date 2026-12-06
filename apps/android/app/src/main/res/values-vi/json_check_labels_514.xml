@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="module_json_title">Kiểm tra cấu trúc JSON</string>
+    <string name="module_json_scope">Kiểm tra JSON đã dán khi không có kết nối mạng. Công cụ chỉ kiểm tra cấu trúc, không nhập hay sửa dữ liệu, không kiểm tra kết nối và không chạy lõi nào.</string>
+    <string name="module_json_open">Mở công cụ kiểm tra cấu trúc</string>
+    <string name="module_json_choose_core">Chọn lõi sẽ dùng với cấu hình này</string>
+    <string name="module_json_paste">Dán văn bản JSON</string>
+    <string name="module_json_loaded">Văn bản chỉ được nạp cho lần kiểm tra này.</string>
+    <string name="module_json_clipboard_plain">Bảng nhớ tạm không chứa đúng một mục văn bản thuần túy.</string>
+    <string name="module_json_check">Kiểm tra cấu trúc</string>
+    <string name="module_json_pass">Cấu trúc JSON đúng như mong đợi. Chưa kiểm tra khả năng tương thích với lõi hay kết nối.</string>
+    <string name="module_json_empty">Không có văn bản JSON để kiểm tra.</string>
+    <string name="module_json_too_large">Văn bản vượt quá giới hạn 256 KiB khi mã hóa bằng UTF-8.</string>
+    <string name="module_json_malformed">Văn bản không tuân theo cú pháp JSON nghiêm ngặt.</string>
+    <string name="module_json_too_deep">Độ sâu lồng nhau vượt giới hạn 32 vùng chứa.</string>
+    <string name="module_json_duplicate_key">Có một khóa bị trùng trong cùng một đối tượng.</string>
+    <string name="module_json_root">Phần tử gốc của JSON phải là một đối tượng.</string>
+    <string name="module_json_outbounds">Cần có mảng outbounds không rỗng.</string>
+    <string name="module_json_outbound_object">Mỗi phần tử trong outbounds phải là một đối tượng.</string>
+    <string name="module_json_outbound_kind">Một mục outbound không có giá trị khác rỗng cho protocol (Xray) hoặc type (sing-box).</string>
+    <string name="module_json_inbounds">Nếu có inbounds thì giá trị này phải là một mảng.</string>
+    <string name="module_json_inbound_object">Mỗi phần tử trong inbounds phải là một đối tượng.</string>
+    <string name="module_json_inbound_kind">Một mục inbound không có giá trị khác rỗng cho protocol (Xray) hoặc type (sing-box).</string>
+    <string name="module_json_tag_type">Nếu có tag thì giá trị này phải là văn bản.</string>
+    <string name="module_json_duplicate_tag">Có tag không để trống bị trùng theo cùng một chiều.</string>
+    <string name="module_json_busy">Một lần kiểm tra cấu trúc khác đang chạy. Dán lại văn bản để thử lại.</string>
+    <string name="module_json_unavailable">Không thể kiểm tra cấu trúc ngoại tuyến. Chưa có dữ liệu nào được kiểm tra.</string>
+    <string name="module_json_close">Đóng</string>
+    <string name="native_user">Tên người dùng</string>
+    <string name="pool_ui_8">Sao chép nhật ký</string>
+</resources>
