@@ -50,8 +50,9 @@ internal static class DesktopModuleCapabilitySmoke
         var routeCheck = Find<ToggleSwitch>("modulesRouteCheck");
         var trackerDetails = Find<TextBlock>("modulesStatusTracking");
         Wait(() => trackerDetails.Text?.Contains("در آخرین به‌روزرسانی وضعیت: وضعیت قانون ردیاب تأیید نشد") == true);
-        if (CoreManager.Instance.ReadTrackingConfiguration() != DesktopTrackingConfiguration.Unknown)
-            throw new Exception("A stopped core must not present tracking rule evidence");
+        Wait(() => badge.Text?.Contains("در آخرین به‌روزرسانی وضعیت: وضعیت قانون تبلیغات تأیید نشد") == true);
+        if (CoreManager.Instance.ReadManagedFilterStartup() != default)
+            throw new Exception("A stopped core must not present managed filter rule evidence");
 
         var baseline = config.GuiItem.ReadModulePreferences().Values;
         if (baseline.RouteCheck) throw new Exception("Controlled initial automatic route check is already enabled");
@@ -71,7 +72,8 @@ internal static class DesktopModuleCapabilitySmoke
         Wait(() => AutomationProperties.GetName(basic) == "Automatically check latency after connecting" &&
             basicDetails.Text?.Contains("Imported JSON") == true &&
             basicDetails.Text.Contains("Does not look up IP location") &&
-            trackerDetails.Text?.Contains("At last refresh: The tracking rule was unverified") == true);
+            trackerDetails.Text?.Contains("At last refresh: The tracking rule was unverified") == true &&
+            badge.Text?.Contains("At last refresh: The advertising rule was unverified") == true);
         applyLanguage.Invoke(null, ["fa"]);
 
         config.IndexId = managed;

@@ -7,8 +7,10 @@ public partial class CoreConfigV2rayService(CoreConfigContext context)
     private readonly ProfileItem _node = context.Node;
 
     private V2rayConfig _coreConfig = new();
+    private RulesItem4Ray? _managedAdvertisingRule;
     private RulesItem4Ray? _managedTrackingRule;
-    private DesktopTrackingConfiguration _trackingConfiguration;
+    private DesktopManagedFilterConfiguration _advertisingConfiguration;
+    private DesktopManagedFilterConfiguration _trackingConfiguration;
 
     #region public gen function
 
@@ -21,8 +23,8 @@ public partial class CoreConfigV2rayService(CoreConfigContext context)
     public RetResult GenerateClientConfigContent()
     {
         var ret = new RetResult();
-        _managedTrackingRule = null;
-        _trackingConfiguration = DesktopTrackingConfiguration.Unknown;
+        _managedAdvertisingRule = _managedTrackingRule = null;
+        _advertisingConfiguration = _trackingConfiguration = DesktopManagedFilterConfiguration.Unknown;
         try
         {
             if (_node == null
@@ -113,10 +115,9 @@ public partial class CoreConfigV2rayService(CoreConfigContext context)
                 context.CustomOutboundMap.Count == 0 && context.CustomOutboundContent.Count == 0 &&
                 context.EchOutbounds.Count == 0)
             {
-                ret.TrackingConfiguration = _managedTrackingRule is
-                    { type: "field", outboundTag: Global.BlockTag, balancerTag: null, domain.Count: > 0 } observed &&
-                    _coreConfig.routing.rules.Any(rule => ReferenceEquals(rule, observed))
-                    ? DesktopTrackingConfiguration.RuleIncluded : _trackingConfiguration;
+                ret.ManagedFilterStartup = new(
+                    Observe(_managedAdvertisingRule, _advertisingConfiguration),
+                    Observe(_managedTrackingRule, _trackingConfiguration));
             }
             return ret;
         }
@@ -127,6 +128,11 @@ public partial class CoreConfigV2rayService(CoreConfigContext context)
             return ret;
         }
     }
+
+    private DesktopManagedFilterConfiguration Observe(RulesItem4Ray? rule, DesktopManagedFilterConfiguration fallback) =>
+        rule is { type: "field", outboundTag: Global.BlockTag, balancerTag: null, domain.Count: > 0 } &&
+        _coreConfig.routing.rules.Any(candidate => ReferenceEquals(candidate, rule))
+            ? DesktopManagedFilterConfiguration.RuleIncluded : fallback;
 
     public RetResult GenerateClientSpeedtestConfig(List<ServerTestItem> selecteds)
     {

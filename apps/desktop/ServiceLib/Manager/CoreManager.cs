@@ -14,7 +14,7 @@ public class CoreManager
 
     private ProcessService? _processService;
     private readonly DesktopCoreExitEvidence<ProcessService> _exitEvidence = new();
-    private DesktopTrackingSessionReceipt<ProcessService>? _trackingReceipt;
+    private DesktopManagedFilterSessionReceipt<ProcessService>? _managedFilterReceipt;
     private ProcessService? _processPreService;
     private ProcessService? _foxProcess;
     private string? _activeConfigHash;
@@ -43,13 +43,13 @@ public class CoreManager
     public bool IsRunning => _chainReady && _processService is { HasExited: false }
         && (_processPreService is null || !_processPreService.HasExited)
         && (_foxProcess is null || !_foxProcess.HasExited);
-    public DesktopTrackingConfiguration ReadTrackingConfiguration()
+    public DesktopManagedFilterStartupState ReadManagedFilterStartup()
     {
-        var receipt = Volatile.Read(ref _trackingReceipt);
-        var state = receipt?.Read(Volatile.Read(ref _processService), SessionId, IsRunning)
-            ?? DesktopTrackingConfiguration.Unknown;
-        return ReferenceEquals(receipt, Volatile.Read(ref _trackingReceipt)) && IsRunning &&
-            receipt?.Session == SessionId ? state : DesktopTrackingConfiguration.Unknown;
+        var receipt = Volatile.Read(ref _managedFilterReceipt);
+        if (receipt is null) return default;
+        var state = receipt.Read(Volatile.Read(ref _processService), SessionId, IsRunning);
+        return ReferenceEquals(receipt, Volatile.Read(ref _managedFilterReceipt)) && IsRunning &&
+            receipt.Session == SessionId ? state : default;
     }
 
     public event Func<int, Task>? UnexpectedExit;
@@ -282,8 +282,8 @@ public class CoreManager
             var session = Interlocked.Increment(ref _sessionId);
             _chainReady = true;
             if (prepared is { Core: ECoreType.Xray } && prepared.IsCurrent(AppManager.Instance.Config) &&
-                result.TrackingConfiguration != DesktopTrackingConfiguration.Unknown && IsRunning)
-                Volatile.Write(ref _trackingReceipt, new(_processService, session, result.TrackingConfiguration));
+                result.ManagedFilterStartup.IsKnown && IsRunning)
+                Volatile.Write(ref _managedFilterReceipt, new(_processService, session, result.ManagedFilterStartup));
             // BuildAll captured the exact requested profile before cloning.
             // Keep this selection even if already stale; dropping it would
             // turn an obsolete ready primary into an unproven legacy retry.
@@ -417,7 +417,7 @@ public class CoreManager
     private async Task CoreStopExclusive(bool keepEntryHop = false)
     {
         _exitEvidence.RetirePrimary();
-        Volatile.Write(ref _trackingReceipt, null);
+        Volatile.Write(ref _managedFilterReceipt, null);
         _chainReady = false;
         _trafficVerified = false;
         ActiveProfileId = null;

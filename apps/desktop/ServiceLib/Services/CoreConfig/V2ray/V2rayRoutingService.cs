@@ -57,8 +57,8 @@ public partial class CoreConfigV2rayService
                 var hasTrackingDomains = modules.Tracking && ManagedConnectionAdBlock.HasRemaining(filterExceptions, tracking: true);
                 if (DesktopModuleManager.FromGeneration(context).Evaluate(DesktopConnectionModule.Tracking) ==
                     DesktopModuleCompatibility.Supported)
-                    _trackingConfiguration = !modules.Tracking ? DesktopTrackingConfiguration.NotRequested :
-                        !hasTrackingDomains ? DesktopTrackingConfiguration.AllFamiliesExcepted : DesktopTrackingConfiguration.Unknown;
+                    _trackingConfiguration = !modules.Tracking ? DesktopManagedFilterConfiguration.NotRequested :
+                        !hasTrackingDomains ? DesktopManagedFilterConfiguration.AllFamiliesExcepted : DesktopManagedFilterConfiguration.Unknown;
                 manager.Materialize(DesktopConnectionModule.Tracking, hasTrackingDomains,
                     () => _managedTrackingRule = new RulesItem4Ray()
                     {
@@ -96,8 +96,13 @@ public partial class CoreConfigV2rayService
                         GenRoutingUserRule(item2);
                     }
                 }
-                manager.Materialize(DesktopConnectionModule.Advertising, modules.Advertising &&
-                    ManagedConnectionAdBlock.HasRemaining(filterExceptions, tracking: false), () => new RulesItem4Ray()
+                var hasAdvertisingDomains = modules.Advertising && ManagedConnectionAdBlock.HasRemaining(filterExceptions, tracking: false);
+                if (DesktopModuleManager.FromGeneration(context).Evaluate(DesktopConnectionModule.Advertising) ==
+                    DesktopModuleCompatibility.Supported)
+                    _advertisingConfiguration = !modules.Advertising ? DesktopManagedFilterConfiguration.NotRequested :
+                        !hasAdvertisingDomains ? DesktopManagedFilterConfiguration.AllFamiliesExcepted : DesktopManagedFilterConfiguration.Unknown;
+                manager.Materialize(DesktopConnectionModule.Advertising, hasAdvertisingDomains,
+                    () => _managedAdvertisingRule = new RulesItem4Ray()
                     {
                         type = "field",
                         domain = ManagedConnectionAdBlock.XrayDomains(filterExceptions),

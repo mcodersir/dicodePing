@@ -457,7 +457,7 @@ internal sealed partial class ConnectionModulesView : UserControl
                 _ => FoxUi.T("برای این اتصال هنوز نتیجه‌ای ثبت نشده است.", "No completed check for this connection."),
             });
         UpdateRouteHistory();
-        var tracking = CoreManager.Instance.ReadTrackingConfiguration();
+        var filterStartup = CoreManager.Instance.ReadManagedFilterStartup();
         foreach (var (module, badge) in _badges)
         {
             var compatibility = CurrentCapability.Evaluate(module);
@@ -465,8 +465,10 @@ internal sealed partial class ConnectionModulesView : UserControl
             var saved = Read(module);
             badge.Text = (saved ? FoxUi.T("تنظیم ذخیره‌شده: روشن", "Saved preference: on") :
                 FoxUi.T("تنظیم ذخیره‌شده: خاموش", "Saved preference: off")) + " · " + reason;
+            if (module == DesktopConnectionModule.Advertising)
+                badge.Text += "\n" + FilterStartupDetails(filterStartup.Advertising, saved, advertising: true);
             if (module == DesktopConnectionModule.Tracking)
-                badge.Text += "\n" + TrackingDetails(tracking, saved);
+                badge.Text += "\n" + FilterStartupDetails(filterStartup.Tracking, saved, advertising: false);
             var canToggle = !_syncing && (saved || compatibility == DesktopModuleCompatibility.Supported);
             _switches[module].IsEnabled = canToggle;
             if (module == DesktopConnectionModule.RouteCheck)
@@ -474,23 +476,30 @@ internal sealed partial class ConnectionModulesView : UserControl
         }
     }
 
-    private static string TrackingDetails(DesktopTrackingConfiguration tracking, bool saved)
+    private static string FilterStartupDetails(DesktopManagedFilterConfiguration startup, bool saved, bool advertising)
     {
-        var details = FoxUi.T("در آخرین به‌روزرسانی وضعیت: ", "At last refresh: ") + (tracking switch
+        var details = FoxUi.T("در آخرین به‌روزرسانی وضعیت: ", "At last refresh: ") + (startup switch
         {
-            DesktopTrackingConfiguration.RuleIncluded => FoxUi.T(
+            DesktopManagedFilterConfiguration.RuleIncluded when advertising => FoxUi.T(
+                "قانون تبلیغات در کانفیگ آغاز این اتصال بود؛ مسدودشدن ترافیک آزمایش نشده.",
+                "The advertising rule was in this connection's startup config; traffic blocking was not tested."),
+            DesktopManagedFilterConfiguration.RuleIncluded => FoxUi.T(
                 "قانون ردیاب در کانفیگ آغاز این اتصال بود؛ مسدودشدن ترافیک آزمایش نشده.",
                 "The tracking rule was in this connection's startup config; traffic blocking was not tested."),
-            DesktopTrackingConfiguration.AllFamiliesExcepted => FoxUi.T(
+            DesktopManagedFilterConfiguration.AllFamiliesExcepted when advertising => FoxUi.T(
+                "هنگام اتصال همهٔ خانواده‌های تبلیغاتی در فهرست استثنا بودند؛ قانون تبلیغات اضافه نشد.",
+                "At startup, all advertising families were excepted; no rule was added."),
+            DesktopManagedFilterConfiguration.AllFamiliesExcepted => FoxUi.T(
                 "هنگام اتصال همهٔ خانواده‌ها در فهرست استثنا بودند؛ قانون ردیاب اضافه نشد.",
                 "At startup, all tracker families were excepted; no rule was added."),
-            DesktopTrackingConfiguration.NotRequested =>
+            DesktopManagedFilterConfiguration.NotRequested =>
                 FoxUi.T("هنگام اتصال این گزینه خاموش بود.", "This preference was off at startup."),
+            _ when advertising => FoxUi.T("وضعیت قانون تبلیغات تأیید نشد.", "The advertising rule was unverified."),
             _ => FoxUi.T("وضعیت قانون ردیاب تأیید نشد.", "The tracking rule was unverified."),
         });
 
-        if (tracking != DesktopTrackingConfiguration.Unknown &&
-            saved != (tracking != DesktopTrackingConfiguration.NotRequested))
+        if (startup != DesktopManagedFilterConfiguration.Unknown &&
+            saved != (startup != DesktopManagedFilterConfiguration.NotRequested))
             details += " " + FoxUi.T("تغییر ذخیره‌شده در اتصال سازگار بعدی اعمال می‌شود.",
                 "The saved change applies on the next compatible connection.");
         return details;

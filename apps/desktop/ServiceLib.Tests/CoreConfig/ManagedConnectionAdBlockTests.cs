@@ -12,12 +12,12 @@ namespace ServiceLib.Tests.CoreConfig;
 public class ManagedConnectionAdBlockTests
 {
     [Theory]
-    [InlineData(false, 0, false, DesktopTrackingConfiguration.NotRequested)]
-    [InlineData(true, 0, false, DesktopTrackingConfiguration.RuleIncluded)]
-    [InlineData(true, ManagedFilterExceptions.TrackingMask, false, DesktopTrackingConfiguration.AllFamiliesExcepted)]
-    [InlineData(true, 0, true, DesktopTrackingConfiguration.Unknown)]
+    [InlineData(false, 0, false, DesktopManagedFilterConfiguration.NotRequested)]
+    [InlineData(true, 0, false, DesktopManagedFilterConfiguration.RuleIncluded)]
+    [InlineData(true, ManagedFilterExceptions.TrackingMask, false, DesktopManagedFilterConfiguration.AllFamiliesExcepted)]
+    [InlineData(true, 0, true, DesktopManagedFilterConfiguration.Unknown)]
     public void TrackingReceiptMatchesGeneratedXrayRule(
-        bool enabled, int exceptions, bool tun, DesktopTrackingConfiguration expected)
+        bool enabled, int exceptions, bool tun, DesktopManagedFilterConfiguration expected)
     {
         var config = CoreConfigTestFactory.CreateConfig();
         var node = CoreConfigTestFactory.CreateVmessNode(ECoreType.Xray);
@@ -28,27 +28,83 @@ public class ManagedConnectionAdBlockTests
 
         var result = new CoreConfigV2rayService(context).GenerateClientConfigContent();
         Assert.True(result.Success, result.Msg);
-        Assert.Equal(expected, result.TrackingConfiguration);
+        Assert.Equal(expected, result.ManagedFilterStartup.Tracking);
         if (!tun)
         {
             var rules = JsonNode.Parse((string)result.Data!)!["routing"]!["rules"]!.AsArray();
-            Assert.Equal(expected == DesktopTrackingConfiguration.RuleIncluded, rules.Any(rule =>
+            Assert.Equal(expected == DesktopManagedFilterConfiguration.RuleIncluded, rules.Any(rule =>
                 rule?["outboundTag"]?.GetValue<string>() == Global.BlockTag &&
                 rule?["domain"] is JsonArray domains && domains.Any(domain =>
                     domain?.GetValue<string>() == "domain:app-measurement.com")));
         }
     }
 
+    [Theory]
+    [InlineData(false, 0, false, DesktopManagedFilterConfiguration.NotRequested)]
+    [InlineData(true, 0, false, DesktopManagedFilterConfiguration.RuleIncluded)]
+    [InlineData(true, ManagedFilterExceptions.AdvertisingMask, false, DesktopManagedFilterConfiguration.AllFamiliesExcepted)]
+    [InlineData(true, ManagedFilterExceptions.TrackingMask, false, DesktopManagedFilterConfiguration.RuleIncluded)]
+    [InlineData(true, 0, true, DesktopManagedFilterConfiguration.Unknown)]
+    public void AdvertisingReceiptMatchesGeneratedXrayRule(
+        bool enabled, int exceptions, bool tun, DesktopManagedFilterConfiguration expected)
+    {
+        var config = CoreConfigTestFactory.CreateConfig();
+        var node = CoreConfigTestFactory.CreateVmessNode(ECoreType.Xray);
+        CoreConfigTestFactory.BindAppManagerConfig(config);
+        config.GuiItem.BlockManagedAdvertisingDomains = enabled;
+        config.GuiItem.BlockManagedTrackingDomains = true;
+        config.GuiItem.ManagedFilterExceptionMask = exceptions;
+        var context = CoreConfigTestFactory.CreateContext(config, node, ECoreType.Xray) with { IsTunEnabled = tun };
+
+        var result = new CoreConfigV2rayService(context).GenerateClientConfigContent();
+        Assert.True(result.Success, result.Msg);
+        Assert.Equal(expected, result.ManagedFilterStartup.Advertising);
+        if (!tun)
+        {
+            var rules = JsonNode.Parse((string)result.Data!)!["routing"]!["rules"]!.AsArray();
+            Assert.Equal(expected == DesktopManagedFilterConfiguration.RuleIncluded, rules.Any(rule =>
+                rule?["outboundTag"]?.GetValue<string>() == Global.BlockTag &&
+                rule?["domain"] is JsonArray domains && domains.Any(domain =>
+                    domain?.GetValue<string>() == "domain:doubleclick.net")));
+            Assert.Equal(exceptions == ManagedFilterExceptions.TrackingMask
+                ? DesktopManagedFilterConfiguration.AllFamiliesExcepted
+                : DesktopManagedFilterConfiguration.RuleIncluded, result.ManagedFilterStartup.Tracking);
+        }
+    }
+
     [Fact]
-    public void TrackingReceiptRequiresTheExactReadyCoreOwnerAndSession()
+    public void UserAuthoredAdvertisingRuleDoesNotCountAsManagedStartupEvidence()
+    {
+        var config = CoreConfigTestFactory.CreateConfig();
+        var node = CoreConfigTestFactory.CreateVmessNode(ECoreType.Xray);
+        CoreConfigTestFactory.BindAppManagerConfig(config);
+        config.GuiItem.BlockManagedAdvertisingDomains = true;
+        config.GuiItem.ManagedFilterExceptionMask = ManagedFilterExceptions.AdvertisingMask;
+        var context = CoreConfigTestFactory.CreateContext(config, node, ECoreType.Xray);
+        context.RoutingItem!.RuleSet =
+            """[{"type":"field","enabled":true,"outboundTag":"block","domain":["domain:doubleclick.net"]}]""";
+
+        var result = new CoreConfigV2rayService(context).GenerateClientConfigContent();
+        Assert.True(result.Success, result.Msg);
+        var rules = JsonNode.Parse((string)result.Data!)!["routing"]!["rules"]!.AsArray();
+        Assert.Contains(rules, rule => rule?["outboundTag"]?.GetValue<string>() == Global.BlockTag &&
+            rule?["domain"] is JsonArray domains && domains.Any(domain =>
+                domain?.GetValue<string>() == "domain:doubleclick.net"));
+        Assert.Equal(DesktopManagedFilterConfiguration.AllFamiliesExcepted, result.ManagedFilterStartup.Advertising);
+    }
+
+    [Fact]
+    public void ManagedFilterReceiptRequiresTheExactReadyCoreOwnerAndSession()
     {
         var owner = new object();
-        var receipt = new DesktopTrackingSessionReceipt<object>(owner, 12, DesktopTrackingConfiguration.RuleIncluded);
-        Assert.Equal(DesktopTrackingConfiguration.RuleIncluded, receipt.Read(owner, 12, ready: true));
-        Assert.Equal(DesktopTrackingConfiguration.Unknown, receipt.Read(owner, 12, ready: false));
-        Assert.Equal(DesktopTrackingConfiguration.Unknown, receipt.Read(new object(), 12, ready: true));
-        Assert.Equal(DesktopTrackingConfiguration.Unknown, receipt.Read(owner, 13, ready: true));
-        Assert.Equal(DesktopTrackingConfiguration.Unknown, receipt.Read(null, 12, ready: true));
+        var state = new DesktopManagedFilterStartupState(
+            DesktopManagedFilterConfiguration.AllFamiliesExcepted, DesktopManagedFilterConfiguration.RuleIncluded);
+        var receipt = new DesktopManagedFilterSessionReceipt<object>(owner, 12, state);
+        Assert.Equal(state, receipt.Read(owner, 12, ready: true));
+        Assert.Equal(default, receipt.Read(owner, 12, ready: false));
+        Assert.Equal(default, receipt.Read(new object(), 12, ready: true));
+        Assert.Equal(default, receipt.Read(owner, 13, ready: true));
+        Assert.Equal(default, receipt.Read(null, 12, ready: true));
     }
 
     [Theory]
@@ -267,6 +323,7 @@ public class ManagedConnectionAdBlockTests
                 ? new CoreConfigV2rayService(context).GenerateClientConfigContent()
                 : new CoreConfigSingboxService(context).GenerateClientConfigContent();
             Assert.True(generated.Success, generated.Msg);
+            Assert.Equal(default, generated.ManagedFilterStartup);
             return JsonNode.Parse((string)generated.Data!)!;
         }
         var original = Render();
@@ -307,6 +364,8 @@ public class ManagedConnectionAdBlockTests
             config.GuiItem.ManagedFilterExceptionMask = ManagedFilterExceptions.FullMask;
             var filtered = await CoreConfigHandler.GenerateClientConfig(context, output);
             Assert.True(filtered.Success, filtered.Msg);
+            Assert.Equal(default, normal.ManagedFilterStartup);
+            Assert.Equal(default, filtered.ManagedFilterStartup);
             Assert.True(JsonNode.DeepEquals(baseline, JsonNode.Parse(await File.ReadAllTextAsync(output, TestContext.Current.CancellationToken))![property]));
             Assert.Equal(original, await File.ReadAllBytesAsync(node.Address, TestContext.Current.CancellationToken));
         }
