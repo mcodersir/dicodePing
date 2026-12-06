@@ -13,9 +13,7 @@ import java.net.IDN
 import java.net.Inet6Address
 import java.net.InetAddress
 import java.net.InetSocketAddress
-import java.net.MalformedURLException
 import java.net.Proxy
-import java.net.URI
 import java.net.URL
 import java.util.concurrent.TimeUnit
 
@@ -152,81 +150,20 @@ object HttpUtil {
 
     @Throws(IOException::class)
     fun getUrlContentResponseWithUserAgent(request: UrlContentRequest): UrlContentResponse {
-        var currentUrl = request.url
-        var redirects = 0
-        val maxRedirects = 3
-
-        while (redirects++ < maxRedirects) {
-            if (currentUrl == null) continue
-            val client = buildOkHttpClient(request.timeout, request.httpPort, request.proxyUsername, request.proxyPassword, followRedirects = false)
-            val finalUserAgent = if (request.userAgent.isNullOrBlank()) {
-                "DicodePing/${BuildConfig.VERSION_NAME}"
-            } else {
-                request.userAgent
-            }
-            val requestBuilder = Request.Builder()
-                .url(currentUrl)
-                .get()
-                .header("User-agent", finalUserAgent)
-                .header("Connection", "close")
-
-            applyEmbeddedBasicAuthHeader(currentUrl, requestBuilder)
-
-
-            val headersMap = JsonUtil.parseHeadersToMap(request.requestHeaders)
-            for ((key, value) in headersMap) {
-                try {
-                    requestBuilder.header(key, value)
-                } catch (_: IllegalArgumentException) {
-                }
-            }
-
-            if (request.httpPort != 0 && !request.proxyUsername.isNullOrBlank() && !request.proxyPassword.isNullOrBlank()) {
-                requestBuilder.header("Proxy-Authorization", Credentials.basic(request.proxyUsername, request.proxyPassword))
-            }
-
-            client.newCall(requestBuilder.build()).execute().use { response ->
-                when {
-                    response.isRedirect -> {
-                        val location = response.header("Location")
-                        if (location.isNullOrEmpty()) {
-                            throw IOException("Redirect location not found")
-                        }
-                        currentUrl = resolveLocation(currentUrl, location)
-                        if (currentUrl.isNullOrEmpty()) {
-                            throw IOException("Failed to resolve redirect location")
-                        }
-                        continue
-                    }
-
-                    response.isSuccessful -> {
-                        return UrlContentResponse(
-                            response.body.string(),
-                            response.headers.toMultimap().mapValues { it.value.joinToString(";") }
-                        )
-                    }
-
-                    else -> {
-                        throw IOException("Request failed with status code ${response.code}")
-                    }
-                }
-            }
-        }
-        throw IOException("Too many redirects")
-    }
-
-    private fun applyEmbeddedBasicAuthHeader(rawUrl: String, requestBuilder: Request.Builder) {
-        val parsed = runCatching { URL(rawUrl) }.getOrNull() ?: return
-        parsed.userInfo?.let { userInfo ->
-            val colon = userInfo.indexOf(':')
-            val user = runCatching {
-                Utils.decodeURIComponent(if (colon >= 0) userInfo.substring(0, colon) else userInfo)
-            }.getOrDefault(if (colon >= 0) userInfo.substring(0, colon) else userInfo)
-            val pass = runCatching {
-                Utils.decodeURIComponent(if (colon >= 0) userInfo.substring(colon + 1) else "")
-            }.getOrDefault(if (colon >= 0) userInfo.substring(colon + 1) else "")
-            requestBuilder.header("Authorization", Credentials.basic(user, pass))
-        }
+        val client = buildOkHttpClient(
+            request.timeout, request.httpPort, request.proxyUsername, request.proxyPassword,
+            followRedirects = false, connectOnlyForHttpsProxyAuth = true
+        )
+        val proxyAuthorization = if (request.httpPort != 0 &&
+            !request.proxyUsername.isNullOrBlank() && !request.proxyPassword.isNullOrBlank()
+        ) Credentials.basic(request.proxyUsername, request.proxyPassword) else null
+        return SubscriptionHttpRedirects.fetch(
+            request.url,
+            "DicodePing/${BuildConfig.VERSION_NAME}",
+            request.userAgent,
+            JsonUtil.parseHeadersToMap(request.requestHeaders),
+            proxyAuthorization,
+        ) { client.newCall(it).execute() }
     }
 
     private fun buildOkHttpClient(
@@ -234,7 +171,8 @@ object HttpUtil {
         httpPort: Int,
         proxyUsername: String?,
         proxyPassword: String?,
-        followRedirects: Boolean
+        followRedirects: Boolean,
+        connectOnlyForHttpsProxyAuth: Boolean = false,
     ): OkHttpClient {
         val builder = OkHttpClient.Builder()
             .connectTimeout(timeout.toLong(), TimeUnit.MILLISECONDS)
@@ -246,7 +184,9 @@ object HttpUtil {
             builder.proxy(Proxy(Proxy.Type.HTTP, InetSocketAddress(LOOPBACK, httpPort)))
             if (!proxyUsername.isNullOrBlank() && !proxyPassword.isNullOrBlank()) {
                 builder.proxyAuthenticator { _, response ->
-                    if (response.request.header("Proxy-Authorization") != null) {
+                    if ((connectOnlyForHttpsProxyAuth && !SubscriptionHttpRedirects.permitsProxyAuthentication(response.request)) ||
+                        response.request.header("Proxy-Authorization") != null
+                    ) {
                         null
                     } else {
                         response.request.newBuilder()
@@ -258,25 +198,6 @@ object HttpUtil {
         }
 
         return builder.build()
-    }
-
-    private fun resolveLocation(baseUrl: String, raw: String): String? {
-        return try {
-            val locUri = URI(raw)
-            val baseUri = URI(baseUrl)
-            val resolved = if (locUri.isAbsolute) locUri else baseUri.resolve(locUri)
-            resolved.toURL().toString()
-        } catch (_: Exception) {
-            try {
-                URL(raw).toString()
-            } catch (_: MalformedURLException) {
-                try {
-                    URL(URL(baseUrl), raw).toString()
-                } catch (_: MalformedURLException) {
-                    null
-                }
-            }
-        }
     }
 
     fun downloadToFile(

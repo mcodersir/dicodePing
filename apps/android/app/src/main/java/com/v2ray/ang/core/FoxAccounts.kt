@@ -193,9 +193,10 @@ internal object FoxAccounts {
 
 /** Private stdin/stdout protocol. Tokens never reach logcat or process arguments. */
 internal class FoxProcess(
-    private val context: Context,
+    context: Context,
     private val automaticWarpOwner: FoxAutomaticWarpOwner? = null,
 ) : AutoCloseable {
+    private val appContext = context.applicationContext
     @Volatile private var process: Process? = null
     val isAlive: Boolean get() = process?.isAlive == true
     @Volatile var entryRoute: String? = null
@@ -204,9 +205,9 @@ internal class FoxProcess(
     private val errorTail = java.util.ArrayDeque<String>()
     private var operation = ""
     private fun launch(request: JSONObject): java.io.BufferedReader {
-        val executable = File(context.applicationInfo.nativeLibraryDir, "libdicodefox.so")
+        val executable = File(appContext.applicationInfo.nativeLibraryDir, "libdicodefox.so")
         check(executable.isFile && executable.canExecute()) { "Fox helper is missing; install the full DicodePing APK" }
-        val command = ProcessBuilder(executable.absolutePath).directory(context.cacheDir)
+        val command = ProcessBuilder(executable.absolutePath).directory(appContext.cacheDir)
         listOf("HTTP_PROXY", "HTTPS_PROXY", "ALL_PROXY", "http_proxy", "https_proxy", "all_proxy").forEach { command.environment().remove(it) }
         check(!stopped) { "Fox start cancelled" }
         operation = request.optString("operation")
@@ -217,8 +218,8 @@ internal class FoxProcess(
             synchronized(errorTail) { if (errorTail.size >= 8) errorTail.removeFirst(); errorTail.addLast(safe) }
             com.v2ray.ang.util.LogUtil.w(message = "Fox helper: $safe")
         } } } }
-        request.put("ca_bundle", FoxAccounts.roots() + "\n" + context.assets.open("mozilla_roots.pem").bufferedReader().use { it.readText() })
-        request.put("config_cache", File(context.filesDir, "foxy_config.json").absolutePath)
+        request.put("ca_bundle", FoxAccounts.roots() + "\n" + appContext.assets.open("mozilla_roots.pem").bufferedReader().use { it.readText() })
+        request.put("config_cache", File(appContext.filesDir, "foxy_config.json").absolutePath)
         child.outputStream.bufferedWriter().apply { write(request.toString()); newLine(); flush() }
         return child.inputStream.bufferedReader()
     }
@@ -256,7 +257,7 @@ internal class FoxProcess(
     fun execute(request: JSONObject): JSONObject = launch(request).use { response(it) }
     fun startSignInProxy(): String = response(launch(JSONObject().put("operation", "signin_proxy"))).getString("listen")
     fun start(id: String, country: String, port: Int, onExit: (() -> Unit)? = null): Int {
-        val account = FoxAccounts.get(context, id)
+        val account = FoxAccounts.get(appContext, id)
         // The child keeps the OS-assigned socket open. Probing a free port and
         // closing it before launch has a race with other apps and test workers.
         val request = JSONObject().put("operation", "serve").put("state", account.state).put("country", country).put("listen", "127.0.0.1:0")
@@ -276,14 +277,14 @@ internal class FoxProcess(
         val address = java.net.URI("socks://" + result.getString("listen"))
         if (address.host != "127.0.0.1" || address.port !in 1..65535) throw FoxError("helper", "Invalid Fox listener")
         val boundPort = address.port
-        FoxAccounts.updateSession(context, id, result.getJSONObject("state"), result.optJSONObject("account"))
+        FoxAccounts.updateSession(appContext, id, result.getJSONObject("state"), result.optJSONObject("account"))
         java.net.Socket().use { socket ->
             socket.connect(InetSocketAddress("127.0.0.1", boundPort), 3000); socket.soTimeout = 3000
             socket.getOutputStream().write(byteArrayOf(5, 1, 0)); socket.getOutputStream().flush()
             val input = java.io.DataInputStream(socket.getInputStream())
             if (input.readUnsignedByte() != 5 || input.readUnsignedByte() != 0) throw FoxError("helper", "Fox SOCKS handshake failed")
         }
-        FoxAccounts.updateQuota(context, id)
+        FoxAccounts.updateQuota(appContext, id)
         entryRoute = if (automaticWarpOwner != null && !stopped) result.optString("entry_route") else null
         thread(isDaemon = true, name = "FoxSessionEvents") {
             try {
@@ -292,8 +293,8 @@ internal class FoxProcess(
                 }) { line ->
                     val event = JSONObject(line)
                     when (event.optString("event")) {
-                        "state" -> FoxAccounts.updateSession(context, id, event.getJSONObject("state"))
-                        "quota" -> FoxAccounts.updateQuota(context, id, event.getJSONObject("account"))
+                        "state" -> FoxAccounts.updateSession(appContext, id, event.getJSONObject("state"))
+                        "quota" -> FoxAccounts.updateQuota(appContext, id, event.getJSONObject("account"))
                         else -> Unit
                     }
                 }

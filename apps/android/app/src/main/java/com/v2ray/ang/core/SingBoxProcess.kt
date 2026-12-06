@@ -9,21 +9,22 @@ import java.util.concurrent.TimeUnit
 import kotlin.concurrent.thread
 
 /** One independent engine per session/probe; Xray continues to own Android's VPN interface. */
-internal class SingBoxProcess(private val context: Context) : AutoCloseable {
+internal class SingBoxProcess(context: Context) : AutoCloseable {
+    private val appContext = context.applicationContext
     @Volatile private var process: Process? = null
     @Volatile private var stopped = false
     private var configFile: File? = null
     val isAlive: Boolean get() = process?.isAlive == true
     fun start(config: String, port: Int, onExit: (() -> Unit)? = null) {
         check(!stopped) { "sing-box start cancelled" }
-        val binary = File(context.applicationInfo.nativeLibraryDir, "libsingbox.so")
+        val binary = File(appContext.applicationInfo.nativeLibraryDir, "libsingbox.so")
         check(binary.isFile && binary.canExecute()) { "sing-box is missing; install the complete APK" }
-        val file = File.createTempFile("singbox-", ".json", context.cacheDir)
+        val file = File.createTempFile("singbox-", ".json", appContext.cacheDir)
         configFile = file
         file.setReadable(false, false); file.setWritable(false, false)
         file.setReadable(true, true); file.setWritable(true, true)
         file.writeText(config)
-        val command = ProcessBuilder(binary.absolutePath, "run", "-c", file.absolutePath).directory(context.cacheDir).redirectErrorStream(true)
+        val command = ProcessBuilder(binary.absolutePath, "run", "-c", file.absolutePath).directory(appContext.cacheDir).redirectErrorStream(true)
         listOf("HTTP_PROXY", "HTTPS_PROXY", "ALL_PROXY", "http_proxy", "https_proxy", "all_proxy").forEach { command.environment().remove(it) }
         val child = command.start(); process = child
         thread(isDaemon = true, name = "SingBoxOutput") {

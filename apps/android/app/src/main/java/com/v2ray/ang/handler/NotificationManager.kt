@@ -122,7 +122,8 @@ object NotificationManager {
 
         val channelId = createNotificationChannel()
 
-        mBuilder = NotificationCompat.Builder(service, channelId)
+        // AndroidX keeps the builder's Context; localized strings still come from the Service.
+        mBuilder = NotificationCompat.Builder(service.applicationContext, channelId)
             .setSmallIcon(R.drawable.ic_dicode_notification)
             .setContentTitle(currentConfig?.remarks ?: service.getString(R.string.app_name))
             .setPriority(NotificationCompat.PRIORITY_LOW)
@@ -237,7 +238,7 @@ object NotificationManager {
     private fun getNotificationManager(): NotificationManager? {
         if (mNotificationManager == null) {
             val service = getService() ?: return null
-            mNotificationManager = service.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+            mNotificationManager = service.applicationContext.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         }
         return mNotificationManager
     }

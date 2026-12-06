@@ -292,11 +292,13 @@ object CoreServiceManager {
         foxProcess?.close(); foxProcess = null
         singBoxProcess?.close(); singBoxProcess = null
         FoxAutomaticWarpActivation.publishActiveRoute(service, null)
+        // The helper and its exit callback may outlive this Service instance while closing.
+        val mainExecutor = service.applicationContext.mainExecutor
         try {
             result.singBoxConfig?.let { nativeConfig ->
                 val helper = SingBoxProcess(service); singBoxProcess = helper
                 helper.start(nativeConfig, result.singBoxPort) {
-                    service.mainExecutor.execute {
+                    mainExecutor.execute {
                         if (singBoxProcess === helper && isServiceRunning()) serviceControl?.get()?.stopService()
                     }
                 }
@@ -307,7 +309,7 @@ object CoreServiceManager {
                 MessageHelper.sendMsg2UI(service, AppConfig.MSG_STATE_CONNECTING, service.getString(R.string.fox_connecting))
                 NotificationManager.setStatusLine(service.getString(R.string.fox_connecting))
                 val boundPort = helper.start(id, result.foxCountry, result.foxPort) {
-                    service.mainExecutor.execute {
+                    mainExecutor.execute {
                         if (foxProcess === helper && isServiceRunning()) {
                             recordConnectionDiagnostic(ConnectionDiagnosticEvent.FOX_HELPER_EXITED)
                             LogUtil.e(AppConfig.TAG, "Fox stopped; stopping VPN without a direct fallback")
