@@ -31,7 +31,6 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
 import com.v2ray.ang.AppConfig
 import com.v2ray.ang.R
-import com.v2ray.ang.core.AndroidModuleLifecycle514.Reason
 import com.v2ray.ang.core.AndroidModuleStatus514
 import com.v2ray.ang.helper.MessageHelper
 import com.v2ray.ang.ui.compose.LocalGlassAppearance
@@ -105,17 +104,7 @@ internal fun AndroidModuleRuntimeStatusCard514() {
                         "udp_443_block" -> R.string.connection_modules_udp443_title
                         else -> R.string.dicode_auto_connection_check
                     }
-                    val state = when (row.reason) {
-                        Reason.Activated -> if (row.moduleId == "connection_route_check")
-                            R.string.module_runtime_measuring else R.string.module_runtime_active
-                        Reason.MandatoryRule -> R.string.module_runtime_mandatory
-                        Reason.RouteUnavailable, Reason.ModeUnavailable -> R.string.module_runtime_unavailable
-                        Reason.NotRequested -> R.string.module_runtime_disabled
-                        Reason.AwaitingCore, Reason.AwaitingOptIn, Reason.NextConnection -> R.string.module_runtime_waiting
-                        Reason.Verified -> R.string.module_runtime_verified
-                        Reason.ProbeFailed, Reason.LaunchFailed -> R.string.module_runtime_failed
-                        Reason.Superseded, Reason.Throttled -> R.string.module_runtime_skipped
-                    }
+                    val state = androidModuleRuntimeCopy514(row.reason, row.moduleId).resource
                     Text(stringResource(R.string.module_runtime_status_row, stringResource(label), stringResource(state)),
                         Modifier.testTag("module-runtime-${row.moduleId}"), style = MaterialTheme.typography.bodyMedium)
                 }

@@ -4,15 +4,20 @@
     <string name="module_runtime_status_row">%1$s: %2$s</string>
     <string name="module_runtime_active">Active</string>
     <string name="module_runtime_mandatory">Required by this route</string>
-    <string name="module_runtime_unavailable">Unavailable on this connection type or with the current local listener settings</string>
+    <string name="module_runtime_unavailable">Unavailable on this route or with its current local proxy settings</string>
     <string name="module_runtime_disabled">Off for this connection</string>
-    <string name="module_runtime_waiting">Waiting for connection readiness or permission</string>
-    <string name="module_runtime_measuring">Checking this route</string>
-    <string name="module_runtime_verified">Route check passed</string>
-    <string name="module_runtime_failed">Check or connection startup failed</string>
-    <string name="module_runtime_skipped">Check skipped</string>
-    <string name="module_runtime_recent_checks">Recent optional checks (newest first)</string>
+    <string name="module_runtime_waiting">Waiting for the connection to be ready</string>
+    <string name="module_runtime_measuring">Running the configured check</string>
+    <string name="module_runtime_verified">The configured check received a usable response</string>
+    <string name="module_runtime_failed">The connection could not start</string>
+
+    <string name="module_runtime_recent_checks">Recent optional checks (newest first, may include earlier connections)</string>
     <string name="module_runtime_check_response">Configured check response time: %1$d ms</string>
     <string name="module_runtime_check_no_result">No usable response from the configured check</string>
     <string name="module_runtime_check_failed">Configured check failed</string>
+    <string name="module_runtime_mode_unavailable">Unavailable in this connection mode</string>
+    <string name="module_runtime_check_waiting_for_opt_in">Waiting to confirm permission for this check</string>
+    <string name="module_runtime_waiting_next_connection">Saved change applies on the next compatible connection</string>
+    <string name="module_runtime_check_cancelled">The check was cancelled</string>
+    <string name="module_runtime_check_throttled">Not run: another check started too recently</string>
 </resources>

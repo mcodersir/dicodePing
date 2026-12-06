@@ -81,13 +81,17 @@ class ModuleRuntimeStatus514IntegrationTest {
                     val tag = "module-runtime-ad_block"
                     compose.onNodeWithTag(tag).assertDoesNotExist()
                     var activeLabel = ""
+                    var optOutLabel = ""
                     scenario.onActivity {
                         activeLabel = it.getString(R.string.module_runtime_active)
+                        optOutLabel = it.getString(R.string.module_runtime_disabled)
                         LauncherManager.startService(it, key)
                     }
                     awaitEvent(AppConfig.MSG_STATE_START_SUCCESS)
                     compose.waitUntil(7_500) { compose.onAllNodesWithTag(tag).fetchSemanticsNodes().isNotEmpty() }
                     compose.onNodeWithTag(tag).assertTextContains(activeLabel, substring = true)
+                    compose.onNodeWithTag("module-runtime-connection_route_check")
+                        .assertTextContains(optOutLabel, substring = true)
                     compose.onNodeWithTag("module-runtime-recent-check-0").assertDoesNotExist()
                     LauncherManager.stopService(ctx)
                     awaitEvent(AppConfig.MSG_STATE_STOP_SUCCESS)

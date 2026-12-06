@@ -71,9 +71,10 @@ not the final executable or any user network.
   runtime-status checks passed. It reflects existing opted-in checks only.
   [Desktop CI](https://github.com/mcodersir/dicodePing/actions/runs/47590880074),
   [Android CI](https://github.com/mcodersir/dicodePing/actions/runs/47590880091).
-- [ ] Managed filter exceptions on `41f4e40e`: Desktop Verify passed;
-  Android emulator review/save/stale/clear result is still pending.
-  The exceptions remove only app-owned family matchers, never force a route.
+- [x] Development managed filter exceptions on `41f4e40e`: Desktop Verify
+  and Android 16 emulator review/save/stale/clear passed. The exceptions
+  remove only app-owned family matchers, never force a route. The Android
+  test exercised the real screen and verified no automatic reconnect.
   [Desktop CI](https://github.com/mcodersir/dicodePing/actions/runs/47591549925),
   [Android CI](https://github.com/mcodersir/dicodePing/actions/runs/47591549900).
 - [ ] The controlled WARP and Community Configs scenarios are not mobile
