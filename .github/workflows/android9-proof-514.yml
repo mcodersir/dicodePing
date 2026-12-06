@@ -4,7 +4,7 @@ name: DicodePing 5.1.4 Android 9 debug proof (no publication)
 on:
   push:
     branches: [codex/dev-5.1.4]
-    paths: ['.github/workflows/android9-proof-514.yml', 'scripts/stage-android9-hev.sh', 'scripts/test-android9-proof.sh', 'apps/android/**']
+    paths: ['.github/workflows/android9-proof-514.yml', 'scripts/stage-android9-hev.sh', 'scripts/test-android9-proof.sh', 'scripts/run-android9-isolated-proof-514.sh', 'apps/android/**']
 
 permissions:
   contents: read
@@ -126,13 +126,14 @@ jobs:
       - name: Enable accelerator on disposable emulator runner
         if: matrix.abi == 'x86_64'
         run: sudo chmod a+rw /dev/kvm
-      - name: Install the APK, confirm app startup and exercise the native bridge on Android 9
+      - name: Prepare API 28 instrumentation and the disposable emulator
         if: matrix.abi == 'x86_64'
-        uses: reactivecircus/android-emulator-runner@v2
-        with:
-          api-level: 28
-          arch: x86_64
-          target: default
-          ram-size: 4096M
-          disable-animations: true
-          script: bash scripts/test-android9-proof.sh 5.1.4-api28-proof
+        run: |
+          sdkmanager 'emulator' 'platform-tools' 'system-images;android-28;default;x86_64'
+          printf 'no\n' | avdmanager create avd --name dicode-api28-514 --package 'system-images;android-28;default;x86_64'
+          cd apps/android
+          ./gradlew :app:assembleFdroidDebugAndroidTest --no-daemon -PdicodeAndroid9Proof=true \
+            -PdicodeVersion=5.1.4-api28-proof -PABI_FILTERS=x86_64
+      - name: Confirm startup and owned loopback on Android 9 with no egress
+        if: matrix.abi == 'x86_64'
+        run: bash scripts/run-android9-isolated-proof-514.sh

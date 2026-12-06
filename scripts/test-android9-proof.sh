@@ -29,7 +29,12 @@ if [[ "$version" == 5.1.4-api28-proof ]]; then
   cases="$cases,com.v2ray.ang.core.FoxNativeTest#api28ConnectionOwnerLookupReturnsUnknownWithoutPlatformCall"
 fi
 gradle_status=0
-./gradlew :app:connectedFdroidDebugAndroidTest --no-daemon -PdicodeAndroid9Proof=true \
+offline=()
+if [[ -n "${DICODE_API28_HOST_NETNS:-}" ]]; then
+  [[ "$(readlink /proc/self/ns/net)" != "$DICODE_API28_HOST_NETNS" ]]
+  offline+=(--offline)
+fi
+./gradlew :app:connectedFdroidDebugAndroidTest "${offline[@]}" --no-daemon -PdicodeAndroid9Proof=true \
   "-PdicodeVersion=$version" -PABI_FILTERS=x86_64 \
   "-Pandroid.testInstrumentationRunnerArguments.class=$cases" || gradle_status=$?
 if [[ "$version" == 5.1.4-api28-proof ]]; then
