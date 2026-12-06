@@ -22,4 +22,23 @@ class DeviceGpsSamplePolicyTest {
         assertEquals(DeviceGpsSampleState.Invalid, sample(latitude = Double.NaN))
         assertEquals(DeviceGpsSampleState.Invalid, sample(longitude = -181.0))
     }
+
+    @Test fun permissionResultCannotStartReadingUntilForeground() {
+        val request = DeviceGpsPermissionRequest.InFlight
+        fun resolve(started: Boolean = true, resumed: Boolean = false, blocked: Boolean = false, granted: Boolean = true) =
+            request.resolved(started, resumed, blocked, granted)
+        assertEquals(DeviceGpsPermissionResult.ReadOnResume, resolve())
+        assertEquals(DeviceGpsPermissionResult.ReadNow, resolve(resumed = true))
+        assertEquals(DeviceGpsPermissionResult.Denied, resolve(granted = false))
+        assertEquals(DeviceGpsPermissionResult.Ignore, resolve(started = false))
+        assertEquals(DeviceGpsPermissionResult.Ignore, resolve(blocked = true))
+    }
+
+    @Test fun abandoningPromptKeepsItsLateResultFromAuthorizingNewRead() {
+        val abandoned = DeviceGpsPermissionRequest.InFlight.abandoned()
+        assertEquals(DeviceGpsPermissionRequest.DiscardResult, abandoned)
+        assertEquals(abandoned, abandoned.abandoned())
+        assertEquals(DeviceGpsPermissionResult.Ignore, abandoned.resolved(started = true, resumed = true, blocked = false, granted = true))
+        assertEquals(DeviceGpsPermissionRequest.Idle, DeviceGpsPermissionRequest.GrantedWhilePaused.abandoned())
+    }
 }

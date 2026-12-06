@@ -17,3 +17,22 @@ internal fun classifyDeviceGpsSample(
         !longitude.isFinite() || longitude !in -180.0..180.0 -> DeviceGpsSampleState.Invalid
     else -> DeviceGpsSampleState.Available
 }
+
+// A permission dialog can pause the activity before delivering its result.
+internal enum class DeviceGpsPermissionRequest {
+    Idle, InFlight, DiscardResult, GrantedWhilePaused;
+
+    fun abandoned() = when (this) {
+        InFlight, DiscardResult -> DiscardResult
+        else -> Idle
+    }
+
+    fun resolved(started: Boolean, resumed: Boolean, blocked: Boolean, granted: Boolean) = when {
+        this != InFlight || !started || blocked -> DeviceGpsPermissionResult.Ignore
+        !granted -> DeviceGpsPermissionResult.Denied
+        resumed -> DeviceGpsPermissionResult.ReadNow
+        else -> DeviceGpsPermissionResult.ReadOnResume
+    }
+}
+
+internal enum class DeviceGpsPermissionResult { Ignore, Denied, ReadNow, ReadOnResume }

@@ -181,6 +181,113 @@ class LocalDeviceGpsCardTest {
         compose.runOnIdle { assertEquals(1, reads) }
     }
 
+    @Test
+    fun pauseHidesCoordinatesAndCancelsInFlightReadBeforeStop() {
+        val permission = LocalPermissionRegistry()
+        val lifecycle = LabLifecycle()
+        var reads = 0
+        var cancellations = 0
+        InstrumentationRegistry.getInstrumentation().runOnMainSync {
+            lifecycle.registry.currentState = Lifecycle.State.RESUMED
+        }
+        compose.setContent {
+            MaterialTheme {
+                CompositionLocalProvider(
+                    LocalActivityResultRegistryOwner provides permission,
+                    LocalLifecycleOwner provides lifecycle,
+                ) {
+                    Column {
+                        LocalDeviceGpsCard(blockedByMock = false, hasPrecisePermission = { true }) {
+                            reads++
+                            if (reads == 1) DeviceGpsReading.Fresh(0.0, 0.0)
+                            else try { awaitCancellation() } finally { cancellations++ }
+                        }
+                    }
+                }
+            }
+        }
+        val point = "\u2066${GpsLabProjection.input(0.0)}, ${GpsLabProjection.input(0.0)}\u2069"
+        val shown = compose.onNodeWithText(context.getString(R.string.gps_lab_device_result, point))
+        text(R.string.gps_lab_device_read).performClick()
+        shown.assertIsDisplayed()
+        compose.runOnIdle { lifecycle.registry.currentState = Lifecycle.State.STARTED }
+        shown.assertDoesNotExist()
+        text(R.string.gps_lab_device_read).performClick()
+        compose.runOnIdle {
+            assertEquals(1, reads)
+            lifecycle.registry.currentState = Lifecycle.State.RESUMED
+        }
+        shown.assertDoesNotExist()
+        text(R.string.gps_lab_device_read).performClick()
+        text(R.string.gps_lab_device_reading).assertIsDisplayed()
+        compose.runOnIdle { lifecycle.registry.currentState = Lifecycle.State.STARTED }
+        text(R.string.gps_lab_device_reading).assertDoesNotExist()
+        compose.runOnIdle {
+            assertEquals(2, reads)
+            assertEquals(1, cancellations)
+            lifecycle.registry.currentState = Lifecycle.State.RESUMED
+        }
+        text(R.string.gps_lab_device_read).assertIsEnabled()
+        compose.runOnIdle { assertEquals(2, reads) }
+    }
+
+    @Test
+    fun permissionGrantedWhilePausedWaitsForResumeButStopDiscardsIt() {
+        val permission = LocalPermissionRegistry()
+        val lifecycle = LabLifecycle()
+        var granted = false
+        var reads = 0
+        InstrumentationRegistry.getInstrumentation().runOnMainSync {
+            lifecycle.registry.currentState = Lifecycle.State.RESUMED
+        }
+        compose.setContent {
+            MaterialTheme {
+                CompositionLocalProvider(
+                    LocalActivityResultRegistryOwner provides permission,
+                    LocalLifecycleOwner provides lifecycle,
+                ) {
+                    Column {
+                        LocalDeviceGpsCard(blockedByMock = false, hasPrecisePermission = { granted }) {
+                            reads++
+                            DeviceGpsReading.Unavailable
+                        }
+                    }
+                }
+            }
+        }
+        text(R.string.gps_lab_device_read).performClick().assertIsNotEnabled()
+        compose.runOnIdle {
+            lifecycle.registry.currentState = Lifecycle.State.STARTED
+            granted = true
+            permission.deliver(granted = true)
+            assertEquals(0, reads)
+        }
+        text(R.string.gps_lab_device_read).assertIsNotEnabled()
+        compose.runOnIdle { lifecycle.registry.currentState = Lifecycle.State.RESUMED }
+        text(R.string.gps_lab_device_unavailable).assertIsDisplayed()
+        compose.runOnIdle {
+            assertEquals(1, reads)
+            granted = false
+        }
+        text(R.string.gps_lab_device_read).performClick().assertIsNotEnabled()
+        compose.runOnIdle {
+            lifecycle.registry.currentState = Lifecycle.State.CREATED
+            lifecycle.registry.currentState = Lifecycle.State.RESUMED
+        }
+        // Keep the abandoned prompt's result separate from later taps.
+        text(R.string.gps_lab_device_read).assertIsNotEnabled()
+        compose.runOnIdle {
+            granted = true
+            permission.deliver(granted = true)
+        }
+        text(R.string.gps_lab_device_read).assertIsEnabled()
+        text(R.string.gps_lab_device_unavailable).assertDoesNotExist()
+        compose.runOnIdle {
+            assertEquals(2, permission.launches.size)
+            assertEquals(1, reads)
+        }
+    }
+
     private class LabLifecycle : LifecycleOwner {
         val registry = LifecycleRegistry(this)
         override val lifecycle: Lifecycle get() = registry
@@ -202,10 +309,12 @@ class LocalDeviceGpsCardTest {
             pendingRequestCode = requestCode
         }
 
-        fun deliverDenied() {
+        fun deliverDenied() = deliver(granted = false)
+
+        fun deliver(granted: Boolean) {
             val code = checkNotNull(pendingRequestCode)
             pendingRequestCode = null
-            check(dispatchResult(code, launches.last().associateWith { false }))
+            check(dispatchResult(code, launches.last().associateWith { granted }))
         }
     }
 }

@@ -22,6 +22,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -33,6 +34,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.v2ray.ang.R
 import kotlin.coroutines.resume
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withTimeoutOrNull
@@ -125,39 +127,82 @@ internal fun LocalDeviceGpsCard(
 ) {
     val owner = LocalLifecycleOwner.current
     val scope = rememberCoroutineScope()
+    val isMockBlocked by rememberUpdatedState(blockedByMock)
+    val checkPermission by rememberUpdatedState(hasPrecisePermission)
+    val obtainFix by rememberUpdatedState(readFix)
     var job by remember { mutableStateOf<Job?>(null) }
-    var waitingForPermission by remember { mutableStateOf(false) }
+    var permissionRequest by remember { mutableStateOf(DeviceGpsPermissionRequest.Idle) }
     var reading by remember { mutableStateOf<DeviceGpsReading>(DeviceGpsReading.Idle) }
-    fun clear() {
+    fun isInteractive() = !isMockBlocked && owner.lifecycle.currentState == Lifecycle.State.RESUMED
+    fun clearReading() {
         job?.cancel()
         job = null
-        waitingForPermission = false
         reading = DeviceGpsReading.Idle
     }
+    fun discardPermissionRequest() {
+        // Keep a discarded dialog in flight until it returns, so its result cannot
+        // accidentally satisfy a different tap after stop or mock activation.
+        permissionRequest = permissionRequest.abandoned()
+    }
     fun requestReading() {
-        if (blockedByMock || !owner.lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED) ||
-            reading == DeviceGpsReading.Reading) return
+        if (!isInteractive() || reading == DeviceGpsReading.Reading) return
+        if (!checkPermission()) {
+            reading = DeviceGpsReading.Permission
+            return
+        }
         reading = DeviceGpsReading.Reading
-        job = scope.launch { reading = readFix() }
+        job = scope.launch {
+            val result = obtainFix()
+            ensureActive()
+            if (isInteractive()) reading = result
+        }
     }
     DisposableEffect(owner) {
-        val observer = LifecycleEventObserver { _, event -> if (event == Lifecycle.Event.ON_STOP) clear() }
+        val observer = LifecycleEventObserver { _, event ->
+            when (event) {
+                Lifecycle.Event.ON_PAUSE -> clearReading()
+                Lifecycle.Event.ON_STOP -> {
+                    clearReading()
+                    discardPermissionRequest()
+                }
+                Lifecycle.Event.ON_RESUME -> {
+                    if (permissionRequest == DeviceGpsPermissionRequest.GrantedWhilePaused) {
+                        permissionRequest = DeviceGpsPermissionRequest.Idle
+                        requestReading()
+                    }
+                }
+                else -> Unit
+            }
+        }
         owner.lifecycle.addObserver(observer)
         onDispose {
             owner.lifecycle.removeObserver(observer)
-            job?.cancel()
+            clearReading()
+            discardPermissionRequest()
         }
     }
-    val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
-        if (waitingForPermission) {
-            waitingForPermission = false
-            if (owner.lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED) && !blockedByMock) {
-                if (hasPrecisePermission()) requestReading()
-                else reading = DeviceGpsReading.Permission
-            }
+    val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { result ->
+        val state = owner.lifecycle.currentState
+        val resolution = permissionRequest.resolved(
+            started = state.isAtLeast(Lifecycle.State.STARTED),
+            resumed = state == Lifecycle.State.RESUMED,
+            blocked = isMockBlocked,
+            granted = result[Manifest.permission.ACCESS_FINE_LOCATION] == true && checkPermission(),
+        )
+        permissionRequest = DeviceGpsPermissionRequest.Idle
+        when (resolution) {
+            DeviceGpsPermissionResult.Denied -> reading = DeviceGpsReading.Permission
+            DeviceGpsPermissionResult.ReadNow -> requestReading()
+            DeviceGpsPermissionResult.ReadOnResume -> permissionRequest = DeviceGpsPermissionRequest.GrantedWhilePaused
+            DeviceGpsPermissionResult.Ignore -> Unit
         }
     }
-    LaunchedEffect(blockedByMock) { if (blockedByMock) clear() }
+    LaunchedEffect(blockedByMock) {
+        if (blockedByMock) {
+            clearReading()
+            discardPermissionRequest()
+        }
+    }
 
     Text(stringResource(R.string.gps_lab_device_heading), style = MaterialTheme.typography.titleSmall)
     Text(stringResource(R.string.gps_lab_device_privacy), style = MaterialTheme.typography.bodySmall)
@@ -166,13 +211,14 @@ internal fun LocalDeviceGpsCard(
         return
     }
     OutlinedButton(
-        enabled = !waitingForPermission && reading != DeviceGpsReading.Reading,
+        enabled = permissionRequest == DeviceGpsPermissionRequest.Idle && reading != DeviceGpsReading.Reading,
         onClick = {
-            if (hasPrecisePermission()) {
-                requestReading()
-            } else {
-                waitingForPermission = true
-                permission.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION))
+            if (isInteractive() && permissionRequest == DeviceGpsPermissionRequest.Idle) {
+                if (checkPermission()) requestReading()
+                else {
+                    permissionRequest = DeviceGpsPermissionRequest.InFlight
+                    permission.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION))
+                }
             }
         },
     ) { Text(stringResource(R.string.gps_lab_device_read)) }
