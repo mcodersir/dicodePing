@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="module_troubleshooter_title">مستكشف مشكلات الاتصال</string>
+    <string name="module_troubleshooter_scope">يتحقق من دعم المسار المحدد للوحدات التي يديرها التطبيق. لا تُرسل أي حركة مرور ولا يتغير أي شيء.</string>
+    <string name="module_troubleshooter_inspect">فحص محلي</string>
+    <string name="module_troubleshooter_unavailable">الفحص المحلي غير متاح. أعد فتح الوحدات وحاول مجددًا.</string>
+    <string name="module_troubleshooter_no_selection">اختر ملف اتصال من الشاشة الرئيسية وحاول مجددًا.</string>
+    <string name="module_troubleshooter_unreadable">تعذرت قراءة الملف المحدد. أعد اختيار ملف محفوظ.</string>
+    <string name="module_troubleshooter_mode">هذا الوضع خارج نطاق الفحص. لفحص مسار عادي اختر وضع الشبكة الافتراضية أو الوكيل فقط في الإعدادات.</string>
+    <string name="module_troubleshooter_imported">لا يُفحص JSON المستورد هنا. استخدم مدقق بنية JSON غير المتصل. هذه الأداة لا تعدل الملف.</string>
+    <string name="module_troubleshooter_complex">هذه السلسلة أو المجموعة أو المسار المتقدم خارج نطاق الفحص. اختر ملف Xray عاديًا واحدًا لعزل المشكلة.</string>
+    <string name="module_troubleshooter_other_core">هذه النواة أو هذا الملف خارج نطاق الفحص. اختر ملف Xray عاديًا لإجراء الفحص.</string>
+    <string name="module_troubleshooter_graph">تعذر التحقق من القواعد التي أنشأها التطبيق لهذا الملف. راجع المسار وأهداف التوجيه الإضافية وحاول مجددًا.</string>
+    <string name="module_troubleshooter_storage">إعدادات الوحدات المحلية غير متاحة. أعد فتح الوحدات قبل تغيير الإعدادات وحاول مجددًا.</string>
+    <string name="module_troubleshooter_changed">تغير التحديد أو الإعدادات أثناء الفحص. أعد إجراء الفحص.</string>
+    <string name="module_troubleshooter_qualified">اجتاز الملف المحدد فحوصات التوافق المحلية للوحدات التي يديرها التطبيق. لم يُختبر الاتصال أو السرعة أو تسرب البيانات.</string>
+</resources>

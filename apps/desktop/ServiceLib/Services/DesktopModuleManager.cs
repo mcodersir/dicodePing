@@ -10,6 +10,21 @@ public enum DesktopPrimaryLifecycle
     ObservedExitAfterReady,
 }
 
+public enum DesktopNextRouteFinding
+{
+    Unverified,
+    NoProfile,
+    OwnConfiguration,
+    ManagedElsewhere,
+    CoreNotQualified,
+    TunPermissionMissing,
+    ManagedFiltersEligible,
+}
+
+/// <summary>Independent readouts: no selected-profile identity, endpoints, or assertion that this is the running route.</summary>
+public readonly record struct DesktopTroubleshootingSnapshot(
+    DesktopPrimaryLifecycle LastPrimaryObservation, DesktopNextRouteFinding SelectedRoute);
+
 public enum DesktopModuleHealth { Materialized, Completed, NoResult, Cancelled, Failed }
 
 public enum DesktopReportExportOutcome { Saved, Cancelled, Failed, Unavailable }
@@ -43,6 +58,7 @@ public sealed class DesktopModuleManager
             [DesktopConnectionModule.DiagnosticReport] = "diagnostic_report",
             [DesktopConnectionModule.CoreHealthMonitor] = "core_health_monitor",
             [DesktopConnectionModule.ConnectionQualityHistory] = "connection_quality_history",
+            [DesktopConnectionModule.Troubleshooter] = "troubleshooter",
         });
     private static readonly DesktopConnectionModule[] PersistentChoices =
     [
@@ -105,14 +121,15 @@ public sealed class DesktopModuleManager
             return route.LocalLabReady
                 ? Match(binding, platform, "local_lab", null, null, ["embedded_local_browser"])
                 : DesktopModuleCompatibility.UnknownContext;
-        if (module is DesktopConnectionModule.ConfigValidator or DesktopConnectionModule.DiagnosticReport or DesktopConnectionModule.CoreHealthMonitor or DesktopConnectionModule.ConnectionQualityHistory)
+        if (module is DesktopConnectionModule.ConfigValidator or DesktopConnectionModule.DiagnosticReport or DesktopConnectionModule.CoreHealthMonitor or DesktopConnectionModule.ConnectionQualityHistory or DesktopConnectionModule.Troubleshooter)
         {
             string[] required = module switch
             {
                 DesktopConnectionModule.ConfigValidator => ["offline_structure_checker", "explicit_module_action"],
                 DesktopConnectionModule.DiagnosticReport => ["private_report_writer", "explicit_report_export"],
                 DesktopConnectionModule.CoreHealthMonitor => ["owned_primary_lifecycle", "explicit_module_action"],
-                _ => ["qualified_route_history", "explicit_module_action"],
+                DesktopConnectionModule.ConnectionQualityHistory => ["qualified_route_history", "explicit_module_action"],
+                _ => ["owned_primary_lifecycle", "selected_route_readiness", "explicit_module_action"],
             };
             return binding.Support.Any(row => row.Platform.Contains(platform, StringComparer.Ordinal) &&
                 row.Mode.Contains("local_lab", StringComparer.Ordinal) && row.Ownership is null && row.Core is null &&
@@ -428,6 +445,30 @@ public sealed class DesktopModuleManager
     internal DesktopPrimaryLifecycle? InspectPrimaryLifecycle(Func<DesktopPrimaryLifecycle> read)
         => CanInspectPrimaryLifecycle ? read() : null;
 
+    public bool CanInspectTroubleshooting =>
+        Resolve(DesktopConnectionModule.Troubleshooter, default) == DesktopModuleCompatibility.Supported;
+
+    public DesktopTroubleshootingSnapshot? InspectTroubleshooting(DesktopModuleCapability route) =>
+        InspectTroubleshooting(route, static () => CoreManager.Instance.ReadPrimaryLifecycle());
+
+    internal DesktopTroubleshootingSnapshot? InspectTroubleshooting(DesktopModuleCapability route,
+        Func<DesktopPrimaryLifecycle> readPrimaryLifecycle)
+    {
+        if (Resolve(DesktopConnectionModule.Troubleshooter, route) != DesktopModuleCompatibility.Supported) return null;
+        // The known filter decision is about app-issued routing on the selected next connection only.
+        var finding = Resolve(DesktopConnectionModule.Advertising, route) switch
+        {
+            DesktopModuleCompatibility.NoSelection => DesktopNextRouteFinding.NoProfile,
+            DesktopModuleCompatibility.ImportedJson => DesktopNextRouteFinding.OwnConfiguration,
+            DesktopModuleCompatibility.ComplexRoute => DesktopNextRouteFinding.ManagedElsewhere,
+            DesktopModuleCompatibility.OtherCore => DesktopNextRouteFinding.CoreNotQualified,
+            DesktopModuleCompatibility.PermissionRequired => DesktopNextRouteFinding.TunPermissionMissing,
+            DesktopModuleCompatibility.Supported => DesktopNextRouteFinding.ManagedFiltersEligible,
+            _ => DesktopNextRouteFinding.Unverified,
+        };
+        return new(readPrimaryLifecycle(), finding);
+    }
+
     internal async Task<T> RunAutomaticCheckAsync<T>(long session, bool consented, Func<CancellationToken, Task<T>> run,
         Func<T, int?> observedRtt, T fallback, CancellationToken cancellationToken = default,
         Func<bool>? currentConsent = null, Func<T, bool>? includeResultInHistory = null)
@@ -514,7 +555,7 @@ public sealed class DesktopModuleManager
             if (matches.Length != 1) continue;
             var item = matches[0];
             string Read(string key) => item.GetProperty(key).GetString() ?? throw new FormatException("Missing catalogue string.");
-            bool explicitAction = module is DesktopConnectionModule.ConfigValidator or DesktopConnectionModule.DiagnosticReport or DesktopConnectionModule.CoreHealthMonitor or DesktopConnectionModule.ConnectionQualityHistory;
+            bool explicitAction = module is DesktopConnectionModule.ConfigValidator or DesktopConnectionModule.DiagnosticReport or DesktopConnectionModule.CoreHealthMonitor or DesktopConnectionModule.ConnectionQualityHistory or DesktopConnectionModule.Troubleshooter;
             if (explicitAction &&
                 (!item.TryGetProperty("activation", out var activation) || activation.ValueKind != JsonValueKind.String ||
                  activation.GetString() != "explicit_action")) continue;

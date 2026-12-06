@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="module_troubleshooter_title">Connection troubleshooter</string>
+    <string name="module_troubleshooter_scope">Checks whether your selected route supports app-managed modules. No traffic is sent, and nothing changes.</string>
+    <string name="module_troubleshooter_inspect">Inspect locally</string>
+    <string name="module_troubleshooter_unavailable">This local check is unavailable. Reopen Modules and try again.</string>
+    <string name="module_troubleshooter_no_selection">Select a connection profile on the home screen and try again.</string>
+    <string name="module_troubleshooter_unreadable">The selected profile could not be read. Select a saved profile again.</string>
+    <string name="module_troubleshooter_mode">This mode is outside the check. To check a standard route, select VPN or Proxy only in Settings.</string>
+    <string name="module_troubleshooter_imported">Imported JSON is not checked here. Use the offline JSON structure checker; this tool does not edit the file.</string>
+    <string name="module_troubleshooter_complex">This chain, group, or advanced route is outside the check. To isolate the issue, select one standard Xray profile.</string>
+    <string name="module_troubleshooter_other_core">This core or profile is outside the check. Select a standard Xray profile to run this inspection.</string>
+    <string name="module_troubleshooter_graph">The app could not verify its generated rules for this profile. Review the route and any extra routing targets, then try again.</string>
+    <string name="module_troubleshooter_storage">Local module settings are unavailable. Reopen Modules and try again before changing a setting.</string>
+    <string name="module_troubleshooter_changed">The selection or settings changed while checking. Run the inspection again.</string>
+    <string name="module_troubleshooter_qualified">The selected profile passed the local suitability checks for app-managed modules. This does not verify connectivity, speed, or leaks.</string>
+</resources>

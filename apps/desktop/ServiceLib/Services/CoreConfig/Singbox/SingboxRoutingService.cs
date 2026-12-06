@@ -305,12 +305,18 @@ public partial class CoreConfigSingboxService
                         continue;
                     }
 
+                    var before = _coreConfig.route.rules.Count;
                     GenRoutingUserRule(item1);
+                    _manualRouting?.Record(item1, _coreConfig.route.rules, before);
 
                     if (item1.Ip?.Count > 0)
                     {
                         ipRules.Add(item1);
                     }
+                }
+                if (rules != null)
+                {
+                    _manualRouting?.ConfirmSourceRead();
                 }
             }
             manager.Materialize(DesktopConnectionModule.Advertising, modules.Advertising &&
@@ -393,7 +399,9 @@ public partial class CoreConfigSingboxService
                 _coreConfig.route.rules.Add(resolveRule);
                 foreach (var item2 in ipRules)
                 {
+                    var before = _coreConfig.route.rules.Count;
                     GenRoutingUserRule(item2);
+                    _manualRouting?.Record(item2, _coreConfig.route.rules, before);
                 }
             }
         }

@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="module_runtime_check_power_saver">Android Battery Saver skipped the automatic check. You can still run a manual check.</string>
+</resources>

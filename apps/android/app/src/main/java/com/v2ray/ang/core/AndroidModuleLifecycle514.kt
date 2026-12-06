@@ -45,7 +45,7 @@ internal class AndroidModuleLifecycle514(private val clockMs: () -> Long) {
     enum class Phase { Waiting, Disabled, Running, Unsupported, Failed, Finished }
     enum class Reason {
         AwaitingCore, NotRequested, Activated, ModeUnavailable, RouteUnavailable, AwaitingOptIn,
-        MandatoryRule, Verified, ProbeFailed, Superseded, Throttled, LaunchFailed, NextConnection, DomainRuleNotIncluded,
+        MandatoryRule, Verified, ProbeFailed, Superseded, Throttled, LaunchFailed, NextConnection, DomainRuleNotIncluded, PowerSaver,
     }
 
     data class State(val moduleId: String, val phase: Phase, val reason: Reason, val effective: Boolean,
@@ -114,10 +114,16 @@ internal class AndroidModuleLifecycle514(private val clockMs: () -> Long) {
     }
 
     /** Called only after an off-UI recheck of explicit opt-in. Consumes the single lease for this generation. */
-    @Synchronized fun start(ticket: Ticket, enabled: Boolean): Int? {
+    @Synchronized fun start(ticket: Ticket, enabled: Boolean, powerSaver: Boolean = false): Int? {
         val slot = current(ticket)?.takeIf { it.diagnostic == null } ?: return null
         if (!enabled) {
             slot.diagnostic = State(DiagnosticId, Phase.Disabled, Reason.NotRequested, false, false)
+            return null
+        }
+        // Battery Saver skips only this opted-in, automatic measurement. It does not
+        // change tunnel routing, cancel a manual check, or spend the probe cooldown.
+        if (powerSaver) {
+            slot.diagnostic = State(DiagnosticId, Phase.Finished, Reason.PowerSaver, false, true)
             return null
         }
         val now = clockMs()

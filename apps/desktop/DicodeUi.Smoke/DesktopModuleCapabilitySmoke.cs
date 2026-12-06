@@ -145,6 +145,32 @@ internal static class DesktopModuleCapabilitySmoke
         Console.WriteLine("PASS actual local core status button is explicit, offline, searchable and bilingual");
         search.Text = "";
 
+        var troubleshoot = Find<Button>("modulesTroubleshooterInspect");
+        var troubleshootingRoute = Find<TextBlock>("modulesTroubleshooterRoute");
+        var troubleshootingProcess = Find<TextBlock>("modulesTroubleshooterProcess");
+        if (troubleshootingRoute.IsVisible || troubleshootingProcess.IsVisible)
+            throw new Exception("Troubleshooter results need an explicit action");
+        search.Text = "local connection troubleshooter";
+        Wait(() => troubleshoot.IsEffectivelyVisible && troubleshoot.IsEnabled && !ad.IsEffectivelyVisible);
+        troubleshoot.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        Wait(() => troubleshootingRoute.Text?.Contains("not confirm that they are applied to the active connection") == true &&
+            troubleshootingProcess.Text?.Contains("no active startup or recorded exit") == true);
+        config.IndexId = raw;
+        refresh.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        Wait(() => badge.Text?.Contains("Imported JSON") == true);
+        troubleshoot.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        Wait(() => troubleshootingRoute.Text?.Contains("Built-in filters leave it unchanged") == true);
+        if (CoreManager.Instance.IsRunning || CoreManager.Instance.SessionId != session ||
+            config.GuiItem.ReadModulePreferences().Values != baseline ||
+            DesktopModuleManager.Instance.ReadHealth().Any(x => x.Module == DesktopConnectionModule.Troubleshooter))
+            throw new Exception("Troubleshooting must not start a check, connection or preference write");
+        config.IndexId = managed;
+        openedBasic = (Task)refreshBasic.Invoke(control, null)!;
+        Wait(() => openedBasic.IsCompleted && basic.IsEnabled && routeCheck.IsEnabled);
+        openedBasic.GetAwaiter().GetResult();
+        search.Text = "";
+        Console.WriteLine("PASS actual offline Troubleshooter distinguishes next route and core state, leaving imported JSON and connection unchanged");
+
         DesktopConfigStructureSmoke.Verify(window, Find<Button>("modulesConfigStructure"), search, applyLanguage, Wait);
         applyLanguage.Invoke(null, ["fa"]);
 

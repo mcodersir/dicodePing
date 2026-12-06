@@ -17,6 +17,33 @@ class AndroidModuleLifecycle514Test {
             x.ready("a")
         }
 
+    @Test fun powerSaverSkipsOnlyOptionalWorkWithoutSpendingProbeCooldown() {
+        val x = life(values = AndroidManagedModules.Values(ads = true, postConnectCheck = true))
+        val skipped = checkNotNull(x.claim("a"))
+        assertNull(x.start(skipped, enabled = true, powerSaver = true))
+        assertEquals(AndroidModuleLifecycle514.Reason.PowerSaver,
+            x.states().single { it.moduleId == "connection_route_check" }.reason)
+        assertTrue(x.states().single { it.moduleId == "ad_block" }.effective)
+        assertNull(x.start(skipped, enabled = true, powerSaver = false))
+        assertFalse(x.finishMeasurement(skipped, 13, 30))
+        assertTrue(x.history().isEmpty())
+        assertEquals(x.snapshot(), AndroidModuleStatus514.decode(AndroidModuleStatus514.encode(x.snapshot())))
+
+        x.begin("b")
+        x.configure("b", AndroidModuleLifecycle514.Evidence(vpn,
+            AndroidManagedModules.Values(postConnectCheck = true)), 10808)
+        assertTrue(x.ready("b"))
+        assertEquals(10808, x.start(checkNotNull(x.claim("b")), enabled = true, powerSaver = false))
+    }
+
+    @Test fun optingOutTakesPrecedenceOverPowerSaver() {
+        val x = life()
+        val ticket = checkNotNull(x.claim("a"))
+        assertNull(x.start(ticket, enabled = false, powerSaver = true))
+        assertEquals(AndroidModuleLifecycle514.Reason.NotRequested,
+            x.states().single { it.moduleId == "connection_route_check" }.reason)
+    }
+
     @Test fun activeAndDesiredAreNotConflated() {
         val x = life(values = AndroidManagedModules.Values(trackers = true))
         val states = x.states(AndroidManagedModules.Values(ads = true)).associateBy { it.moduleId }

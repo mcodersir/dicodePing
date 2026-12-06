@@ -11,6 +11,7 @@ import android.content.IntentFilter
 import android.net.ConnectivityManager
 import android.os.Build
 import android.os.ParcelFileDescriptor
+import android.os.PowerManager
 import android.system.OsConstants
 import androidx.core.content.ContextCompat
 import com.v2ray.ang.AppConfig
@@ -798,7 +799,8 @@ object CoreServiceManager {
                         cancel()
                         return@launch
                     }
-                    val port = moduleLifecycle.start(ticket, enabled)
+                    val powerSaver = enabled && service.getSystemService(PowerManager::class.java)?.isPowerSaveMode == true
+                    val port = moduleLifecycle.start(ticket, enabled, powerSaver)
                     if (port == null) {
                         cancel()
                         return@launch

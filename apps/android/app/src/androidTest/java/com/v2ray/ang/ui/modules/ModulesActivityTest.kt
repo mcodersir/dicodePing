@@ -30,6 +30,58 @@ import org.junit.Test
 class ModulesActivityTest {
     @get:Rule val compose = createEmptyComposeRule()
 
+    @Test fun troubleshootingSearchAndExplicitInspectionUseTheCurrentSelectionWithoutStartingAConnection() {
+        val settings = MMKV.mmkvWithID("SETTING", MMKV.MULTI_PROCESS_MODE)
+        val oldRecord = settings.decodeString(ModulePreferenceRecord.KEY)
+        val oldMode = settings.decodeString(AppConfig.PREF_MODE)
+        val oldRoot = if (settings.containsKey(AppConfig.PREF_ROOT_MODE_ENABLE))
+            settings.decodeBool(AppConfig.PREF_ROOT_MODE_ENABLE) else null
+        val oldSelected = MmkvManager.getSelectServer()
+        val key = MmkvManager.encodeServerConfig("", ProfileItem(configType = EConfigType.SOCKS,
+            remarks = "Local troubleshooting fixture", server = "127.0.0.1", serverPort = "39003"))
+        val record = requireNotNull(ModulePreferenceRecord.legacy(Values()).next(mapOf(Module.Udp443 to true)))
+        try {
+            assertTrue(settings.encode(ModulePreferenceRecord.KEY, record.encode()))
+            assertTrue(MmkvManager.encodeSettings(AppConfig.PREF_MODE, AppConfig.VPN))
+            assertTrue(MmkvManager.encodeSettings(AppConfig.PREF_ROOT_MODE_ENABLE, false))
+            MmkvManager.setSelectServer("")
+            val request = LauncherManager.connectionRequestVersion()
+            ActivityScenario.launch(ModulesActivity::class.java).use { scenario ->
+                compose.onNodeWithTag("modules-search").performTextInput("troubleshoot")
+                val result = compose.onNodeWithTag("module-troubleshooter-result")
+                result.assertDoesNotExist()
+                clickReadySmartAction("module-troubleshooter-inspect", "inspect empty local selection")
+                compose.waitUntil(7_500) {
+                    compose.onAllNodesWithTag("module-troubleshooter-result").fetchSemanticsNodes().isNotEmpty()
+                }
+                var noSelection = ""
+                var qualified = ""
+                scenario.onActivity {
+                    noSelection = it.getString(R.string.module_troubleshooter_no_selection)
+                    qualified = it.getString(R.string.module_troubleshooter_qualified)
+                }
+                result.assertTextEquals(noSelection)
+                MmkvManager.setSelectServer(key)
+                clickReadySmartAction("module-troubleshooter-inspect", "inspect owned local selection")
+                compose.waitUntil(7_500) {
+                    compose.onAllNodesWithTag("module-troubleshooter-result").fetchSemanticsNodes()
+                        .any { node -> node.config[SemanticsProperties.Text].any { text -> text.text == qualified } }
+                }
+                result.assertTextEquals(qualified)
+                assertEquals(request, LauncherManager.connectionRequestVersion())
+                assertEquals(record.encode(), settings.decodeString(ModulePreferenceRecord.KEY))
+            }
+        } finally {
+            MmkvManager.tryRemoveServer(key)
+            MmkvManager.setSelectServer(oldSelected.orEmpty())
+            if (oldRecord == null) settings.removeValueForKey(ModulePreferenceRecord.KEY)
+            else settings.encode(ModulePreferenceRecord.KEY, oldRecord)
+            MmkvManager.encodeSettings(AppConfig.PREF_MODE, oldMode)
+            if (oldRoot == null) settings.removeValueForKey(AppConfig.PREF_ROOT_MODE_ENABLE)
+            else MmkvManager.encodeSettings(AppConfig.PREF_ROOT_MODE_ENABLE, oldRoot)
+        }
+    }
+
     @Test fun accessibleSearchAndSwitchSaveTypedPreferenceWithoutMirroringLegacy() {
         val settings = MMKV.mmkvWithID("SETTING", MMKV.MULTI_PROCESS_MODE)
         val key = ConnectionAdBlock.UDP443_SETTING

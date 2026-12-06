@@ -96,8 +96,11 @@ public partial class CoreConfigV2rayService
                         }
 
                         var item2 = JsonUtils.Deserialize<RulesItem4Ray>(JsonUtils.Serialize(item));
+                        var before = _coreConfig.routing.rules.Count;
                         GenRoutingUserRule(item2);
+                        _manualRouting?.Record(item, _coreConfig.routing.rules, before);
                     }
+                    _manualRouting?.ConfirmSourceRead();
                 }
                 var hasAdvertisingDomains = modules.Advertising && ManagedConnectionAdBlock.HasRemaining(filterExceptions, tracking: false);
                 if (DesktopModuleManager.FromGeneration(context).Evaluate(DesktopConnectionModule.Advertising) ==

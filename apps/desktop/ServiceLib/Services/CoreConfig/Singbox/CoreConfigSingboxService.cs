@@ -8,6 +8,8 @@ public partial class CoreConfigSingboxService(CoreConfigContext context)
 
     private SingboxConfig _coreConfig = new();
 
+    private DesktopManualRoutingGenerationBuilder<Rule4Sbox>? _manualRouting;
+
     #region public gen function
 
     public RetResult GenerateClientConfigContent()
@@ -49,6 +51,9 @@ public partial class CoreConfigSingboxService(CoreConfigContext context)
 
             GenOutbounds();
 
+            // Only observe the normal connection generator, never test/rebuild paths.
+            _manualRouting = DesktopManualRoutingGenerationBuilder<Rule4Sbox>.Supports(context, ECoreType.sing_box)
+                ? new() : null;
             GenRouting();
 
             GenDns();
@@ -60,7 +65,13 @@ public partial class CoreConfigSingboxService(CoreConfigContext context)
             ret.Msg = string.Format(ResUI.SuccessfulConfiguration, "");
             ret.Success = true;
 
-            ret.Data = ApplyFinalConfigModifiers();
+            var coreConfigContent = ApplyFinalConfigModifiers();
+            ret.Data = coreConfigContent;
+            if (_manualRouting is not null &&
+                DesktopManualRoutingGenerationBuilder<Rule4Sbox>.Supports(context, ECoreType.sing_box))
+            {
+                ret.ManualRoutingGeneration = _manualRouting.Finish(_coreConfig.route.rules, coreConfigContent, "route");
+            }
             return ret;
         }
         catch (Exception ex)
@@ -68,6 +79,10 @@ public partial class CoreConfigSingboxService(CoreConfigContext context)
             Logging.SaveLog(_tag, ex);
             ret.Msg = ResUI.FailedGenDefaultConfiguration;
             return ret;
+        }
+        finally
+        {
+            _manualRouting = null;
         }
     }
 

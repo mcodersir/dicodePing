@@ -128,6 +128,28 @@ class RuntimeCatalog(unittest.TestCase):
                 self.assertEqual(dict(plan.decisions)["connection_quality_history"].reason,
                                  "explicit_user_action_required")
 
+    def test_troubleshooting_is_platform_specific_and_never_automatic(self):
+        contract = Contract(projection(self.catalog))
+        desktop = frozenset({"owned_primary_lifecycle", "selected_route_readiness", "explicit_module_action"})
+        android = frozenset({"android_offline_route_preflight"})
+        for platform, correct, wrong, reason in [
+            ("windows", desktop, android, "local_troubleshooting_only"),
+            ("linux", desktop, android, "local_troubleshooting_only"),
+            ("macos", desktop, android, "local_troubleshooting_only"),
+            ("android", android, desktop, "android_selected_route_preflight_only"),
+        ]:
+            with self.subTest(platform=platform):
+                local = Context(platform, "local_lab", "measurement", "none", correct)
+                wrong_claim = Context(platform, "local_lab", "measurement", "none", wrong)
+                network = Context(platform, "tun", "generated", "xray", correct)
+                decision = contract.support("troubleshooter", local)
+                self.assertEqual((decision.state, decision.reason, decision.reconnect), ("code_backed", reason, "none"))
+                self.assertEqual(contract.support("troubleshooter", wrong_claim).reason, "required_capability_missing")
+                self.assertEqual(contract.support("troubleshooter", network).reason, "unsupported_path")
+                plan = contract.plan(Snapshot(0, frozenset()), local, {"troubleshooter": True})
+                self.assertFalse(plan.allowed)
+                self.assertEqual(dict(plan.decisions)["troubleshooter"].reason, "explicit_user_action_required")
+
     def test_invalid_module_cannot_enter_either_projection(self):
         broken = copy.deepcopy(self.catalog)
         broken["modules"].append(broken["modules"][0])

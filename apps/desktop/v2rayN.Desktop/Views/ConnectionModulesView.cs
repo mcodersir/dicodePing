@@ -185,6 +185,7 @@ internal sealed partial class ConnectionModulesView : UserControl
         reportButton.Click += async (_, _) => await ConnectionReportSave.SaveAsync(reportButton);
 
         var primaryLifecycle = BuildPrimaryLifecycleCard();
+        var troubleshooter = BuildTroubleshooterCard();
         var structure = BuildConfigStructureCard();
         var exceptions = BuildManagedFilterExceptionsCard();
         Border? recovery = null;
@@ -196,6 +197,7 @@ internal sealed partial class ConnectionModulesView : UserControl
         stack.Children.Add(routeHeading);
         foreach (var card in route) stack.Children.Add(card.Card);
         stack.Children.Add(primaryLifecycle);
+        stack.Children.Add(troubleshooter);
         stack.Children.Add(report);
         stack.Children.Add(structure);
         stack.Children.Add(labHeading); stack.Children.Add(lab); stack.Children.Add(empty); stack.Children.Add(_error);
@@ -231,6 +233,8 @@ internal sealed partial class ConnectionModulesView : UserControl
                 (query.Length == 0 || "آزمایش موقعیت GPS Location lab".Contains(query, StringComparison.OrdinalIgnoreCase));
             primaryLifecycle.IsVisible = filters.SelectedIndex != 2 &&
                 (query.Length == 0 || SearchKey("وضعیت محلی هسته عیب یابی core health local lifecycle troubleshoot").Contains(query, StringComparison.OrdinalIgnoreCase));
+            troubleshooter.IsVisible = _modules.CanInspectTroubleshooting && filters.SelectedIndex != 2 &&
+                (query.Length == 0 || SearchKey("عیب‌یابی محلی اتصال local connection troubleshooter").Contains(query, StringComparison.OrdinalIgnoreCase));
             report.IsVisible = filters.SelectedIndex != 2 &&
                 (query.Length == 0 || SearchKey("گزارش اتصال عیب یابی connection diagnostics report").Contains(query, StringComparison.OrdinalIgnoreCase));
             if (recovery is not null) recovery.IsVisible = filters.SelectedIndex == 0 &&
@@ -238,7 +242,7 @@ internal sealed partial class ConnectionModulesView : UserControl
             structure.IsVisible = filters.SelectedIndex != 2 &&
                 (query.Length == 0 || SearchKey("بررسی ساختار کانفیگ JSON configuration structure check").Contains(query, StringComparison.OrdinalIgnoreCase));
             empty.IsVisible = !privacyHeading.IsVisible && !routeHeading.IsVisible && !labHeading.IsVisible &&
-                !primaryLifecycle.IsVisible && !report.IsVisible && !structure.IsVisible && recovery?.IsVisible != true;
+                !primaryLifecycle.IsVisible && !troubleshooter.IsVisible && !report.IsVisible && !structure.IsVisible && recovery?.IsVisible != true;
         }
 
         (DesktopConnectionModule Id, Border Card, string Search) Make(DesktopConnectionModule id, string icon,

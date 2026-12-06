@@ -20,6 +20,7 @@ internal enum class AndroidModuleRuntimeCopy514(@StringRes val resource: Int) {
     Cancelled(R.string.module_runtime_check_cancelled),
     Throttled(R.string.module_runtime_check_throttled),
     DomainRuleNotIncluded(R.string.module_runtime_domain_rule_not_included),
+    PowerSaver(R.string.module_runtime_check_power_saver),
 }
 
 /** Map only daemon evidence. Never infer the current check from previous entries in history. */
@@ -39,4 +40,5 @@ internal fun androidModuleRuntimeCopy514(reason: Reason, moduleId: String): Andr
     Reason.Superseded -> AndroidModuleRuntimeCopy514.Cancelled
     Reason.Throttled -> AndroidModuleRuntimeCopy514.Throttled
     Reason.DomainRuleNotIncluded -> AndroidModuleRuntimeCopy514.DomainRuleNotIncluded
+    Reason.PowerSaver -> AndroidModuleRuntimeCopy514.PowerSaver
 }

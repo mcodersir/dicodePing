@@ -14,6 +14,8 @@ public partial class CoreConfigV2rayService(CoreConfigContext context)
     private DesktopManagedFilterConfiguration _trackingConfiguration;
     private DesktopManagedFilterConfiguration _udp443Configuration;
 
+    private DesktopManualRoutingGenerationBuilder<RulesItem4Ray>? _manualRouting;
+
     #region public gen function
 
     public List<Inbounds4Ray> GenerateRuntimeInbounds()
@@ -66,6 +68,9 @@ public partial class CoreConfigV2rayService(CoreConfigContext context)
 
             GenOutbounds();
 
+            // Only observe the normal connection generator, never test/rebuild paths.
+            _manualRouting = DesktopManualRoutingGenerationBuilder<RulesItem4Ray>.Supports(context, ECoreType.Xray)
+                ? new() : null;
             GenRouting();
 
             GenDns();
@@ -112,6 +117,11 @@ public partial class CoreConfigV2rayService(CoreConfigContext context)
             ret.Msg = string.Format(ResUI.SuccessfulConfiguration, "");
             ret.Success = true;
             ret.Data = coreConfigContent;
+            if (_manualRouting is not null &&
+                DesktopManualRoutingGenerationBuilder<RulesItem4Ray>.Supports(context, ECoreType.Xray))
+            {
+                ret.ManualRoutingGeneration = _manualRouting.Finish(_coreConfig.routing.rules, coreConfigContent, "routing");
+            }
             if (context.RunCoreType == ECoreType.Xray && !context.IsTunEnabled &&
                 !context.UseEntryHop && context.FullConfigTemplate is not { Enabled: true } &&
                 context.CustomOutboundMap.Count == 0 && context.CustomOutboundContent.Count == 0 &&
@@ -129,6 +139,10 @@ public partial class CoreConfigV2rayService(CoreConfigContext context)
             Logging.SaveLog(_tag, ex);
             ret.Msg = ResUI.FailedGenDefaultConfiguration;
             return ret;
+        }
+        finally
+        {
+            _manualRouting = null;
         }
     }
 

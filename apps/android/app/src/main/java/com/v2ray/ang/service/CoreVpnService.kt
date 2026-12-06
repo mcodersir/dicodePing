@@ -40,6 +40,9 @@ class CoreVpnService : VpnService(), ServiceControl {
     private val stopRequested = AtomicBoolean(false)
     private val tornDown = AtomicBoolean(false)
     private var foxWarpVpnLease: FoxWarpPreVpnGate.Lease? = null
+    @Volatile private var splitTunnelReceipt: AppliedVpnSplitTunnel? = null
+    internal val appliedSplitTunnel: AppliedVpnSplitTunnel?
+        get() = splitTunnelReceipt?.takeUnless { stopRequested.get() || tornDown.get() }
 
     override fun onCreate() {
         super.onCreate()
@@ -207,34 +210,35 @@ class CoreVpnService : VpnService(), ServiceControl {
         // PattNG: the builder's set-up from the settings sits in the try too, so that a setting the builder refuses, or
         // one that cannot be read, ends the start like a failed establish rather than escaping onStartCommand and
         // ending the process.
+        splitTunnelReceipt = null
         try {
             val ipv6 = MmkvManager.decodeSettingsBool(AppConfig.PREF_IPV6_ENABLED, AppConfig.DEFAULT_IPV6_ENABLED)
+            val splitPolicy = captureSplitTunnelPolicy()
             val builder = Builder()
-
-            // Configure network settings (addresses, routing and DNS)
             configureNetworkSettings(builder, ipv6)
-
-            // Configure app-specific settings (session name and per-app proxy)
-            configurePerAppProxy(builder)
-
-            // Close the old interface since the parameters have been changed
-            try {
-                if (::mInterface.isInitialized) {
-                    mInterface.close()
-                }
-            } catch (e: Exception) {
-                LogUtil.w(AppConfig.TAG, "StartCore-VPN: closing the old VPN interface failed (${e.javaClass.simpleName})")
-            }
-
-            // Configure platform-specific features
+            val splitAttempt = configureSplitTunnel(builder, splitPolicy)
             configurePlatformFeatures(builder)
+            closePreviousInterface()
 
-            // Create a new interface using the builder and save the parameters
-            mInterface = establishFallingBackToIpv4(ipv6, { builder.establish()!! }, ::establishWithoutIpv6) { e ->
+            val (interfaceFd, receipt) = establishFallingBackToIpv4(
+                ipv6,
+                { splitAttempt.establish(builder::establish) },
+                { establishWithoutIpv6(splitPolicy) },
+            ) { e ->
                 LogUtil.w(AppConfig.TAG, "StartCore-VPN: IPv6 establish failed (${e.javaClass.simpleName}), retrying with IPv4")
             }
+            mInterface = interfaceFd
             isRunning = true
+            splitTunnelReceipt = receipt
+            if (receipt.unavailableApps > 0) {
+                LogUtil.w(AppConfig.TAG, "StartCore-VPN: Some selected VPN apps are unavailable; only accepted selections are routed")
+            }
             return true
+        } catch (e: VpnSplitPolicyRejected) {
+            LogUtil.w(AppConfig.TAG, "StartCore-VPN: Selected app policy could not be applied")
+            // Reason is fixed by the policy, never an exception or an installed-app list from Android.
+            MessageHelper.sendMsg2UI(this, AppConfig.MSG_STATE_START_FAILURE, e.message.orEmpty())
+            stopAllService()
         } catch (e: Exception) {
             LogUtil.e(AppConfig.TAG, "StartCore-VPN: setting up the VPN interface failed (${e.javaClass.simpleName})")
             stopAllService()
@@ -242,15 +246,36 @@ class CoreVpnService : VpnService(), ServiceControl {
         return false
     }
 
-    /**
-     * The VPN interface once more, without IPv6, for a kernel that refuses it ([establishFallingBackToIpv4]).
-     */
-    private fun establishWithoutIpv6(): ParcelFileDescriptor {
+    private fun closePreviousInterface() {
+        try {
+            if (::mInterface.isInitialized) {
+                mInterface.close()
+            }
+        } catch (e: Exception) {
+            LogUtil.w(AppConfig.TAG, "StartCore-VPN: closing the old VPN interface failed (${e.javaClass.simpleName})")
+        }
+    }
+
+    /** Retry only the address family, never the saved app policy. */
+    private fun establishWithoutIpv6(splitPolicy: VpnSplitTunnelPolicy): Pair<ParcelFileDescriptor, AppliedVpnSplitTunnel> {
         val builder = Builder()
         configureNetworkSettings(builder, ipv6 = false)
-        configurePerAppProxy(builder)
+        val splitAttempt = configureSplitTunnel(builder, splitPolicy)
         configurePlatformFeatures(builder)
-        return builder.establish()!!
+        return splitAttempt.establish(builder::establish)
+    }
+
+    private fun configureSplitTunnel(builder: Builder, splitPolicy: VpnSplitTunnelPolicy) =
+        splitPolicy.configure(
+            allow = { packageName -> addVpnApp { builder.addAllowedApplication(packageName) } },
+            disallow = { packageName -> addVpnApp { builder.addDisallowedApplication(packageName) } },
+        )
+
+    private inline fun addVpnApp(add: () -> Unit): Boolean = try {
+        add()
+        true
+    } catch (_: PackageManager.NameNotFoundException) {
+        false
     }
 
     /**
@@ -328,49 +353,18 @@ class CoreVpnService : VpnService(), ServiceControl {
         }
     }
 
-    /**
-     * Configures per-app proxy rules for the VPN builder.
-     *
-     * - If per-app proxy is not enabled, disallow the VPN service's own package.
-     * - If no apps are selected, disallow the VPN service's own package.
-     * - If bypass mode is enabled, disallow all selected apps (including self).
-     * - If proxy mode is enabled, only allow the selected apps (excluding self).
-     *
-     * @param builder The VPN Builder to configure.
-     */
-    private fun configurePerAppProxy(builder: Builder) {
-        val selfPackageName = BuildConfig.APPLICATION_ID
-
-        // If per-app proxy is not enabled, disallow the VPN service's own package and return
-        if (MmkvManager.decodeSettingsBool(AppConfig.PREF_PER_APP_PROXY) == false) {
-            builder.addDisallowedApplication(selfPackageName)
-            return
+    private fun captureSplitTunnelPolicy(): VpnSplitTunnelPolicy {
+        val mode = when {
+            !MmkvManager.decodeSettingsBool(AppConfig.PREF_PER_APP_PROXY) -> VpnSplitMode.Disabled
+            MmkvManager.decodeSettingsBool(AppConfig.PREF_BYPASS_APPS) -> VpnSplitMode.BypassSelected
+            else -> VpnSplitMode.AllowSelected
         }
-
-        // If no apps are selected, disallow the VPN service's own package and return
-        val apps = MmkvManager.decodeSettingsStringSet(AppConfig.PREF_PER_APP_PROXY_SET)
-        if (apps.isNullOrEmpty()) {
-            builder.addDisallowedApplication(selfPackageName)
-            return
-        }
-
-        val bypassApps = MmkvManager.decodeSettingsBool(AppConfig.PREF_BYPASS_APPS)
-        // Handle the VPN service's own package according to the mode
-        if (bypassApps) apps.add(selfPackageName) else apps.remove(selfPackageName)
-
-        apps.forEach {
-            try {
-                if (bypassApps) {
-                    // In bypass mode, disallow the selected apps
-                    builder.addDisallowedApplication(it)
-                } else {
-                    // In proxy mode, only allow the selected apps
-                    builder.addAllowedApplication(it)
-                }
-            } catch (e: PackageManager.NameNotFoundException) {
-                LogUtil.e(AppConfig.TAG, "StartCore-VPN: Selected app is unavailable")
-            }
-        }
+        return VpnSplitTunnelPolicy(
+            BuildConfig.APPLICATION_ID,
+            mode,
+            if (mode == VpnSplitMode.Disabled) emptySet()
+            else MmkvManager.decodeSettingsStringSet(AppConfig.PREF_PER_APP_PROXY_SET).orEmpty(),
+        )
     }
 
     /**
@@ -394,6 +388,7 @@ class CoreVpnService : VpnService(), ServiceControl {
 
     private fun stopAllService(isForced: Boolean = true) {
         if (!tornDown.compareAndSet(false, true)) return
+        splitTunnelReceipt = null
         try {
             tearDownOwnedVpn(isForced)
         } finally {

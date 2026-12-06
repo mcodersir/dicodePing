@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="module_troubleshooter_title">عیب‌یاب اتصال</string>
+    <string name="module_troubleshooter_scope">بررسی می‌کند مسیر انتخابی از ماژول‌های برنامه پشتیبانی می‌کند یا نه. هیچ ترافیکی ارسال نمی‌شود و چیزی تغییر نمی‌کند.</string>
+    <string name="module_troubleshooter_inspect">بررسی محلی</string>
+    <string name="module_troubleshooter_unavailable">بررسی محلی در دسترس نیست. بخش ماژول‌ها را دوباره باز کنید و تلاش کنید.</string>
+    <string name="module_troubleshooter_no_selection">در صفحهٔ اصلی یک پروفایل اتصال انتخاب کنید و دوباره تلاش کنید.</string>
+    <string name="module_troubleshooter_unreadable">خواندن پروفایل انتخابی ممکن نبود. دوباره یک پروفایل ذخیره‌شده را انتخاب کنید.</string>
+    <string name="module_troubleshooter_mode">این روش اتصال در محدودهٔ بررسی نیست. برای بررسی مسیر معمولی، در تنظیمات حالت وی‌پی‌ان یا فقط پراکسی را انتخاب کنید.</string>
+    <string name="module_troubleshooter_imported">فایل JSON واردشده اینجا بررسی نمی‌شود. از بررسی آفلاین ساختار JSON استفاده کنید. این ابزار فایل را تغییر نمی‌دهد.</string>
+    <string name="module_troubleshooter_complex">این زنجیره، گروه یا مسیر پیشرفته در محدودهٔ بررسی نیست. برای جدا کردن مشکل، یک پروفایل معمولی Xray انتخاب کنید.</string>
+    <string name="module_troubleshooter_other_core">این هسته یا پروفایل در محدودهٔ بررسی نیست. برای این بررسی یک پروفایل معمولی Xray انتخاب کنید.</string>
+    <string name="module_troubleshooter_graph">قواعدی که برنامه برای این پروفایل می‌سازد تأیید نشدند. مسیر و مقصدهای مسیریابی اضافی را بررسی و دوباره تلاش کنید.</string>
+    <string name="module_troubleshooter_storage">تنظیمات محلی ماژول‌ها در دسترس نیست. پیش از تغییر تنظیمات، ماژول‌ها را دوباره باز کنید و تلاش کنید.</string>
+    <string name="module_troubleshooter_changed">انتخاب یا تنظیمات در حین بررسی عوض شد. بررسی را دوباره انجام دهید.</string>
+    <string name="module_troubleshooter_qualified">پروفایل انتخابی از بررسی محلیِ سازگاری با ماژول‌های برنامه گذشت. اتصال، سرعت و نشت اطلاعات آزمایش نشده‌اند.</string>
+</resources>

@@ -257,6 +257,8 @@ class ModulesActivity : BaseComponentActivity() {
                 stringResource(R.string.module_connection_report_summary), "diagnostics report export")
             val showJson = moduleMatches(query, stringResource(R.string.module_json_title),
                 stringResource(R.string.module_json_scope), "JSON config structure Xray sing-box validator")
+            val showTroubleshooter = moduleMatches(query, stringResource(R.string.module_troubleshooter_title),
+                stringResource(R.string.module_troubleshooter_scope), "troubleshoot preflight")
             val showGps = moduleMatches(query, stringResource(R.string.dicode_mock_gps_title), stringResource(R.string.connection_modules_mock_summary), "GPS")
             Column(
                 Modifier.fillMaxSize().padding(insets).verticalScroll(rememberScrollState())
@@ -343,6 +345,12 @@ class ModulesActivity : BaseComponentActivity() {
                 if (showJson) {
                     if (!showReport && (!showCheck || saved == null)) ModuleHeading(stringResource(R.string.module_manager_diagnostics))
                     ModuleCard { AndroidModuleJsonStructure514() }
+                }
+                if (showTroubleshooter) {
+                    if (!showJson && !showReport && (!showCheck || saved == null)) {
+                        ModuleHeading(stringResource(R.string.module_manager_diagnostics))
+                    }
+                    ModuleCard { AndroidConnectionTroubleshooterCard514() }
                 }
                 if (showGps) {
                     ModuleHeading(stringResource(R.string.module_manager_tools))
