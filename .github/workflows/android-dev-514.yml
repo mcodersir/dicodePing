@@ -235,7 +235,11 @@ jobs:
             "com.v2ray.ang.ui.modules.ModuleJsonStructure514IntegrationTest.explicitClipboardAndEngineRequiredTextNeverRendered",
             "com.v2ray.ang.ui.modules.ModuleDomainExceptions514IntegrationTest.reviewSaveRejectStaleAndClearWithoutReconnect",
         }
-        module_results = {name: [] for name in expected_module_cases}
+        expected_gps_cases = {
+            "com.v2ray.ang.ui.settings.LocalDeviceGpsCardTest.pauseHidesCoordinatesAndCancelsInFlightReadBeforeStop",
+            "com.v2ray.ang.ui.settings.LocalDeviceGpsCardTest.permissionGrantedWhilePausedWaitsForResumeButStopDiscardsIt",
+        }
+        required_results = {name: [] for name in expected_module_cases | expected_gps_cases}
         for path in files:
             try:
                 result = ET.parse(path).getroot()
@@ -247,8 +251,12 @@ jobs:
                 if failure is None:
                     failure = case.find("error")
                 name = f"{case.get('classname', '')}.{case.get('name', '')}"
-                if name in module_results:
-                    module_results[name].append(failure is None and case.find("skipped") is None)
+                if name in required_results:
+                    from_ui_runner = path.is_relative_to(root)
+                    required_results[name].append(
+                        failure is None and case.find("skipped") is None and
+                        (name not in expected_gps_cases or from_ui_runner)
+                    )
                 if failure is not None and name == "com.v2ray.ang.core.FoxNativeTest.normalVlessVpnStartsPassesTrafficAndSurvivesASecondSession":
                     print(f"FAIL {name}: see bounded controlled-fixture checkpoint above")
                 elif failure is not None:
@@ -256,10 +264,10 @@ jobs:
                     print(f"FAIL {name}: {line[:600]}")
                 else:
                     print(f"{'SKIP' if case.find('skipped') is not None else 'PASS'} {name}")
-        failed_module_checks = sorted(name for name, result in module_results.items() if result != [True])
-        if failed_module_checks:
-            raise SystemExit("Expected exactly one successful native Module Manager test per case: " +
-                             ", ".join(failed_module_checks))
+        missing_or_failed = sorted(name for name, result in required_results.items() if result != [True])
+        if missing_or_failed:
+            raise SystemExit("Expected exactly one successful receipt per required Android instrumentation test: " +
+                             ", ".join(missing_or_failed))
         PY
     - name: Run Android lint on all development distributions
       if: ${{ !cancelled() && steps.develop_apk.outcome == 'success' }}

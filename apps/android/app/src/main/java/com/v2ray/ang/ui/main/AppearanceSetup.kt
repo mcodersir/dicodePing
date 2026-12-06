@@ -73,7 +73,7 @@ internal fun AppearanceSetup(snapshot: ModulePreferenceRecord?, saving: Boolean,
     var languageCode by rememberSaveable { mutableStateOf(oldLanguage.code) }
     var theme by rememberSaveable { mutableStateOf(oldTheme) }
     var sceneKey by rememberSaveable { mutableStateOf(oldScene.key) }
-    var moduleSelection by remember(snapshot) { mutableStateOf(ArrayList(oldModules)) }
+    var moduleSelection by remember(snapshot) { mutableStateOf(oldModules) }
     var step by rememberSaveable { mutableIntStateOf(1) }
     val language = Language.fromCode(languageCode)
     val selectedScene = GlassScene.fromStored(sceneKey)
@@ -148,7 +148,7 @@ internal fun AppearanceSetup(snapshot: ModulePreferenceRecord?, saving: Boolean,
                                             enabled = !saving,
                                             modifier = Modifier.testTag("onboarding-module-${module.name}"),
                                             onCheckedChange = { value ->
-                                                moduleSelection = ArrayList(moduleSelection).apply { set(index, value) }
+                                                moduleSelection = moduleSelection.mapIndexed { i, previous -> if (i == index) value else previous }
                                             },
                                         )
                                     }
