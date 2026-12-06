@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="module_lan_settings_summary">تنظیم مسیر شبکهٔ محلی را باز کن. باز کردن آن چیزی را تغییر نمی‌دهد. این قابلیت فایروال، قطع‌کن اضطراری یا اشتراک شبکهٔ محلی نیست.</string>
+    <string name="module_lan_saved_preference">تنظیم VPN، نه وضعیت ترافیک فعلی: %1$s</string>
+</resources>

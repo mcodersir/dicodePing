@@ -44,6 +44,7 @@ import com.v2ray.ang.ui.compose.appSwitchColors
 import com.v2ray.ang.ui.compose.glassPanel
 import com.v2ray.ang.ui.perappproxy.PerAppProxyActivity
 import com.v2ray.ang.ui.settings.MockLocationPreference
+import com.v2ray.ang.ui.settings.SettingsActivity
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.currentCoroutineContext
@@ -264,6 +265,8 @@ class ModulesActivity : BaseComponentActivity() {
             val showGps = moduleMatches(query, stringResource(R.string.dicode_mock_gps_title), stringResource(R.string.connection_modules_mock_summary), "GPS")
             val showSplitTunnel = moduleMatches(query, stringResource(R.string.title_pref_per_app_proxy),
                 stringResource(R.string.summary_pref_per_app_proxy), "split tunneling per-app bypass allowlist")
+            val showLanAccess = moduleMatches(query, stringResource(R.string.title_pref_vpn_bypass_lan),
+                stringResource(R.string.module_lan_settings_summary), "local network access LAN bypass")
             Column(
                 Modifier.fillMaxSize().padding(insets).verticalScroll(rememberScrollState())
                     .padding(horizontal = 12.dp, vertical = 10.dp),
@@ -349,6 +352,13 @@ class ModulesActivity : BaseComponentActivity() {
                         }
                     }
                 }
+                if (showLanAccess) {
+                    ModuleCard {
+                        AndroidLanSettingsCard514 {
+                            startActivity(SettingsActivity.vpnLanSettingsIntent(this@ModulesActivity))
+                        }
+                    }
+                }
                 if (showCheck && saved != null) {
                     ModuleHeading(stringResource(R.string.module_manager_diagnostics))
                     ModuleSwitchCard(checkModule, saved.get(checkModule.module), R.string.module_manager_next_ready, !saving) { saveForNextEvent(checkModule, it) }
@@ -377,7 +387,7 @@ class ModulesActivity : BaseComponentActivity() {
                     }
                 }
                 if (routing.isEmpty() && !showCheck && !showGps && !showReport && !showJson &&
-                    !showTroubleshooter && !showSplitTunnel) Text(stringResource(R.string.module_manager_empty))
+                    !showTroubleshooter && !showSplitTunnel && !showLanAccess) Text(stringResource(R.string.module_manager_empty))
             }
         }
     }

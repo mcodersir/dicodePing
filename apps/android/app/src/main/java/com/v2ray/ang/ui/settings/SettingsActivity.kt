@@ -1,12 +1,18 @@
 package com.v2ray.ang.ui.settings
 
 import android.content.ActivityNotFoundException
+import android.content.Context
 import android.content.Intent
 import android.os.Bundle
 import android.provider.Settings
 import androidx.activity.compose.BackHandler
 import androidx.activity.viewModels
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
@@ -28,7 +34,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
@@ -72,6 +80,13 @@ class SettingsActivity : BaseComponentActivity() {
 
     private val viewModel: SettingsViewModel by viewModels()
 
+    companion object {
+        private const val EXTRA_VPN_LAN_SETTINGS = "open_vpn_lan_settings"
+
+        internal fun vpnLanSettingsIntent(context: Context): Intent =
+            Intent(context, SettingsActivity::class.java).putExtra(EXTRA_VPN_LAN_SETTINGS, true)
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         lifecycleScope.launch {
@@ -102,22 +117,35 @@ class SettingsActivity : BaseComponentActivity() {
             viewModel = viewModel,
             onBackClick = { finish() },
             onModeHelpClicked = { Utils.openUri(this, AppConfig.APP_WIKI_MODE) },
-            onSystemVpnSettingsClicked = ::openSystemVpnSettings
+            onSystemVpnSettingsClicked = ::openSystemVpnSettings,
+            openVpnLanSettings = intent.getBooleanExtra(EXTRA_VPN_LAN_SETTINGS, false),
         )
     }
 }
 
 private enum class SettingsCategory { Index, Basic, Advanced }
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
 @Composable
 fun SettingsScreen(
     viewModel: SettingsViewModel,
     onBackClick: () -> Unit,
     onModeHelpClicked: () -> Unit,
-    onSystemVpnSettingsClicked: () -> Unit
+    onSystemVpnSettingsClicked: () -> Unit,
+    openVpnLanSettings: Boolean = false,
 ) {
-    var category by rememberSaveable { mutableStateOf(SettingsCategory.Index) }
+    var category by rememberSaveable {
+        mutableStateOf(if (openVpnLanSettings) SettingsCategory.Advanced else SettingsCategory.Index)
+    }
+    val vpnLanRequester = remember { BringIntoViewRequester() }
+    var jumpToVpnLan by rememberSaveable { mutableStateOf(openVpnLanSettings) }
+    var vpnLanLaidOut by remember { mutableStateOf(false) }
+    LaunchedEffect(jumpToVpnLan, vpnLanLaidOut, category) {
+        if (jumpToVpnLan && vpnLanLaidOut && category == SettingsCategory.Advanced) {
+            vpnLanRequester.bringIntoView()
+            jumpToVpnLan = false
+        }
+    }
     val indexScroll = rememberScrollState()
     val basicScroll = rememberScrollState()
     val advancedScroll = rememberScrollState()
@@ -137,7 +165,7 @@ fun SettingsScreen(
     var uiSettingsExpanded by rememberSaveable { mutableStateOf(true) }
     var everydaySettingsExpanded by rememberSaveable { mutableStateOf(true) }
     var connectionAutomationExpanded by rememberSaveable { mutableStateOf(false) }
-    var vpnSettingsExpanded by rememberSaveable { mutableStateOf(false) }
+    var vpnSettingsExpanded by rememberSaveable { mutableStateOf(openVpnLanSettings) }
     var coreSettingsExpanded by rememberSaveable { mutableStateOf(false) }
     var muxSettingsExpanded by rememberSaveable { mutableStateOf(false) }
     var observatorySettingsExpanded by rememberSaveable { mutableStateOf(false) }
@@ -461,14 +489,20 @@ fun SettingsScreen(
                             enabled = effectiveLocalProxy,
                             onCheckedChange = { appendHttpProxy = it }
                         )
-                        SettingsListItem(
-                            title = stringResource(R.string.title_pref_vpn_bypass_lan),
-                            entries = bypassLanEntries,
-                            values = bypassLanValues,
-                            selectedValue = vpnBypassLan,
-                            enabled = isVpn,
-                            onSelected = { vpnBypassLan = it }
-                        )
+                        Box(
+                            Modifier.fillMaxWidth().bringIntoViewRequester(vpnLanRequester)
+                                .testTag("vpn-lan-settings-target")
+                                .onGloballyPositioned { if (it.size.height > 0) vpnLanLaidOut = true },
+                        ) {
+                            SettingsListItem(
+                                title = stringResource(R.string.title_pref_vpn_bypass_lan),
+                                entries = bypassLanEntries,
+                                values = bypassLanValues,
+                                selectedValue = vpnBypassLan,
+                                enabled = isVpn,
+                                onSelected = { vpnBypassLan = it }
+                            )
+                        }
                         SettingsListItem(
                             title = stringResource(R.string.title_pref_vpn_interface_address),
                             entries = interfaceAddrEntries,

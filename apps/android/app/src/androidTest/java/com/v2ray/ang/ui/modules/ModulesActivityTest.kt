@@ -33,6 +33,32 @@ import org.junit.Test
 class ModulesActivityTest {
     @get:Rule val compose = createEmptyComposeRule()
 
+    @Test fun localNetworkSearchOpensExistingVpnLanPreferenceWithoutEditingOrConnecting() {
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        val request = LauncherManager.connectionRequestVersion()
+        val before = MmkvManager.decodeSettingsString(AppConfig.PREF_VPN_BYPASS_LAN)
+        ActivityScenario.launch(ModulesActivity::class.java).use {
+            try {
+                compose.onNodeWithTag("modules-search").performTextInput("local network access")
+                compose.waitUntil(7_500) {
+                    compose.onAllNodesWithTag("module-lan-vpn-preference").fetchSemanticsNodes().isNotEmpty()
+                }
+                clickReadySmartAction("module-open-lan-settings", "open existing LAN route setting")
+                val actualLanSetting = compose.onNodeWithTag("vpn-lan-settings-target")
+                compose.waitUntil(7_500) { runCatching { actualLanSetting.assertIsDisplayed() }.isSuccess }
+                actualLanSetting.assertIsDisplayed()
+                assertEquals(before, MmkvManager.decodeSettingsString(AppConfig.PREF_VPN_BYPASS_LAN))
+                assertEquals(request, LauncherManager.connectionRequestVersion())
+            } finally {
+                instrumentation.runOnMainSync {
+                    ActivityLifecycleMonitorRegistry.getInstance().getActivitiesInStage(Stage.RESUMED)
+                        .filterIsInstance<com.v2ray.ang.ui.settings.SettingsActivity>()
+                        .forEach { activity -> activity.finish() }
+                }
+            }
+        }
+    }
+
     @Test fun splitTunnelSearchOpensExistingPerAppSettingsWithoutConnectingOrEditing() {
         val instrumentation = InstrumentationRegistry.getInstrumentation()
         val request = LauncherManager.connectionRequestVersion()

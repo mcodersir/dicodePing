@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="module_lan_settings_summary">افتح إعداد مسار الشبكة المحلية الحالي. لا يؤدي فتحه إلى تغيير أي شيء. هذا ليس جدار حماية أو مفتاح إيقاف طارئ أو مشاركة للشبكة المحلية.</string>
+    <string name="module_lan_saved_preference">إعداد VPN، وليس حركة المرور الفعلية: %1$s</string>
+</resources>
