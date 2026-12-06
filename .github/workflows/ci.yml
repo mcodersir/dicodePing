@@ -1,42 +1,201 @@
 name: Verify
+env:
+  AVALONIA_TELEMETRY_OPTOUT: "1"
+  DOTNET_CLI_TELEMETRY_OPTOUT: "1"
 
 on:
   push:
-    branches: [main, 'codex/release-*']
+    branches: [main, 'codex/release-*', 'codex/desktop-*', 'codex/dev-5.1.3', 'codex/dev-5.1.4']
   pull_request:
 
 jobs:
-  desktop:
+  fox:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.15"
+      - uses: actions/setup-go@v6
+        with:
+          go-version: 1.27.3
+          cache: false
+      - run: go test -race -timeout 180s ./...
+        working-directory: apps/fox-helper
+      - name: Verify pinned Arman VPN core source
+        run: |
+          python scripts/verify-fox-upstream.py
+      - name: Verify Module Manager contract and runtime metadata parity
+        run: |
+          python -B tools/qa/module-manager/test_module_contract.py
+          python -B tools/qa/module-manager/test_runtime_catalog.py
+          python -B tools/qa/module-manager/generate_runtime_catalog.py --check
+      - name: Verify offline privacy and performance harness
+        if: github.ref == 'refs/heads/codex/dev-5.1.4'
+        run: python -B tools/qa/performance/test_offline.py
+      - name: Verify download website publication guard
+        run: python scripts/test-website-release.py
+      - name: Verify router status without an account or upstream traffic
+        run: python scripts/test-router-status.py
+
+  desktop:
+    # Keep the native browser dependencies on a known Ubuntu LTS image.
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.15"
       - uses: actions/setup-dotnet@v5
         with:
           dotnet-version: 10.0.x
-      - run: dotnet build apps/desktop/v2rayN.Desktop/v2rayN.Desktop.csproj -c Release -p:Version=3.0.6
+      - run: dotnet build apps/desktop/v2rayN.Desktop/v2rayN.Desktop.csproj -c Release -p:Version=5.0.5
+
+      - name: Render isolated desktop layout groups in both directions and themes
+        timeout-minutes: 30
+        run: dotnet run --project apps/desktop/DicodeUi.Smoke -c Release
+      - name: Verify 5.1.4 desktop onboarding and settings preservation
+        if: github.ref == 'refs/heads/codex/dev-5.1.4'
+        run: dotnet run --project apps/desktop/DicodeUi.Smoke -c Release -- --desktop-onboarding-514
+      - name: Verify 5.1.4 desktop module routing capability and settings safety
+        if: github.ref == 'refs/heads/codex/dev-5.1.4'
+        run: dotnet run --project apps/desktop/DicodeUi.Smoke -c Release -- --desktop-module-capabilities
+      - name: Use Desktop module checkpoint buttons and restore saved switches
+        if: github.ref == 'refs/heads/codex/dev-5.1.4'
+        run: dotnet run --project apps/desktop/DicodeUi.Smoke -c Release -- --desktop-module-recovery
+
+      - name: Install Linux browser smoke dependencies
+        timeout-minutes: 14
+        run: |
+          sudo apt-get -o Acquire::Retries=3 -o Acquire::http::Timeout=30 update -qq
+          sudo apt-get -o Acquire::Retries=3 -o Acquire::http::Timeout=30 install -y --no-install-recommends libwebkit2gtk-4.1-0 xvfb xauth gdb
+      - name: Verify Linux native sign-in browser
+        timeout-minutes: 6
+        env:
+          GDK_BACKEND: x11
+          WEBKIT_DISABLE_DMABUF_RENDERER: '1'
+          WEBKIT_DISABLE_COMPOSITING_MODE: '1'
+          LIBGL_ALWAYS_SOFTWARE: '1'
+        run: |
+          dotnet build apps/desktop/DicodeBrowser.Smoke -c Release
+          bash scripts/prepare-browser-fixture.sh
+          for mode in --test-load-failure --test-success; do
+            if timeout 80s xvfb-run -a dotnet apps/desktop/DicodeBrowser.Smoke/bin/Release/net10.0/DicodeBrowser.Smoke.dll "$mode"; then
+              continue
+            fi
+            timeout --signal=INT --kill-after=15s 60s xvfb-run -a gdb -q --batch --return-child-result -ex 'set debuginfod enabled off' -ex 'set pagination off' -ex 'handle SIGPIPE nostop noprint pass' -ex 'handle SIG34 nostop noprint pass' -ex run -ex 'thread apply all bt 12' --args dotnet apps/desktop/DicodeBrowser.Smoke/bin/Release/net10.0/DicodeBrowser.Smoke.dll "$mode" || true
+            exit 1
+          done
+
+      - name: Build independent CLI
+        run: |
+          dotnet build apps/desktop/DicodePing.Cli/DicodePing.Cli.csproj -c Release
+          python scripts/test-cli-profile-persistence.py apps/desktop/DicodePing.Cli/bin/Release/net10.0/dicodeping.dll
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: desktop-ui-checks
+          path: desktop-qa/*.png
 
   desktop-windows-isolated:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v7
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.15"
       - uses: actions/setup-dotnet@v5
         with:
           dotnet-version: 10.0.x
+      - uses: actions/setup-go@v6
+        with:
+          go-version: 1.27.3
+          cache: false
+      - name: Verify Windows Fox socket interface binding
+        run: go test -timeout 180s ./...
+        working-directory: apps/fox-helper
       - name: Build and test in an ephemeral Windows runner
         shell: pwsh
         run: |
           dotnet test apps/desktop/ServiceLib.Tests/ServiceLib.Tests.csproj -c Release
-          dotnet publish apps/desktop/v2rayN.Desktop/v2rayN.Desktop.csproj -c Release -r win-x64 --self-contained true -p:Version=3.0.6 -o isolated-publish
+          if ($LASTEXITCODE -ne 0) { throw 'Desktop regression tests failed' }
+          dotnet run --project apps/desktop/DicodeBrowser.Smoke -c Release
+          if ($LASTEXITCODE -ne 0) { throw 'Native browser sign-in handoff failed' }
+          dotnet publish apps/desktop/v2rayN.Desktop/v2rayN.Desktop.csproj -c Release -r win-x64 --self-contained true -p:Version=5.0.5 -o isolated-publish
+          if ($LASTEXITCODE -ne 0) { throw 'Desktop publish failed' }
           if (-not (Test-Path isolated-publish/DicodePing.exe)) { throw 'Desktop executable was not published' }
           $manifest = Get-Content apps/desktop/v2rayN.Desktop/app.manifest -Raw
           if ($manifest -notmatch 'requireAdministrator') { throw 'TUN elevation manifest is missing' }
           if ((Get-Item isolated-publish/DicodePing.exe).Length -lt 1MB) { throw 'Published executable is unexpectedly small' }
+      - name: Launch the desktop executable with clean settings on Windows
+        if: github.ref == 'refs/heads/codex/dev-5.1.3' || github.ref == 'refs/heads/codex/dev-5.1.4'
+        timeout-minutes: 3
+        shell: pwsh
+        run: |
+          $package = (Resolve-Path isolated-publish).Path
+          $env:DICODE_DATA_DIR = Join-Path $env:RUNNER_TEMP ("dicode-startup-" + [guid]::NewGuid())
+          New-Item -ItemType Directory -Path $env:DICODE_DATA_DIR | Out-Null
+          $proc = Start-Process -FilePath (Join-Path $package 'DicodePing.exe') -WorkingDirectory $package -PassThru
+          try {
+            $deadline = [DateTime]::UtcNow.AddSeconds(35)
+            do {
+              Start-Sleep -Milliseconds 500
+              $proc.Refresh()
+              if ($proc.HasExited) { throw "Desktop executable exited during startup: $($proc.ExitCode)" }
+              if ($proc.MainWindowHandle -ne [IntPtr]::Zero) { break }
+            } while ([DateTime]::UtcNow -lt $deadline)
+            if ($proc.MainWindowHandle -eq [IntPtr]::Zero) { throw 'No native window appeared on the ephemeral Windows runner' }
+            Start-Sleep -Seconds 2
+            $proc.Refresh()
+            if ($proc.HasExited) { throw "Desktop exited after showing a window: $($proc.ExitCode)" }
+            Write-Output 'PASS Windows x64 fresh-data process and native window'
+          } finally {
+            if (!$proc.HasExited) { Stop-Process -Id $proc.Id -Force }
+          }
 
   android-source:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.15"
       - name: Check release version and Android UI source
         run: |
-          grep -q 'versionName.*3.0.6' apps/android/app/build.gradle.kts
+          grep -Fq '?: "5.1.4"' apps/android/app/build.gradle.kts
           test -f apps/android/app/src/main/java/com/v2ray/ang/ui/main/MainScreen.kt
+          python scripts/test_elf_alignment.py
+          python scripts/test-android-vpn-log-privacy.py
+          python scripts/test-android-upgrade-baselines.py
+          python scripts/test-package-514-preflight.py -v
+
+  web-ui:
+    # Playwright 1.56's browser dependencies support Ubuntu 24.04; the
+    # ubuntu-latest rollout to 26.04 breaks apt before any UI test runs.
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.15"
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+      - run: npm install --no-save playwright@1.56.1
+      - name: Use the browser already installed on the runner
+        shell: bash
+        run: |
+          chrome=$(command -v google-chrome || command -v chromium || true)
+          if [ -n "$chrome" ]; then
+            echo "CHROMIUM_EXECUTABLE=$chrome" >> "$GITHUB_ENV"
+          else
+            npx playwright install chromium
+          fi
+      - run: python scripts/test-website-release-guard.py
+      - run: node scripts/verify-download-page.cjs
+      - run: node scripts/verify-fox-browser.cjs
+      - run: node --test scripts/test-desktop-location-fixture.mjs
+      - uses: actions/upload-artifact@v7
+        with:
+          name: website-ui-checks
+          path: web-qa-*.png

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="smart_route_removal_action">Удалить умные настройки для этого маршрута</string>
+    <string name="smart_route_removal_title">Удалить умные настройки этого маршрута?</string>
+    <string name="smart_route_removal_details">При следующем подключении по этому маршруту будут использованы ваши обычные настройки модулей. Текущее подключение и обычные настройки не изменятся.</string>
+    <string name="smart_route_removal_done">Настройки удалены. При следующем подключении по этому маршруту будут использованы ваши обычные настройки модулей.</string>
+    <string name="smart_preview_target_unavailable">Недоступно для этого маршрута</string>
+    <string name="smart_preview_graph_constraint">Это изменение конфликтует с текущими настройками модулей или требует другой настройки.</string>
+</resources>

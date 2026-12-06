@@ -37,20 +37,69 @@
 
     <!-- Shared DicodePing visual language: calm surfaces, generous rows and rounded controls. -->
     <Style Selector="Window">
-        <Setter Property="FontFamily" Value="avares://DicodePing/Assets/Fonts#Open Sans, avares://DicodePing/Assets/Fonts#Vazirmatn" />
+        <Setter Property="FontFamily" Value="avares://DicodePing/Assets/Fonts#Vazirmatn, avares://DicodePing/Assets/Fonts#Open Sans" />
         <Setter Property="Background" Value="{DynamicResource DicodePageBackground}" />
         <Setter Property="Foreground" Value="{DynamicResource DicodeTextPrimary}" />
-        <Setter Property="FlowDirection" Value="RightToLeft" />
+    </Style>
+
+    <Style Selector="Window.DicodeBackdropBlurred">
+        <Setter Property="Background" Value="Transparent" />
+    </Style>
+    <Style Selector="Border.DicodeWindowTint">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="IsHitTestVisible" Value="False" />
+    </Style>
+    <Style Selector="Window.DicodeBackdropBlurred Border.DicodeWindowTint">
+        <Setter Property="Background" Value="{DynamicResource DicodeWindowTint}" />
     </Style>
 
     <Style Selector="TextBlock">
-        <Setter Property="FontFamily" Value="avares://DicodePing/Assets/Fonts#Open Sans, avares://DicodePing/Assets/Fonts#Vazirmatn" />
+        <Setter Property="FontFamily" Value="avares://DicodePing/Assets/Fonts#Vazirmatn, avares://DicodePing/Assets/Fonts#Open Sans" />
     </Style>
 
     <Style Selector="Button">
         <Setter Property="Padding" Value="14,8" />
         <Setter Property="MinHeight" Value="40" />
         <Setter Property="CornerRadius" Value="10" />
+        <!-- Theme-aware surfaces: buttons always follow the active Dicode palette. -->
+        <Setter Property="Background" Value="{DynamicResource DicodeSurfaceElevated}" />
+        <Setter Property="Foreground" Value="{DynamicResource DicodeTextPrimary}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource DicodeBorder}" />
+    </Style>
+
+    <Style Selector="Button:pointerover /template/ ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource DicodeSelection}" />
+        <Setter Property="Foreground" Value="{DynamicResource DicodeTextPrimary}" />
+    </Style>
+
+    <Style Selector="Button:pressed /template/ ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource DicodeBorder}" />
+        <Setter Property="Foreground" Value="{DynamicResource DicodeTextPrimary}" />
+    </Style>
+
+    <Style Selector="Button#btnSmartConnection">
+        <Setter Property="Background" Value="{DynamicResource DicodeActionBackground}" />
+        <Setter Property="Foreground" Value="{DynamicResource DicodeActionForeground}" />
+        <Setter Property="BorderThickness" Value="1" />
+    </Style>
+
+    <Style Selector="Button.DicodeTelegramButton">
+        <Setter Property="Background" Value="{DynamicResource DicodeSelection}" />
+        <Setter Property="Foreground" Value="{DynamicResource DicodeAccent}" />
+        <Setter Property="CornerRadius" Value="10" />
+    </Style>
+
+    <Style Selector="Button.DicodeTelegramButton Path">
+        <Setter Property="Stroke" Value="{DynamicResource DicodeAccent}" />
+    </Style>
+
+    <!-- Persian-first tables: headers and list headers align to the right. -->
+    <Style Selector="DataGridColumnHeader">
+        <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+    </Style>
+
+    <Style Selector="HeaderedContentControl">
+        <Setter Property="HorizontalContentAlignment" Value="Stretch" />
     </Style>
 
     <Style Selector="Menu">
@@ -64,18 +113,18 @@
     </Style>
 
     <Style Selector="ComboBox">
-        <Setter Property="Background" Value="{DynamicResource DicodeSurfaceElevated}" />
+        <Setter Property="Background" Value="{DynamicResource DicodeMenuSurface}" />
         <Setter Property="Foreground" Value="{DynamicResource DicodeTextPrimary}" />
         <Setter Property="BorderBrush" Value="{DynamicResource DicodeBorder}" />
     </Style>
 
     <Style Selector="FlyoutPresenter">
-        <Setter Property="Background" Value="{DynamicResource DicodeSurfaceElevated}" />
+        <Setter Property="Background" Value="{DynamicResource DicodeMenuSurface}" />
         <Setter Property="Foreground" Value="{DynamicResource DicodeTextPrimary}" />
     </Style>
 
     <Style Selector="ContextMenu">
-        <Setter Property="Background" Value="{DynamicResource DicodeSurfaceElevated}" />
+        <Setter Property="Background" Value="{DynamicResource DicodeMenuSurface}" />
         <Setter Property="Foreground" Value="{DynamicResource DicodeTextPrimary}" />
     </Style>
 
@@ -97,10 +146,11 @@
     </Style>
 
     <Style Selector="Border.DicodeCard">
-        <Setter Property="Background" Value="{DynamicResource DicodeSurface}" />
-        <Setter Property="BorderBrush" Value="{DynamicResource DicodeBorder}" />
+        <Setter Property="Background" Value="{DynamicResource DicodeSurfaceFinish}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource DicodeSurfaceEdge}" />
         <Setter Property="BorderThickness" Value="1" />
-        <Setter Property="CornerRadius" Value="14" />
+        <Setter Property="CornerRadius" Value="{DynamicResource DicodeSurfaceRadius}" />
+        <Setter Property="BoxShadow" Value="{DynamicResource DicodeSurfaceShadow}" />
     </Style>
 
     <Style Selector="Button.FabButton">
@@ -128,5 +178,376 @@
         <Setter Property="Theme" Value="{DynamicResource BorderlessButton}" />
     </Style>
 
+    <!--  Navigation rail: borderless pill items with a soft accent when active.  -->
+    <Style Selector="RadioButton.DicodeNav">
+        <Setter Property="HorizontalAlignment" Value="Stretch" />
+        <Setter Property="MinHeight" Value="48" />
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="Padding" Value="12,10" />
+        <Setter Property="CornerRadius" Value="10" />
+        <Setter Property="Foreground" Value="{DynamicResource DicodeTextPrimary}" />
+        <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+        <Setter Property="Template">
+            <ControlTemplate>
+                <Border
+                    Padding="{TemplateBinding Padding}"
+                    Background="{TemplateBinding Background}"
+                    BorderBrush="{TemplateBinding BorderBrush}"
+                    BorderThickness="{TemplateBinding BorderThickness}"
+                    CornerRadius="10">
+                    <ContentPresenter Content="{TemplateBinding Content}" HorizontalAlignment="Stretch" />
+                </Border>
+            </ControlTemplate>
+        </Setter>
+    </Style>
 
+    <Style Selector="RadioButton.DicodeNav:pointerover /template/ Border">
+        <Setter Property="Background" Value="{DynamicResource DicodeSurfaceElevated}" />
+    </Style>
+
+    <Style Selector="RadioButton.DicodeNav:checked /template/ Border">
+        <Setter Property="Background" Value="{DynamicResource DicodeSelection}" />
+    </Style>
+
+    <Style Selector="RadioButton.DicodeNav:checked TextBlock">
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="Foreground" Value="{DynamicResource DicodeAccent}" />
+    </Style>
+
+    <Style Selector="RadioButton.DicodeNav:checked Path">
+        <Setter Property="Stroke" Value="{DynamicResource DicodeAccent}" />
+    </Style>
+
+    <!-- Static skeletons: only the metric in flight is masked, without an infinite animation. -->
+    <Style Selector="TextBlock.DicodeCaption"><Setter Property="FontSize" Value="11" /><Setter Property="Foreground" Value="{DynamicResource DicodeTextSecondary}" /></Style>
+    <Style Selector="Border.DicodeProfileCard"><Setter Property="Background" Value="{DynamicResource DicodeSurfaceFinish}" /><Setter Property="BorderBrush" Value="{DynamicResource DicodeSurfaceEdge}" /><Setter Property="BorderThickness" Value="1" /><Setter Property="CornerRadius" Value="{DynamicResource DicodeSurfaceRadius}" /></Style>
+    <Style Selector="Border.DicodeProfileCard.activeProfile"><Setter Property="BorderBrush" Value="{DynamicResource DicodeAccentOutline}" /></Style>
+    <Style Selector="ListBoxItem:selected Border.DicodeProfileCard"><Setter Property="Background" Value="{DynamicResource DicodeSelection}" /></Style>
+    <Style Selector="Button.DicodeQuietButton"><Setter Property="Background" Value="Transparent" /><Setter Property="BorderThickness" Value="0" /><Setter Property="MinHeight" Value="34" /><Setter Property="Padding" Value="10,6" /></Style>
+    <!--  Reports page: per-level log badges.  -->
+    <Style Selector="Border.logBadge">
+        <Setter Property="Background" Value="{DynamicResource DicodeSelection}" />
+        <Setter Property="MinWidth" Value="52" />
+        <Setter Property="HorizontalAlignment" Value="Left" />
+    </Style>
+    <Style Selector="Border.logBadge TextBlock">
+        <Setter Property="HorizontalAlignment" Value="Center" />
+        <Setter Property="Foreground" Value="{DynamicResource DicodeTextPrimary}" />
+    </Style>
+    <Style Selector="Border.logBadgeError">
+        <Setter Property="Background" Value="#B3261E" />
+    </Style>
+    <Style Selector="Border.logBadgeError TextBlock">
+        <Setter Property="Foreground" Value="White" />
+    </Style>
+    <Style Selector="Border.logBadgeWarn">
+        <Setter Property="Background" Value="#9A6700" />
+    </Style>
+    <Style Selector="Border.logBadgeWarn TextBlock">
+        <Setter Property="Foreground" Value="White" />
+    </Style>
+    <Style Selector="Border.logBadgeDebug">
+        <Setter Property="Background" Value="{DynamicResource DicodeBorder}" />
+    </Style>
+
+    <!--  Home power button: soft breathing ring, green while connected.  -->
+    <Style Selector="Button.DicodePower">
+        <Setter Property="BorderBrush" Value="{DynamicResource DicodeAccentOutline}" />
+
+    </Style>
+
+    <Style Selector="Button.DicodePower.Success">
+        <Setter Property="BorderBrush" Value="#2E9E5B" />
+        <Setter Property="Background" Value="{DynamicResource DicodeSelection}" />
+    </Style>
+
+    <Style Selector="Button.DicodePower.Success Path">
+        <Setter Property="Stroke" Value="#2E9E5B" />
+    </Style>
+
+    <!-- NotificationCard keeps its native lifecycle. Its content renders the sole badge. -->
+    <Style Selector="NotificationCard">
+        <Setter Property="Background" Value="{DynamicResource DicodeMenuSurface}" />
+        <Setter Property="Foreground" Value="{DynamicResource DicodeTextPrimary}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource DicodeSurfaceEdge}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="16" />
+        <Setter Property="Padding" Value="12" />
+        <Setter Property="Template">
+            <ControlTemplate>
+                <Border Background="{TemplateBinding Background}"
+                        BorderBrush="{TemplateBinding BorderBrush}"
+                        BorderThickness="{TemplateBinding BorderThickness}"
+                        CornerRadius="{TemplateBinding CornerRadius}"
+                        Padding="{TemplateBinding Padding}">
+                    <ContentPresenter Name="PART_ContentPresenter" Content="{TemplateBinding Content}"
+                                      ContentTemplate="{TemplateBinding ContentTemplate}" />
+                </Border>
+            </ControlTemplate>
+        </Setter>
+    </Style>
+
+    <!--  Page transition: every navigation lands with a calm slide-fade.  -->
+    <Style Selector="Panel.DicodePage">
+        <Setter Property="Transitions">
+            <Transitions>
+                <DoubleTransition Easing="CubicEaseOut" Duration="0:0:0.22" Property="Opacity" />
+                <TransformOperationsTransition Easing="CubicEaseOut" Duration="0:0:0.25" Property="RenderTransform" />
+            </Transitions>
+        </Setter>
+    </Style>
+
+
+    <Style Selector="Button.DicodeProbeButton">
+        <Setter Property="Padding" Value="12,9" />
+        <Setter Property="MinHeight" Value="42" />
+        <Setter Property="CornerRadius" Value="10" />
+        <Setter Property="Transitions">
+            <Transitions><BrushTransition Property="Background" Duration="0:0:0.16" /></Transitions>
+        </Setter>
+    </Style>
+    <Style Selector="TabControl">
+        <Setter Property="Background" Value="{DynamicResource DicodeSurface}" />
+    </Style>
+    <Style Selector="TabItem">
+        <Setter Property="MinHeight" Value="42" />
+        <Setter Property="Padding" Value="14,9" />
+        <Setter Property="Foreground" Value="{DynamicResource DicodeTextSecondary}" />
+    </Style>
+    <Style Selector="TabItem:selected">
+        <Setter Property="Foreground" Value="{DynamicResource DicodeAccent}" />
+    </Style>
+
+    <Style Selector="Window.compact RadioButton.DicodeNav"><Setter Property="Padding" Value="8,6" /></Style>
+    <Style Selector="Window.compact TextBlock.HomeSubtitle"><Setter Property="IsVisible" Value="False" /></Style>
+    <Style Selector="Window.compact RadioButton.DicodeNav TextBlock"><Setter Property="IsVisible" Value="False" /></Style>
+    <Style Selector="TextBox"><Setter Property="Background" Value="{DynamicResource DicodeSurfaceElevated}" /><Setter Property="Foreground" Value="{DynamicResource DicodeTextPrimary}" /><Setter Property="BorderBrush" Value="{DynamicResource DicodeBorder}" /><Setter Property="CornerRadius" Value="10" /><Setter Property="MinHeight" Value="40" /><Setter Property="Padding" Value="12,8" /></Style>
+    <Style Selector="TextBox:focus"><Setter Property="BorderBrush" Value="{DynamicResource DicodeAccentOutline}" /></Style>
+    <Style Selector="ComboBox"><Setter Property="CornerRadius" Value="10" /><Setter Property="MinHeight" Value="40" /><Setter Property="Padding" Value="12,8" /></Style>
+    <Style Selector="ComboBoxItem"><Setter Property="Foreground" Value="{DynamicResource DicodeTextPrimary}" /><Setter Property="MinHeight" Value="36" /></Style>
+    <Style Selector="ComboBoxItem:pointerover"><Setter Property="Background" Value="{DynamicResource DicodeSelection}" /></Style>
+    <Style Selector="NumericUpDown"><Setter Property="Background" Value="{DynamicResource DicodeSurfaceElevated}" /><Setter Property="Foreground" Value="{DynamicResource DicodeTextPrimary}" /><Setter Property="BorderBrush" Value="{DynamicResource DicodeBorder}" /><Setter Property="CornerRadius" Value="10" /><Setter Property="MinHeight" Value="40" /></Style>
+    <Style Selector="ToggleSwitch"><Setter Property="Foreground" Value="{DynamicResource DicodeTextPrimary}" /><Setter Property="MinHeight" Value="40" /></Style>
+    <Style Selector="CheckBox"><Setter Property="Foreground" Value="{DynamicResource DicodeTextPrimary}" /><Setter Property="MinHeight" Value="36" /></Style>
+    <Style Selector="Slider"><Setter Property="Foreground" Value="{DynamicResource DicodeAccent}" /></Style>
+    <Style Selector="ProgressBar"><Setter Property="Foreground" Value="{DynamicResource DicodeAccent}" /><Setter Property="Background" Value="{DynamicResource DicodeBorder}" /><Setter Property="CornerRadius" Value="3" /></Style>
+    <Style Selector="ToggleSwitch:unchecked /template/ Border#SwitchBackgroundBorder"><Setter Property="Background" Value="{DynamicResource DicodeSwitchTrack}" /></Style>
+    <Style Selector="ToggleSwitch:checked /template/ Border#SwitchBackgroundBorder"><Setter Property="Background" Value="{DynamicResource DicodeSwitchActive}" /></Style>
+    <Style Selector="ToggleSwitch:pointerover /template/ Border#SwitchBackgroundBorder"><Setter Property="BorderBrush" Value="{DynamicResource DicodeAccentOutline}" /></Style>
+    <Style Selector="ToggleSwitch:disabled /template/ Border#SwitchBackgroundBorder"><Setter Property="Opacity" Value="0.45" /></Style>
+    <Style Selector="CheckBox /template/ Border#NormalRectangle"><Setter Property="BorderBrush" Value="{DynamicResource DicodeBorder}" /><Setter Property="CornerRadius" Value="5" /></Style>
+    <Style Selector="CheckBox:checked /template/ Border#NormalRectangle"><Setter Property="Background" Value="{DynamicResource DicodeAccent}" /><Setter Property="BorderBrush" Value="{DynamicResource DicodeAccentOutline}" /></Style>
+    <Style Selector="CheckBox:indeterminate /template/ Border#NormalRectangle"><Setter Property="Background" Value="{DynamicResource DicodeAccent}" /></Style>
+    <Style Selector="ComboBox /template/ Border#PopupBorder"><Setter Property="Background" Value="{DynamicResource DicodeSelectionSurface}" /><Setter Property="BorderBrush" Value="{DynamicResource DicodeBorder}" /><Setter Property="CornerRadius" Value="10" /></Style>
+    <Style Selector="ComboBox /template/ PathIcon#DropDownGlyph"><Setter Property="Foreground" Value="{DynamicResource DicodeTextSecondary}" /></Style>
+    <Style Selector="Slider /template/ RepeatButton#PART_DecreaseButton"><Setter Property="Background" Value="{DynamicResource DicodeAccent}" /></Style>
+    <Style Selector="CheckBox:checked /template/ Border#RootBorder"><Setter Property="BorderBrush" Value="{DynamicResource DicodeAccentOutline}" /><Setter Property="Background" Value="{DynamicResource DicodeSelection}" /><Setter Property="CornerRadius" Value="10" /></Style>
+    <Style Selector="Border.DicodeCaption">
+        <Setter Property="Background" Value="{DynamicResource DicodeSurfaceFinish}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource DicodeSurfaceEdge}" />
+        <Setter Property="BorderThickness" Value="0,0,0,1" />
+    </Style>
+    <Style Selector="Button.DicodeCaptionButton">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="CornerRadius" Value="0" />
+    </Style>
+    <Style Selector="Button.DicodeCaptionButton:pointerover /template/ ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource DicodeSelection}" />
+    </Style>
+
+    <!-- Keep this material scoped to the top-bar chooser; Classic uses the platform control themes. -->
+    <Style Selector="FlyoutPresenter.DicodeThemeGlass">
+        <Setter Property="Template">
+            <ControlTemplate>
+                <Border Name="DicodeAppearancePopupSurface" Background="{DynamicResource DicodeChooserSurface}"
+                        BorderBrush="{DynamicResource DicodeSurfaceEdge}"
+                        BorderThickness="1" CornerRadius="20" Padding="10">
+                    <ContentPresenter Name="PART_ContentPresenter" Content="{TemplateBinding Content}"
+                                      ContentTemplate="{TemplateBinding ContentTemplate}" />
+                </Border>
+            </ControlTemplate>
+        </Setter>
+    </Style>
+    <Style Selector="ScrollViewer.DicodeAppearanceViewport ScrollBar /template/ RepeatButton#PART_LineUpButton">
+        <Setter Property="IsVisible" Value="False" />
+    </Style>
+    <Style Selector="ScrollViewer.DicodeAppearanceViewport ScrollBar /template/ RepeatButton#PART_LineDownButton">
+        <Setter Property="IsVisible" Value="False" />
+    </Style>
+    <Style Selector="ComboBox.DicodeThemeGlass">
+        <Setter Property="Background" Value="{DynamicResource DicodeChooserSurface}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource DicodeSurfaceEdge}" />
+        <Setter Property="CornerRadius" Value="12" />
+    </Style>
+    <Style Selector="ComboBox.DicodeThemeGlass:dropdownopen /template/ Border#Background">
+        <Setter Property="BorderBrush" Value="{DynamicResource DicodeTextSecondary}" />
+    </Style>
+    <Style Selector="ComboBox.DicodeThemeGlass /template/ Border#PopupBorder">
+        <Setter Property="Background" Value="{DynamicResource DicodeChooserSurface}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource DicodeSurfaceEdge}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="14" />
+        <Setter Property="Padding" Value="4" />
+        <Setter Property="ClipToBounds" Value="True" />
+    </Style>
+    <Style Selector="ComboBox.DicodeThemeGlass ComboBoxItem">
+        <Setter Property="Foreground" Value="{DynamicResource DicodeTextPrimary}" />
+        <Setter Property="CornerRadius" Value="9" />
+    </Style>
+    <Style Selector="ComboBox.DicodeThemeGlass ComboBoxItem:selected /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource DicodeSelection}" />
+    </Style>
+    <Style Selector="ComboBox.DicodeThemeGlass ComboBoxItem:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource DicodeSurfaceElevated}" />
+    </Style>
+
+    <!-- Standard selection menus share the Glass surface; specialized pickers remain independent. -->
+    <Style Selector="ComboBox.DicodeSelectionGlass:not(.DicodeThemeGlass)">
+        <Setter Property="MaxDropDownHeight" Value="236" />
+        <Setter Property="ScrollViewer.VerticalScrollBarVisibility" Value="Auto" />
+        <Setter Property="ScrollViewer.HorizontalScrollBarVisibility" Value="Disabled" />
+    </Style>
+    <Style Selector="ComboBox.DicodeSelectionGlass:not(.DicodeThemeGlass):dropdownopen /template/ Border#Background">
+        <Setter Property="BorderBrush" Value="{DynamicResource DicodeSurfaceEdge}" />
+    </Style>
+    <Style Selector="ComboBox.DicodeSelectionGlass:not(.DicodeThemeGlass) /template/ Popup#PART_Popup">
+        <Setter Property="MaxWidth" Value="{Binding Bounds.Width, RelativeSource={RelativeSource TemplatedParent}}" />
+    </Style>
+    <Style Selector="ComboBox.DicodeSelectionGlass:not(.DicodeThemeGlass) /template/ Border#PopupBorder">
+        <Setter Property="Background" Value="{DynamicResource DicodeMenuSurface}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource DicodeSurfaceEdge}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="14" />
+        <Setter Property="Padding" Value="4" />
+        <Setter Property="ClipToBounds" Value="True" />
+    </Style>
+    <Style Selector="ComboBox.DicodeSelectionGlass:not(.DicodeThemeGlass) ComboBoxItem">
+        <Setter Property="Foreground" Value="{DynamicResource DicodeTextPrimary}" />
+        <Setter Property="CornerRadius" Value="9" />
+    </Style>
+    <Style Selector="ComboBox.DicodeSelectionGlass:not(.DicodeThemeGlass) ComboBoxItem TextBlock">
+        <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+        <Setter Property="TextWrapping" Value="NoWrap" />
+    </Style>
+    <Style Selector="ComboBox.DicodeSelectionGlass:not(.DicodeThemeGlass) ComboBoxItem:selected /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource DicodeSelection}" />
+    </Style>
+    <Style Selector="ComboBox.DicodeSelectionGlass:not(.DicodeThemeGlass) ComboBoxItem:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource DicodeSurfaceElevated}" />
+    </Style>
+    <!-- Distinguish checked and unchecked in Glass without relying on color alone. -->
+    <Style Selector=":is(Window).DicodeGlassControls ToggleSwitch">
+        <Setter Property="OffContent" Value="{DynamicResource DicodeToggleOffLabel}" />
+        <Setter Property="OnContent" Value="{DynamicResource DicodeToggleOnLabel}" />
+    </Style>
+    <Style Selector=":is(Window).DicodeGlassControls ToggleSwitch /template/ Border#SwitchBackgroundBorder">
+        <Setter Property="BorderBrush" Value="{DynamicResource DicodeAccentOutline}" />
+        <Setter Property="Transitions"><Transitions /></Setter>
+    </Style>
+    <Style Selector=":is(Window).DicodeGlassControls ToggleSwitch:unchecked /template/ Border#SwitchBackgroundBorder">
+        <Setter Property="Background" Value="{DynamicResource DicodeSwitchTrack}" />
+    </Style>
+    <Style Selector=":is(Window).DicodeGlassControls ToggleSwitch:checked /template/ Border#SwitchBackgroundBorder">
+        <Setter Property="Background" Value="{DynamicResource DicodeSwitchActive}" />
+    </Style>
+    <Style Selector=":is(Window).DicodeGlassControls ToggleSwitch:unchecked /template/ Border#SwitchKnobIndicator">
+        <Setter Property="Background" Value="{DynamicResource DicodeControlOffKnob}" />
+    </Style>
+    <Style Selector=":is(Window).DicodeGlassControls ToggleSwitch:checked /template/ Border#SwitchKnobIndicator">
+        <Setter Property="Background" Value="{DynamicResource DicodeControlCheckedGlyph}" />
+    </Style>
+    <Style Selector=":is(Window).DicodeGlassControls CheckBox:unchecked /template/ Border#NormalRectangle">
+        <Setter Property="Background" Value="{DynamicResource DicodeSurface}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource DicodeAccentOutline}" />
+    </Style>
+    <Style Selector=":is(Window).DicodeGlassControls CheckBox:checked /template/ Border#NormalRectangle">
+        <Setter Property="Background" Value="{DynamicResource DicodeSwitchActive}" />
+    </Style>
+    <Style Selector=":is(Window).DicodeGlassControls CheckBox:checked /template/ PathIcon#CheckGlyph">
+        <Setter Property="Foreground" Value="{DynamicResource DicodeControlCheckedGlyph}" />
+    </Style>
+    <Style Selector=":is(Window).DicodeGlassControls RadioButton /template/ Ellipse#OuterEllipse">
+        <Setter Property="Fill" Value="{DynamicResource DicodeSurface}" />
+        <Setter Property="Stroke" Value="{DynamicResource DicodeAccentOutline}" />
+    </Style>
+    <Style Selector=":is(Window).DicodeGlassControls RadioButton:checked /template/ Ellipse#CheckGlyph">
+        <Setter Property="Fill" Value="{DynamicResource DicodeRadioCheckedDot}" />
+        <Setter Property="Stroke" Value="{DynamicResource DicodeRadioCheckedDot}" />
+    </Style>
+    <!-- Retain Semi's selected-content presenter while the live appearance changes. -->
+    <Style Selector=":is(Window).DicodeGlassControls TabControl">
+        <Setter Property="Background" Value="{DynamicResource DicodeSurfaceFinish}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource DicodeSurfaceEdge}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="{DynamicResource DicodeSurfaceRadius}" />
+        <Setter Property="Padding" Value="4" />
+    </Style>
+    <Style Selector=":is(Window).DicodeGlassControls TabControl /template/ Border#PART_BorderSeparator">
+        <Setter Property="IsVisible" Value="False" />
+    </Style>
+    <Style Selector=":is(Window).DicodeGlassControls TabControl /template/ ItemsPresenter#PART_ItemsPresenter">
+        <Setter Property="Margin" Value="8,7,8,4" />
+    </Style>
+    <Style Selector=":is(Window).DicodeGlassControls TabItem">
+        <Setter Property="Padding" Value="12,8" />
+        <Setter Property="Margin" Value="2" />
+        <Setter Property="MinHeight" Value="40" />
+    </Style>
+    <Style Selector=":is(Window).DicodeGlassControls TabItem /template/ Border#PART_RootBorder">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderBrush" Value="Transparent" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="15" />
+    </Style>
+    <Style Selector=":is(Window).DicodeGlassControls TabItem:pointerover /template/ Border#PART_RootBorder">
+        <Setter Property="Background" Value="{DynamicResource DicodeSurfaceElevated}" />
+    </Style>
+    <Style Selector=":is(Window).DicodeGlassControls TabItem:selected /template/ Border#PART_RootBorder">
+        <Setter Property="Background" Value="{DynamicResource DicodeSelection}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource DicodeAccentOutline}" />
+    </Style>
+    <Style Selector=":is(Window).DicodeGlassControls TabItem:focus-visible /template/ Border#PART_RootBorder">
+        <Setter Property="BorderBrush" Value="{DynamicResource DicodeAccentOutline}" />
+    </Style>
+    <Style Selector=":is(Window).DicodeGlassControls TabItem:selected /template/ ContentPresenter#PART_HeaderPresenter">
+        <Setter Property="Foreground" Value="{DynamicResource DicodeTextPrimary}" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+    <Style Selector=":is(Window).DicodeGlassControls CheckBox">
+        <Setter Property="Padding" Value="10,7,12,7" />
+        <Setter Property="MinHeight" Value="44" />
+        <Setter Property="VerticalContentAlignment" Value="Center" />
+    </Style>
+    <Style Selector=":is(Window).DicodeGlassControls CheckBox /template/ Border#RootBorder">
+        <Setter Property="CornerRadius" Value="12" />
+    </Style>
+    <Style Selector=":is(Window).DicodeGlassControls CheckBox /template/ Border#NormalRectangle">
+        <Setter Property="CornerRadius" Value="7" />
+        <Setter Property="Width" Value="22" />
+        <Setter Property="Height" Value="22" />
+        <Setter Property="BorderThickness" Value="1.25" />
+    </Style>
+    <Style Selector=":is(Window).DicodeGlassControls CheckBox:focus-visible /template/ Border#RootBorder">
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="BorderBrush" Value="{DynamicResource DicodeAccentOutline}" />
+    </Style>
+    <Style Selector=":is(Window).DicodeGlassControls CheckBox:checked /template/ PathIcon#CheckGlyph">
+        <Setter Property="Data" Value="{StaticResource DicodeGlassCheckGlyph}" />
+        <Setter Property="Width" Value="14" />
+        <Setter Property="Height" Value="14" />
+    </Style>
+    <Style Selector=":is(Window).DicodeGlassControls Button.DicodeConnectionAction.Connected">
+        <Setter Property="Background" Value="{DynamicResource DicodeConnectedFill}" />
+        <Setter Property="Foreground" Value="{DynamicResource DicodeConnectedText}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource DicodeConnectedEdge}" />
+    </Style>
+    <Style Selector=":is(Window).DicodeGlassControls Button.DicodeConnectionAction.Connected:pointerover /template/ ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource DicodeConnectedHover}" />
+        <Setter Property="Foreground" Value="{DynamicResource DicodeConnectedText}" />
+    </Style>
+    <Style Selector=":is(Window).DicodeGlassControls Button.DicodeConnectionAction.Connected:pressed /template/ ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource DicodeConnectedFill}" />
+        <Setter Property="Foreground" Value="{DynamicResource DicodeConnectedText}" />
+    </Style>
 </Styles>

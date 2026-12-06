@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools" tools:locale="en">
+    <string name="gps_lab_real_not_read">Real location: not read or saved</string>
+    <string name="gps_lab_synthetic_scope">Test location: Android marks it as mock. Apps using the GPS test provider may receive it; it does not change your IP address.</string>
+    <string name="gps_lab_show_map">Pick a point on the offline map</string>
+    <string name="gps_lab_hide_map">Hide the offline map</string>
+    <string name="gps_lab_map_hint">Tap the schematic map to fill the test coordinates. For a precise point, enter latitude and longitude below.</string>
+    <string name="gps_lab_save_favorite">Save test point as favorite</string>
+    <string name="gps_lab_remove_favorite">Remove test point from favorites</string>
+    <string name="gps_lab_show_saved">Favorites and recent tests</string>
+    <string name="gps_lab_hide_saved">Hide saved test points</string>
+    <string name="gps_lab_favorites">Favorite test points</string>
+    <string name="gps_lab_recent">Recent test points</string>
+    <string name="gps_lab_no_points">No test points yet.</string>
+    <string name="gps_lab_clear_history">Clear recent tests</string>
+    <string name="gps_lab_save_failed">Could not save your test points on this device.</string>
+</resources>

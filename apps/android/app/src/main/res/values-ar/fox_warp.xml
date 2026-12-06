@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="fox_auto_warp_title">استخدام WARP تلقائيًا</string>
+    <string name="fox_auto_warp_body">يحاول روباه الاتصال بالطريقة المعتادة أولًا. إذا انتهت مهلة الاتصال بالشبكة، يحاول مرة واحدة استخدام WARP للدخول. تظل نقطة الخروج عبر روباه.</string>
+    <string name="fox_auto_warp_trying_direct">جارٍ الاتصال بروباه مباشرةً…</string>
+    <string name="fox_auto_warp_trying_warp">انتهت مهلة الاتصال. جارٍ الاتصال بروباه عبر WARP…</string>
+    <string name="fox_auto_warp_connected_warp">متصل عبر WARP · الخروج عبر روباه</string>
+    <string name="fox_auto_warp_connected_direct">متصل مباشرةً · الخروج عبر روباه</string>
+    <string name="fox_auto_warp_warp_failed">تعذر الاتصال عبر WARP.</string>
+</resources>

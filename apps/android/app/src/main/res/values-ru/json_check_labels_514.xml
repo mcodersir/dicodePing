@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="module_json_title">Проверка структуры JSON</string>
+    <string name="module_json_scope">Проверьте вставленный JSON без подключения к сети. Проверяется только структура. Инструмент не импортирует и не изменяет данные, не проверяет подключение и не запускает ни одно из ядер.</string>
+    <string name="module_json_open">Открыть проверку структуры</string>
+    <string name="module_json_choose_core">Выберите ядро, для которого создана конфигурация</string>
+    <string name="module_json_paste">Вставить текст JSON</string>
+    <string name="module_json_loaded">Текст загружен только для этой проверки.</string>
+    <string name="module_json_clipboard_plain">В буфере обмена нет ровно одного элемента с обычным текстом.</string>
+    <string name="module_json_check">Проверить структуру</string>
+    <string name="module_json_pass">Структура JSON соответствует ожидаемой. Совместимость с ядром и подключение не проверялись.</string>
+    <string name="module_json_empty">Нет текста JSON для проверки.</string>
+    <string name="module_json_too_large">Размер текста в UTF-8 превышает 256 КиБ.</string>
+    <string name="module_json_malformed">Текст не соответствует строгим правилам JSON.</string>
+    <string name="module_json_too_deep">Глубина вложенности превышает 32 контейнера.</string>
+    <string name="module_json_duplicate_key">В одном объекте повторяется ключ.</string>
+    <string name="module_json_root">В корне JSON должен быть объект.</string>
+    <string name="module_json_outbounds">Требуется непустой массив outbounds.</string>
+    <string name="module_json_outbound_object">Каждый элемент outbounds должен быть объектом.</string>
+    <string name="module_json_outbound_kind">В одном из исходящих подключений не указан непустой protocol для Xray или type для sing-box.</string>
+    <string name="module_json_inbounds">Если указан inbounds, он должен быть массивом.</string>
+    <string name="module_json_inbound_object">Каждый элемент inbounds должен быть объектом.</string>
+    <string name="module_json_inbound_kind">В одном из входящих подключений не указан непустой protocol для Xray или type для sing-box.</string>
+    <string name="module_json_tag_type">Если указан tag, его значение должно быть строкой.</string>
+    <string name="module_json_duplicate_tag">Один и тот же непустой tag указан несколько раз в одном направлении.</string>
+    <string name="module_json_busy">Уже выполняется другая проверка структуры. Вставьте текст снова, чтобы повторить попытку.</string>
+    <string name="module_json_unavailable">Проверка структуры без подключения к сети недоступна. Данные не проверялись.</string>
+    <string name="module_json_close">Закрыть</string>
+    <string name="native_user">Имя пользователя</string>
+    <string name="pool_ui_8">Копировать журнал</string>
+</resources>

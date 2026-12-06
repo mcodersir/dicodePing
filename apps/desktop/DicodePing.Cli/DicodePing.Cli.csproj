@@ -1,0 +1,4 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup><OutputType>Exe</OutputType><AssemblyName>dicodeping</AssemblyName><IsPackable>false</IsPackable><Version>5.1.3-dev</Version><FileVersion>5.1.3.0</FileVersion><InformationalVersion>5.1.3-dev</InformationalVersion></PropertyGroup>
+  <ItemGroup><ProjectReference Include="../ServiceLib/ServiceLib.csproj" /></ItemGroup>
+</Project>

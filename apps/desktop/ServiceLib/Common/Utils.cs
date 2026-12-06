@@ -201,7 +201,9 @@ public class Utils
         var parts = query[1..].Split('&', StringSplitOptions.RemoveEmptyEntries);
         foreach (var part in parts)
         {
-            var keyValue = part.Split('=');
+            // Split on the FIRST '=' only: RFC 3986 lists '=' among the sub-delimiters a query
+            // value may carry, so everything after the first one belongs to the value.
+            var keyValue = part.Split('=', 2);
             if (keyValue.Length != 2)
             {
                 continue;
@@ -374,8 +376,6 @@ public class Utils
             .Select(line => line.Trim())
             // skip full-line comments
             .Where(line => !string.IsNullOrWhiteSpace(line) && !line.StartsWith('#'))
-            // ensure line still contains valid parts
-            .Where(line => !string.IsNullOrWhiteSpace(line) && line.Contains(' '))
             .Select(line => line.Split(new[] { ' ', '\t' }, StringSplitOptions.RemoveEmptyEntries))
             .Where(parts => parts.Length >= 2)
             .GroupBy(parts => parts[0])
@@ -506,6 +506,31 @@ public class Utils
             _ when strategy.StartsWith("ForceIP") => "ipv4_only",
             _ => null
         };
+    }
+
+    public static List<(string, string)> ParseHeaders(string? headers)
+    {
+        var result = new List<(string, string)>();
+        if (headers.IsNullOrEmpty())
+        {
+            return result;
+        }
+        var lines = headers.Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries);
+        foreach (var line in lines)
+        {
+            var parts = line.Split(new[] { ':' }, 2);
+            if (parts.Length != 2)
+            {
+                continue;
+            }
+            var key = parts[0].Trim();
+            var value = parts[1].Trim();
+            if (!string.IsNullOrEmpty(key))
+            {
+                result.Add((key, value));
+            }
+        }
+        return result;
     }
 
     #endregion Conversion Functions
@@ -733,6 +758,40 @@ public class Utils
         return false;
     }
 
+    /// <summary>
+    /// Regex match with a timeout guard. Filter patterns can come from user
+    /// input or subscription content while the tested text (remarks, log
+    /// messages) is attacker-influenced, so an evil pattern like (a+)+$
+    /// would otherwise hang the caller (ReDoS). On timeout or invalid
+    /// pattern, fail open (return true) so no node/message is silently
+    /// dropped; the incident is logged.
+    /// </summary>
+    public static bool IsRegexMatch(string? input, string? pattern, int timeoutSeconds = 2)
+    {
+        if (pattern.IsNullOrEmpty())
+        {
+            return true;
+        }
+        if (input.IsNullOrEmpty())
+        {
+            return false;
+        }
+        try
+        {
+            return Regex.IsMatch(input, pattern, RegexOptions.None, TimeSpan.FromSeconds(timeoutSeconds));
+        }
+        catch (RegexMatchTimeoutException ex)
+        {
+            Logging.SaveLog("IsRegexMatch timeout", ex);
+            return true;
+        }
+        catch (ArgumentException ex)
+        {
+            Logging.SaveLog("IsRegexMatch invalid pattern", ex);
+            return true;
+        }
+    }
+
     #endregion Data Checks
 
     #region Speed Test
@@ -763,24 +822,70 @@ public class Utils
 
     public static int GetFreePort(int defaultPort)
     {
+        // A mixed proxy candidate must bind both transports concurrently.
+        const int maxAttempts = 32;
+        var rejected = new List<Socket>(maxAttempts);
+        SocketException? lastSocketError = null;
         try
         {
-            if (!PortInUse(defaultPort))
+            for (var attempt = 0; attempt < maxAttempts; attempt++)
             {
-                return defaultPort;
+                var requested = attempt == 0 && defaultPort is > 0 and <= 65535 ? defaultPort : 0;
+                // TCP and UDP can have different dynamic/excluded port ranges.
+                var firstType = attempt % 2 == 0 ? SocketType.Stream : SocketType.Dgram;
+                var secondType = firstType == SocketType.Stream ? SocketType.Dgram : SocketType.Stream;
+                Socket? first = null;
+                try
+                {
+                    first = BindPortProbe(firstType, requested);
+                    var port = ((IPEndPoint)first.LocalEndPoint!).Port;
+                    using var second = BindPortProbe(secondType, port);
+                    return port;
+                }
+                catch (SocketException error)
+                {
+                    lastSocketError = error;
+                    if (first is not null)
+                    {
+                        // Keep rejected candidates reserved during this bounded search so the
+                        // kernel cannot return the same numeric port for this transport again.
+                        rejected.Add(first);
+                        first = null;
+                    }
+                }
+                finally
+                {
+                    first?.Dispose();
+                }
             }
 
-            TcpListener l = new(IPAddress.Loopback, 0);
-            l.Start();
-            var port = ((IPEndPoint)l.LocalEndpoint).Port;
-            l.Stop();
-            return port;
+            throw new IOException(
+                $"Could not allocate a free TCP/UDP proxy port after {maxAttempts} attempts.", lastSocketError);
+        }
+        finally
+        {
+            foreach (var probe in rejected)
+                probe.Dispose();
+        }
+    }
+
+    private static Socket BindPortProbe(SocketType type, int port)
+    {
+        var protocol = type == SocketType.Stream ? ProtocolType.Tcp : ProtocolType.Udp;
+        var socket = new Socket(AddressFamily.InterNetwork, type, protocol);
+        try
+        {
+            socket.ExclusiveAddressUse = true;
+            socket.Bind(new IPEndPoint(IPAddress.Any, port));
+            if (type == SocketType.Stream)
+                socket.Listen(1);
+            return socket;
         }
         catch
         {
+            socket.Dispose();
+            throw;
         }
-
-        return 59090;
     }
 
     public static (List<IPEndPoint> endpoints, List<TcpConnectionInformation> connections) GetActiveNetworkInfo()
@@ -822,6 +927,40 @@ public class Utils
             .Any(ni => ni.Name.Equals(inInterfaceName, StringComparison.OrdinalIgnoreCase));
     }
 
+    /// <summary>
+    /// Whether the host holds a globally routable IPv6 address, that is one inside 2000::/3.
+    /// Link-local and unique local addresses are excluded: they never reach the IPv6 internet,
+    /// so a host holding only those has no IPv6 traffic that could bypass the tunnel, and no
+    /// IPv6 path that traffic sent into the tunnel could come back out of.
+    /// </summary>
+    public static bool HasGlobalIPv6Address()
+    {
+        try
+        {
+            return NetworkInterface.GetAllNetworkInterfaces()
+                .Where(ni => ni.OperationalStatus == OperationalStatus.Up
+                             && ni.NetworkInterfaceType != NetworkInterfaceType.Loopback)
+                .SelectMany(ni => ni.GetIPProperties().UnicastAddresses)
+                .Any(ua => IsGlobalUnicastIPv6(ua.Address));
+        }
+        catch
+        {
+            return true;
+        }
+    }
+
+    private static bool IsGlobalUnicastIPv6(IPAddress address)
+    {
+        if (address.AddressFamily != AddressFamily.InterNetworkV6)
+        {
+            return false;
+        }
+
+        // 2000::/3 is the only range currently assigned for global unicast, which leaves out
+        // ::1, fe80::/10, fc00::/7 and ff00::/8 in a single test.
+        return (address.GetAddressBytes()[0] & 0xE0) == 0x20;
+    }
+
     #endregion Speed Test
 
     #region Miscellaneous
@@ -856,6 +995,12 @@ public class Utils
     {
         try
         {
+            // PattN builds are versioned "x.y.z-P<n>"; only the informational version keeps the suffix
+            var infoVersion = Assembly.GetExecutingAssembly()?.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion;
+            if (infoVersion.IsNotEmpty())
+            {
+                return infoVersion.Split('+')[0];
+            }
             return Assembly.GetExecutingAssembly()?.GetName()?.Version?.ToString(3) ?? "0.0";
         }
         catch (Exception ex)
@@ -991,12 +1136,12 @@ public class Utils
         return new Dictionary<string, string>();
     }
 
-    public static async Task<string?> GetCliWrapOutput(string filePath, string? arg)
+    public static async Task<string?> GetCliWrapOutput(string filePath, string? arg, CancellationToken cancellationToken = default)
     {
-        return await GetCliWrapOutput(filePath, arg != null ? new List<string>() { arg } : null);
+        return await GetCliWrapOutput(filePath, arg != null ? new List<string>() { arg } : null, cancellationToken);
     }
 
-    public static async Task<string?> GetCliWrapOutput(string filePath, IEnumerable<string>? args)
+    public static async Task<string?> GetCliWrapOutput(string filePath, IEnumerable<string>? args, CancellationToken cancellationToken = default)
     {
         try
         {
@@ -1013,10 +1158,10 @@ public class Utils
                 }
             }
 
-            var result = await cmd.ExecuteBufferedAsync();
+            var result = await cmd.ExecuteBufferedAsync(cancellationToken);
             if (result.IsSuccess)
             {
-                return result.StandardOutput ?? "";
+                return $"{result.StandardOutput}\n{result.StandardError}";
             }
 
             Logging.SaveLog(result.ToString() ?? "");
@@ -1090,6 +1235,8 @@ public class Utils
 
     public static string StartupPath()
     {
+        var explicitData = Environment.GetEnvironmentVariable("DICODE_DATA_DIR");
+        if (!string.IsNullOrWhiteSpace(explicitData)) return Path.GetFullPath(explicitData);
         if (Environment.GetEnvironmentVariable(Global.LocalAppData) == "1")
         {
             return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "DicodePing");
@@ -1265,8 +1412,11 @@ public class Utils
         {
             return new WindowsPrincipal(WindowsIdentity.GetCurrent()).IsInRole(WindowsBuiltInRole.Administrator);
         }
-        return false;
+        return GetEffectiveUserId() == 0;
     }
+
+    [DllImport("libc", EntryPoint = "geteuid")]
+    private static extern uint GetEffectiveUserId();
 
     public static bool IsPackagedInstall()
     {

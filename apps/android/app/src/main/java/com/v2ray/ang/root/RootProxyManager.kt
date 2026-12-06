@@ -2,6 +2,7 @@ package com.v2ray.ang.root
 
 import android.content.Context
 import android.os.Process
+import android.util.AtomicFile
 import com.v2ray.ang.AppConfig
 import com.v2ray.ang.handler.MmkvManager
 import com.v2ray.ang.handler.SettingsManager
@@ -112,14 +113,24 @@ object RootProxyManager {
         val socksUsername = SettingsManager.getSocksUsername()
         val socksPassword = SettingsManager.getSocksPassword()
         val port = SettingsManager.getSocksPort()
-        val runDir = File(context.filesDir, AppConfig.ROOT_RUNTIME_DIR).apply { mkdirs() }
+        val runDir = File(context.filesDir, AppConfig.ROOT_RUNTIME_DIR)
+        if (!runDir.isDirectory && !runDir.mkdirs()) {
+            LogUtil.e(AppConfig.TAG, "RootProxyManager: failed to create runtime directory at ${runDir.absolutePath}")
+            return null
+        }
         val pidFile = File(runDir, "tun2socks.pid").absolutePath
         val logFile = File(runDir, "tun2socks.log").absolutePath
-        val cfgFile = File(runDir, "tun2socks.yml").absolutePath
+        val cfgFile = File(runDir, "tun2socks.yml")
         val oomGuardPid = File(runDir, "oomguard.pid").absolutePath
-        val ipv6 = MmkvManager.decodeSettingsBool(AppConfig.PREF_IPV6_ENABLED)
+        val ipv6 = MmkvManager.decodeSettingsBool(AppConfig.PREF_IPV6_ENABLED, AppConfig.DEFAULT_IPV6_ENABLED)
         val lanShare = forceLanShare || MmkvManager.decodeSettingsBool(AppConfig.PREF_ROOT_LAN_SHARING)
         val corePid = Process.myPid()
+
+        val config = buildHevConfig(socksUsername, socksPassword, port)
+        if (!writeHevConfig(cfgFile, config)) {
+            return null
+        }
+        val cfgPath = cfgFile.absolutePath
 
         // Per-app proxy/bypass (mirrors what VpnService does via allowed/disallowed apps).
         val perAppEnabled = MmkvManager.decodeSettingsBool(AppConfig.PREF_PER_APP_PROXY)
@@ -141,15 +152,9 @@ object RootProxyManager {
             appendLine("echo \$! > '$oomGuardPid'")
             // tun device node
             appendLine("if [ ! -e /dev/net/tun ]; then mkdir -p /dev/net; mknod /dev/net/tun c 10 200; chmod 666 /dev/net/tun; fi")
-            // hev-socks5-tunnel config: it creates the tun ($TUN) itself and forwards it to the
-            // in-process core's SOCKS inbound on loopback. MTU comes from the existing VPN MTU
-            // setting. No fwmark on hev's sockets: its only upstream connection is to 127.0.0.1
-            // (loopback, already RETURNed by the 127.0.0.0/8 bypass) and the core's real outbound
-            // runs as the app uid (RETURNed by the uid-owner rule), so traffic can't loop.
-            appendLine("cat > '$cfgFile' <<'HEVCFG'")
-            append(buildHevConfig(socksUsername = socksUsername, socksPassword = socksPassword, socksPort = port, ipv6 = ipv6))
-            appendLine("HEVCFG")
-            appendLine("nohup \"\$BIN\" '$cfgFile' >'$logFile' 2>&1 &")
+            // The HEV config is written separately by the app process. Never place credentials
+            // in this root shell script, even when YAML quoting would otherwise be valid.
+            appendLine("nohup \"\$BIN\" '$cfgPath' >'$logFile' 2>&1 &")
             appendLine("T2S_PID=\$!")
             appendLine("echo \$T2S_PID > '$pidFile'")
             appendLine("echo ${AppConfig.ROOT_OOM_SCORE} > /proc/\$T2S_PID/oom_score_adj 2>/dev/null || true")
@@ -173,49 +178,61 @@ object RootProxyManager {
                 append(buildLanShareSetup(captureDeviceTraffic, ipv6))
             }
             if (captureDeviceTraffic) {
-                // IPv6 is best-effort: never fail the (working) IPv4 setup over it.
-                appendLine("set +e")
-                if (ipv6) {
-                    // route the device's v6 into the tun, same as v4
-                    appendLine("ip -6 addr add ${AppConfig.ROOT_TUN_ADDR_V6} dev $TUN 2>/dev/null || true")
-                    appendLine("ip -6 route replace default dev $TUN table $TABLE 2>/dev/null || true")
-                    appendLine("ip -6 rule add fwmark $MARK table $TABLE priority $PRIORITY 2>/dev/null || true")
-                    append(buildMangleMarking("ip6tables", appUid, perAppEnabled, bypassApps, selectedUids))
-                } else {
-                    // v6 disabled: blackhole native v6 egress for the captured apps so they
-                    // fall back to v4-through-proxy, matching what a v4-only VpnService does.
-                    append(buildV6Blackhole(appUid, perAppEnabled, bypassApps, selectedUids))
-                }
+                // v6 disabled, or the tun refusing it: blackhole native v6 egress for the captured apps so
+                // they fall back to v4-through-proxy, matching what a v4-only VpnService does.
+                val blackhole = buildV6Blackhole(appUid, perAppEnabled, bypassApps, selectedUids)
+                // route the device's v6 into the tun, same as v4
+                val marking = if (ipv6) buildMangleMarking("ip6tables", appUid, perAppEnabled, bypassApps, selectedUids) else null
+                // Must stay last: its exit status is the script's.
+                append(deviceIpv6Part(marking, blackhole))
             }
         }
     }
 
     /**
      * hev-socks5-tunnel YAML config. hev creates the tun device named [TUN] itself, assigns it
-     * the tun addresses, and forwards everything it receives to the core's SOCKS inbound on
-     * loopback (TCP + UDP). MTU is taken from the existing VPN MTU setting. v6 is only given a
-     * tun address when IPv6 is enabled; whether v6 actually flows in is decided separately by
-     * the v6 route into [TABLE].
+     * the IPv4 tun address, and forwards everything it receives to the core's SOCKS inbound on
+     * loopback (TCP + UDP). MTU is taken from the existing VPN MTU setting. The IPv6 tun address
+     * is left to the setup script, best effort ([deviceIpv6Setup], [buildLanShareSetup]): hev exits
+     * when the kernel refuses an address, which would stop the IPv4 setup too.
      */
-    private fun buildHevConfig(socksUsername: String?, socksPassword: String?, socksPort: Int, ipv6: Boolean): String {
+    private fun buildHevConfig(socksUsername: String?, socksPassword: String?, socksPort: Int): String {
         val v4 = AppConfig.ROOT_TUN_ADDR_V4.substringBefore("/")
-        val v6 = AppConfig.ROOT_TUN_ADDR_V6.substringBefore("/")
         return buildString {
             appendLine("tunnel:")
             appendLine("  name: '$TUN'")
             appendLine("  mtu: ${SettingsManager.getVpnMtu()}")
             appendLine("  multi-queue: true")
             appendLine("  ipv4: '$v4'")
-            if (ipv6) appendLine("  ipv6: '$v6'")
             appendLine("socks5:")
             appendLine("  port: $socksPort")
             appendLine("  address: '${AppConfig.LOOPBACK}'")
             appendLine("  udp: 'udp'")
             if (socksUsername != null && socksPassword != null) {
-                appendLine("  username: '$socksUsername'")
-                appendLine("  password: '$socksPassword'")
+                appendLine("  username: ${socksUsername.toSingleQuotedYamlScalar()}")
+                appendLine("  password: ${socksPassword.toSingleQuotedYamlScalar()}")
             }
             appendLine("  tcp-fastopen: true")
+        }
+    }
+
+    private fun writeHevConfig(file: File, config: String): Boolean {
+        val atomicFile = AtomicFile(file)
+        val output = try {
+            atomicFile.startWrite()
+        } catch (e: Exception) {
+            LogUtil.e(AppConfig.TAG, "RootProxyManager: failed to open HEV config at ${file.absolutePath}", e)
+            return false
+        }
+
+        return try {
+            output.write(config.toByteArray(Charsets.UTF_8))
+            atomicFile.finishWrite(output)
+            true
+        } catch (e: Exception) {
+            atomicFile.failWrite(output)
+            LogUtil.e(AppConfig.TAG, "RootProxyManager: failed to write HEV config at ${file.absolutePath}", e)
+            false
         }
     }
 
@@ -323,6 +340,41 @@ object RootProxyManager {
         }
     }
 
+    /**
+     * The last part of the Root mode setup: the device's own IPv6, under `set +e` so that no IPv6
+     * step aborts the script. IPv6 never fails the (working) IPv4 setup, unless it can be neither
+     * routed into the tun nor blocked. With IPv6 on ([marking] given) see [deviceIpv6Setup]; with it
+     * off, the [blackhole], whose last step's status is the script's, as before.
+     */
+    internal fun deviceIpv6Part(marking: String?, blackhole: String): String = buildString {
+        appendLine("set +e")
+        append(if (marking != null) deviceIpv6Setup(marking, blackhole) else blackhole)
+    }
+
+    /**
+     * The device's own IPv6 with IPv6 on, best effort. When the tun takes the v6 address and the
+     * v6 route into [TABLE] and its rule are added, the device's v6 is marked into the tun
+     * ([marking]), and the setup succeeds whatever a marking step did. Otherwise, as on a kernel
+     * that keeps IPv6 off on new interfaces, marked v6 would leave natively or die in the tun
+     * (kernels before 4.17 take the route even then; the address they all refuse), so [blackhole]
+     * rejects it instead, and the setup fails only if hooking the blackhole into OUTPUT fails, as
+     * with IPv6 off. There is no v6 DNS DNAT: it needs the ip6tables nat table, which some kernels
+     * lack, and an IPv6 resolver to rewrite to.
+     */
+    internal fun deviceIpv6Setup(marking: String, blackhole: String): String = buildString {
+        val addressRouteAndRule = listOf(
+            "ip -6 addr replace ${AppConfig.ROOT_TUN_ADDR_V6} dev $TUN",
+            "ip -6 route replace default dev $TUN table $TABLE",
+            "ip -6 rule add fwmark $MARK table $TABLE priority $PRIORITY",
+        ).joinToString(" && ") { "$it 2>/dev/null" }
+        appendLine("if $addressRouteAndRule; then")
+        append(marking)
+        appendLine("true")
+        appendLine("else")
+        append(blackhole)
+        appendLine("fi")
+    }
+
     // -------------------------------------------------- LAN / tethering sharing
 
     /**
@@ -389,7 +441,8 @@ object RootProxyManager {
             if (ipv6) {
                 // When the device itself isn't capturing v6 (VPN-mode sharing) the tun table
                 // has no v6 default and the tun has no v6 address — add them so marked client
-                // v6 has somewhere to go. In Root mode the device-capture block already did.
+                // v6 has somewhere to go. In Root mode the device-capture block, later in the
+                // script, adds them when the tun takes v6; otherwise client v6 ends at the REJECT.
                 if (!captureDeviceTraffic) {
                     appendLine("ip -6 addr add ${AppConfig.ROOT_TUN_ADDR_V6} dev $TUN 2>/dev/null || true")
                     appendLine("ip -6 route replace default dev $TUN table $TABLE 2>/dev/null || true")
@@ -435,7 +488,7 @@ object RootProxyManager {
                 appendLine("$cmd -t mangle -F $CHAIN 2>/dev/null || true")
                 appendLine("$cmd -t mangle -X $CHAIN 2>/dev/null || true")
             }
-            // IPv6 blackhole chain (only set up when v6 is disabled; harmless if absent)
+            // IPv6 blackhole chain (set up when v6 is off or the tun takes none; harmless if absent)
             appendLine("ip6tables -t filter -D OUTPUT -j ${AppConfig.ROOT_V6_CHAIN} 2>/dev/null || true")
             appendLine("ip6tables -t filter -F ${AppConfig.ROOT_V6_CHAIN} 2>/dev/null || true")
             appendLine("ip6tables -t filter -X ${AppConfig.ROOT_V6_CHAIN} 2>/dev/null || true")
@@ -452,6 +505,17 @@ object RootProxyManager {
             appendLine("iptables -t nat -D PREROUTING -j ${AppConfig.ROOT_DNS_CHAIN} 2>/dev/null || true")
             appendLine("iptables -t nat -F ${AppConfig.ROOT_DNS_CHAIN} 2>/dev/null || true")
             appendLine("iptables -t nat -X ${AppConfig.ROOT_DNS_CHAIN} 2>/dev/null || true")
+            // device DNS DNAT chain (root mode)
+            appendLine("iptables -t nat -D OUTPUT -j ${AppConfig.ROOT_DNS_OUT_CHAIN} 2>/dev/null || true")
+            appendLine("iptables -t nat -F ${AppConfig.ROOT_DNS_OUT_CHAIN} 2>/dev/null || true")
+            appendLine("iptables -t nat -X ${AppConfig.ROOT_DNS_OUT_CHAIN} 2>/dev/null || true")
+            // its IPv6 copy, which only older versions set up; only where the nat table is listed,
+            // as touching it otherwise could create it
+            appendLine("if grep -qx nat /proc/net/ip6_tables_names 2>/dev/null; then")
+            appendLine("ip6tables -t nat -D OUTPUT -j ${AppConfig.ROOT_DNS_OUT_CHAIN} 2>/dev/null || true")
+            appendLine("ip6tables -t nat -F ${AppConfig.ROOT_DNS_OUT_CHAIN} 2>/dev/null || true")
+            appendLine("ip6tables -t nat -X ${AppConfig.ROOT_DNS_OUT_CHAIN} 2>/dev/null || true")
+            appendLine("fi")
             // IPv6 LAN-sharing chains (forward accept/reject + forwarded-client marking)
             appendLine("ip6tables -D FORWARD -j ${AppConfig.ROOT_V6_FWD_CHAIN} 2>/dev/null || true")
             appendLine("ip6tables -F ${AppConfig.ROOT_V6_FWD_CHAIN} 2>/dev/null || true")
@@ -473,3 +537,5 @@ object RootProxyManager {
         }
     }
 }
+
+internal fun String.toSingleQuotedYamlScalar(): String = "'${replace("'", "''")}'"

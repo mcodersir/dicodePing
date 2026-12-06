@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools" tools:locale="en">
+    <string name="dicode_optional_full_installed">The full edition is installed. No extra APK is needed.</string>
+    <string name="dicode_optional_install_explainer">sing-box and Aether are bundled together in the signed full APK. This Android build cannot download them individually. To add them, install the full APK over the current app without uninstalling it.</string>
+    <string name="dicode_optional_open_installer">Open Android installer</string>
+    <string name="dicode_optional_retry">Retry full APK download</string>
+    <string name="dicode_optional_download_full">Download full APK</string>
+    <string name="dicode_optional_progress">Downloaded: %1$d%%</string>
+    <string name="dicode_optional_ready">The APK is ready. Android may ask permission to open the installer. Return here and tap again after granting it.</string>
+    <string name="dicode_app_release_updates">App version updates</string>
+    <string name="dicode_app_release_updates_summary">Check GitHub for a newer version. Adding optional cores does not change your app version.</string>
+    <string name="dicode_preview_updates_summary">Include test versions that may be less stable.</string>
+    <string name="dicode_update_in_progress">Checking for an update…</string>
+    <string name="dicode_optional_core_installed">%1$s · Installed</string>
+    <string name="dicode_optional_core_in_full">%1$s · Included in the full APK</string>
+    <string name="dicode_optional_cancel">Cancel download</string>
+    <string name="dicode_optional_canceling">Canceling…</string>
+    <string name="dicode_optional_canceled">Download canceled. Your installed app was not changed.</string>
+    <string name="dicode_optional_cancel_failed">Could not cancel this download. Try again.</string>
+    <string name="dicode_optional_rejected">This APK did not match the installed app or did not include both cores. It was not opened.</string>
+</resources>

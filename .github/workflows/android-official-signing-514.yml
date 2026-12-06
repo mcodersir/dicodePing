@@ -43,7 +43,6 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 90
     env:
-      SIGNING_TOOL_SOURCE: '26e30dbb6e19acdc667167cd1958440c01cafb37'
       SOURCE_SHA: ${{ inputs.source_sha }}
       INPUT_RUN: ${{ inputs.run_id }}
       INPUT_ATTEMPT: ${{ inputs.attempt }}
@@ -72,7 +71,7 @@ jobs:
           printf 'ANDROID514_PRIVATE=%s\n' "$private" >> "$GITHUB_ENV"
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
-          ref: ${{ env.SIGNING_TOOL_SOURCE }}
+          ref: ${{ github.sha }}
           persist-credentials: false
       - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961
         with:
@@ -84,7 +83,7 @@ jobs:
         run: |
           set -euo pipefail
           sdkmanager 'build-tools;37.0.0'
-          test "$(git rev-parse HEAD)" = "$SIGNING_TOOL_SOURCE"
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
           python3 scripts/stage-android-upgrade-baselines.py --candidate-version 5.1.4 \
             5.1.2-optimized 5.1.2-full-universal
       - name: Admit only reviewed encrypted build artifacts

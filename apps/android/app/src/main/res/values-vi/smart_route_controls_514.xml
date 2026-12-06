@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="smart_route_removal_action">Xóa cài đặt thông minh cho tuyến này</string>
+    <string name="smart_route_removal_title">Xóa cài đặt thông minh của tuyến này?</string>
+    <string name="smart_route_removal_details">Lần kết nối tiếp theo qua tuyến này sẽ dùng cài đặt mô-đun thông thường của bạn. Kết nối hiện tại và cài đặt thông thường sẽ không thay đổi.</string>
+    <string name="smart_route_removal_done">Đã xóa cài đặt. Lần kết nối tiếp theo qua tuyến này sẽ dùng cài đặt mô-đun thông thường của bạn.</string>
+    <string name="smart_preview_target_unavailable">Không áp dụng được cho tuyến này</string>
+    <string name="smart_preview_graph_constraint">Thay đổi này xung đột với cài đặt mô-đun hiện tại hoặc cần một cài đặt khác.</string>
+</resources>

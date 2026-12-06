@@ -2,36 +2,202 @@
     x:Class="v2rayN.Desktop.Views.StatusBarView"
     xmlns="https://github.com/avaloniaui"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:local="clr-namespace:v2rayN.Desktop.Views"
+    xmlns:resx="clr-namespace:ServiceLib.Resx;assembly=ServiceLib"
     xmlns:vms="clr-namespace:ServiceLib.ViewModels;assembly=ServiceLib"
     x:DataType="vms:StatusBarViewModel">
-  <Border Margin="12,8,12,12" Padding="14" Classes="DicodeCard">
-    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="20">
-      <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
-        <Button x:Name="btnToggleConnection" MinWidth="116" Classes.Success="{Binding IsConnected}">
-          <TextBlock Text="{Binding ConnectionStatusText}" />
-        </Button>
-        <Button x:Name="btnSmartConnection" ToolTip.Tip="اتصال هوشمند" Content="⚡ بهترین" />
-      </StackPanel>
-      <StackPanel Grid.Column="1" VerticalAlignment="Center">
-        <TextBlock x:Name="txtRunningServerDisplay" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
-        <StackPanel Orientation="Horizontal" Spacing="14">
-          <TextBlock Text="{Binding PingDisplay}" Opacity="0.82" />
-          <TextBlock Text="{Binding LocationDisplay}" Opacity="0.82" />
+  <UserControl.Styles>
+    <Style Selector="Grid.HomeFrame"><Setter Property="MaxWidth" Value="1040" /></Style>
+    <Style Selector="Border.HomeShell"><Setter Property="Padding" Value="18" /></Style>
+    <Style Selector="Border.HomeSection">
+      <Setter Property="Padding" Value="16" /><Setter Property="Background" Value="{DynamicResource DicodeSurfaceElevated}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource DicodeBorder}" /><Setter Property="BorderThickness" Value="1" />
+      <Setter Property="CornerRadius" Value="16" />
+    </Style>
+    <Style Selector="Border.HomeMetric">
+      <Setter Property="Margin" Value="0,8,8,0" /><Setter Property="Padding" Value="14" /><Setter Property="MinWidth" Value="128" />
+      <Setter Property="CornerRadius" Value="12" /><Setter Property="BorderThickness" Value="1" />
+      <Setter Property="BorderBrush" Value="{DynamicResource DicodeBorder}" /><Setter Property="Background" Value="Transparent" />
+    </Style>
+    <Style Selector="Button.DicodePower">
+      <Setter Property="CornerRadius" Value="40" />
+      <Setter Property="Background" Value="{DynamicResource DicodeSurfaceElevated}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource DicodeAccentOutline}" />
+      <Setter Property="Foreground" Value="{DynamicResource DicodeTextPrimary}" />
+    </Style>
+    <Style Selector="Path.HomePowerGlyph"><Setter Property="Stroke" Value="{DynamicResource DicodeTextPrimary}" /></Style>
+    <Style Selector=":is(UserControl).DicodeGlassHome Button.DicodePower.Connected">
+      <Setter Property="Background" Value="{DynamicResource DicodeConnectedFill}" />
+      <Setter Property="Foreground" Value="{DynamicResource DicodeConnectedText}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource DicodeConnectedEdge}" />
+    </Style>
+    <Style Selector=":is(UserControl).DicodeGlassHome Button.DicodePower.Connected Path.HomePowerGlyph">
+      <Setter Property="Stroke" Value="{DynamicResource DicodeConnectedText}" />
+    </Style>
+    <Style Selector=":is(UserControl).DicodeGlassHome TextBlock.GlassHomeStatus.Connected">
+      <Setter Property="Foreground" Value="{DynamicResource DicodeConnectedStatus}" />
+    </Style>
+    <Style Selector=":is(UserControl).DicodeGlassHome StackPanel.HomeTraffic">
+      <Setter Property="Spacing" Value="8" />
+    </Style>
+    <Style Selector=":is(UserControl).DicodeGlassHome StackPanel.HomeTrafficMetadata">
+      <Setter Property="Spacing" Value="3" />
+    </Style>
+    <Style Selector=":is(UserControl).DicodeGlassHome TextBlock.HomeMetricLabel">
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="Foreground" Value="{DynamicResource DicodeTextPrimary}" />
+    </Style>
+    <Style Selector="Button.HomeSmart"><Setter Property="MinWidth" Value="160" /></Style>
+    <Style Selector="TextBlock.HomePowerStatus"><Setter Property="FontSize" Value="12" /></Style>
+    <Style Selector="TextBlock.HomeMetricLabel"><Setter Property="Foreground" Value="{DynamicResource DicodeAccent}" /></Style>
+    <Style Selector="TextBlock.GlassHomeStatus"><Setter Property="IsVisible" Value="False" /><Setter Property="Foreground" Value="{DynamicResource DicodeTextSecondary}" /></Style>
+    <Style Selector=":is(UserControl).DicodeGlassHome TextBlock.GlassHomeStatus"><Setter Property="IsVisible" Value="True" /></Style>
+    <Style Selector=":is(UserControl).DicodeGlassHome TextBlock.HomePowerStatus"><Setter Property="IsVisible" Value="False" /></Style>
+    <Style Selector=":is(UserControl).DicodeGlassHome Grid.HomeFrame"><Setter Property="MaxWidth" Value="912" /></Style>
+    <Style Selector=":is(UserControl).DicodeGlassHome Border.HomeShell"><Setter Property="Padding" Value="18" /><Setter Property="CornerRadius" Value="24" /></Style>
+    <Style Selector=":is(UserControl).DicodeGlassHome Border.HomeSection">
+      <Setter Property="Padding" Value="0" /><Setter Property="Background" Value="Transparent" /><Setter Property="BorderThickness" Value="0" />
+    </Style>
+    <Style Selector=":is(UserControl).DicodeGlassHome Border.HomeMetric">
+      <Setter Property="Margin" Value="0" /><Setter Property="Padding" Value="14,11" /><Setter Property="MinWidth" Value="0" />
+      <Setter Property="CornerRadius" Value="16" /><Setter Property="Background" Value="{DynamicResource DicodeSurfaceFinish}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource DicodeSurfaceEdge}" />
+    </Style>
+    <Style Selector=":is(UserControl).DicodeGlassHome Button.HomeSmart">
+      <Setter Property="MinWidth" Value="0" /><Setter Property="Padding" Value="14,8" />
+      <Setter Property="Background" Value="{DynamicResource DicodeSurfaceElevated}" />
+      <Setter Property="Foreground" Value="{DynamicResource DicodeTextPrimary}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource DicodeSurfaceEdge}" /><Setter Property="BorderThickness" Value="1" />
+    </Style>
+    <Style Selector=":is(UserControl).DicodeGlassHome Button.DicodePower"><Setter Property="CornerRadius" Value="28" /></Style>
+    <Style Selector=":is(UserControl).DicodeGlassHome TextBlock.HomeRate"><Setter Property="TextTrimming" Value="CharacterEllipsis" /></Style>
+    <Style Selector=":is(UserControl).DicodeGlassHome Border.HomeRoute TextBlock.HomeSectionLabel"><Setter Property="FontWeight" Value="SemiBold" /></Style>
+    <Style Selector=":is(UserControl).DicodeGlassHome TextBlock.ConnectionHint"><Setter Property="IsVisible" Value="False" /></Style>
+  </UserControl.Styles>
+  <ScrollViewer HorizontalScrollBarVisibility="Disabled"><Grid RowDefinitions="Auto,Auto" RowSpacing="14" Classes="HomeFrame" VerticalAlignment="Top" HorizontalAlignment="Stretch">
+    <Border Classes="DicodeCard HomeShell">
+      <Grid x:Name="connectionLayout" SizeChanged="ConnectionLayoutSizeChanged" RowDefinitions="Auto,Auto,Auto" ColumnDefinitions="180,*" RowSpacing="18" ColumnSpacing="20">
+        <StackPanel x:Name="homeActions" Grid.Row="0" Grid.Column="0" HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="18">
+          <Button
+              x:Name="btnToggleConnection"
+              Classes="DicodePower DicodeConnectionAction"
+              Width="132"
+              Height="132"
+              HorizontalAlignment="Center"
+              VerticalAlignment="Center"
+              BorderThickness="2"
+              Classes.Success="{Binding IsConnected}"
+              Classes.Connected="{Binding IsConnected}"
+              AutomationProperties.Name="{Binding ConnectionStatusText}">
+            <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="6">
+              <Path
+                  HorizontalAlignment="Center"
+                  Classes="HomePowerGlyph"
+                  Width="40"
+                  Height="40"
+                  Data="M12,3 V12 M6.2,6.5 A8,8 0 1,0 17.8,6.5"
+                  Stretch="Uniform"
+                  StrokeLineCap="Round"
+                  StrokeThickness="2" />
+              <TextBlock Classes="HomePowerStatus" HorizontalAlignment="Center" Text="{Binding ConnectionStatusText}" TextWrapping="Wrap" TextAlignment="Center" />
+            </StackPanel>
+          </Button>
+          <TextBlock Classes="GlassHomeStatus" Classes.Connected="{Binding IsConnected}" MaxWidth="148"
+              TextAlignment="Center" TextWrapping="Wrap" FontSize="12" Text="{Binding ConnectionStatusText}" />
+          <Button
+              x:Name="btnSmartConnection"
+              Classes="HomeSmart"
+              HorizontalAlignment="Center"
+              Content="{DynamicResource DicodeLoc.DicodeSmartConnect}"
+              ToolTip.Tip="{DynamicResource DicodeLoc.DicodeSmartConnect}">
+            <Button.Flyout>
+              <MenuFlyout>
+                <MenuItem x:Name="menuQuickConnection" Header="{DynamicResource DicodeLoc.DicodeQuickConnect}" />
+                <MenuItem x:Name="menuBestConnection" Header="{DynamicResource DicodeLoc.DicodeBestConnect}" />
+              </MenuFlyout>
+            </Button.Flyout>
+          </Button>
         </StackPanel>
-        <TextBlock x:Name="txtRunningInfoDisplay" IsVisible="False" />
-      </StackPanel>
-      <StackPanel Grid.Column="2" MinWidth="230" HorizontalAlignment="Right" VerticalAlignment="Center" Spacing="2">
-        <TextBlock x:Name="txtInboundDisplay" HorizontalAlignment="Right" />
-        <TextBlock x:Name="txtInboundLanDisplay" HorizontalAlignment="Right" Opacity="0.72" />
-        <Border Padding="8,3" CornerRadius="8" Background="{DynamicResource DicodeSurfaceElevated}" BorderBrush="{DynamicResource DicodeBorder}" BorderThickness="1">
-          <TextBlock x:Name="txtTotalTrafficDisplay" HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="NoWrap" />
-        </Border>
-      </StackPanel>
-      <TextBlock x:Name="txtSpeedProxyDisplay" IsVisible="False" />
-      <TextBlock x:Name="txtSpeedDirectDisplay" IsVisible="False" />
-      <ToggleSwitch x:Name="togEnableTun" IsVisible="False" />
-      <ComboBox x:Name="cmbSystemProxy" IsVisible="False"><ComboBoxItem /></ComboBox>
-      <ComboBox x:Name="cmbRoutings2" IsVisible="False" ItemsSource="{Binding RoutingItems}" />
-    </Grid>
-  </Border>
+
+        <StackPanel Classes="ConnectionDetails" Grid.Row="0" Grid.Column="1" VerticalAlignment="Center" Spacing="12">
+          <Border Classes="HomeSection HomeRoute">
+            <StackPanel Spacing="8">
+              <TextBlock Classes="HomeSectionLabel" FontSize="13" Opacity="0.68" Text="{DynamicResource DicodeLoc.DicodeRoute}" />
+              <TextBlock x:Name="txtRunningServerDisplay" ToolTip.Tip="{Binding RunningServerDisplay}" FontSize="18" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+              <StackPanel Orientation="Horizontal" Spacing="14">
+                <TextBlock Text="{Binding PingDisplay}" Opacity="0.82" />
+                <StackPanel Orientation="Horizontal" Spacing="6">
+                  <local:CountryFlagIcon
+                      Width="22"
+                      Height="15"
+                      VerticalAlignment="Center"
+                      SourceText="{Binding LocationCountry}" />
+                  <Path
+                      Width="13"
+                      Height="13"
+                      VerticalAlignment="Center"
+                      Data="M12,21 C12,21 5.5,14.8 5.5,10 A6.5,6.5 0 0,1 18.5,10 C18.5,14.8 12,21 12,21 Z M12,12.2 A2.2,2.2 0 1,0 12,7.8 A2.2,2.2 0 1,0 12,12.2 Z"
+                      Stretch="Uniform"
+                      Stroke="{DynamicResource DicodeTextSecondary}"
+                      StrokeLineCap="Round"
+                      StrokeThickness="1.5" />
+                  <TextBlock Text="{Binding LocationDisplay}" TextWrapping="Wrap" Opacity="0.82" />
+                </StackPanel>
+              </StackPanel>
+              <TextBlock x:Name="txtRunningInfoDisplay" TextWrapping="Wrap" Opacity="0.72" />
+            </StackPanel>
+          </Border>
+          <Border Classes="HomeSection">
+            <StackPanel Classes="HomeTraffic" Spacing="4">
+              <TextBlock Classes="HomeSectionLabel" FontSize="13" Opacity="0.82" Text="{DynamicResource DicodeLoc.DicodeTraffic}" />
+              <StackPanel Classes="HomeTrafficMetadata">
+                <TextBlock x:Name="txtInboundDisplay" TextWrapping="Wrap" />
+                <TextBlock x:Name="txtInboundLanDisplay" Opacity="0.72" TextWrapping="Wrap" />
+                <TextBlock x:Name="txtTotalTrafficDisplay" IsVisible="False" />
+                <TextBlock Text="{Binding SessionTrafficStatus}" Foreground="{DynamicResource DicodeTextSecondary}" TextWrapping="Wrap" />
+              </StackPanel>
+              <WrapPanel x:Name="homeMetrics" Orientation="Horizontal" SizeChanged="HomeMetricsSizeChanged">
+                <Border Classes="HomeMetric">
+                  <StackPanel Spacing="3">
+                    <TextBlock Classes="HomeMetricLabel" TextWrapping="Wrap" Text="{DynamicResource DicodeLoc.DicodeDownloadLabel}" />
+                    <TextBlock Text="{Binding ThisConnectionLabel}" Foreground="{DynamicResource DicodeTextSecondary}" TextWrapping="Wrap" />
+                    <TextBlock x:Name="sessionDownloadValue" Classes="HomeRate" Text="{Binding SessionDownload}" FontSize="20" FontWeight="SemiBold" FlowDirection="LeftToRight" />
+                    <TextBlock Text="{Binding TrafficRateLabel}" Foreground="{DynamicResource DicodeTextSecondary}" TextWrapping="Wrap" />
+                    <TextBlock Text="{Binding DownloadRate}" FlowDirection="LeftToRight" TextWrapping="Wrap" />
+                  </StackPanel>
+                </Border>
+                <Border Classes="HomeMetric">
+                  <StackPanel Spacing="3">
+                    <TextBlock Classes="HomeMetricLabel" TextWrapping="Wrap" Text="{DynamicResource DicodeLoc.DicodeUploadLabel}" />
+                    <TextBlock Text="{Binding ThisConnectionLabel}" Foreground="{DynamicResource DicodeTextSecondary}" TextWrapping="Wrap" />
+                    <TextBlock x:Name="sessionUploadValue" Classes="HomeRate" Text="{Binding SessionUpload}" FontSize="20" FontWeight="SemiBold" FlowDirection="LeftToRight" />
+                    <TextBlock Text="{Binding TrafficRateLabel}" Foreground="{DynamicResource DicodeTextSecondary}" TextWrapping="Wrap" />
+                    <TextBlock Text="{Binding UploadRate}" FlowDirection="LeftToRight" TextWrapping="Wrap" />
+                  </StackPanel>
+                </Border>
+              </WrapPanel>
+              <TextBlock IsVisible="{Binding HasSessionTraffic}" Text="{Binding StoredProfileUsageLabel}" Foreground="{DynamicResource DicodeTextSecondary}" TextWrapping="Wrap" />
+              <WrapPanel Orientation="Horizontal" IsVisible="{Binding HasSessionTraffic}">
+                <StackPanel Margin="0,0,14,0" Orientation="Horizontal" Spacing="6">
+                  <TextBlock Text="{DynamicResource DicodeLoc.DicodeDownloadLabel}" />
+                  <TextBlock Text="{Binding DownloadTotal}" FlowDirection="LeftToRight" />
+                </StackPanel>
+                <StackPanel Orientation="Horizontal" Spacing="6">
+                  <TextBlock Text="{DynamicResource DicodeLoc.DicodeUploadLabel}" />
+                  <TextBlock Text="{Binding UploadTotal}" FlowDirection="LeftToRight" />
+                </StackPanel>
+              </WrapPanel>
+            </StackPanel>
+          </Border>
+        </StackPanel>
+
+        <TextBlock Classes="ConnectionHint" Grid.Row="2" Grid.ColumnSpan="2" Text="{DynamicResource DicodeLoc.DicodeHomeHint}" Opacity="0.65" TextWrapping="Wrap" />
+        <TextBlock x:Name="txtSpeedProxyDisplay" Grid.Row="1" IsVisible="False" />
+        <TextBlock x:Name="txtSpeedDirectDisplay" Grid.Row="1" IsVisible="False" />
+        <ToggleSwitch x:Name="togEnableTun" Grid.Row="1" IsVisible="False" />
+        <ComboBox x:Name="cmbSystemProxy" Grid.Row="1" IsVisible="False"><ComboBoxItem /></ComboBox>
+        <ComboBox x:Name="cmbRoutings2" Grid.Row="1" IsVisible="False" ItemsSource="{Binding RoutingItems}" />
+      </Grid>
+    </Border>
+  </Grid></ScrollViewer>
 </UserControl>

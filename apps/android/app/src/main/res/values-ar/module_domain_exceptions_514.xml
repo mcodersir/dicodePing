@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="module_family_title">استثناءات الفلاتر المدمجة</string>
+    <string name="module_family_description">استثنِ عائلات النطاقات المحددة من فلاتر الإعلانات والتتبّع المدمجة. تظل الفلاتر الأخرى وقواعد التوجيه العادية هي التي تحدد مسار الحركة. هذه الفلاتر غير مصممة لحظر الإعلانات داخل مقاطع يوتيوب.</string>
+    <string name="module_family_open">اختر عائلات النطاقات</string>
+    <string name="module_family_retry">تعذّر تطبيق التغيير. تحقّق من إعدادات الاتصال الحالية وأعد فتح المراجعة.</string>
+    <string name="module_family_scope">متاح فقط لملفات Xray العادية التي ينشئها التطبيق في وضع VPN أو الوكيل فقط.</string>
+    <string name="module_family_select_help">يشمل كل اختيار النطاق المذكور بالضبط ونطاقاته الفرعية. هذه الخيارات منفصلة عن نقطة حفظ المفاتيح الأربعة.</string>
+    <string name="module_family_clear">مسح جميع الاختيارات</string>
+    <string name="module_family_review">راجع الاستثناءات</string>
+    <string name="module_family_apply_help">ستتجاوز الفلاتر المدمجة العائلات المحددة أدناه عند إنشاء الإعداد المتوافق التالي. الحفظ لا يعيد الاتصال.</string>
+    <string name="module_family_clear_summary">لا توجد استثناءات. ستستخدم الفلاتر المدمجة قوائمها المعتادة.</string>
+    <string name="module_family_save">احفظ الاستثناءات</string>
+    <string name="module_family_saved">حُفظت الاستثناءات دون إعادة تشغيل الاتصال الحالي.</string>
+    <string name="module_family_back">رجوع</string>
+</resources>

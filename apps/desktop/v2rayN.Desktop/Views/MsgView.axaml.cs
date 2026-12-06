@@ -1,83 +1,75 @@
+using System.Collections.Specialized;
 using v2rayN.Desktop.Common;
 
 namespace v2rayN.Desktop.Views;
 
 public partial class MsgView : ReactiveUserControl<MsgViewModel>
 {
-    //private const int KeepLines = 30;
-
     public MsgView()
     {
         InitializeComponent();
-        txtMsg.TextArea.TextView.Options.EnableHyperlinks = false;
+        btnSafeConnectionReport.IsEnabled = ConnectionReportSave.IsAvailable;
 
         this.WhenActivated(disposables =>
         {
+            lstLog.ItemsSource = ViewModel?.LogItems;
             this.Bind(ViewModel, vm => vm.MsgFilter, v => v.cmbMsgFilter.Text).DisposeWith(disposables);
             this.Bind(ViewModel, vm => vm.AutoRefresh, v => v.togAutoRefresh.IsChecked).DisposeWith(disposables);
 
-            ViewModel.DispatcherShowMsgInteraction.RegisterHandler(interaction =>
-            {
-                var msg = interaction.Input;
-                Dispatcher.UIThread.Post(() => ShowMsg(msg),
-                    DispatcherPriority.ApplicationIdle);
-                interaction.SetOutput(RxVoid.Default);
-            }).DisposeWith(disposables);
-
-            ViewModel?.FlushQueueMsg();
+            ViewModel?.LogItems.CollectionChanged += LogItems_CollectionChanged;
+            ScrollToEnd();
         });
-
-        TextEditorKeywordHighlighter.Attach(txtMsg, Global.LogLevelColors.ToDictionary(
-                kv => kv.Key,
-                kv => (IBrush)new SolidColorBrush(Color.Parse(kv.Value))
-            ));
     }
 
-    private void ShowMsg(object msg)
+    private void LogItems_CollectionChanged(object? sender, NotifyCollectionChangedEventArgs e)
     {
-        //var lineCount = txtMsg.LineCount;
-        //if (lineCount > ViewModel?.NumMaxMsg)
-        //{
-        //    var cutLine = txtMsg.Document.GetLineByNumber(lineCount - KeepLines);
-        //    txtMsg.Document.Remove(0, cutLine.Offset);
-        //}
-        if (txtMsg.LineCount > ViewModel?.NumMaxMsg)
+        if (e.Action == NotifyCollectionChangedAction.Add && (togScrollToEnd.IsChecked ?? true))
         {
-            ClearMsg();
+            ScrollToEnd();
         }
+    }
 
-        txtMsg.AppendText(msg.ToString());
-        if (togScrollToEnd.IsChecked ?? true)
+    private void ScrollToEnd()
+    {
+        Dispatcher.UIThread.Post(() =>
         {
-            txtMsg.ScrollToEnd();
-        }
+            if (ViewModel?.LogItems.Count > 0)
+            {
+                lstLog.ScrollIntoView(ViewModel.LogItems[^1]);
+            }
+        }, DispatcherPriority.Background);
     }
 
     public void ClearMsg()
     {
-        txtMsg.Clear();
-        txtMsg.AppendText("----- Message cleared -----\n");
-    }
-
-    private void menuMsgViewSelectAll_Click(object? sender, RoutedEventArgs e)
-    {
-        Dispatcher.UIThread.Post(() =>
-        {
-            txtMsg.TextArea.Focus();
-            txtMsg.SelectAll();
-        }, DispatcherPriority.Render);
-    }
-
-    private async void menuMsgViewCopy_Click(object? sender, RoutedEventArgs e)
-    {
-        var data = txtMsg.SelectedText.TrimEx();
-        await AvaUtils.SetClipboardData(this, data);
+        ViewModel?.Clear();
     }
 
     private async void menuMsgViewCopyAll_Click(object? sender, RoutedEventArgs e)
     {
-        var data = txtMsg.Text.TrimEx();
-        await AvaUtils.SetClipboardData(this, data);
+        var lines = ViewModel?.LogItems
+            .Select(item => $"{item.Time} {item.Level}  {item.Content}") ?? [];
+        await AvaUtils.SetClipboardData(this, string.Join(Environment.NewLine, lines));
+    }
+
+    private async void ExportConnectionReport_Click(object? sender, RoutedEventArgs e)
+    {
+        if (sender is Button button) await ConnectionReportSave.SaveAsync(button);
+    }
+
+    private async void ExportDiagnostics_Click(object? sender, RoutedEventArgs e)
+    {
+        try {
+            var storage = TopLevel.GetTopLevel(this)?.StorageProvider;
+            if (storage is null) return;
+            var file = await storage.SaveFilePickerAsync(new Avalonia.Platform.Storage.FilePickerSaveOptions {
+                SuggestedFileName = $"DicodePing-diagnostics-{DateTime.Now:yyyyMMdd-HHmmss-fff}.zip",
+                DefaultExtension = "zip"
+            });
+            if (file is null) return;
+            await using var output = await file.OpenWriteAsync();
+            await Task.Run(() => ServiceLib.Services.DiagnosticArchive.Write(output));
+        } catch (Exception error) { Logging.SaveLog("Export diagnostics", error); }
     }
 
     private void menuMsgViewClear_Click(object? sender, RoutedEventArgs e)

@@ -1,5 +1,9 @@
 package com.v2ray.ang.ui.main
 
+import com.v2ray.ang.ui.compose.LocalGlassAppearance
+import com.v2ray.ang.ui.compose.glassPanel
+import androidx.compose.ui.graphics.Color
+
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.foundation.Image
@@ -31,6 +35,8 @@ import com.v2ray.ang.ui.compose.AppDivider
 import com.v2ray.ang.ui.compose.verticalScrollbar
 
 enum class MainDestination(@DrawableRes val iconRes: Int, @StringRes val labelRes: Int) {
+    Modules(R.drawable.ic_modules_24dp, R.string.connection_modules_title),
+    ServerPool(R.drawable.ic_subscriptions_24dp, R.string.title_server_pool),
     Subscriptions(R.drawable.ic_subscriptions_24dp, R.string.title_sub_setting),
     PerAppProxy(R.drawable.ic_per_apps_24dp, R.string.per_app_proxy_settings),
     DomainFilter(R.drawable.ic_routing_24dp, R.string.title_domain_filter),
@@ -46,12 +52,15 @@ enum class MainDestination(@DrawableRes val iconRes: Int, @StringRes val labelRe
 }
 
 private val primaryDrawerItems = listOf(
+    MainDestination.Modules,
     MainDestination.Subscriptions,
+    MainDestination.ServerPool,
     MainDestination.PerAppProxy,
     MainDestination.DomainFilter,
     MainDestination.TrafficReport,
     MainDestination.Routing,
     MainDestination.UserAssets,
+    MainDestination.Logcat,
     MainDestination.Settings
 )
 
@@ -64,14 +73,17 @@ private val drawerItems = primaryDrawerItems + listOf(
 @Composable
 fun MainDrawerContent(drawerState: DrawerState, onNavigate: (MainDestination) -> Unit) {
     val drawerScrollState = rememberScrollState()
+    val glass = LocalGlassAppearance.current
 
     ModalDrawerSheet(
         drawerState = drawerState,
         modifier = Modifier.fillMaxWidth(0.75f),
-        drawerContainerColor = MaterialTheme.colorScheme.surface
+        drawerContainerColor = if (glass) Color.Transparent else MaterialTheme.colorScheme.surface,
+        drawerContentColor = MaterialTheme.colorScheme.onSurface
     ) {
         Column(
             modifier = Modifier
+                .then(if (glass) Modifier.glassPanel(blurBackdrop = true) else Modifier)
                 .verticalScroll(drawerScrollState)
                 .verticalScrollbar(drawerScrollState)
         ) {
@@ -79,7 +91,7 @@ fun MainDrawerContent(drawerState: DrawerState, onNavigate: (MainDestination) ->
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(154.dp),
-                color = MaterialTheme.colorScheme.surfaceContainerLow,
+                color = if (glass) Color.Transparent else MaterialTheme.colorScheme.surfaceContainerLow,
             ) {
                 Column(
                     modifier = Modifier
@@ -110,7 +122,7 @@ fun MainDrawerContent(drawerState: DrawerState, onNavigate: (MainDestination) ->
                     selected = false,
                     onClick = { onNavigate(item) },
                     icon = { Icon(painterResource(item.iconRes), contentDescription = null) },
-                    modifier = Modifier.padding(NavigationDrawerItemDefaults.ItemPadding)
+                    modifier = Modifier.remoteFocus().padding(NavigationDrawerItemDefaults.ItemPadding)
                 )
             }
         }

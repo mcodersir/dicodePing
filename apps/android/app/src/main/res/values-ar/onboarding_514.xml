@@ -1,0 +1,19 @@
+<resources>
+    <string name="onboarding_step">الخطوة %1$d من ٢</string>
+    <string name="onboarding_appearance">مرحبًا بك في DicodePing</string>
+    <string name="onboarding_modules">إعداد الوحدات</string>
+    <string name="onboarding_language">لغة التطبيق</string>
+    <string name="onboarding_system">النظام</string>
+    <string name="onboarding_light">فاتح</string>
+    <string name="onboarding_dark">داكن</string>
+    <string name="onboarding_continue">متابعة</string>
+    <string name="onboarding_done">إنهاء الإعداد</string>
+    <string name="onboarding_back">رجوع</string>
+    <string name="onboarding_keep_settings">الاحتفاظ بإعداداتي</string>
+    <string name="onboarding_modules_intro">جميع الخيارات اختيارية. لا يتغيّر شيء قبل إنهاء الإعداد. تسري مرشحات الاتصال عند إعادة الاتصال.</string>
+    <string name="onboarding_ads_example">يحجب نطاقات إعلانية معروفة مثل doubleclick.net في الملفات المدعومة. لا يزيل إعلانات فيديو YouTube بشكل موثوق.</string>
+    <string name="onboarding_trackers_example">يرشّح طلبات نطاقات التحليلات المعروفة مثل google-analytics.com في الملفات المدعومة. لا يحجب جميع أدوات التتبّع.</string>
+    <string name="onboarding_udp_example">جرّبه لتشخيص مشاكل HTTP/3. قد تعود بعض المواقع إلى TCP، وقد تتوقف التطبيقات التي تحتاج إلى UDP 443.</string>
+    <string name="onboarding_check_example">يجري اختبار تأخير واحدًا بعد الاتصال حين يكون التطبيق مفتوحًا باستخدام عنوان الاختبار الذي اخترته.</string>
+    <string name="onboarding_gps_info">يمكنك تشغيل اختبار GPS مؤقت من صفحة الوحدات لاحقًا. يتطلب إعدادًا في خيارات المطوّر ولا يُفعّل هنا.</string>
+</resources>

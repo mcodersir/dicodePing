@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dicode_upgrade_for_version">إصدار التطبيق %1$s</string>
+    <string name="dicode_upgrade_rejected">لم تطابق الحزمة التطبيق أو الإصدار المتوقع أو التوقيع المثبت، لذلك لم تُفتح.</string>
+    <string name="dicode_upgrade_download_failed">تعذّر تنزيل تحديث التطبيق.</string>
+    <string name="dicode_upgrade_checking_package">جارٍ التحقق من حزمة التطبيق…</string>
+    <string name="dicode_upgrade_retry">إعادة محاولة تنزيل تحديث التطبيق</string>
+    <string name="dicode_upgrade_downloading">جارٍ تنزيل تحديث التطبيق…</string>
+    <string name="dicode_upgrade_installer_failed">تعذّر فتح مثبت النظام على هذا الجهاز.</string>
+    <string name="dicode_upgrade_download_action">تنزيل التحديث</string>
+</resources>

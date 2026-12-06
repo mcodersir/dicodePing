@@ -1,0 +1,12 @@
+<resources>
+    <string name="connection_modules_title">الوحدات</string>
+    <string name="connection_modules_intro">اختر ما تريد استخدامه قبل الاتصال. أعد الاتصال بعد تغيير حجب الإعلانات.</string>
+    <string name="connection_modules_ad_block_title">حجب نطاقات الإعلانات الشائعة</string>
+    <string name="connection_modules_ad_block_summary">يحجب قائمة قصيرة من نطاقات الإعلانات في Xray وFox المدمجين. لا يغيّر ملفات التكوين المستوردة ولا يحجب جميع الإعلانات.</string>
+    <string name="connection_modules_mock_summary">شغّل موقع اختبار Android لمدة دقيقة واحدة أو 5 أو 15 دقيقة ما دامت النافذة مفتوحة. يمكنك البدء دون اتصال.</string>
+    <string name="connection_modules_save_failed">تعذّر حفظ الإعداد. حاول مرة أخرى.</string>
+    <string name="connection_modules_trackers_title">حظر أدوات التتبع المحددة</string>
+    <string name="connection_modules_trackers_summary">يحظر بعض نطاقات التحليلات الخارجية على مسارات Xray وروباه المُدارة بعد إعادة الاتصال. لا يغطي كل نطاقات التتبع ولا يغيّر JSON المخصص.</string>
+    <string name="connection_modules_udp443_title">حظر UDP على المنفذ 443</string>
+    <string name="connection_modules_udp443_summary">لاستكشاف أخطاء HTTP/3، يحظر UDP على المنفذ 443 بعد إعادة الاتصال على المسارات المُدارة. قد يؤثر على التطبيقات التي تعتمد على هذا المنفذ، ولا يغيّر JSON المخصص.</string>
+</resources>

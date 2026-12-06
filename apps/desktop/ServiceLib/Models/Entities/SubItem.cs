@@ -1,40 +1,45 @@
 namespace ServiceLib.Models.Entities;
 
 [Serializable]
-public class SubItem
+public class SubItem : EditorBindableModel
 {
     [PrimaryKey]
     public string Id { get; set; }
 
-    public string Remarks { get; set; }
+    public string Remarks { get => field; set => SetEditorProperty(ref field, value); }
 
-    public string Url { get; set; }
+    public string Url { get => field; set => SetEditorProperty(ref field, value); }
 
-    public string MoreUrl { get; set; }
+    public string MoreUrl { get => field; set => SetEditorProperty(ref field, value); }
 
-    public bool Enabled { get; set; } = true;
+    public bool Enabled { get => field; set => SetEditorProperty(ref field, value); } = true;
 
-    public string UserAgent { get; set; } = string.Empty;
+    public string UserAgent { get => field; set => SetEditorProperty(ref field, value); } = string.Empty;
 
-    public int Sort { get; set; }
+    public string? RequestHeaders { get; set; }
 
-    public string? Filter { get; set; }
+    public int Sort { get => field; set => SetEditorProperty(ref field, value); }
 
-    public int AutoUpdateInterval { get; set; }
+    public string? Filter { get => field; set => SetEditorProperty(ref field, value); }
+
+    public int AutoUpdateInterval { get => field; set => SetEditorProperty(ref field, value); }
 
     public long UpdateTime { get; set; }
 
-    public string? ConvertTarget { get; set; }
+    public string? ConvertTarget { get => field; set => SetEditorProperty(ref field, value); }
 
     public string? PrevProfile { get; set; }
 
     public string? NextProfile { get; set; }
 
-    public int? PreSocksPort { get; set; }
+    public int? PreSocksPort { get => field; set => SetEditorProperty(ref field, value); }
 
-    public string? Memo { get; set; }
+    public string? Memo { get => field; set => SetEditorProperty(ref field, value); }
 
     public ECoreType? CustomCoreType { get; set; }
+
+    public string? OverrideAddress { get; set; }
+    public int? OverridePort { get; set; }
 
     public long UploadBytes { get; set; }
     public long DownloadBytes { get; set; }

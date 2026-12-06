@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools" tools:locale="en">
+    <string name="dicode_auto_connection_check">Check connection after connecting</string>
+    <string name="dicode_auto_connection_check_summary">When DicodePing is open, test the current route once after connecting using your configured delay-test URL. Does not look up your location or stop the VPN if the test fails.</string>
+</resources>

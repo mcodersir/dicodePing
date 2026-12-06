@@ -1,0 +1,126 @@
+diff --git a/aether/Cargo.toml b/aether/Cargo.toml
+index 8c76e3b..3bc615d 100644
+--- a/aether/Cargo.toml
++++ b/aether/Cargo.toml
+@@ -15,6 +15,11 @@ crate-type = ["lib", "staticlib", "cdylib"]
+ name = "aether"
+ path = "src/main.rs"
+ 
++[[bin]]
++name = "dicode-fox-owned-provider"
++path = "src/bin/fox_owned_provider.rs"
++required-features = ["fox-owned-entry"]
++
+ [dependencies]
+ quiche = { path = "../quiche/quiche", default-features = false, features = ["boringssl-boring-crate", "qlog"] }
+ boring = "5.3"
+diff --git a/aether/src/bin/fox_owned_provider.rs b/aether/src/bin/fox_owned_provider.rs
+new file mode 100644
+index 0000000..27ed3b1
+--- /dev/null
++++ b/aether/src/bin/fox_owned_provider.rs
+@@ -0,0 +1,104 @@
++// This binary is never the default Aether CLI and opens no SOCKS listener.
++#[cfg(any(target_os = "android", target_os = "linux"))]
++mod owned {
++    use aether::{config, consts, fox_owned_entry::GatewayProtection, masque_h2, netstack, quic};
++    use std::{io::{self, Read, Write}, net::SocketAddr};
++    use tokio::sync::{mpsc, oneshot};
++
++    const MAGIC: u32 = 0x44504631;
++    const GO: u8 = 0x44;
++    const READY: u8 = 0x45;
++
++    pub async fn run() -> Result<(), Box<dyn std::error::Error>> {
++        let args: Vec<String> = std::env::args().skip(1).collect();
++        if args.len() != 4 { return Err(invalid().into()); }
++        let edge: SocketAddr = args[2].parse()?;
++        let protection = GatewayProtection::new(&args[0], args[1].parse()?, edge)?;
++        let identity = config::load(&args[3])?.ok_or_else(invalid)?;
++        if identity.refused || !identity.has_masque_credentials() { return Err(invalid().into()); }
++        let local_ipv4 = identity.ipv4.split('/').next().ok_or_else(invalid)?.parse()?;
++        // Never start registration or gateway discovery here. The app supplies
++        // a pre-enrolled identity, one pinned edge and private owner capability.
++        {
++            let mut out = io::stdout().lock();
++            out.write_all(&MAGIC.to_be_bytes())?;
++            out.write_all(&std::process::id().to_be_bytes())?;
++            out.flush()?;
++        }
++        let mut go = [0];
++        io::stdin().read_exact(&mut go)?;
++        if go[0] != GO { return Err(invalid().into()); }
++
++        let (stop, stopped) = oneshot::channel();
++        std::thread::spawn(move || {
++            // The owning app holds this inherited pipe open during the session.
++            // Any additional byte or EOF revokes the process.
++            let mut signal = [0];
++            let _ = io::stdin().read(&mut signal);
++            let _ = stop.send(());
++        });
++
++        let (quic::Channels { outbound_tx, inbound_rx, ctrl_tx }, internals) = quic::channels();
++        let _keep_control = ctrl_tx;
++        let stack = netstack::spawn(&identity.ipv4, &identity.ipv6, 1280, inbound_rx, outbound_tx)?;
++        let (address_tx, mut address_rx) = mpsc::channel::<quic::AssignedAddr>(8);
++        let address_task = tokio::spawn(async move {
++            while let Some(address) = address_rx.recv().await {
++                let ok = match address.ip {
++                    std::net::IpAddr::V4(v4) => stack.set_addrs(Some((v4, address.prefix)), None).await,
++                    std::net::IpAddr::V6(v6) => stack.set_addrs(None, Some((v6, address.prefix))).await,
++                };
++                if ok.is_err() { break; }
++            }
++        });
++        let (ready_tx, ready_rx) = oneshot::channel();
++        let cfg = masque_h2::H2TunnelConfig {
++            peer: edge,
++            sni: quic::default_authority().into(),
++            authority: quic::default_authority().into(),
++            path: quic::default_path().into(),
++            cert_pem: identity.cert_pem,
++            key_pem: identity.key_pem,
++            local_ipv4,
++            quiet: true,
++            pin_endpoint: true,
++            expected_pins: consts::MASQUE_PINS,
++            ech_config_list: None,
++        };
++        let report_ready = async {
++            ready_rx.await.map_err(|_| invalid())?;
++            let mut out = io::stdout().lock();
++            out.write_all(&[READY])?;
++            out.flush()?;
++            Ok::<_, io::Error>(())
++        };
++        let h2 = masque_h2::run_owned_fox_h2(cfg, internals, Some(address_tx), Some(ready_tx), &protection);
++        tokio::pin!(h2);
++        tokio::pin!(stopped);
++        let result = tokio::select! {
++            result = &mut h2 => result.map_err(|_| invalid()),
++            _ = &mut stopped => Ok(()),
++            ready = report_ready => match ready {
++                Err(e) => Err(e),
++                Ok(()) => tokio::select! {
++                    result = &mut h2 => result.map_err(|_| invalid()),
++                    _ = &mut stopped => Ok(()),
++                },
++            },
++        };
++        address_task.abort();
++        result.map_err(Into::into)
++    }
++
++    fn invalid() -> io::Error { io::Error::other("protected Fox provider unavailable") }
++}
++
++#[cfg(any(target_os = "android", target_os = "linux"))]
++#[tokio::main]
++async fn main() {
++    // Don't log provider settings, identity data, endpoint parameters or native details.
++    if owned::run().await.is_err() { std::process::exit(1); }
++}
++
++#[cfg(not(any(target_os = "android", target_os = "linux")))]
++fn main() { std::process::exit(1); }

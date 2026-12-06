@@ -14,12 +14,6 @@ import kotlinx.coroutines.flow.asStateFlow
 
 class CheckUpdateViewModel(application: Application) : BaseViewModel(application) {
 
-    init {
-        // Migrate installations created before the prerelease feed became the
-        // product channel; otherwise GitHub's stable-only endpoint has no item.
-        MmkvManager.encodeSettings(AppConfig.PREF_CHECK_UPDATE_PRE_RELEASE, true)
-    }
-
     private val _checkPreRelease = MutableStateFlow(
         // This product is distributed through its own prerelease channel.
         MmkvManager.decodeSettingsBool(AppConfig.PREF_CHECK_UPDATE_PRE_RELEASE, true)
@@ -39,7 +33,6 @@ class CheckUpdateViewModel(application: Application) : BaseViewModel(application
 
     fun checkForUpdates() {
         launchLoading {
-            toast(R.string.update_checking_for_update)
             try {
                 val result = UpdateCheckerManager.checkForUpdate(_checkPreRelease.value)
                 if (result.hasUpdate) {

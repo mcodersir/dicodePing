@@ -7,6 +7,40 @@ public static class ProxySettingWindows
 {
     private const string _regPath = @"Software\Microsoft\Windows\CurrentVersion\Internet Settings";
 
+    internal readonly record struct WindowsProxyConnectionSnapshot(
+        string? ConnectionName,
+        int Flags,
+        string? ProxyServer,
+        string? ProxyBypass,
+        string? AutoConfigUrl);
+
+    internal interface IWindowsProxyMutationBackend
+    {
+        IReadOnlyList<string?> GetTargetConnections();
+        WindowsProxyConnectionSnapshot Capture(string? connectionName);
+        bool Apply(string? connectionName, string? strProxy, string? exceptions, int type);
+        void Restore(WindowsProxyConnectionSnapshot snapshot);
+    }
+
+    private sealed class WinInetWindowsProxyMutationBackend : IWindowsProxyMutationBackend
+    {
+        public static readonly WinInetWindowsProxyMutationBackend Instance = new();
+
+        public IReadOnlyList<string?> GetTargetConnections()
+        {
+            var targets = new List<string?> { null };
+            targets.AddRange(EnumerateRasEntries());
+            return targets;
+        }
+
+        public WindowsProxyConnectionSnapshot Capture(string? connectionName) => CaptureConnectionSnapshot(connectionName);
+
+        public bool Apply(string? connectionName, string? strProxy, string? exceptions, int type) =>
+            SetConnectionProxy(connectionName, strProxy, exceptions, type);
+
+        public void Restore(WindowsProxyConnectionSnapshot snapshot) => RestoreConnectionSnapshot(snapshot);
+    }
+
     private static bool SetProxyFallback(string? strProxy, string? exceptions, int type)
     {
         if (type == 1)
@@ -76,7 +110,233 @@ public static class ProxySettingWindows
         }
     }
 
-    private static bool SetConnectionProxy(string? connectionName, string? strProxy, string? exceptions, int type)
+    internal static bool TrySetProxyWithRollback(
+        string? strProxy,
+        string? exceptions,
+        int type,
+        Func<bool> stillOwned,
+        out IReadOnlyList<WindowsProxyConnectionSnapshot> appliedSnapshots,
+        IWindowsProxyMutationBackend? backend = null)
+    {
+        appliedSnapshots = [];
+        if (!stillOwned())
+            return false;
+
+        backend ??= WinInetWindowsProxyMutationBackend.Instance;
+        var snapshots = new List<WindowsProxyConnectionSnapshot>();
+        try
+        {
+            foreach (var connection in backend.GetTargetConnections())
+            {
+                if (!stillOwned())
+                {
+                    RollbackSnapshots(snapshots, backend);
+                    return false;
+                }
+
+                var previous = backend.Capture(connection);
+                if (!stillOwned())
+                {
+                    RollbackSnapshots(snapshots, backend);
+                    return false;
+                }
+
+                var applied = backend.Apply(connection, strProxy, exceptions, type);
+                snapshots.Add(previous);
+                if (!applied || !stillOwned())
+                {
+                    RollbackSnapshots(snapshots, backend);
+                    return false;
+                }
+            }
+
+            appliedSnapshots = snapshots;
+            return true;
+        }
+        catch
+        {
+            RollbackSnapshots(snapshots, backend);
+            return false;
+        }
+    }
+
+    internal static void RollbackSnapshots(
+        IReadOnlyList<WindowsProxyConnectionSnapshot> snapshots,
+        IWindowsProxyMutationBackend? backend = null)
+    {
+        backend ??= WinInetWindowsProxyMutationBackend.Instance;
+        for (var i = snapshots.Count - 1; i >= 0; i--)
+        {
+            try
+            {
+                backend.Restore(snapshots[i]);
+            }
+            catch
+            {
+                if (snapshots[i].ConnectionName is null)
+                    _ = RestoreRegistryFallback(snapshots[i]);
+            }
+        }
+    }
+
+    private static bool RestoreRegistryFallback(WindowsProxyConnectionSnapshot snapshot)
+    {
+        var proxyEnable = (snapshot.Flags & (int)PerConnFlags.PROXY_TYPE_PROXY) != 0 ? 1 : 0;
+        WindowsUtils.RegWriteValue(_regPath, "ProxyEnable", proxyEnable);
+        WindowsUtils.RegWriteValue(_regPath, "ProxyServer", snapshot.ProxyServer ?? string.Empty);
+        WindowsUtils.RegWriteValue(_regPath, "ProxyOverride", snapshot.ProxyBypass ?? string.Empty);
+        WindowsUtils.RegWriteValue(_regPath, "AutoConfigURL", snapshot.AutoConfigUrl ?? string.Empty);
+        return true;
+    }
+
+    internal static WindowsProxyConnectionSnapshot CaptureConnectionSnapshot(string? connectionName)
+    {
+        var list = new InternetPerConnOptionList();
+        var options = new InternetConnectionOption[4];
+        options[0].m_Option = PerConnOption.INTERNET_PER_CONN_FLAGS;
+        options[1].m_Option = PerConnOption.INTERNET_PER_CONN_PROXY_SERVER;
+        options[2].m_Option = PerConnOption.INTERNET_PER_CONN_PROXY_BYPASS;
+        options[3].m_Option = PerConnOption.INTERNET_PER_CONN_AUTOCONFIG_URL;
+
+        list.dwSize = Marshal.SizeOf(list);
+        list.szConnection = connectionName != null ? Marshal.StringToHGlobalAuto(connectionName) : nint.Zero;
+        list.dwOptionCount = options.Length;
+        list.dwOptionError = 0;
+
+        var optSize = Marshal.SizeOf(typeof(InternetConnectionOption));
+        var optionsPtr = Marshal.AllocCoTaskMem(optSize * options.Length);
+        var ipcoListPtr = nint.Zero;
+        var returnedPtrs = new nint[3];
+        try
+        {
+            for (var i = 0; i < options.Length; i++)
+            {
+                var slot = nint.Add(optionsPtr, i * optSize);
+                Marshal.StructureToPtr(options[i], slot, false);
+            }
+
+            list.options = optionsPtr;
+            ipcoListPtr = Marshal.AllocCoTaskMem(list.dwSize);
+            Marshal.StructureToPtr(list, ipcoListPtr, false);
+
+            var bufferLength = list.dwSize;
+            var isSuccess = NativeMethods.InternetQueryOption(
+                nint.Zero,
+                InternetOption.INTERNET_OPTION_PER_CONNECTION_OPTION,
+                ipcoListPtr,
+                ref bufferLength);
+            var error = isSuccess ? 0 : Marshal.GetLastPInvokeError();
+
+            for (var i = 1; i < options.Length; i++)
+            {
+                var readOption = Marshal.PtrToStructure<InternetConnectionOption>(nint.Add(optionsPtr, i * optSize));
+                returnedPtrs[i - 1] = readOption.m_Value.m_StringPtr;
+            }
+
+            if (!isSuccess)
+            {
+                throw new ApplicationException($"Query Internet Proxy failed with error code: {error}");
+            }
+
+            var flagsOption = Marshal.PtrToStructure<InternetConnectionOption>(optionsPtr);
+            return new WindowsProxyConnectionSnapshot(
+                connectionName,
+                flagsOption.m_Value.m_Int,
+                returnedPtrs[0] != nint.Zero ? Marshal.PtrToStringAuto(returnedPtrs[0]) : null,
+                returnedPtrs[1] != nint.Zero ? Marshal.PtrToStringAuto(returnedPtrs[1]) : null,
+                returnedPtrs[2] != nint.Zero ? Marshal.PtrToStringAuto(returnedPtrs[2]) : null);
+        }
+        finally
+        {
+            if (list.szConnection != nint.Zero)
+            {
+                Marshal.FreeHGlobal(list.szConnection);
+            }
+            for (var i = 0; i < returnedPtrs.Length; i++)
+            {
+                if (returnedPtrs[i] != nint.Zero && Array.IndexOf(returnedPtrs, returnedPtrs[i]) == i)
+                {
+                    NativeMethods.GlobalFree(returnedPtrs[i]);
+                }
+            }
+            Marshal.FreeCoTaskMem(optionsPtr);
+            if (ipcoListPtr != nint.Zero)
+            {
+                Marshal.FreeCoTaskMem(ipcoListPtr);
+            }
+        }
+    }
+
+    internal static void RestoreConnectionSnapshot(WindowsProxyConnectionSnapshot snapshot)
+    {
+        var list = new InternetPerConnOptionList();
+        var options = new InternetConnectionOption[4];
+        options[0].m_Option = PerConnOption.INTERNET_PER_CONN_FLAGS;
+        options[0].m_Value.m_Int = snapshot.Flags;
+        options[1].m_Option = PerConnOption.INTERNET_PER_CONN_PROXY_SERVER;
+        options[1].m_Value.m_StringPtr = Marshal.StringToHGlobalAuto(snapshot.ProxyServer ?? string.Empty);
+        options[2].m_Option = PerConnOption.INTERNET_PER_CONN_PROXY_BYPASS;
+        options[2].m_Value.m_StringPtr = Marshal.StringToHGlobalAuto(snapshot.ProxyBypass ?? string.Empty);
+        options[3].m_Option = PerConnOption.INTERNET_PER_CONN_AUTOCONFIG_URL;
+        options[3].m_Value.m_StringPtr = Marshal.StringToHGlobalAuto(snapshot.AutoConfigUrl ?? string.Empty);
+
+        list.dwSize = Marshal.SizeOf(list);
+        list.szConnection = snapshot.ConnectionName != null ? Marshal.StringToHGlobalAuto(snapshot.ConnectionName) : nint.Zero;
+        list.dwOptionCount = options.Length;
+        list.dwOptionError = 0;
+
+        var optSize = Marshal.SizeOf(typeof(InternetConnectionOption));
+        var optionsPtr = Marshal.AllocCoTaskMem(optSize * options.Length);
+        var ipcoListPtr = nint.Zero;
+        try
+        {
+            for (var i = 0; i < options.Length; i++)
+            {
+                Marshal.StructureToPtr(options[i], nint.Add(optionsPtr, i * optSize), false);
+            }
+
+            list.options = optionsPtr;
+            ipcoListPtr = Marshal.AllocCoTaskMem(list.dwSize);
+            Marshal.StructureToPtr(list, ipcoListPtr, false);
+
+            var isSuccess = NativeMethods.InternetSetOption(
+                nint.Zero,
+                InternetOption.INTERNET_OPTION_PER_CONNECTION_OPTION,
+                ipcoListPtr,
+                list.dwSize);
+            var error = isSuccess ? 0 : Marshal.GetLastPInvokeError();
+            if (isSuccess)
+            {
+                _ = NativeMethods.InternetSetOption(nint.Zero, InternetOption.INTERNET_OPTION_SETTINGS_CHANGED, nint.Zero, 0);
+                _ = NativeMethods.InternetSetOption(nint.Zero, InternetOption.INTERNET_OPTION_REFRESH, nint.Zero, 0);
+            }
+            else
+            {
+                throw new ApplicationException($"Restore Internet Proxy failed with error code: {error}");
+            }
+        }
+        finally
+        {
+            if (list.szConnection != nint.Zero)
+            {
+                Marshal.FreeHGlobal(list.szConnection);
+            }
+            for (var i = 1; i < options.Length; i++)
+            {
+                if (options[i].m_Value.m_StringPtr != nint.Zero)
+                {
+                    Marshal.FreeHGlobal(options[i].m_Value.m_StringPtr);
+                }
+            }
+            Marshal.FreeCoTaskMem(optionsPtr);
+            if (ipcoListPtr != nint.Zero)
+            {
+                Marshal.FreeCoTaskMem(ipcoListPtr);
+            }
+        }
+    }
+
+    internal static bool SetConnectionProxy(string? connectionName, string? strProxy, string? exceptions, int type)
     {
         var list = new InternetPerConnOptionList();
 
@@ -346,6 +606,13 @@ public static class ProxySettingWindows
         [DllImport("WinInet.dll", SetLastError = true, CharSet = CharSet.Auto)]
         [return: MarshalAs(UnmanagedType.Bool)]
         public static extern bool InternetSetOption(nint hInternet, InternetOption dwOption, nint lpBuffer, int dwBufferLength);
+
+        [DllImport("WinInet.dll", SetLastError = true, CharSet = CharSet.Auto)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        public static extern bool InternetQueryOption(nint hInternet, InternetOption dwOption, nint lpBuffer, ref int lpdwBufferLength);
+
+        [DllImport("kernel32.dll", ExactSpelling = true)]
+        public static extern nint GlobalFree(nint pointer);
 
         [DllImport("Rasapi32.dll", CharSet = CharSet.Auto)]
         public static extern uint RasEnumEntries(

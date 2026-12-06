@@ -1,17 +1,39 @@
 namespace ServiceLib.Manager;
 
+public enum NoticeSeverity { Information, Success, Warning, Error }
+
+public sealed record UserNotice(string Content, NoticeSeverity Severity);
+
 public class NoticeManager
 {
     private static readonly Lazy<NoticeManager> _instance = new(() => new());
     public static NoticeManager Instance => _instance.Value;
 
-    public void Enqueue(string? content)
+    public void Enqueue(string? content, NoticeSeverity? severity = null)
     {
         if (content.IsNullOrEmpty())
         {
             return;
         }
-        AppEvents.SendSnackMsgRequested.Publish(content);
+        AppEvents.SendSnackMsgRequested.Publish(new UserNotice(content, severity ?? KnownSeverity(content)));
+    }
+
+    // Existing callers publish localized strings. Match exact resource values only;
+    // don't infer importance from words in arbitrary remote or user-provided text.
+    private static NoticeSeverity KnownSeverity(string message)
+    {
+        if (message == ResUI.OperationSuccess || message == ResUI.DicodeTunConnectedNotice
+            || message == ResUI.SuccessfullyImportedCustomServer || message == ResUI.SuccessfullyImportedServerViaScan)
+            return NoticeSeverity.Success;
+        if (message == ResUI.OperationFailed || message == ResUI.DicodeTunFailedNotice
+            || message == ResUI.FailedToRunCore || message == ResUI.FailedReadConfiguration
+            || message == ResUI.FailedImportedCustomServer || message == ResUI.SudoIncorrectPasswordTip)
+            return NoticeSeverity.Error;
+        if (message == ResUI.DicodeNoReachable || message == ResUI.InsecureUrlProtocol
+            || message == ResUI.InvalidUrlTip || message == ResUI.CheckServerSettings
+            || message == ResUI.PleaseSelectServer || message == ResUI.FillCorrectDNSText)
+            return NoticeSeverity.Warning;
+        return NoticeSeverity.Information;
     }
 
     public void SendMessage(string? content)
@@ -56,7 +78,8 @@ public class NoticeManager
         {
             SendMessage(msg);
         }
-        Enqueue(Utils.List2String(msgs.Take(10).ToList(), true));
+        Enqueue(Utils.List2String(msgs.Take(10).ToList(), true),
+            validatorResult.Errors.Count > 0 ? NoticeSeverity.Error : NoticeSeverity.Warning);
         return true;
     }
 }

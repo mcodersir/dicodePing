@@ -126,7 +126,7 @@ public partial class MainWindow
             AppEvents.SendSnackMsgRequested
               .AsObservable()
               .ObserveOn(RxSchedulers.MainThreadScheduler)
-              .Subscribe(async content => await DelegateSnackMsg(content))
+              .Subscribe(async content => await DelegateSnackMsg(content.Content))
               .DisposeWith(disposables);
 
             AppEvents.AppExitRequested

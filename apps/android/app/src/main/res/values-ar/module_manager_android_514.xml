@@ -1,0 +1,20 @@
+<resources>
+    <string name="module_manager_search">البحث عن الوحدات</string>
+    <string name="module_manager_clear">مسح</string>
+    <string name="module_manager_live_title">حالة الاتصال</string>
+    <string name="module_manager_live_unknown">تعرض المفاتيح التفضيلات المحفوظة، لا ما تم التحقق من عمله على الاتصال الحالي.</string>
+    <string name="module_manager_profile_unknown">توافق التكوين المحدد غير معروف.</string>
+    <string name="module_manager_no_profile">اختر ملفًا لرؤية ملاحظة التوافق. يمكنك مع ذلك حفظ التفضيلات.</string>
+    <string name="module_manager_raw_readonly">ملف JSON المستورد للقراءة فقط بالنسبة إلى مرشحات المرور. تسري الإعدادات على الاتصالات المتوافقة الأخرى ولا تعيد كتابة الملف المستورد.</string>
+    <string name="module_manager_managed_unknown">يدير التطبيق تكوين الملف المحدد. يتم التحقق من دعم التوجيه وDNS عند الاتصال.</string>
+    <string name="module_manager_chain_unknown">تبقى السلسلة كما هي محفوظة. تنطبق المرشحات فقط إذا كان المسار الذي يديره التطبيق يدعمها.</string>
+    <string name="module_manager_root_legacy">يحافظ وضع الجذر على سلوك الوحدات الحالي. لا يتم التحقق هنا من تطبيقها على المسار المحدد.</string>
+    <string name="module_manager_next_connection">للاتصال المتوافق التالي</string>
+    <string name="module_manager_next_ready">لحدث جهوزية الاتصال المؤهل التالي</string>
+    <string name="module_manager_saved_on">محفوظ: مفعّل</string>
+    <string name="module_manager_saved_off">محفوظ: متوقف</string>
+    <string name="module_manager_filtering">مرشحات المرور</string>
+    <string name="module_manager_diagnostics">تشخيص الاتصال</string>
+    <string name="module_manager_tools">أدوات الاختبار</string>
+    <string name="module_manager_empty">لا توجد وحدات مطابقة.</string>
+</resources>

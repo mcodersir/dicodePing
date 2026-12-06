@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="module_json_title">檢查 JSON 結構</string>
+    <string name="module_json_scope">離線檢查貼上的 JSON。此工具只檢查結構，不會匯入或變更資料，不會測試連線，也不會執行任何核心。</string>
+    <string name="module_json_open">開啟結構檢查</string>
+    <string name="module_json_choose_core">選擇此設定要使用的核心</string>
+    <string name="module_json_paste">貼上 JSON 文字</string>
+    <string name="module_json_loaded">文字僅供本次檢查使用。</string>
+    <string name="module_json_clipboard_plain">剪貼簿中沒有恰好一項純文字。</string>
+    <string name="module_json_check">檢查結構</string>
+    <string name="module_json_pass">JSON 結構符合預期。未測試核心相容性或網路連線。</string>
+    <string name="module_json_empty">沒有可供檢查的 JSON 文字。</string>
+    <string name="module_json_too_large">文字以 UTF-8 編碼時超過了 256 KiB 的限制。</string>
+    <string name="module_json_malformed">文字不符合嚴格的 JSON 語法。</string>
+    <string name="module_json_too_deep">巢狀深度超過了 32 層容器的限制。</string>
+    <string name="module_json_duplicate_key">有一個物件包含重複的鍵。</string>
+    <string name="module_json_root">JSON 根節點必須是物件。</string>
+    <string name="module_json_outbounds">必須提供非空的 outbounds 陣列。</string>
+    <string name="module_json_outbound_object">outbounds 中的每一項都必須是物件。</string>
+    <string name="module_json_outbound_kind">有一項出站缺少非空白的 protocol（Xray）或 type（sing-box）。</string>
+    <string name="module_json_inbounds">如果提供 inbounds，則其值必須是陣列。</string>
+    <string name="module_json_inbound_object">inbounds 中的每一項都必須是物件。</string>
+    <string name="module_json_inbound_kind">有一項入站缺少非空白的 protocol（Xray）或 type（sing-box）。</string>
+    <string name="module_json_tag_type">如果提供 tag，則其值必須是文字。</string>
+    <string name="module_json_duplicate_tag">同一方向有重複的非空白 tag。</string>
+    <string name="module_json_busy">正在進行另一次結構檢查。請重新貼上文字後再試。</string>
+    <string name="module_json_unavailable">此離線結構檢查無法使用，未檢查任何資料。</string>
+    <string name="module_json_close">關閉</string>
+    <string name="native_user">使用者名稱</string>
+    <string name="pool_ui_8">複製日誌</string>
+</resources>

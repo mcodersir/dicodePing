@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="gps_lab_device_heading">ডিভাইসের GPS (একবার পড়া হবে)</string>
+    <string name="gps_lab_mock_heading">পরীক্ষামূলক অবস্থান (সিমুলেট করা)</string>
+    <string name="gps_lab_device_privacy">আপনি ট্যাপ করলেই শুধু স্যাটেলাইট থেকে একবার নতুন অবস্থান নেওয়া হবে। অ্যাপটি এই অবস্থান সংরক্ষণ, কপি বা পাঠায় না। IP বা ব্রাউজার থেকে পাওয়া অবস্থান এর থেকে আলাদা।</string>
+    <string name="gps_lab_device_blocked">ডিভাইসের GPS পড়ার আগে অবস্থানের সিমুলেশন বন্ধ করুন।</string>
+    <string name="gps_lab_device_read">ডিভাইসের GPS পড়ুন</string>
+    <string name="gps_lab_device_result">ডিভাইসের GPS: %1$s</string>
+    <string name="gps_lab_device_reading">স্যাটেলাইট থেকে নতুন অবস্থানের জন্য অপেক্ষা করা হচ্ছে…</string>
+    <string name="gps_lab_device_permission">স্যাটেলাইট থেকে অবস্থান পেতে সুনির্দিষ্ট অবস্থান জানার অনুমতি প্রয়োজন।</string>
+    <string name="gps_lab_device_unavailable">ডিভাইসের GPS পাওয়া যাচ্ছে না। অবস্থান পরিষেবা চালু আছে কি না দেখুন।</string>
+    <string name="gps_lab_device_timeout">১২ সেকেন্ডের মধ্যে স্যাটেলাইট থেকে নতুন অবস্থান পাওয়া যায়নি। খোলা আকাশের নিচে আবার চেষ্টা করুন।</string>
+    <string name="gps_lab_device_mocked">Android এই অবস্থানকে সিমুলেট করা বলে শনাক্ত করেছে। প্রকৃত অবস্থান দেখানো হয়নি।</string>
+</resources>

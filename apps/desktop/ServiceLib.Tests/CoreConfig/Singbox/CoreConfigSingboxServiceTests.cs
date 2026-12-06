@@ -443,9 +443,10 @@ public class CoreConfigSingboxServiceTests
         var cfg = JsonUtils.Deserialize<SingboxConfig>(result.Data!.ToString())!;
 
         var hasExpectedRule = cfg.dns.rules?.Any(r =>
-            r.server == Global.SingboxDirectDNSTag
+            r.action == "respond"
+            && cfg.dns.rules.Any(e => e.action == "evaluate" && e.server == Global.SingboxDirectDNSTag && e.tag == r.match_response)
             && r.ip_cidr?.Contains("192.168.0.0/16") == true
-            && r.rule_set?.Contains("geosite-cn") == true
+            && cfg.dns.rules.Any(e => e.tag == r.match_response && e.rule_set?.Contains("geosite-cn") == true)
             && r.rule_set?.Contains("geoip-cn") == true) ?? false;
 
         hasExpectedRule.Should().BeTrue();
@@ -547,7 +548,8 @@ public class CoreConfigSingboxServiceTests
         var cfg = JsonUtils.Deserialize<SingboxConfig>(result.Data!.ToString())!;
 
         var hasExpectedRule = cfg.dns.rules?.Any(r =>
-            r.server == Global.SingboxDirectDNSTag
+            r.action == "respond"
+            && cfg.dns.rules.Any(e => e.action == "evaluate" && e.server == Global.SingboxDirectDNSTag && e.tag == r.match_response)
             && r.ip_cidr?.Contains("192.168.0.0/16") == true
             && r.rule_set?.Contains("geoip-cn") == true) ?? false;
         hasExpectedRule.Should().BeFalse();
@@ -589,9 +591,10 @@ public class CoreConfigSingboxServiceTests
         var cfg = JsonUtils.Deserialize<SingboxConfig>(result.Data!.ToString())!;
 
         var hasExpectedRule = cfg.dns.rules?.Any(r =>
-            r.server == Global.SingboxDirectDNSTag
+            r.action == "respond"
+            && cfg.dns.rules.Any(e => e.action == "evaluate" && e.server == Global.SingboxDirectDNSTag && e.tag == r.match_response)
             && r.ip_cidr?.Contains("192.168.0.0/16") == true
-            && r.rule_set?.Contains(expectedRuleSetTag) == true
+            && cfg.dns.rules.Any(e => e.tag == r.match_response && e.rule_set?.Contains(expectedRuleSetTag) == true)
             && r.rule_set?.Contains("geoip-cn") == true) ?? false;
         hasExpectedRule.Should().BeTrue();
     }
@@ -620,6 +623,42 @@ public class CoreConfigSingboxServiceTests
         var directServer = cfg.dns.servers.FirstOrDefault(s => s.tag == Global.SingboxDirectDNSTag);
         directServer.Should().NotBeNull();
         directServer!.domain_resolver.Should().Be(Global.SingboxHostsDNSTag);
+    }
+
+    [Fact]
+    public void GenerateClientConfigContent_CustomHosts_DoNotLeakIntoNextProfileOrBuiltIns()
+    {
+        const string privateHost = "local-generator-isolation.test";
+        var config = CoreConfigTestFactory.CreateConfig(ECoreType.sing_box);
+        config.SimpleDNSItem.AddCommonHosts = true;
+        config.SimpleDNSItem.UseSystemHosts = false;
+        config.SimpleDNSItem.Hosts = $"{privateHost} 192.0.2.123";
+        CoreConfigTestFactory.BindAppManagerConfig(config);
+        var node = CoreConfigTestFactory.CreateSocksNode(ECoreType.sing_box, "n-main", "owned-host-fixture");
+
+        try
+        {
+            var first = RenderHosts(config);
+            first.Should().ContainKey("dns.google");
+            first[privateHost].Should().Equal("192.0.2.123");
+            config.SimpleDNSItem.Hosts = "";
+            RenderHosts(config).Should().NotContainKey(privateHost);
+            Global.PredefinedHosts.Should().NotContainKey(privateHost);
+        }
+        finally
+        {
+            // Clean up uniquely named fixture if the old aliasing bug reappears.
+            Global.PredefinedHosts.Remove(privateHost);
+        }
+
+        Dictionary<string, List<string>> RenderHosts(Config options)
+        {
+            var context = CoreConfigTestFactory.CreateContext(options, node, ECoreType.sing_box);
+            var result = new CoreConfigSingboxService(context).GenerateClientConfigContent();
+            result.Success.Should().BeTrue();
+            return JsonUtils.Deserialize<SingboxConfig>(result.Data!.ToString())!.dns.servers
+                .Single(server => server.tag == Global.SingboxHostsDNSTag).predefined!;
+        }
     }
 
     [Fact]

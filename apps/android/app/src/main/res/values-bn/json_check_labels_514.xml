@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="module_json_title">JSON কাঠামো যাচাই</string>
+    <string name="module_json_scope">পেস্ট করা JSON অফলাইনে যাচাই করুন। এতে শুধু কাঠামো যাচাই করা হয়। কোনো কিছু আমদানি বা পরিবর্তন করা হয় না, সংযোগ পরীক্ষা করা হয় না, এবং কোনো কোর চালানো হয় না।</string>
+    <string name="module_json_open">কাঠামো যাচাই খুলুন</string>
+    <string name="module_json_choose_core">ব্যবহারের জন্য কোর বেছে নিন</string>
+    <string name="module_json_paste">JSON টেক্সট পেস্ট করুন</string>
+    <string name="module_json_loaded">টেক্সট শুধু এই যাচাইয়ের জন্য লোড করা হয়েছে।</string>
+    <string name="module_json_clipboard_plain">ক্লিপবোর্ডে একটিমাত্র সাধারণ টেক্সট আইটেম নেই।</string>
+    <string name="module_json_check">কাঠামো যাচাই করুন</string>
+    <string name="module_json_pass">JSON কাঠামো প্রত্যাশা অনুযায়ী আছে। কোরের সামঞ্জস্য বা সংযোগ পরীক্ষা করা হয়নি।</string>
+    <string name="module_json_empty">যাচাই করার মতো JSON টেক্সট নেই।</string>
+    <string name="module_json_too_large">UTF-8-এ টেক্সটটি 256 KiB সীমা ছাড়িয়েছে।</string>
+    <string name="module_json_malformed">টেক্সটটি JSON-এর কঠোর নিয়ম মেনে চলে না।</string>
+    <string name="module_json_too_deep">নেস্টিং 32টি কনটেইনারের সীমা ছাড়িয়েছে।</string>
+    <string name="module_json_duplicate_key">একটি অবজেক্টে একই কী একাধিকবার আছে।</string>
+    <string name="module_json_root">JSON-এর রুট অবশ্যই একটি অবজেক্ট হতে হবে।</string>
+    <string name="module_json_outbounds">outbounds নামে একটি খালি নয় এমন অ্যারে আবশ্যক।</string>
+    <string name="module_json_outbound_object">outbounds-এর প্রতিটি উপাদান অবশ্যই একটি অবজেক্ট হতে হবে।</string>
+    <string name="module_json_outbound_kind">একটি আউটবাউন্ডে Xray-এর জন্য ফাঁকা নয় এমন protocol, অথবা sing-box-এর জন্য ফাঁকা নয় এমন type অনুপস্থিত।</string>
+    <string name="module_json_inbounds">inbounds থাকলে সেটি অবশ্যই একটি অ্যারে হতে হবে।</string>
+    <string name="module_json_inbound_object">inbounds-এর প্রতিটি উপাদান অবশ্যই একটি অবজেক্ট হতে হবে।</string>
+    <string name="module_json_inbound_kind">একটি ইনবাউন্ডে Xray-এর জন্য ফাঁকা নয় এমন protocol, অথবা sing-box-এর জন্য ফাঁকা নয় এমন type অনুপস্থিত।</string>
+    <string name="module_json_tag_type">tag থাকলে তার মান অবশ্যই টেক্সট হতে হবে।</string>
+    <string name="module_json_duplicate_tag">একই দিকের একাধিক উপাদানে একই ফাঁকা নয় এমন tag আছে।</string>
+    <string name="module_json_busy">আরেকটি কাঠামো যাচাই চলছে। আবার চেষ্টা করতে টেক্সটটি ফের পেস্ট করুন।</string>
+    <string name="module_json_unavailable">এই অফলাইন কাঠামো যাচাই এখন পাওয়া যাচ্ছে না। কোনো তথ্য যাচাই করা হয়নি।</string>
+    <string name="module_json_close">বন্ধ করুন</string>
+    <string name="native_user">ব্যবহারকারীর নাম</string>
+    <string name="pool_ui_8">লগ কপি করুন</string>
+</resources>

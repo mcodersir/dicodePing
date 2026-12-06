@@ -1,13 +1,15 @@
 package com.v2ray.ang.dto
 
+import com.google.gson.annotations.JsonAdapter
 import com.v2ray.ang.dto.entities.ProfileItem
 import com.v2ray.ang.enums.BalancerStrategyType
 import com.v2ray.ang.enums.EConfigType
 import com.v2ray.ang.enums.NetworkType
 
 @Suppress("PropertyName")
+@JsonAdapter(V2rayNShareJson.V2rayNShareItemReader::class)
 data class V2rayNShareItem(
-    // val IndexId: String?,
+    val IndexId: String?,
     val ConfigType: Int?,
     // val CoreType: Int?,
     val ConfigVersion: Int?,
@@ -27,6 +29,7 @@ data class V2rayNShareItem(
     val Alpn: String?,
     val Fingerprint: String?,
     val CipherSuites: String?,
+    val DialMode: String?,
     val PublicKey: String?,
     val ShortId: String?,
     val SpiderX: String?,
@@ -35,11 +38,13 @@ data class V2rayNShareItem(
     // val Cert: String?,
     val CertSha: String?,
     val EchConfigList: String?,
+    val EchOutbound: String?,
     val VerifyPeerCertByName: String?,
     val Finalmask: String?,
     val ProtoExtraObj: V2rayNProtocolExtraShareItem?,
     val TransportExtraObj: V2rayNTransportExtraShareItem?,
 ) {
+    @JsonAdapter(V2rayNShareJson.V2rayNProtocolExtraShareItemReader::class)
     data class V2rayNProtocolExtraShareItem(
         val AlterId: Int?,
         val VmessSecurity: String?,
@@ -63,6 +68,7 @@ data class V2rayNShareItem(
         val MultipleLoad: Int?,
     )
 
+    @JsonAdapter(V2rayNShareJson.V2rayNTransportExtraShareItemReader::class)
     data class V2rayNTransportExtraShareItem(
         val RawHeaderType: String?,
         val Host: String?,
@@ -133,8 +139,10 @@ data class V2rayNShareItem(
             alpn = Alpn,
             fingerPrint = Fingerprint,
             cipherSuites = CipherSuites,
+            dialMode = DialMode,
             insecure = AllowInsecure?.toBoolean(),
             echConfigList = EchConfigList,
+            echOutbound = EchOutbound,
             verifyPeerCertByName = VerifyPeerCertByName,
             pinnedCA256 = CertSha,
             publicKey = PublicKey,

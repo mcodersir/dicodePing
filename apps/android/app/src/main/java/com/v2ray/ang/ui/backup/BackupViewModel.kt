@@ -166,36 +166,35 @@ class BackupViewModel(application: Application) : BaseViewModel(application) {
 
     private fun backupConfigurationToCache(cacheDir: File, appName: String): Pair<Boolean, String> {
         val dateFormatted = SimpleDateFormat(
-            "yyyy-MM-dd-HH-mm-ss",
+            "yyyy-MM-dd-HH-mm-ss-SSS",
             Locale.getDefault()
         ).format(System.currentTimeMillis())
         val folderName = "${appName}_$dateFormatted"
-        val backupDir = cacheDir.absolutePath + "/$folderName"
-        val outputZipFilePath = "${cacheDir.absolutePath}/$folderName.zip"
-
-        val count = MMKV.backupAllToDirectory(backupDir)
-        if (count <= 0) {
-            return Pair(false, "")
-        }
-
-        return if (ZipUtil.zipFromFolder(backupDir, outputZipFilePath)) {
-            Pair(true, outputZipFilePath)
-        } else {
-            Pair(false, "")
+        val backupDir = File(cacheDir, folderName)
+        val outputZip = File(cacheDir, "$folderName.zip")
+        var saved = false
+        try {
+            saved = (MmkvManager.withModulePreferencesArchiveLock { MMKV.backupAllToDirectory(backupDir.absolutePath) } ?: 0L) > 0 &&
+                ZipUtil.zipFromFolder(backupDir.absolutePath, outputZip.absolutePath)
+            return if (saved) Pair(true, outputZip.absolutePath) else Pair(false, "")
+        } finally {
+            // Keep the requested archive for sharing, not its raw staging files.
+            backupDir.deleteRecursively()
+            if (!saved) outputZip.delete()
         }
     }
 
-    private fun performRestore(cacheDir: File, zipFile: File): Boolean {
-        val backupDir = cacheDir.absolutePath + "/${System.currentTimeMillis()}"
-
-        if (!ZipUtil.unzipToFolder(zipFile, backupDir)) {
-            return false
+    private suspend fun performRestore(cacheDir: File, zipFile: File): Boolean =
+        withContext(Dispatchers.IO) {
+            restoreLocalBackup(
+                cacheDir = cacheDir,
+                zipFile = zipFile,
+                restoreStores = { directory ->
+                    MmkvManager.withModulePreferencesRestoreLock { MMKV.restoreAllFromDirectory(directory) } ?: 0L
+                },
+            ) {
+                SettingsChangeManager.makeSetupGroupTab()
+                SettingsChangeManager.makeRestartService()
+            }
         }
-
-        val count = MMKV.restoreAllFromDirectory(backupDir)
-        SettingsChangeManager.makeSetupGroupTab()
-        SettingsChangeManager.makeRestartService()
-
-        return count > 0
-    }
 }

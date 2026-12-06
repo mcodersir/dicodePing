@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="subscription_hide_tab">إخفاء علامة التبويب</string>
+    <string name="subscription_show_tab">إظهار علامة التبويب</string>
+    <string name="subscription_tab_visibility_explainer">إخفاء علامة التبويب لا يحذف الملفات الشخصية ولا يغيّر التحديثات. تبقى الملفات في «الكل». لاستعادة علامة التبويب، اختر إظهارها هنا.</string>
+    <string name="traffic_current_session_label">هذا الاتصال</string>
+    <string name="traffic_daily_per_profile_label">إجمالي اليوم لكل ملف شخصي، بما في ذلك الاتصالات السابقة.</string>
+</resources>

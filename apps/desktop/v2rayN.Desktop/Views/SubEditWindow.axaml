@@ -1,13 +1,13 @@
 <Window
+    FlowDirection="{DynamicResource DicodeLoc.FlowDirection}"
     x:Class="v2rayN.Desktop.Views.SubEditWindow"
     xmlns="https://github.com/avaloniaui"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:dd="clr-namespace:v2rayN.Desktop.DesignData"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-    xmlns:resx="clr-namespace:ServiceLib.Resx;assembly=ServiceLib"
     xmlns:vms="clr-namespace:ServiceLib.ViewModels;assembly=ServiceLib"
-    Title="{x:Static resx:ResUI.menuSubSetting}"
+    Title="{DynamicResource DicodeLoc.menuSubSetting}"
     Width="700"
     Height="600"
     Design.DataContext="{x:Static dd:DesignData.SubEdit}"
@@ -23,13 +23,13 @@
             <Button
                 x:Name="btnSave"
                 Width="100"
-                Content="{x:Static resx:ResUI.TbConfirm}"
+                Content="{DynamicResource DicodeLoc.TbConfirm}"
                 IsDefault="True" />
             <Button
                 x:Name="btnCancel"
                 Width="100"
                 Margin="{StaticResource MarginLr8}"
-                Content="{x:Static resx:ResUI.TbCancel}"
+                Content="{DynamicResource DicodeLoc.TbCancel}"
                 IsCancel="True" />
         </StackPanel>
         <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto">
@@ -40,14 +40,14 @@
                     Grid.Row="0"
                     Grid.Column="0"
                     Margin="{StaticResource Margin4}"
-                    Text="{x:Static resx:ResUI.menuSubscription}" />
+                    Text="{DynamicResource DicodeLoc.menuSubscription}" />
 
                 <TextBlock
                     Grid.Row="1"
                     Grid.Column="0"
                     Margin="{StaticResource Margin4}"
                     VerticalAlignment="Center"
-                    Text="{x:Static resx:ResUI.LvRemarks}" />
+                    Text="{DynamicResource DicodeLoc.LvRemarks}" />
 
                 <TextBox
                     x:Name="txtRemarks"
@@ -62,14 +62,14 @@
                     Grid.Column="0"
                     Margin="{StaticResource Margin4}"
                     VerticalAlignment="Center"
-                    Text="{x:Static resx:ResUI.LvUrl}" />
+                    Text="{DynamicResource DicodeLoc.LvUrl}" />
                 <TextBox
                     x:Name="txtUrl"
                     Grid.Row="2"
                     Grid.Column="1"
                     Margin="{StaticResource Margin4}"
                     VerticalAlignment="Center"
-                    PlaceholderText="{x:Static resx:ResUI.SubUrlTips}"
+                    PlaceholderText="{DynamicResource DicodeLoc.SubUrlTips}"
                     TextWrapping="Wrap" />
                 <Button
                     Grid.Row="2"
@@ -90,7 +90,7 @@
                                 <TextBlock
                                     Margin="{StaticResource Margin4}"
                                     VerticalAlignment="Center"
-                                    Text="{x:Static resx:ResUI.LvMoreUrl}" />
+                                    Text="{DynamicResource DicodeLoc.LvMoreUrl}" />
                                 <TextBox
                                     x:Name="txtMoreUrl"
                                     Width="400"
@@ -100,7 +100,7 @@
                                     VerticalAlignment="Center"
                                     Classes="TextArea"
                                     MinLines="4"
-                                    PlaceholderText="{x:Static resx:ResUI.SubUrlTips}"
+                                    PlaceholderText="{DynamicResource DicodeLoc.SubUrlTips}"
                                     TextWrapping="Wrap" />
                             </StackPanel>
                         </Flyout>
@@ -112,7 +112,7 @@
                     Grid.Column="0"
                     Margin="{StaticResource Margin4}"
                     VerticalAlignment="Center"
-                    Text="{x:Static resx:ResUI.LvEnabled}" />
+                    Text="{DynamicResource DicodeLoc.LvEnabled}" />
 
                 <DockPanel
                     Grid.Row="3"
@@ -130,13 +130,13 @@
                         Margin="{StaticResource Margin4}"
                         VerticalAlignment="Center"
                         DockPanel.Dock="Right"
-                        PlaceholderText="{x:Static resx:ResUI.SubUrlTips}" />
+                        PlaceholderText="{DynamicResource DicodeLoc.SubUrlTips}" />
 
                     <TextBlock
                         Margin="{StaticResource Margin4}"
                         HorizontalAlignment="Center"
                         VerticalAlignment="Center"
-                        Text="{x:Static resx:ResUI.LvAutoUpdateInterval}" />
+                        Text="{DynamicResource DicodeLoc.LvAutoUpdateInterval}" />
                 </DockPanel>
 
                 <TextBlock
@@ -144,42 +144,42 @@
                     Grid.Column="0"
                     Margin="{StaticResource Margin4}"
                     VerticalAlignment="Center"
-                    Text="{x:Static resx:ResUI.LvFilter}" />
+                    Text="{DynamicResource DicodeLoc.LvFilter}" />
                 <TextBox
                     x:Name="txtFilter"
                     Grid.Row="5"
                     Grid.Column="1"
                     Margin="{StaticResource Margin4}"
                     VerticalAlignment="Center"
-                    PlaceholderText="{x:Static resx:ResUI.SubUrlTips}" />
+                    PlaceholderText="{DynamicResource DicodeLoc.SubUrlTips}" />
 
                 <TextBlock
                     Grid.Row="6"
                     Grid.Column="0"
                     Margin="{StaticResource Margin4}"
                     VerticalAlignment="Center"
-                    Text="{x:Static resx:ResUI.LvConvertTarget}" />
+                    Text="{DynamicResource DicodeLoc.LvConvertTarget}" />
                 <ComboBox
                     x:Name="cmbConvertTarget"
                     Grid.Row="6"
                     Grid.Column="1"
                     Width="200"
                     Margin="{StaticResource Margin4}"
-                    ToolTip.Tip="{x:Static resx:ResUI.LvConvertTargetTip}" />
+                    ToolTip.Tip="{DynamicResource DicodeLoc.LvConvertTargetTip}" />
 
                 <TextBlock
                     Grid.Row="7"
                     Grid.Column="0"
                     Margin="{StaticResource Margin4}"
                     VerticalAlignment="Center"
-                    Text="{x:Static resx:ResUI.LvUserAgent}" />
+                    Text="{DynamicResource DicodeLoc.LvUserAgent}" />
                 <TextBox
                     x:Name="txtUserAgent"
                     Grid.Row="7"
                     Grid.Column="1"
                     Margin="{StaticResource Margin4}"
                     VerticalAlignment="Center"
-                    PlaceholderText="{x:Static resx:ResUI.SubUrlTips}"
+                    PlaceholderText="{DynamicResource DicodeLoc.SubUrlTips}"
                     TextWrapping="Wrap" />
 
                 <TextBlock
@@ -187,7 +187,7 @@
                     Grid.Column="0"
                     Margin="{StaticResource Margin4}"
                     VerticalAlignment="Center"
-                    Text="{x:Static resx:ResUI.LvSort}" />
+                    Text="{DynamicResource DicodeLoc.LvSort}" />
                 <TextBox
                     x:Name="txtSort"
                     Grid.Row="8"
@@ -201,47 +201,47 @@
                     Grid.Column="0"
                     Margin="{StaticResource Margin4}"
                     VerticalAlignment="Center"
-                    Text="{x:Static resx:ResUI.LvPrevProfile}" />
+                    Text="{DynamicResource DicodeLoc.LvPrevProfile}" />
                 <TextBox
                     x:Name="txtPrevProfile"
                     Grid.Row="9"
                     Grid.Column="1"
                     Margin="{StaticResource Margin4}"
                     VerticalAlignment="Center"
-                    PlaceholderText="{x:Static resx:ResUI.LvPrevProfileTip}" />
+                    PlaceholderText="{DynamicResource DicodeLoc.LvPrevProfileTip}" />
                 <Button
                     x:Name="btnSelectPrevProfile"
                     Grid.Row="9"
                     Grid.Column="2"
                     Margin="{StaticResource Margin4}"
-                    Content="{x:Static resx:ResUI.TbSelectProfile}" />
+                    Content="{DynamicResource DicodeLoc.TbSelectProfile}" />
 
                 <TextBlock
                     Grid.Row="10"
                     Grid.Column="0"
                     Margin="{StaticResource Margin4}"
                     VerticalAlignment="Center"
-                    Text="{x:Static resx:ResUI.LvNextProfile}" />
+                    Text="{DynamicResource DicodeLoc.LvNextProfile}" />
                 <TextBox
                     x:Name="txtNextProfile"
                     Grid.Row="10"
                     Grid.Column="1"
                     Margin="{StaticResource Margin4}"
                     VerticalAlignment="Center"
-                    PlaceholderText="{x:Static resx:ResUI.LvPrevProfileTip}" />
+                    PlaceholderText="{DynamicResource DicodeLoc.LvPrevProfileTip}" />
                 <Button
                     x:Name="btnSelectNextProfile"
                     Grid.Row="10"
                     Grid.Column="2"
                     Margin="{StaticResource Margin4}"
-                    Content="{x:Static resx:ResUI.TbSelectProfile}" />
+                    Content="{DynamicResource DicodeLoc.TbSelectProfile}" />
 
                 <TextBlock
                     Grid.Row="11"
                     Grid.Column="0"
                     Margin="{StaticResource Margin4}"
                     VerticalAlignment="Center"
-                    Text="{x:Static resx:ResUI.LvCustomCoreType}" />
+                    Text="{DynamicResource DicodeLoc.LvCustomCoreType}" />
                 <ComboBox
                     x:Name="cmbCustomCoreType"
                     Grid.Row="11"
@@ -255,7 +255,7 @@
                     Grid.Column="0"
                     Margin="{StaticResource Margin4}"
                     VerticalAlignment="Center"
-                    Text="{x:Static resx:ResUI.TbPreSocksPort4Sub}" />
+                    Text="{DynamicResource DicodeLoc.TbPreSocksPort4Sub}" />
                 <TextBox
                     x:Name="txtPreSocksPort"
                     Grid.Row="12"
@@ -263,15 +263,15 @@
                     Width="200"
                     Margin="{StaticResource Margin4}"
                     HorizontalAlignment="Left"
-                    PlaceholderText="{x:Static resx:ResUI.TipPreSocksPort}"
-                    ToolTip.Tip="{x:Static resx:ResUI.TipPreSocksPort}" />
+                    PlaceholderText="{DynamicResource DicodeLoc.TipPreSocksPort}"
+                    ToolTip.Tip="{DynamicResource DicodeLoc.TipPreSocksPort}" />
 
                 <TextBlock
                     Grid.Row="13"
                     Grid.Column="0"
                     Margin="{StaticResource Margin4}"
                     VerticalAlignment="Center"
-                    Text="{x:Static resx:ResUI.LvMemo}" />
+                    Text="{DynamicResource DicodeLoc.LvMemo}" />
                 <TextBox
                     x:Name="txtMemo"
                     Grid.Row="13"

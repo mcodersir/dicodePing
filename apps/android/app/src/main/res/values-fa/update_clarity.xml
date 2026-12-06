@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dicode_optional_full_installed">نسخهٔ کامل نصب است. فایل دیگری لازم نیست.</string>
+    <string name="dicode_optional_install_explainer">هسته‌های sing-box و Aether با هم در بستهٔ کامل و امضاشده هستند. در این نسخهٔ اندروید جداگانه دریافت نمی‌شوند. برای افزودن آن‌ها بستهٔ کامل را روی برنامهٔ فعلی نصب کنید؛ برنامه را حذف نکنید.</string>
+    <string name="dicode_optional_open_installer">باز کردن نصب‌کنندهٔ اندروید</string>
+    <string name="dicode_optional_retry">تلاش دوباره برای دانلود بستهٔ کامل</string>
+    <string name="dicode_optional_download_full">دانلود بستهٔ کامل APK</string>
+    <string name="dicode_optional_progress">دانلود شده: ٪%1$d</string>
+    <string name="dicode_optional_ready">فایل آماده است. اگر اندروید مجوز نصب خواست، پس از دادن مجوز به این صفحه برگردید و دوباره روی دکمه بزنید.</string>
+    <string name="dicode_app_release_updates">به‌روزرسانی نسخهٔ برنامه</string>
+    <string name="dicode_app_release_updates_summary">وجود نسخهٔ جدیدتر را در GitHub بررسی کنید. افزودن هسته‌های اختیاری شمارهٔ نسخهٔ برنامه را تغییر نمی‌دهد.</string>
+    <string name="dicode_preview_updates_summary">نسخه‌های آزمایشی که ممکن است پایداری کمتری داشته باشند نیز بررسی می‌شوند.</string>
+    <string name="dicode_update_in_progress">در حال بررسی به‌روزرسانی…</string>
+    <string name="dicode_optional_core_installed">%1$s · نصب شده</string>
+    <string name="dicode_optional_core_in_full">%1$s · در بستهٔ کامل</string>
+    <string name="dicode_optional_cancel">لغو دریافت</string>
+    <string name="dicode_optional_canceling">در حال لغو…</string>
+    <string name="dicode_optional_canceled">دریافت لغو شد؛ برنامهٔ نصب‌شده تغییر نکرد.</string>
+    <string name="dicode_optional_cancel_failed">لغو دریافت انجام نشد. دوباره تلاش کنید.</string>
+    <string name="dicode_optional_rejected">فایل با برنامهٔ نصب‌شده سازگار نبود یا هر دو هسته را نداشت. نصب‌کننده باز نشد.</string>
+</resources>

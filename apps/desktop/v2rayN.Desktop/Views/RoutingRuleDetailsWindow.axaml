@@ -1,13 +1,13 @@
 <Window
+    FlowDirection="{DynamicResource DicodeLoc.FlowDirection}"
     x:Class="v2rayN.Desktop.Views.RoutingRuleDetailsWindow"
     xmlns="https://github.com/avaloniaui"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:dd="clr-namespace:v2rayN.Desktop.DesignData"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-    xmlns:resx="clr-namespace:ServiceLib.Resx;assembly=ServiceLib"
     xmlns:vms="clr-namespace:ServiceLib.ViewModels;assembly=ServiceLib"
-    Title="{x:Static resx:ResUI.menuRoutingRuleDetailsSetting}"
+    Title="{DynamicResource DicodeLoc.menuRoutingRuleDetailsSetting}"
     Width="900"
     Height="600"
     x:DataType="vms:RoutingRuleDetailsViewModel"
@@ -26,7 +26,7 @@
                 Grid.Column="0"
                 Margin="{StaticResource Margin4}"
                 VerticalAlignment="Center"
-                Text="{x:Static resx:ResUI.LvRemarks}" />
+                Text="{DynamicResource DicodeLoc.LvRemarks}" />
             <TextBox
                 x:Name="txtRemarks"
                 Grid.Row="0"
@@ -54,7 +54,7 @@
                 Grid.Column="0"
                 Margin="{StaticResource Margin4}"
                 VerticalAlignment="Center"
-                Text="{x:Static resx:ResUI.TbRuleType}" />
+                Text="{DynamicResource DicodeLoc.TbRuleType}" />
             <ComboBox
                 x:Name="cmbRuleType"
                 Grid.Row="1"
@@ -68,7 +68,7 @@
                 Margin="{StaticResource Margin4}"
                 HorizontalAlignment="Left"
                 VerticalAlignment="Center"
-                Text="{x:Static resx:ResUI.TbRuleTypeTips}"
+                Text="{DynamicResource DicodeLoc.TbRuleTypeTips}"
                 TextWrapping="Wrap" />
 
             <TextBlock
@@ -94,10 +94,10 @@
                 <Button
                     x:Name="btnSelectProfile"
                     Margin="0,0,8,0"
-                    Content="{x:Static resx:ResUI.TbSelectProfile}" />
+                    Content="{DynamicResource DicodeLoc.TbSelectProfile}" />
                 <TextBlock
                     VerticalAlignment="Center"
-                    Text="{x:Static resx:ResUI.TbRuleOutboundTagTip}"
+                    Text="{DynamicResource DicodeLoc.TbRuleOutboundTagTip}"
                     TextWrapping="Wrap" />
             </StackPanel>
 
@@ -120,7 +120,7 @@
                 Margin="{StaticResource Margin4}"
                 HorizontalAlignment="Left"
                 VerticalAlignment="Center"
-                Text="{x:Static resx:ResUI.TbRuleMatchingTips}"
+                Text="{DynamicResource DicodeLoc.TbRuleMatchingTips}"
                 TextWrapping="Wrap" />
 
             <TextBlock
@@ -144,7 +144,7 @@
                 VerticalAlignment="Center"
                 TextWrapping="Wrap">
                 <HyperlinkButton Classes="WithIcon" Click="linkRuleobjectDoc_Click">
-                    <TextBlock Text="{x:Static resx:ResUI.TbRuleobjectDoc}" />
+                    <TextBlock Text="{DynamicResource DicodeLoc.TbRuleobjectDoc}" />
                 </HyperlinkButton>
             </TextBlock>
 
@@ -167,7 +167,7 @@
                 Margin="{StaticResource Margin4}"
                 HorizontalAlignment="Left"
                 VerticalAlignment="Center"
-                Text="{x:Static resx:ResUI.TbRoutingInboundTagTips}"
+                Text="{DynamicResource DicodeLoc.TbRoutingInboundTagTips}"
                 TextWrapping="Wrap" />
 
             <TextBlock
@@ -189,7 +189,7 @@
                 Margin="{StaticResource Margin4}"
                 HorizontalAlignment="Left"
                 VerticalAlignment="Center"
-                Text="{x:Static resx:ResUI.TbRoutingTips}"
+                Text="{DynamicResource DicodeLoc.TbRoutingTips}"
                 TextWrapping="Wrap" />
         </Grid>
 
@@ -203,19 +203,19 @@
                 HorizontalAlignment="Center"
                 VerticalAlignment="Center">
                 <CheckBox x:Name="chkAutoSort">
-                    <TextBlock Text="{x:Static resx:ResUI.TbAutoSort}" />
+                    <TextBlock Text="{DynamicResource DicodeLoc.TbAutoSort}" />
                 </CheckBox>
             </StackPanel>
             <Button
                 x:Name="btnSave"
                 Width="100"
-                Content="{x:Static resx:ResUI.TbConfirm}"
+                Content="{DynamicResource DicodeLoc.TbConfirm}"
                 IsDefault="True" />
             <Button
                 x:Name="btnCancel"
                 Width="100"
                 Margin="{StaticResource MarginLr8}"
-                Content="{x:Static resx:ResUI.TbCancel}"
+                Content="{DynamicResource DicodeLoc.TbCancel}"
                 IsCancel="True" />
         </StackPanel>
 
@@ -224,7 +224,7 @@
                 Grid.Column="0"
                 BorderBrush="Gray"
                 BorderThickness="1"
-                Header="{x:Static resx:ResUI.TbRoutingRuleDomain}">
+                Header="{DynamicResource DicodeLoc.TbRoutingRuleDomain}">
                 <TextBox
                     Name="txtDomain"
                     VerticalAlignment="Stretch"
@@ -237,7 +237,7 @@
                 Grid.Column="2"
                 BorderBrush="Gray"
                 BorderThickness="1"
-                Header="{x:Static resx:ResUI.TbRoutingRuleIP}">
+                Header="{DynamicResource DicodeLoc.TbRoutingRuleIP}">
                 <TextBox
                     Name="txtIP"
                     VerticalAlignment="Stretch"
@@ -250,7 +250,7 @@
                 Grid.Column="4"
                 BorderBrush="Gray"
                 BorderThickness="1"
-                Header="{x:Static resx:ResUI.TbRoutingRuleProcess}">
+                Header="{DynamicResource DicodeLoc.TbRoutingRuleProcess}">
                 <TextBox
                     Name="txtProcess"
                     VerticalAlignment="Stretch"

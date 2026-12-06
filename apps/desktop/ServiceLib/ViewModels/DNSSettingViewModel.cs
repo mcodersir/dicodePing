@@ -7,7 +7,6 @@ public partial class DNSSettingViewModel : MyReactiveObject, ICloseable
     [Reactive] public partial bool UseSystemHosts { get; set; }
     [Reactive] public partial bool AddCommonHosts { get; set; }
     [Reactive] public partial bool FakeIP { get; set; }
-    [Reactive] public partial string FakeIPRange { get; set; }
     [Reactive] public partial bool BlockBindingQuery { get; set; }
     [Reactive] public partial string DirectDNS { get; set; }
     [Reactive] public partial string RemoteDNS { get; set; }
@@ -40,9 +39,16 @@ public partial class DNSSettingViewModel : MyReactiveObject, ICloseable
     public ReactiveCommand<RxVoid, RxVoid> ImportDefConfig4V2rayCompatibleCmd { get; }
     public ReactiveCommand<RxVoid, RxVoid> ImportDefConfig4SingboxCompatibleCmd { get; }
 
-    public DNSSettingViewModel()
+    [Reactive] public partial string FakeIPRange { get; set; }
+
+    public DNSSettingViewModel() : this(AppManager.Instance.Config)
     {
-        _config = AppManager.Instance.Config;
+        _ = LoadCustomDnsAsync();
+    }
+
+    internal DNSSettingViewModel(Config config)
+    {
+        _config = config;
         SaveCmd = ReactiveCommand.CreateFromTask(SaveSettingAsync);
 
         ImportDefConfig4V2rayCompatibleCmd = ReactiveCommand.CreateFromTask(async () =>
@@ -62,17 +68,11 @@ public partial class DNSSettingViewModel : MyReactiveObject, ICloseable
         this.WhenAnyValue(x => x.RayCustomDNSEnableCompatible, x => x.SBCustomDNSEnableCompatible)
             .Subscribe(_ => this.RaisePropertyChanged(nameof(IsSimpleDNSEnabled)));
 
-        _ = Init();
-    }
-
-    private async Task Init()
-    {
-        _config = AppManager.Instance.Config;
         var item = _config.SimpleDNSItem;
         UseSystemHosts = item.UseSystemHosts ?? false;
         AddCommonHosts = item.AddCommonHosts ?? false;
         FakeIP = item.FakeIP ?? false;
-        FakeIPRange = item.FakeIPRange ?? string.Empty;
+        FakeIPRange = item.FakeIPRange ?? "198.18.0.0/15";
         BlockBindingQuery = item.BlockBindingQuery ?? false;
         DirectDNS = item.DirectDNS ?? string.Empty;
         RemoteDNS = item.RemoteDNS ?? string.Empty;
@@ -85,6 +85,10 @@ public partial class DNSSettingViewModel : MyReactiveObject, ICloseable
         ParallelQuery = item.ParallelQuery ?? false;
         ServeStale = item.ServeStale ?? false;
         EnableHappyEyeballs = item.EnableHappyEyeballs ?? false;
+    }
+
+    private async Task LoadCustomDnsAsync()
+    {
         var item1 = await AppManager.Instance.GetDNSItem(ECoreType.Xray);
         RayCustomDNSEnableCompatible = item1.Enabled;
         UseSystemHostsCompatible = item1.UseSystemHosts;
@@ -103,6 +107,14 @@ public partial class DNSSettingViewModel : MyReactiveObject, ICloseable
 
     private async Task SaveSettingAsync()
     {
+        if (!IsValidXrayDns(NormalDNSCompatible) || !IsValidXrayDns(TunDNSCompatible) ||
+            !TryReadSingboxDns(NormalDNS2Compatible, out var singboxNormal) ||
+            !TryReadSingboxDns(TunDNS2Compatible, out var singboxTun))
+        {
+            NoticeManager.Instance.Enqueue(ResUI.FillCorrectDNSText);
+            return;
+        }
+
         _config.SimpleDNSItem.UseSystemHosts = UseSystemHosts;
         _config.SimpleDNSItem.AddCommonHosts = AddCommonHosts;
         _config.SimpleDNSItem.FakeIP = FakeIP;
@@ -119,58 +131,6 @@ public partial class DNSSettingViewModel : MyReactiveObject, ICloseable
         _config.SimpleDNSItem.ParallelQuery = ParallelQuery;
         _config.SimpleDNSItem.ServeStale = ServeStale;
         _config.SimpleDNSItem.EnableHappyEyeballs = EnableHappyEyeballs;
-        if (NormalDNSCompatible.IsNotEmpty())
-        {
-            var obj = JsonUtils.ParseJson(NormalDNSCompatible);
-            if (obj != null && obj["servers"] != null)
-            {
-            }
-            else
-            {
-                if (NormalDNSCompatible.Contains('{') || NormalDNSCompatible.Contains('}'))
-                {
-                    NoticeManager.Instance.Enqueue(ResUI.FillCorrectDNSText);
-                    return;
-                }
-            }
-        }
-        if (TunDNSCompatible.IsNotEmpty())
-        {
-            var obj = JsonUtils.ParseJson(TunDNSCompatible);
-            if (obj != null && obj["servers"] != null)
-            {
-            }
-            else
-            {
-                if (TunDNSCompatible.Contains('{') || TunDNSCompatible.Contains('}'))
-                {
-                    NoticeManager.Instance.Enqueue(ResUI.FillCorrectDNSText);
-                    return;
-                }
-            }
-        }
-        if (NormalDNS2Compatible.IsNotEmpty())
-        {
-            var obj2 = JsonUtils.Deserialize<Dns4Sbox>(NormalDNS2Compatible);
-            if (obj2 == null
-                || obj2.servers.Count == 0
-                || obj2.servers.Any(s => s.type.IsNullOrEmpty()))
-            {
-                NoticeManager.Instance.Enqueue(ResUI.FillCorrectDNSText);
-                return;
-            }
-        }
-        if (TunDNS2Compatible.IsNotEmpty())
-        {
-            var obj2 = JsonUtils.Deserialize<Dns4Sbox>(TunDNS2Compatible);
-            if (obj2 == null
-                || obj2.servers.Count == 0
-                || obj2.servers.Any(s => s.type.IsNullOrEmpty()))
-            {
-                NoticeManager.Instance.Enqueue(ResUI.FillCorrectDNSText);
-                return;
-            }
-        }
 
         var item1 = await AppManager.Instance.GetDNSItem(ECoreType.Xray);
         item1.Enabled = RayCustomDNSEnableCompatible;
@@ -185,11 +145,37 @@ public partial class DNSSettingViewModel : MyReactiveObject, ICloseable
         item2.Enabled = SBCustomDNSEnableCompatible;
         item2.DomainStrategy4Freedom = DomainStrategy4Freedom2Compatible;
         item2.DomainDNSAddress = DomainDNSAddress2Compatible;
-        item2.NormalDNS = JsonUtils.Serialize(JsonUtils.Deserialize<Dns4Sbox>(NormalDNS2Compatible));
-        item2.TunDNS = JsonUtils.Serialize(JsonUtils.Deserialize<Dns4Sbox>(TunDNS2Compatible));
+        item2.NormalDNS = JsonUtils.Serialize(singboxNormal);
+        item2.TunDNS = JsonUtils.Serialize(singboxTun);
         await ConfigHandler.SaveDNSItems(_config, item2);
 
         await ConfigHandler.SaveConfig(_config);
         RequestClose?.Invoke(this, EventArgs.Empty);
+    }
+
+    internal static bool IsValidXrayDns(string? text)
+    {
+        if (string.IsNullOrWhiteSpace(text))
+        {
+            return true;
+        }
+
+        var dns = JsonUtils.Deserialize<JsonElement>(text);
+        return dns.ValueKind switch
+        {
+            JsonValueKind.Object => dns.TryGetProperty("servers", out var servers)
+                && servers.ValueKind == JsonValueKind.Array
+                && servers.EnumerateArray().All(server => server.ValueKind is JsonValueKind.String or JsonValueKind.Object),
+            // Preserve blank settings (built-in defaults) and plain comma-separated DNS addresses.
+            JsonValueKind.Undefined or JsonValueKind.Null => !text.Contains('{') && !text.Contains('}'),
+            _ => false,
+        };
+    }
+
+    internal static bool TryReadSingboxDns(string? text, out Dns4Sbox? dns)
+    {
+        dns = JsonUtils.Deserialize<Dns4Sbox>(text);
+        return string.IsNullOrWhiteSpace(text) || (dns?.servers is { Count: > 0 } servers
+            && servers.All(server => !string.IsNullOrWhiteSpace(server?.type)));
     }
 }

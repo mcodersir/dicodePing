@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>ir.dicode.ping</id>
+  <name>DicodePing</name>
+  <summary>Manage VPN profiles and check connection quality</summary>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>GPL-3.0-only</project_license>
+  <developer id="com.github.mcodersir">
+    <name>DicodePing contributors</name>
+  </developer>
+  <description>
+    <p>DicodePing is a graphical VPN client for organizing subscription and connection profiles. It measures latency, displays connection status, and lets you choose which route to use.</p>
+    <p>The graphical interface runs as a regular user. It asks for system authorization separately when a connection requires control of the network interface.</p>
+  </description>
+  <launchable type="desktop-id">ir.dicode.ping.desktop</launchable>
+  <url type="homepage">https://mcodersir.github.io/dicodePing/</url>
+  <url type="bugtracker">https://github.com/mcodersir/dicodePing/issues</url>
+  <categories><category>Network</category></categories>
+  <releases>
+    <release version="5.1.0" date="2026-12-03" type="stable">
+      <url type="details">https://github.com/mcodersir/dicodePing/releases/tag/v5.1.0</url>
+    </release>
+  </releases>
+  <content_rating type="oars-1.1"/>
+</component>

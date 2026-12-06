@@ -1,14 +1,14 @@
 <Window
+    FlowDirection="{DynamicResource DicodeLoc.FlowDirection}"
     x:Class="v2rayN.Desktop.Views.FullConfigTemplateWindow"
     xmlns="https://github.com/avaloniaui"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:dd="clr-namespace:v2rayN.Desktop.DesignData"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-    xmlns:resx="clr-namespace:ServiceLib.Resx;assembly=ServiceLib"
     xmlns:views="clr-namespace:v2rayN.Desktop.Views"
     xmlns:vms="clr-namespace:ServiceLib.ViewModels;assembly=ServiceLib"
-    Title="{x:Static resx:ResUI.menuFullConfigTemplate}"
+    Title="{DynamicResource DicodeLoc.menuFullConfigTemplate}"
     Width="900"
     Height="600"
     x:DataType="vms:FullConfigTemplateViewModel"
@@ -25,18 +25,18 @@
             <Button
                 x:Name="btnSave"
                 Width="100"
-                Content="{x:Static resx:ResUI.TbConfirm}"
+                Content="{DynamicResource DicodeLoc.TbConfirm}"
                 IsDefault="True" />
             <Button
                 x:Name="btnCancel"
                 Width="100"
                 Margin="{StaticResource MarginLr8}"
-                Content="{x:Static resx:ResUI.TbCancel}"
+                Content="{DynamicResource DicodeLoc.TbCancel}"
                 IsCancel="True" />
         </StackPanel>
 
         <TabControl HorizontalContentAlignment="Stretch">
-            <TabItem HorizontalAlignment="Left" Header="{x:Static resx:ResUI.TbRayFullConfigTemplate}">
+            <TabItem HorizontalAlignment="Left" Header="{DynamicResource DicodeLoc.TbRayFullConfigTemplate}">
                 <DockPanel Margin="{StaticResource Margin4}">
                     <Grid DockPanel.Dock="Top" RowDefinitions="Auto,Auto,Auto">
 
@@ -44,7 +44,7 @@
                             Grid.Row="0"
                             Margin="{StaticResource Margin4}"
                             VerticalAlignment="Center"
-                            Text="{x:Static resx:ResUI.TbFullConfigTemplateDesc}"
+                            Text="{DynamicResource DicodeLoc.TbFullConfigTemplateDesc}"
                             TextWrapping="Wrap" />
 
                         <TextBlock
@@ -52,7 +52,7 @@
                             Margin="{StaticResource Margin4}"
                             VerticalAlignment="Center">
                             <HyperlinkButton Classes="WithIcon" Click="linkFullConfigTemplateDoc_Click">
-                                <TextBlock Text="{x:Static resx:ResUI.TbRayFullConfigTemplateDesc}" />
+                                <TextBlock Text="{DynamicResource DicodeLoc.TbRayFullConfigTemplateDesc}" />
                             </HyperlinkButton>
                         </TextBlock>
 
@@ -60,7 +60,7 @@
                             <TextBlock
                                 Margin="{StaticResource Margin4}"
                                 VerticalAlignment="Center"
-                                Text="{x:Static resx:ResUI.TbFullConfigTemplateEnable}" />
+                                Text="{DynamicResource DicodeLoc.TbFullConfigTemplateEnable}" />
                             <ToggleSwitch
                                 x:Name="rayFullConfigTemplateEnable"
                                 Margin="{StaticResource Margin4}"
@@ -73,7 +73,7 @@
                             <TextBlock
                                 Margin="{StaticResource Margin4}"
                                 VerticalAlignment="Center"
-                                Text="{x:Static resx:ResUI.TbAddProxyProtocolOutboundOnly}" />
+                                Text="{DynamicResource DicodeLoc.TbAddProxyProtocolOutboundOnly}" />
                             <ToggleSwitch
                                 x:Name="togAddProxyProtocolOutboundOnly4Ray"
                                 Margin="{StaticResource Margin4}"
@@ -84,7 +84,7 @@
                             <TextBlock
                                 Margin="{StaticResource Margin4}"
                                 VerticalAlignment="Center"
-                                Text="{x:Static resx:ResUI.TbSetUpstreamProxyDetour}" />
+                                Text="{DynamicResource DicodeLoc.TbSetUpstreamProxyDetour}" />
                             <TextBox
                                 x:Name="txtProxyDetour4Ray"
                                 Width="200"
@@ -114,7 +114,7 @@
                     </Grid>
                 </DockPanel>
             </TabItem>
-            <TabItem HorizontalAlignment="Left" Header="{x:Static resx:ResUI.TbSBFullConfigTemplate}">
+            <TabItem HorizontalAlignment="Left" Header="{DynamicResource DicodeLoc.TbSBFullConfigTemplate}">
                 <DockPanel Margin="{StaticResource Margin4}">
                     <Grid DockPanel.Dock="Top" RowDefinitions="Auto,Auto,Auto">
 
@@ -122,7 +122,7 @@
                             Grid.Row="0"
                             Margin="{StaticResource Margin4}"
                             VerticalAlignment="Center"
-                            Text="{x:Static resx:ResUI.TbFullConfigTemplateDesc}"
+                            Text="{DynamicResource DicodeLoc.TbFullConfigTemplateDesc}"
                             TextWrapping="Wrap" />
 
                         <TextBlock
@@ -130,7 +130,7 @@
                             Margin="{StaticResource Margin4}"
                             VerticalAlignment="Center">
                             <HyperlinkButton Classes="WithIcon" Click="linkFullConfigTemplateDoc_Click">
-                                <TextBlock Text="{x:Static resx:ResUI.TbSBFullConfigTemplateDesc}" />
+                                <TextBlock Text="{DynamicResource DicodeLoc.TbSBFullConfigTemplateDesc}" />
                             </HyperlinkButton>
                         </TextBlock>
 
@@ -138,7 +138,7 @@
                             <TextBlock
                                 Margin="{StaticResource Margin4}"
                                 VerticalAlignment="Center"
-                                Text="{x:Static resx:ResUI.TbFullConfigTemplateEnable}" />
+                                Text="{DynamicResource DicodeLoc.TbFullConfigTemplateEnable}" />
                             <ToggleSwitch
                                 x:Name="sbFullConfigTemplateEnable"
                                 Margin="{StaticResource Margin4}"
@@ -151,7 +151,7 @@
                             <TextBlock
                                 Margin="{StaticResource Margin4}"
                                 VerticalAlignment="Center"
-                                Text="{x:Static resx:ResUI.TbAddProxyProtocolOutboundOnly}" />
+                                Text="{DynamicResource DicodeLoc.TbAddProxyProtocolOutboundOnly}" />
                             <ToggleSwitch
                                 x:Name="togAddProxyProtocolOutboundOnly4Singbox"
                                 Margin="{StaticResource Margin4}"
@@ -162,7 +162,7 @@
                             <TextBlock
                                 Margin="{StaticResource Margin4}"
                                 VerticalAlignment="Center"
-                                Text="{x:Static resx:ResUI.TbSetUpstreamProxyDetour}" />
+                                Text="{DynamicResource DicodeLoc.TbSetUpstreamProxyDetour}" />
                             <TextBox
                                 x:Name="txtProxyDetour4Singbox"
                                 Width="200"

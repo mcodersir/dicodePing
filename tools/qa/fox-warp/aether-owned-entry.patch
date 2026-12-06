@@ -1,0 +1,414 @@
+diff --git a/aether/Cargo.lock b/aether/Cargo.lock
+index a28a67c..91a62da 100644
+--- a/aether/Cargo.lock
++++ b/aether/Cargo.lock
+@@ -42,6 +42,7 @@ dependencies = [
+  "boringtun",
+  "brotli-decompressor",
+  "bytes",
++ "cc",
+  "chacha20poly1305",
+  "chrono",
+  "env_logger",
+diff --git a/aether/Cargo.toml b/aether/Cargo.toml
+index b56cba2..8c76e3b 100644
+--- a/aether/Cargo.toml
++++ b/aether/Cargo.toml
+@@ -61,8 +61,12 @@ tokio-util = { version = "0.7", features = ["compat"], optional = true }
+ liblzma = { version = "0.4", features = ["static"], optional = true }
+ tracing-subscriber = { version = "0.3", default-features = false, features = ["fmt", "env-filter", "ansi"], optional = true }
+ 
++[build-dependencies]
++cc = { version = "1", optional = true }
++
+ [features]
+ default = []
++fox-owned-entry = ["dep:cc"]
+ tor = ["dep:arti-client", "dep:tor-chanmgr", "dep:tor-rtcompat", "dep:tokio-util", "dep:liblzma", "dep:tracing-subscriber"]
+ 
+ [profile.release]
+diff --git a/aether/build.rs b/aether/build.rs
+new file mode 100644
+index 0000000..3e81d3d
+--- /dev/null
++++ b/aether/build.rs
+@@ -0,0 +1,10 @@
++fn main() {
++    println!("cargo:rerun-if-changed=native/protect_client.c");
++    println!("cargo:rerun-if-changed=native/protect_client.h");
++    #[cfg(feature = "fox-owned-entry")]
++    if matches!(std::env::var("CARGO_CFG_TARGET_OS").as_deref(), Ok("android" | "linux")) {
++        cc::Build::new().file("native/protect_client.c")
++            .flag_if_supported("-std=c17").warnings_into_errors(true)
++            .compile("aether_fox_protect_client");
++    }
++}
+diff --git a/aether/native/protect_client.c b/aether/native/protect_client.c
+new file mode 100644
+index 0000000..dca353b
+--- /dev/null
++++ b/aether/native/protect_client.c
+@@ -0,0 +1,62 @@
++#define _GNU_SOURCE
++#include "protect_client.h"
++
++#include <errno.h>
++#include <stddef.h>
++#include <string.h>
++#include <sys/socket.h>
++#include <sys/time.h>
++#include <sys/un.h>
++#include <unistd.h>
++
++enum { REQUEST = 0x41, PROTECTED = 0x43 };
++static const char prefix[] = "dicode-fox-protect-";
++
++static int unconnected_ip_socket(int fd) {
++    struct sockaddr_storage addr;
++    socklen_t len = sizeof(addr);
++    if (fd < 0 || getsockname(fd, (struct sockaddr *)&addr, &len) != 0 ||
++        (addr.ss_family != AF_INET && addr.ss_family != AF_INET6)) return 0;
++    len = sizeof(addr);
++    return getpeername(fd, (struct sockaddr *)&addr, &len) != 0 && errno == ENOTCONN;
++}
++
++int fox_protect_gateway_fd(const char *broker_name, pid_t broker_pid, int gateway_fd) {
++    struct sockaddr_un addr = {.sun_family = AF_UNIX};
++    if (broker_pid <= 0 || broker_name == NULL ||
++        strncmp(broker_name, prefix, sizeof(prefix)-1) != 0 || !unconnected_ip_socket(gateway_fd)) return 0;
++    size_t name_len = strnlen(broker_name, sizeof(addr.sun_path));
++    if (name_len != sizeof(prefix)-1+36 || name_len >= sizeof(addr.sun_path)) return 0;
++    memcpy(addr.sun_path + 1, broker_name, name_len);
++
++    int control = socket(AF_UNIX, SOCK_STREAM | SOCK_CLOEXEC, 0);
++    if (control < 0) return 0;
++    int success = 0;
++    const struct timeval timeout = {.tv_sec = 1};
++    if (setsockopt(control, SOL_SOCKET, SO_RCVTIMEO, &timeout, sizeof(timeout)) != 0 ||
++        setsockopt(control, SOL_SOCKET, SO_SNDTIMEO, &timeout, sizeof(timeout)) != 0 ||
++        connect(control, (struct sockaddr *)&addr,
++                (socklen_t)(offsetof(struct sockaddr_un, sun_path)+1+name_len)) != 0) goto out;
++    struct ucred owner;
++    socklen_t owner_len = sizeof(owner);
++    if (getsockopt(control,SOL_SOCKET,SO_PEERCRED,&owner,&owner_len) != 0 ||
++        owner_len != sizeof(owner) || owner.pid != broker_pid || owner.uid != getuid()) goto out;
++
++    unsigned char request = REQUEST;
++    struct iovec payload = {&request, 1};
++    union { struct cmsghdr align; unsigned char data[CMSG_SPACE(sizeof(int))]; } rights = {0};
++    struct msghdr message = {.msg_iov=&payload,.msg_iovlen=1,
++                             .msg_control=rights.data,.msg_controllen=sizeof(rights.data)};
++    struct cmsghdr *header = CMSG_FIRSTHDR(&message);
++    if (header == NULL) goto out;
++    header->cmsg_level=SOL_SOCKET;
++    header->cmsg_type=SCM_RIGHTS;
++    header->cmsg_len=CMSG_LEN(sizeof(int));
++    memcpy(CMSG_DATA(header), &gateway_fd, sizeof(gateway_fd));
++    if (sendmsg(control,&message,MSG_NOSIGNAL) != 1) goto out;
++    unsigned char reply = 0;
++    success = recv(control,&reply,1,0) == 1 && reply == PROTECTED;
++out:
++    close(control);
++    return success;
++}
+diff --git a/aether/native/protect_client.h b/aether/native/protect_client.h
+new file mode 100644
+index 0000000..da6a4be
+--- /dev/null
++++ b/aether/native/protect_client.h
+@@ -0,0 +1,8 @@
++#ifndef DICODE_FOX_PROTECT_CLIENT_H
++#define DICODE_FOX_PROTECT_CLIENT_H
++#include <sys/types.h>
++
++/* Call on a new, unconnected socket before connecting or binding it. The
++ * caller owns the fd and must close it and abort the route on any failure. */
++int fox_protect_gateway_fd(const char *broker_name, pid_t broker_pid, int gateway_fd);
++#endif
+diff --git a/aether/src/fox_owned_entry.rs b/aether/src/fox_owned_entry.rs
+new file mode 100644
+index 0000000..2de7670
+--- /dev/null
++++ b/aether/src/fox_owned_entry.rs
+@@ -0,0 +1,87 @@
++//! Private transport capability. The stock CLI never creates it.
++use std::{ffi::{c_char, c_int, CString}, io, net::SocketAddr, os::fd::AsRawFd};
++use tokio::net::{TcpSocket, TcpStream};
++
++unsafe extern "C" {
++    fn fox_protect_gateway_fd(name: *const c_char, pid: libc::pid_t, fd: c_int) -> c_int;
++}
++
++#[derive(Clone)]
++pub struct GatewayProtection {
++    broker: CString,
++    pid: libc::pid_t,
++    edge: SocketAddr,
++}
++
++impl GatewayProtection {
++    /// The process supervisor supplies a kernel-authenticated owner capability and
++    /// a prevalidated literal H2 gateway. No network discovery occurs here.
++    pub fn new(name: &str, pid: libc::pid_t, edge: SocketAddr) -> io::Result<Self> {
++        let valid_name = name.strip_prefix("dicode-fox-protect-").is_some_and(|id| {
++            id.len() == 36 && id.bytes().enumerate().all(|(i, b)| {
++                if matches!(i, 8 | 13 | 18 | 23) { b == b'-' }
++                else { b.is_ascii_digit() || matches!(b, b'a'..=b'f') }
++            })
++        });
++        if !valid_name || pid <= 0 || edge.port() != 443 ||
++            edge.ip().is_unspecified() || edge.ip().is_multicast() {
++            return Err(denied());
++        }
++        let broker = CString::new(name).map_err(|_| denied())?;
++        Ok(Self { broker, pid, edge })
++    }
++
++    pub(crate) fn require_edge(&self, edge: SocketAddr) -> io::Result<()> {
++        if edge == self.edge { Ok(()) } else { Err(denied()) }
++    }
++
++    pub(crate) async fn connect(&self, edge: SocketAddr) -> io::Result<TcpStream> {
++        self.require_edge(edge)?;
++        let capability = self.clone();
++        let socket = tokio::task::spawn_blocking(move || {
++            let socket = if edge.is_ipv4() { TcpSocket::new_v4()? } else { TcpSocket::new_v6()? };
++            capability.require_protected(socket.as_raw_fd(), |name, pid, fd| {
++                // Both the name and the borrowed fd are live for the duration of this call.
++                unsafe { fox_protect_gateway_fd(name, pid, fd) }
++            })?;
++            Ok::<_, io::Error>(socket)
++        }).await.map_err(|_| denied())??;
++        // Only a positively acknowledged socket can reach connect. No DNS, UDP,
++        // other gateway, generic bind, or direct fallback is reachable here.
++        socket.connect(edge).await
++    }
++
++    fn require_protected(&self, fd: c_int, call: impl FnOnce(*const c_char, libc::pid_t, c_int)-> c_int) -> io::Result<()> {
++        if fd < 0 || call(self.broker.as_ptr(), self.pid, fd) != 1 { Err(denied()) }
++        else { Ok(()) }
++    }
++}
++
++fn denied() -> io::Error {
++    io::Error::new(io::ErrorKind::PermissionDenied, "Fox gateway protection unavailable")
++}
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++    const NAME: &str = "dicode-fox-protect-01234567-89ab-cdef-0123-456789abcdef";
++    #[test]
++    fn fox_owned_entry_fails_closed_before_connect() {
++        let edge = "127.0.0.1:443".parse().unwrap();
++        assert!(GatewayProtection::new("", 1, edge).is_err());
++        assert!(GatewayProtection::new(NAME, 0, edge).is_err());
++        assert!(GatewayProtection::new(NAME, 1, "0.0.0.0:443".parse().unwrap()).is_err());
++        let approved = GatewayProtection::new(NAME, 42, edge).unwrap();
++        assert!(approved.require_edge(edge).is_ok());
++        assert!(approved.require_edge("[::1]:443".parse().unwrap()).is_err());
++        assert!(approved.require_protected(-1, |_,_,_| panic!("bad fd")).is_err());
++        for reply in [-1,0,1,2] {
++            let result = approved.require_protected(15, |name,pid,fd| {
++                assert_eq!(unsafe { std::ffi::CStr::from_ptr(name) }.to_str().unwrap(), NAME);
++                assert_eq!((pid,fd), (42,15));
++                reply
++            });
++            assert_eq!(result.is_ok(), reply == 1);
++        }
++    }
++}
+diff --git a/aether/src/lib.rs b/aether/src/lib.rs
+index a031d4a..8ba3f01 100644
+--- a/aether/src/lib.rs
++++ b/aether/src/lib.rs
+@@ -11,6 +11,8 @@ pub mod egress;
+ pub mod error;
+ pub mod exitloc;
+ pub mod ffi;
++#[cfg(all(feature = "fox-owned-entry", any(target_os = "android", target_os = "linux")))]
++pub mod fox_owned_entry;
+ pub mod fragment;
+ pub mod https;
+ pub mod lastconn;
+diff --git a/aether/src/masque_h2.rs b/aether/src/masque_h2.rs
+index 377b2ba..4e646fe 100644
+--- a/aether/src/masque_h2.rs
++++ b/aether/src/masque_h2.rs
+@@ -148,7 +148,25 @@ pub fn h2_peer(quic_peer: SocketAddr) -> SocketAddr {
+     quic_peer
+ }
+ 
+-fn build_tls(cfg: &H2TunnelConfig) -> Result<boring::ssl::ConnectConfiguration> {
++enum CarrierEgress {
++    Standard,
++    #[cfg(all(feature = "fox-owned-entry", any(target_os = "android", target_os = "linux")))]
++    OwnedFox(crate::fox_owned_entry::GatewayProtection),
++}
++
++impl CarrierEgress {
++    fn owned(&self) -> bool { !matches!(self, Self::Standard) }
++
++    async fn connect(&self, peer: SocketAddr) -> Result<TcpStream> {
++        match self {
++            Self::Standard => dial(peer).await,
++            #[cfg(all(feature = "fox-owned-entry", any(target_os = "android", target_os = "linux")))]
++            Self::OwnedFox(protection) => Ok(protection.connect(peer).await?),
++        }
++    }
++}
++
++fn build_tls(cfg: &H2TunnelConfig, egress: &CarrierEgress) -> Result<boring::ssl::ConnectConfiguration> {
+     let mut builder =
+         SslConnector::builder(SslMethod::tls()).map_err(|e| AetherError::Tls(e.to_string()))?;
+ 
+@@ -166,12 +184,13 @@ fn build_tls(cfg: &H2TunnelConfig) -> Result<boring::ssl::ConnectConfiguration>
+         .set_private_key(&key)
+         .map_err(|e| AetherError::Tls(e.to_string()))?;
+ 
+-    tls::install_verification_for_hostname(
+-        &mut builder,
+-        cfg.pin_endpoint,
+-        cfg.expected_pins,
+-        Some(&cfg.authority),
+-    )?;
++    match egress {
++        CarrierEgress::Standard => tls::install_verification_for_hostname(
++            &mut builder, cfg.pin_endpoint, cfg.expected_pins, Some(&cfg.authority),
++        )?,
++        #[cfg(all(feature = "fox-owned-entry", any(target_os = "android", target_os = "linux")))]
++        CarrierEgress::OwnedFox(_) => tls::install_required_fox_pins(&mut builder, &cfg.authority)?,
++    }
+ 
+     let connector = builder.build();
+     let mut config = connector
+@@ -216,11 +235,12 @@ pub async fn dial(peer: std::net::SocketAddr) -> Result<TcpStream> {
+ async fn connect_tls(
+     cfg: &H2TunnelConfig,
+     fragment: FragmentConfig,
++    egress: &CarrierEgress,
+ ) -> Result<tokio_boring::SslStream<FragmentingStream<TcpStream>>> {
+     let mut ech = cfg.ech_config_list.clone();
+     let mut retried = false;
+     loop {
+-        let mut tls_config = build_tls(cfg)?;
++        let mut tls_config = build_tls(cfg, egress)?;
+         if let Some(list) = &ech {
+             // BoringSSL takes a key it offers nothing from, and the name would go in the clear.
+             tls::ensure_offerable(list)?;
+@@ -228,7 +248,7 @@ async fn connect_tls(
+                 .set_ech_config_list(list)
+                 .map_err(|e| AetherError::Tls(format!("h2 ech config: {e}")))?;
+         }
+-        let tcp = dial(cfg.peer).await?;
++        let tcp = egress.connect(cfg.peer).await?;
+         let _ = tcp.set_nodelay(true);
+         let stream = FragmentingStream::new(tcp, fragment);
+         match tokio_boring::connect(tls_config, &cfg.sni, stream).await {
+@@ -244,7 +264,7 @@ async fn connect_tls(
+             }
+             Err(e) => {
+                 let message = e.to_string();
+-                let retry = if !retried && ech.is_some() && rejected_ech(&message) {
++                let retry = if !egress.owned() && !retried && ech.is_some() && rejected_ech(&message) {
+                     e.ssl()
+                         .and_then(|ssl| ssl.get_ech_retry_configs())
+                         .filter(|configs| !configs.is_empty())
+@@ -271,11 +291,34 @@ async fn connect_tls(
+ }
+ 
+ pub async fn verify_h2(cfg: &H2TunnelConfig, timeout: Duration) -> Result<Duration> {
++    verify_h2_with(cfg, timeout, CarrierEgress::Standard).await
++}
++
++#[cfg(all(feature = "fox-owned-entry", any(target_os = "android", target_os = "linux")))]
++fn validate_owned_fox(cfg: &H2TunnelConfig, protection: &crate::fox_owned_entry::GatewayProtection) -> Result<()> {
++    protection.require_edge(cfg.peer)?;
++    if cfg.authority != crate::quic::default_authority()
++        || cfg.path != crate::quic::default_path()
++        || !cfg.pin_endpoint
++        || cfg.expected_pins != consts::MASQUE_PINS
++    {
++        return Err(AetherError::Tls("invalid Fox entry verification policy".into()));
++    }
++    Ok(())
++}
++
++#[cfg(all(feature = "fox-owned-entry", any(target_os = "android", target_os = "linux")))]
++pub async fn verify_owned_fox_h2(cfg: &H2TunnelConfig, timeout: Duration, protection: &crate::fox_owned_entry::GatewayProtection) -> Result<Duration> {
++    validate_owned_fox(cfg, protection)?;
++    verify_h2_with(cfg, timeout, CarrierEgress::OwnedFox(protection.clone())).await
++}
++
++async fn verify_h2_with(cfg: &H2TunnelConfig, timeout: Duration, egress: CarrierEgress) -> Result<Duration> {
+     let start = Instant::now();
+-    let data_check = masque::data_check_enabled();
++    let data_check = egress.owned() || masque::data_check_enabled();
+ 
+     let attempt = async {
+-        let tls = connect_tls(cfg, FragmentConfig::from_env()).await?;
++        let tls = connect_tls(cfg, FragmentConfig::from_env(), &egress).await?;
+         let (h2, connection) = h2_builder()
+             .handshake(tls)
+             .await
+@@ -382,10 +425,29 @@ pub async fn run(
+     internals: Internals,
+     addr_tx: Option<mpsc::Sender<AssignedAddr>>,
+     ready_tx: Option<oneshot::Sender<()>>,
++) -> Result<()> {
++    run_with(cfg, internals, addr_tx, ready_tx, CarrierEgress::Standard).await
++}
++
++/// Runs a single owned H2 carrier, without scanner, DNS bootstrap or fallback.
++#[cfg(all(feature = "fox-owned-entry", any(target_os = "android", target_os = "linux")))]
++pub async fn run_owned_fox_h2(
++    cfg: H2TunnelConfig, internals: Internals,
++    addr_tx: Option<mpsc::Sender<AssignedAddr>>, ready_tx: Option<oneshot::Sender<()>>,
++    protection: &crate::fox_owned_entry::GatewayProtection,
++) -> Result<()> {
++    validate_owned_fox(&cfg, protection)?;
++    run_with(cfg, internals, addr_tx, ready_tx, CarrierEgress::OwnedFox(protection.clone())).await
++}
++
++async fn run_with(
++    cfg: H2TunnelConfig, internals: Internals,
++    addr_tx: Option<mpsc::Sender<AssignedAddr>>, ready_tx: Option<oneshot::Sender<()>>,
++    egress: CarrierEgress,
+ ) -> Result<()> {
+     let (outbound_rx, inbound_tx, mut ctrl_rx) = internals.into_parts();
+     let quiet = cfg.quiet;
+-    let data_check = masque::data_check_enabled();
++    let data_check = egress.owned() || masque::data_check_enabled();
+     let probe_packet = masque::build_dns_probe_packet(cfg.local_ipv4);
+     let mut ready_tx = ready_tx;
+     let mut ready_fired = false;
+@@ -404,7 +466,7 @@ pub async fn run(
+         );
+     }
+ 
+-    let tls = connect_tls(&cfg, frag_cfg).await?;
++    let tls = connect_tls(&cfg, frag_cfg, &egress).await?;
+     log_or_debug(
+         quiet,
+         format!(
+diff --git a/aether/src/tls.rs b/aether/src/tls.rs
+index eadf185..3f91ac3 100644
+--- a/aether/src/tls.rs
++++ b/aether/src/tls.rs
+@@ -1002,6 +1002,16 @@ pub(crate) fn install_verification_for_hostname(
+     Ok(())
+ }
+ 
++#[cfg(all(feature = "fox-owned-entry", any(target_os = "android", target_os = "linux")))]
++pub(crate) fn install_required_fox_pins(
++    builder: &mut SslContextBuilder, hostname: &str,
++) -> Result<()> {
++    // AETHER_TLS_VERIFY cannot disable the owned route's verification.
++    let name = checked_verification_material(true, consts::MASQUE_PINS, Some(hostname))?;
++    install_pins_for_hostname(builder, consts::MASQUE_PINS, name);
++    Ok(())
++}
++
+ fn checked_verification_material(
+     pin_endpoint: bool,
+     expected_pins: &[consts::Pin],

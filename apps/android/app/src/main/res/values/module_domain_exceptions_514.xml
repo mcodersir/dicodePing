@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools" tools:locale="en">
+    <string name="module_family_title">Built-in filter exceptions</string>
+    <string name="module_family_description">Exclude selected domain families from the built-in ad and tracker filters. Other filters and normal routing still decide how traffic is handled. This filter is not designed to block ads inside YouTube videos.</string>
+    <string name="module_family_open">Choose domain families</string>
+    <string name="module_family_retry">Could not apply the change. Check the current connection settings and reopen the review.</string>
+    <string name="module_family_scope">Available only for ordinary app-generated Xray profiles in VPN or proxy-only mode.</string>
+    <string name="module_family_select_help">Each selection covers the exact listed domain and its subdomains. These choices are separate from the four-switch checkpoint.</string>
+    <string name="module_family_clear">Clear all selections</string>
+    <string name="module_family_review">Review exceptions</string>
+    <string name="module_family_apply_help">The selected families below will be omitted by the built-in filters on the next compatible generated configuration. Saving does not reconnect.</string>
+    <string name="module_family_clear_summary">No family exceptions. Built-in filters use their usual lists.</string>
+    <string name="module_family_save">Save exceptions</string>
+    <string name="module_family_saved">Exceptions saved. The current connection was not restarted.</string>
+    <string name="module_family_back">Back</string>
+</resources>

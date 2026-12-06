@@ -1,14 +1,14 @@
 <Window
+    FlowDirection="{DynamicResource DicodeLoc.FlowDirection}"
     x:Class="v2rayN.Desktop.Views.AddServerWindow"
     xmlns="https://github.com/avaloniaui"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:dd="clr-namespace:v2rayN.Desktop.DesignData"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-    xmlns:resx="clr-namespace:ServiceLib.Resx;assembly=ServiceLib"
     xmlns:views="clr-namespace:v2rayN.Desktop.Views"
     xmlns:vms="clr-namespace:ServiceLib.ViewModels;assembly=ServiceLib"
-    Title="{x:Static resx:ResUI.menuServers}"
+    Title="{DynamicResource DicodeLoc.menuServers}"
     Width="900"
     Height="600"
     x:DataType="vms:AddServerViewModel"
@@ -25,13 +25,13 @@
             <Button
                 x:Name="btnSave"
                 Width="100"
-                Content="{x:Static resx:ResUI.TbConfirm}"
+                Content="{DynamicResource DicodeLoc.TbConfirm}"
                 IsDefault="True" />
             <Button
                 x:Name="btnCancel"
                 Width="100"
                 Margin="{StaticResource MarginLr8}"
-                Content="{x:Static resx:ResUI.TbCancel}"
+                Content="{DynamicResource DicodeLoc.TbCancel}"
                 IsCancel="True" />
         </StackPanel>
         <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto">
@@ -46,7 +46,7 @@
                         Grid.Row="0"
                         Grid.Column="0"
                         Margin="{StaticResource Margin4}"
-                        Text="{x:Static resx:ResUI.menuServers}" />
+                        Text="{DynamicResource DicodeLoc.menuServers}" />
                     <StackPanel
                         Grid.Row="0"
                         Grid.Column="2"
@@ -55,7 +55,7 @@
                             x:Name="cmbCoreType"
                             Width="200"
                             Margin="{StaticResource Margin4}"
-                            ToolTip.Tip="{x:Static resx:ResUI.TbCoreType}" />
+                            ToolTip.Tip="{DynamicResource DicodeLoc.TbCoreType}" />
                     </StackPanel>
 
                     <TextBlock
@@ -63,7 +63,7 @@
                         Grid.Column="0"
                         Margin="{StaticResource Margin4}"
                         VerticalAlignment="Center"
-                        Text="{x:Static resx:ResUI.TbRemarks}" />
+                        Text="{DynamicResource DicodeLoc.TbRemarks}" />
                     <TextBox
                         x:Name="txtRemarks"
                         Grid.Row="1"
@@ -76,7 +76,7 @@
                         Grid.Column="0"
                         Margin="{StaticResource Margin4}"
                         VerticalAlignment="Center"
-                        Text="{x:Static resx:ResUI.TbAddress}" />
+                        Text="{DynamicResource DicodeLoc.TbAddress}" />
                     <TextBox
                         x:Name="txtAddress"
                         Grid.Row="2"
@@ -89,7 +89,7 @@
                         Grid.Column="0"
                         Margin="{StaticResource Margin4}"
                         VerticalAlignment="Center"
-                        Text="{x:Static resx:ResUI.TbPort}" />
+                        Text="{DynamicResource DicodeLoc.TbPort}" />
                     <TextBox
                         x:Name="txtPort"
                         Grid.Row="3"
@@ -113,7 +113,7 @@
                         Grid.Column="0"
                         Margin="{StaticResource Margin4}"
                         VerticalAlignment="Center"
-                        Text="{x:Static resx:ResUI.TbId}" />
+                        Text="{DynamicResource DicodeLoc.TbId}" />
                     <TextBox
                         x:Name="txtId"
                         Grid.Row="1"
@@ -125,14 +125,14 @@
                         Grid.Row="1"
                         Grid.Column="2"
                         Margin="{StaticResource MarginLr4}"
-                        Content="{x:Static resx:ResUI.TbGUID}" />
+                        Content="{DynamicResource DicodeLoc.TbGUID}" />
 
                     <TextBlock
                         Grid.Row="2"
                         Grid.Column="0"
                         Margin="{StaticResource Margin4}"
                         VerticalAlignment="Center"
-                        Text="{x:Static resx:ResUI.TbAlterId}" />
+                        Text="{DynamicResource DicodeLoc.TbAlterId}" />
                     <TextBox
                         x:Name="txtAlterId"
                         Grid.Row="2"
@@ -146,7 +146,7 @@
                         Grid.Column="0"
                         Margin="{StaticResource Margin4}"
                         VerticalAlignment="Center"
-                        Text="{x:Static resx:ResUI.TbSecurity}" />
+                        Text="{DynamicResource DicodeLoc.TbSecurity}" />
                     <ComboBox
                         x:Name="cmbSecurity"
                         Grid.Row="3"
@@ -159,7 +159,7 @@
                         Grid.Column="0"
                         Margin="{StaticResource Margin4}"
                         VerticalAlignment="Center"
-                        Text="{x:Static resx:ResUI.TbSettingsMuxEnabled}" />
+                        Text="{DynamicResource DicodeLoc.TbSettingsMuxEnabled}" />
                     <ToggleSwitch
                         x:Name="togmuxEnabled"
                         Grid.Row="4"
@@ -179,7 +179,7 @@
                         Grid.Column="0"
                         Margin="{StaticResource Margin4}"
                         VerticalAlignment="Center"
-                        Text="{x:Static resx:ResUI.TbId3}" />
+                        Text="{DynamicResource DicodeLoc.TbId3}" />
                     <TextBox
                         x:Name="txtId3"
                         Grid.Row="1"
@@ -192,7 +192,7 @@
                         Grid.Column="0"
                         Margin="{StaticResource Margin4}"
                         VerticalAlignment="Center"
-                        Text="{x:Static resx:ResUI.TbSecurity3}" />
+                        Text="{DynamicResource DicodeLoc.TbSecurity3}" />
                     <ComboBox
                         x:Name="cmbSecurity3"
                         Grid.Row="2"
@@ -205,7 +205,7 @@
                         Grid.Column="0"
                         Margin="{StaticResource Margin4}"
                         VerticalAlignment="Center"
-                        Text="{x:Static resx:ResUI.TbUot}" />
+                        Text="{DynamicResource DicodeLoc.TbUot}" />
                     <ToggleSwitch
                         x:Name="togUotEnabled3"
                         Grid.Row="3"
@@ -218,7 +218,7 @@
                         Grid.Column="0"
                         Margin="{StaticResource Margin4}"
                         VerticalAlignment="Center"
-                        Text="{x:Static resx:ResUI.TbSettingsMuxEnabled}" />
+                        Text="{DynamicResource DicodeLoc.TbSettingsMuxEnabled}" />
                     <ToggleSwitch
                         x:Name="togmuxEnabled3"
                         Grid.Row="4"
@@ -238,7 +238,7 @@
                         Grid.Column="0"
                         Margin="{StaticResource Margin4}"
                         VerticalAlignment="Center"
-                        Text="{x:Static resx:ResUI.TbSecurity4}" />
+                        Text="{DynamicResource DicodeLoc.TbSecurity4}" />
                     <TextBox
                         x:Name="txtSecurity4"
                         Grid.Row="1"
@@ -251,7 +251,7 @@
                         Grid.Column="0"
                         Margin="{StaticResource Margin4}"
                         VerticalAlignment="Center"
-                        Text="{x:Static resx:ResUI.TbId4}" />
+                        Text="{DynamicResource DicodeLoc.TbId4}" />
                     <TextBox
                         x:Name="txtId4"
                         Grid.Row="2"
@@ -266,8 +266,8 @@
                         Margin="{StaticResource Margin4}"
                         VerticalAlignment="Center"
                         IsVisible="False"
-                        Text="{x:Static resx:ResUI.TbHttpOutboundHeaders}"
-                        ToolTip.Tip="{x:Static resx:ResUI.TipHttpOutboundHeaders}" />
+                        Text="{DynamicResource DicodeLoc.TbHttpOutboundHeaders}"
+                        ToolTip.Tip="{DynamicResource DicodeLoc.TipHttpOutboundHeaders}" />
                     <views:JsonEditor
                         x:Name="txtHttpHeadersJson"
                         Grid.Row="3"
@@ -278,7 +278,7 @@
                         HorizontalAlignment="Stretch"
                         VerticalAlignment="Center"
                         IsVisible="False"
-                        ToolTip.Tip="{x:Static resx:ResUI.TipHttpOutboundHeaders}" />
+                        ToolTip.Tip="{DynamicResource DicodeLoc.TipHttpOutboundHeaders}" />
                 </Grid>
                 <Grid
                     x:Name="gridVLESS"
@@ -292,7 +292,7 @@
                         Grid.Column="0"
                         Margin="{StaticResource Margin4}"
                         VerticalAlignment="Center"
-                        Text="{x:Static resx:ResUI.TbId5}" />
+                        Text="{DynamicResource DicodeLoc.TbId5}" />
                     <TextBox
                         x:Name="txtId5"
                         Grid.Row="1"
@@ -304,14 +304,14 @@
                         Grid.Row="1"
                         Grid.Column="2"
                         Margin="{StaticResource MarginLr4}"
-                        Content="{x:Static resx:ResUI.TbGUID}" />
+                        Content="{DynamicResource DicodeLoc.TbGUID}" />
 
                     <TextBlock
                         Grid.Row="2"
                         Grid.Column="0"
                         Margin="{StaticResource Margin4}"
                         VerticalAlignment="Center"
-                        Text="{x:Static resx:ResUI.TbFlow5}" />
+                        Text="{DynamicResource DicodeLoc.TbFlow5}" />
                     <ComboBox
                         x:Name="cmbFlow5"
                         Grid.Row="2"
@@ -324,7 +324,7 @@
                         Grid.Column="0"
                         Margin="{StaticResource Margin4}"
                         VerticalAlignment="Center"
-                        Text="{x:Static resx:ResUI.TbSecurity5}" />
+                        Text="{DynamicResource DicodeLoc.TbSecurity5}" />
                     <TextBox
                         x:Name="txtSecurity5"
                         Grid.Row="3"
@@ -338,7 +338,7 @@
                         Grid.Column="0"
                         Margin="{StaticResource Margin4}"
                         VerticalAlignment="Center"
-                        Text="{x:Static resx:ResUI.TbSettingsMuxEnabled}" />
+                        Text="{DynamicResource DicodeLoc.TbSettingsMuxEnabled}" />
                     <ToggleSwitch
                         x:Name="togmuxEnabled5"
                         Grid.Row="4"
@@ -358,7 +358,7 @@
                         Grid.Column="0"
                         Margin="{StaticResource Margin4}"
                         VerticalAlignment="Center"
-                        Text="{x:Static resx:ResUI.TbId3}" />
+                        Text="{DynamicResource DicodeLoc.TbId3}" />
                     <TextBox
                         x:Name="txtId6"
                         Grid.Row="1"
@@ -371,7 +371,7 @@
                         Grid.Column="0"
                         Margin="{StaticResource Margin4}"
                         VerticalAlignment="Center"
-                        Text="{x:Static resx:ResUI.TbFlow5}" />
+                        Text="{DynamicResource DicodeLoc.TbFlow5}" />
                     <ComboBox
                         x:Name="cmbFlow6"
                         Grid.Row="2"
@@ -384,7 +384,7 @@
                         Grid.Column="0"
                         Margin="{StaticResource Margin4}"
                         VerticalAlignment="Center"
-                        Text="{x:Static resx:ResUI.TbSettingsMuxEnabled}" />
+                        Text="{DynamicResource DicodeLoc.TbSettingsMuxEnabled}" />
                     <ToggleSwitch
                         x:Name="togmuxEnabled6"
                         Grid.Row="4"
@@ -404,7 +404,7 @@
                         Grid.Column="0"
                         Margin="{StaticResource Margin4}"
                         VerticalAlignment="Center"
-                        Text="{x:Static resx:ResUI.TbId3}" />
+                        Text="{DynamicResource DicodeLoc.TbId3}" />
                     <TextBox
                         x:Name="txtId7"
                         Grid.Row="1"
@@ -431,7 +431,7 @@
                                     <TextBlock
                                         Margin="{StaticResource Margin4}"
                                         VerticalAlignment="Center"
-                                        Text="{x:Static resx:ResUI.TbPath7}" />
+                                        Text="{DynamicResource DicodeLoc.TbPath7}" />
                                     <TextBox
                                         x:Name="txtPath7"
                                         Width="400"
@@ -439,7 +439,7 @@
                                     <TextBlock
                                         Margin="{StaticResource Margin4}"
                                         VerticalAlignment="Center"
-                                        Text="{x:Static resx:ResUI.TbGeckoPacketSize}" />
+                                        Text="{DynamicResource DicodeLoc.TbGeckoPacketSize}" />
                                     <StackPanel Orientation="Horizontal">
                                         <TextBox
                                             x:Name="txtMinGeckoPacketSize"
@@ -455,7 +455,7 @@
                                     <TextBlock
                                         Margin="{StaticResource Margin4}"
                                         VerticalAlignment="Center"
-                                        Text="{x:Static resx:ResUI.TbHy2RealmUrl}" />
+                                        Text="{DynamicResource DicodeLoc.TbHy2RealmUrl}" />
                                     <TextBox
                                         x:Name="txtHy2RealmUrl"
                                         Width="400"
@@ -464,7 +464,7 @@
                                         Width="400"
                                         Margin="{StaticResource Margin4}"
                                         VerticalAlignment="Center"
-                                        Text="{x:Static resx:ResUI.TbHy2RealmUrlTip}"
+                                        Text="{DynamicResource DicodeLoc.TbHy2RealmUrlTip}"
                                         TextWrapping="Wrap" />
                                 </StackPanel>
                             </Flyout>
@@ -476,7 +476,7 @@
                         Grid.Column="0"
                         Margin="{StaticResource Margin4}"
                         VerticalAlignment="Center"
-                        Text="{x:Static resx:ResUI.TbPorts7}" />
+                        Text="{DynamicResource DicodeLoc.TbPorts7}" />
                     <TextBox
                         x:Name="txtPorts7"
                         Grid.Row="2"
@@ -490,7 +490,7 @@
                         Width="200"
                         Margin="{StaticResource Margin4}"
                         VerticalAlignment="Center"
-                        Text="{x:Static resx:ResUI.TbPorts7Tips}"
+                        Text="{DynamicResource DicodeLoc.TbPorts7Tips}"
                         TextWrapping="Wrap" />
 
                     <TextBlock
@@ -498,7 +498,7 @@
                         Grid.Column="0"
                         Margin="{StaticResource Margin4}"
                         VerticalAlignment="Center"
-                        Text="{x:Static resx:ResUI.TbHopInt7}" />
+                        Text="{DynamicResource DicodeLoc.TbHopInt7}" />
                     <TextBox
                         x:Name="txtHopInt7"
                         Grid.Row="3"
@@ -512,7 +512,7 @@
                         Grid.Column="0"
                         Margin="{StaticResource Margin4}"
                         VerticalAlignment="Center"
-                        Text="{x:Static resx:ResUI.TbSettingsHysteriaBandwidth}" />
+                        Text="{DynamicResource DicodeLoc.TbSettingsHysteriaBandwidth}" />
                     <StackPanel
                         Grid.Row="4"
                         Grid.Column="1"
@@ -541,7 +541,7 @@
                         Grid.Column="0"
                         Margin="{StaticResource Margin4}"
                         VerticalAlignment="Center"
-                        Text="{x:Static resx:ResUI.TbId}" />
+                        Text="{DynamicResource DicodeLoc.TbId}" />
                     <TextBox
                         x:Name="txtId8"
                         Grid.Row="1"
@@ -554,7 +554,7 @@
                         Grid.Column="0"
                         Margin="{StaticResource Margin4}"
                         VerticalAlignment="Center"
-                        Text="{x:Static resx:ResUI.TbId3}" />
+                        Text="{DynamicResource DicodeLoc.TbId3}" />
                     <TextBox
                         x:Name="txtSecurity8"
                         Grid.Row="2"
@@ -567,7 +567,7 @@
                         Grid.Column="0"
                         Margin="{StaticResource Margin4}"
                         VerticalAlignment="Center"
-                        Text="{x:Static resx:ResUI.TbHeaderType8}" />
+                        Text="{DynamicResource DicodeLoc.TbHeaderType8}" />
                     <ComboBox
                         x:Name="cmbCongestionControl8"
                         Grid.Row="3"
@@ -587,7 +587,7 @@
                         Grid.Column="0"
                         Margin="{StaticResource Margin4}"
                         VerticalAlignment="Center"
-                        Text="{x:Static resx:ResUI.TbPrivateKey}" />
+                        Text="{DynamicResource DicodeLoc.TbPrivateKey}" />
                     <TextBox
                         x:Name="txtId9"
                         Grid.Row="1"
@@ -600,7 +600,7 @@
                         Grid.Column="0"
                         Margin="{StaticResource Margin4}"
                         VerticalAlignment="Center"
-                        Text="{x:Static resx:ResUI.TbPublicKey}" />
+                        Text="{DynamicResource DicodeLoc.TbPublicKey}" />
                     <TextBox
                         x:Name="txtPublicKey9"
                         Grid.Row="2"
@@ -614,7 +614,7 @@
                         Grid.Column="0"
                         Margin="{StaticResource Margin4}"
                         VerticalAlignment="Center"
-                        Text="{x:Static resx:ResUI.TbPreSharedKey}" />
+                        Text="{DynamicResource DicodeLoc.TbPreSharedKey}" />
                     <TextBox
                         x:Name="txtPreSharedKey9"
                         Grid.Row="3"
@@ -628,7 +628,7 @@
                         Grid.Column="0"
                         Margin="{StaticResource Margin4}"
                         VerticalAlignment="Center"
-                        Text="{x:Static resx:ResUI.TbReserved}" />
+                        Text="{DynamicResource DicodeLoc.TbReserved}" />
                     <TextBox
                         x:Name="txtPath9"
                         Grid.Row="4"
@@ -642,7 +642,7 @@
                         Grid.Column="0"
                         Margin="{StaticResource Margin4}"
                         VerticalAlignment="Center"
-                        Text="{x:Static resx:ResUI.TbLocalAddress}" />
+                        Text="{DynamicResource DicodeLoc.TbLocalAddress}" />
                     <TextBox
                         x:Name="txtRequestHost9"
                         Grid.Row="5"
@@ -656,7 +656,7 @@
                         Grid.Column="0"
                         Margin="{StaticResource Margin4}"
                         VerticalAlignment="Center"
-                        Text="{x:Static resx:ResUI.TbMtu}" />
+                        Text="{DynamicResource DicodeLoc.TbMtu}" />
                     <TextBox
                         x:Name="txtShortId9"
                         Grid.Row="6"
@@ -678,7 +678,7 @@
                         Grid.Column="0"
                         Margin="{StaticResource Margin4}"
                         VerticalAlignment="Center"
-                        Text="{x:Static resx:ResUI.TbId3}" />
+                        Text="{DynamicResource DicodeLoc.TbId3}" />
                     <TextBox
                         x:Name="txtId11"
                         Grid.Row="1"
@@ -697,7 +697,7 @@
                         Grid.Column="0"
                         Margin="{StaticResource Margin4}"
                         VerticalAlignment="Center"
-                        Text="{x:Static resx:ResUI.TbUsername}" />
+                        Text="{DynamicResource DicodeLoc.TbUsername}" />
                     <TextBox
                         x:Name="txtId12"
                         Grid.Row="1"
@@ -710,7 +710,7 @@
                         Grid.Column="0"
                         Margin="{StaticResource Margin4}"
                         VerticalAlignment="Center"
-                        Text="{x:Static resx:ResUI.TbId3}" />
+                        Text="{DynamicResource DicodeLoc.TbId3}" />
                     <TextBox
                         x:Name="txtSecurity12"
                         Grid.Row="2"
@@ -737,7 +737,7 @@
                             x:Name="cmbCongestionControl12"
                             Width="200"
                             Margin="{StaticResource Margin4}"
-                            PlaceholderText="{x:Static resx:ResUI.TbHeaderType8}" />
+                            PlaceholderText="{DynamicResource DicodeLoc.TbHeaderType8}" />
                     </StackPanel>
 
                     <TextBlock
@@ -745,7 +745,7 @@
                         Grid.Column="0"
                         Margin="{StaticResource Margin4}"
                         VerticalAlignment="Center"
-                        Text="{x:Static resx:ResUI.TbInsecureConcurrency}" />
+                        Text="{DynamicResource DicodeLoc.TbInsecureConcurrency}" />
                     <TextBox
                         x:Name="txtInsecureConcurrency12"
                         Grid.Row="4"
@@ -759,7 +759,7 @@
                         Grid.Column="0"
                         Margin="{StaticResource Margin4}"
                         VerticalAlignment="Center"
-                        Text="{x:Static resx:ResUI.TbUot}" />
+                        Text="{DynamicResource DicodeLoc.TbUot}" />
                     <ToggleSwitch
                         x:Name="togUotEnabled12"
                         Grid.Row="5"
@@ -781,14 +781,14 @@
                     <TextBlock
                         Grid.Row="0"
                         Margin="{StaticResource Margin4}"
-                        Text="{x:Static resx:ResUI.GbTransport}" />
+                        Text="{DynamicResource DicodeLoc.GbTransport}" />
 
                     <Grid Grid.Row="1" ColumnDefinitions="300,Auto,Auto">
                         <TextBlock
                             Grid.Column="0"
                             Margin="{StaticResource Margin4}"
                             VerticalAlignment="Center"
-                            Text="{x:Static resx:ResUI.TbNetwork}" />
+                            Text="{DynamicResource DicodeLoc.TbNetwork}" />
                         <ComboBox
                             x:Name="cmbNetwork"
                             Grid.Column="1"
@@ -798,7 +798,7 @@
                             Grid.Column="2"
                             Margin="{StaticResource Margin4}"
                             VerticalAlignment="Center"
-                            Text="{x:Static resx:ResUI.TipNetwork}" />
+                            Text="{DynamicResource DicodeLoc.TipNetwork}" />
                     </Grid>
 
                     <Grid Grid.Row="2">
@@ -812,7 +812,7 @@
                                     Grid.Column="0"
                                     Margin="{StaticResource Margin4}"
                                     VerticalAlignment="Center"
-                                    Text="{x:Static resx:ResUI.TransportHeaderType1}" />
+                                    Text="{DynamicResource DicodeLoc.TransportHeaderType1}" />
                                 <ComboBox
                                     x:Name="cmbHeaderTypeRaw"
                                     Grid.Row="0"
@@ -832,7 +832,7 @@
                                     Grid.Column="0"
                                     Margin="{StaticResource Margin4}"
                                     VerticalAlignment="Center"
-                                    Text="{x:Static resx:ResUI.TbCamouflageDomain}" />
+                                    Text="{DynamicResource DicodeLoc.TbCamouflageDomain}" />
                                 <TextBox
                                     x:Name="txtRequestHostRaw"
                                     Grid.Row="0"
@@ -844,7 +844,7 @@
                                     Grid.Column="0"
                                     Margin="{StaticResource Margin4}"
                                     VerticalAlignment="Center"
-                                    Text="{x:Static resx:ResUI.TbPath}" />
+                                    Text="{DynamicResource DicodeLoc.TbPath}" />
                                 <TextBox
                                     x:Name="txtPathRaw"
                                     Grid.Row="1"
@@ -864,7 +864,7 @@
                                 Grid.Column="0"
                                 Margin="{StaticResource Margin4}"
                                 VerticalAlignment="Center"
-                                Text="{x:Static resx:ResUI.TransportHeaderType5}" />
+                                Text="{DynamicResource DicodeLoc.TransportHeaderType5}" />
                             <ComboBox
                                 x:Name="cmbHeaderTypeXhttp"
                                 Grid.Row="0"
@@ -876,7 +876,7 @@
                                 Grid.Column="0"
                                 Margin="{StaticResource Margin4}"
                                 VerticalAlignment="Center"
-                                Text="{x:Static resx:ResUI.TbHost}" />
+                                Text="{DynamicResource DicodeLoc.TbHost}" />
                             <TextBox
                                 x:Name="txtRequestHostXhttp"
                                 Grid.Row="1"
@@ -888,7 +888,7 @@
                                 Grid.Column="0"
                                 Margin="{StaticResource Margin4}"
                                 VerticalAlignment="Center"
-                                Text="{x:Static resx:ResUI.TbPath}" />
+                                Text="{DynamicResource DicodeLoc.TbPath}" />
                             <TextBox
                                 x:Name="txtPathXhttp"
                                 Grid.Row="2"
@@ -900,14 +900,14 @@
                                 Grid.Column="0"
                                 Margin="{StaticResource Margin4}"
                                 VerticalAlignment="Top"
-                                Text="{x:Static resx:ResUI.TransportExtra}"
+                                Text="{DynamicResource DicodeLoc.TransportExtra}"
                                 TextWrapping="Wrap" />
                             <Expander
                                 Grid.Row="3"
                                 Grid.Column="1"
                                 IsExpanded="True">
                                 <Expander.Header>
-                                    <TextBlock FontWeight="Normal" Text="{x:Static resx:ResUI.TransportExtraTip}" />
+                                    <TextBlock FontWeight="Normal" Text="{DynamicResource DicodeLoc.TransportExtraTip}" />
                                 </Expander.Header>
                                 <views:JsonEditor x:Name="txtExtraXhttp" HorizontalAlignment="Stretch" />
                             </Expander>
@@ -923,7 +923,7 @@
                                 Grid.Column="0"
                                 Margin="{StaticResource Margin4}"
                                 VerticalAlignment="Center"
-                                Text="{x:Static resx:ResUI.TransportHeaderType2}" />
+                                Text="{DynamicResource DicodeLoc.TransportHeaderType2}" />
                             <ComboBox
                                 x:Name="cmbHeaderTypeKcp"
                                 Grid.Row="0"
@@ -936,7 +936,7 @@
                                 Grid.Column="0"
                                 Margin="{StaticResource Margin4}"
                                 VerticalAlignment="Center"
-                                Text="{x:Static resx:ResUI.TbMtu}" />
+                                Text="{DynamicResource DicodeLoc.TbMtu}" />
                             <TextBox
                                 x:Name="txtKcpMtu"
                                 Grid.Row="1"
@@ -969,7 +969,7 @@
                                 Grid.Column="0"
                                 Margin="{StaticResource Margin4}"
                                 VerticalAlignment="Center"
-                                Text="{x:Static resx:ResUI.TransportHeaderType4}" />
+                                Text="{DynamicResource DicodeLoc.TransportHeaderType4}" />
                             <ComboBox
                                 x:Name="cmbHeaderTypeGrpc"
                                 Grid.Row="0"
@@ -981,7 +981,7 @@
                                 Grid.Column="0"
                                 Margin="{StaticResource Margin4}"
                                 VerticalAlignment="Center"
-                                Text="{x:Static resx:ResUI.TransportRequestHostTip5}" />
+                                Text="{DynamicResource DicodeLoc.TransportRequestHostTip5}" />
                             <TextBox
                                 x:Name="txtRequestHostGrpc"
                                 Grid.Row="1"
@@ -993,7 +993,7 @@
                                 Grid.Column="0"
                                 Margin="{StaticResource Margin4}"
                                 VerticalAlignment="Center"
-                                Text="{x:Static resx:ResUI.TransportPathTip4}" />
+                                Text="{DynamicResource DicodeLoc.TransportPathTip4}" />
                             <TextBox
                                 x:Name="txtPathGrpc"
                                 Grid.Row="2"
@@ -1012,7 +1012,7 @@
                                 Grid.Column="0"
                                 Margin="{StaticResource Margin4}"
                                 VerticalAlignment="Center"
-                                Text="{x:Static resx:ResUI.TbHost}" />
+                                Text="{DynamicResource DicodeLoc.TbHost}" />
                             <TextBox
                                 x:Name="txtRequestHostWs"
                                 Grid.Row="0"
@@ -1024,7 +1024,7 @@
                                 Grid.Column="0"
                                 Margin="{StaticResource Margin4}"
                                 VerticalAlignment="Center"
-                                Text="{x:Static resx:ResUI.TbPath}" />
+                                Text="{DynamicResource DicodeLoc.TbPath}" />
                             <TextBox
                                 x:Name="txtPathWs"
                                 Grid.Row="1"
@@ -1043,7 +1043,7 @@
                                 Grid.Column="0"
                                 Margin="{StaticResource Margin4}"
                                 VerticalAlignment="Center"
-                                Text="{x:Static resx:ResUI.TbHost}" />
+                                Text="{DynamicResource DicodeLoc.TbHost}" />
                             <TextBox
                                 x:Name="txtRequestHostHttpupgrade"
                                 Grid.Row="0"
@@ -1055,7 +1055,7 @@
                                 Grid.Column="0"
                                 Margin="{StaticResource Margin4}"
                                 VerticalAlignment="Center"
-                                Text="{x:Static resx:ResUI.TbPath}" />
+                                Text="{DynamicResource DicodeLoc.TbPath}" />
                             <TextBox
                                 x:Name="txtPathHttpupgrade"
                                 Grid.Row="1"
@@ -1075,7 +1075,7 @@
                         Grid.Column="0"
                         Margin="{StaticResource Margin4}"
                         VerticalAlignment="Center"
-                        Text="{x:Static resx:ResUI.TbFinalmask}" />
+                        Text="{DynamicResource DicodeLoc.TbFinalmask}" />
                     <Button
                         Grid.Row="0"
                         Grid.Column="1"
@@ -1119,7 +1119,7 @@
                         Grid.Column="0"
                         Margin="{StaticResource Margin4}"
                         VerticalAlignment="Center"
-                        Text="{x:Static resx:ResUI.TbStreamSecurity}" />
+                        Text="{DynamicResource DicodeLoc.TbStreamSecurity}" />
                     <ComboBox
                         x:Name="cmbStreamSecurity"
                         Grid.Row="0"
@@ -1139,7 +1139,7 @@
                         Grid.Column="0"
                         Margin="{StaticResource Margin4}"
                         VerticalAlignment="Center"
-                        Text="{x:Static resx:ResUI.TbSNI}" />
+                        Text="{DynamicResource DicodeLoc.TbSNI}" />
                     <TextBox
                         x:Name="txtSNI"
                         Grid.Row="1"
@@ -1153,7 +1153,7 @@
                         Grid.Column="0"
                         Margin="{StaticResource Margin4}"
                         VerticalAlignment="Center"
-                        Text="{x:Static resx:ResUI.TbFingerprint}" />
+                        Text="{DynamicResource DicodeLoc.TbFingerprint}" />
                     <ComboBox
                         x:Name="cmbFingerprint"
                         Grid.Row="2"
@@ -1166,7 +1166,7 @@
                         Grid.Column="0"
                         Margin="{StaticResource Margin4}"
                         VerticalAlignment="Center"
-                        Text="{x:Static resx:ResUI.TbAlpn}" />
+                        Text="{DynamicResource DicodeLoc.TbAlpn}" />
                     <ComboBox
                         x:Name="cmbAlpn"
                         Grid.Row="3"
@@ -1179,7 +1179,7 @@
                         Grid.Column="0"
                         Margin="{StaticResource Margin4}"
                         VerticalAlignment="Center"
-                        Text="{x:Static resx:ResUI.TbAllowInsecure}" />
+                        Text="{DynamicResource DicodeLoc.TbAllowInsecure}" />
                     <ToggleSwitch
                         x:Name="togAllowInsecure"
                         Grid.Row="4"
@@ -1192,7 +1192,7 @@
                         Grid.Column="0"
                         Margin="{StaticResource Margin4}"
                         VerticalAlignment="Center"
-                        Text="{x:Static resx:ResUI.TbEchConfigList}" />
+                        Text="{DynamicResource DicodeLoc.TbEchConfigList}" />
                     <TextBox
                         x:Name="txtEchConfigList"
                         Grid.Row="5"
@@ -1206,7 +1206,7 @@
                         Grid.Column="0"
                         Margin="{StaticResource Margin4}"
                         VerticalAlignment="Center"
-                        Text="{x:Static resx:ResUI.TbVerifyPeerCertByName}" />
+                        Text="{DynamicResource DicodeLoc.TbVerifyPeerCertByName}" />
                     <TextBox
                         x:Name="txtVerifyPeerCertByName"
                         Grid.Row="6"
@@ -1220,7 +1220,7 @@
                         Grid.Column="0"
                         Margin="{StaticResource Margin4}"
                         VerticalAlignment="Center"
-                        Text="{x:Static resx:ResUI.TbCertPinning}" />
+                        Text="{DynamicResource DicodeLoc.TbCertPinning}" />
                     <StackPanel
                         Grid.Row="7"
                         Grid.Column="1"
@@ -1249,23 +1249,23 @@
                                             Width="400"
                                             Margin="{StaticResource Margin4}"
                                             VerticalAlignment="Center"
-                                            Text="{x:Static resx:ResUI.TbCertPinningTips}"
+                                            Text="{DynamicResource DicodeLoc.TbCertPinningTips}"
                                             TextWrapping="Wrap" />
                                         <StackPanel HorizontalAlignment="Left" Orientation="Horizontal">
                                             <Button
                                                 x:Name="btnFetchCert"
                                                 Margin="{StaticResource Margin4}"
-                                                Content="{x:Static resx:ResUI.TbFetchCert}" />
+                                                Content="{DynamicResource DicodeLoc.TbFetchCert}" />
                                             <Button
                                                 x:Name="btnFetchCertChain"
                                                 Margin="{StaticResource Margin4}"
-                                                Content="{x:Static resx:ResUI.TbFetchCertChain}" />
+                                                Content="{DynamicResource DicodeLoc.TbFetchCertChain}" />
                                         </StackPanel>
                                         <TextBlock
                                             Width="400"
                                             Margin="{StaticResource Margin4}"
                                             VerticalAlignment="Center"
-                                            Text="{x:Static resx:ResUI.TbCertSha256Tips}"
+                                            Text="{DynamicResource DicodeLoc.TbCertSha256Tips}"
                                             TextWrapping="Wrap" />
                                         <TextBox
                                             x:Name="txtCertSha256Pinning"
@@ -1276,7 +1276,7 @@
                                             Width="400"
                                             Margin="{StaticResource Margin4}"
                                             VerticalAlignment="Center"
-                                            Text="{x:Static resx:ResUI.TbFullCertTips}"
+                                            Text="{DynamicResource DicodeLoc.TbFullCertTips}"
                                             TextWrapping="Wrap" />
                                         <TextBox
                                             x:Name="txtCert"
@@ -1303,7 +1303,7 @@
                         Grid.Column="0"
                         Margin="{StaticResource Margin4}"
                         VerticalAlignment="Center"
-                        Text="{x:Static resx:ResUI.TbSNI}" />
+                        Text="{DynamicResource DicodeLoc.TbSNI}" />
                     <TextBox
                         x:Name="txtSNI2"
                         Grid.Row="0"
@@ -1317,7 +1317,7 @@
                         Grid.Column="0"
                         Margin="{StaticResource Margin4}"
                         VerticalAlignment="Center"
-                        Text="{x:Static resx:ResUI.TbFingerprint}" />
+                        Text="{DynamicResource DicodeLoc.TbFingerprint}" />
                     <ComboBox
                         x:Name="cmbFingerprint2"
                         Grid.Row="1"
@@ -1330,7 +1330,7 @@
                         Grid.Column="0"
                         Margin="{StaticResource Margin4}"
                         VerticalAlignment="Center"
-                        Text="{x:Static resx:ResUI.TbPublicKey}" />
+                        Text="{DynamicResource DicodeLoc.TbPublicKey}" />
                     <TextBox
                         x:Name="txtPublicKey"
                         Grid.Row="2"
@@ -1344,7 +1344,7 @@
                         Grid.Column="0"
                         Margin="{StaticResource Margin4}"
                         VerticalAlignment="Center"
-                        Text="{x:Static resx:ResUI.TbShortId}" />
+                        Text="{DynamicResource DicodeLoc.TbShortId}" />
                     <TextBox
                         x:Name="txtShortId"
                         Grid.Row="3"
@@ -1358,7 +1358,7 @@
                         Grid.Column="0"
                         Margin="{StaticResource Margin4}"
                         VerticalAlignment="Center"
-                        Text="{x:Static resx:ResUI.TbSpiderX}" />
+                        Text="{DynamicResource DicodeLoc.TbSpiderX}" />
                     <TextBox
                         x:Name="txtSpiderX"
                         Grid.Row="4"
@@ -1372,7 +1372,7 @@
                         Grid.Column="0"
                         Margin="{StaticResource Margin4}"
                         VerticalAlignment="Center"
-                        Text="{x:Static resx:ResUI.TbMldsa65Verify}" />
+                        Text="{DynamicResource DicodeLoc.TbMldsa65Verify}" />
                     <TextBox
                         x:Name="txtMldsa65Verify"
                         Grid.Row="5"

@@ -1,0 +1,49 @@
+{
+  "repository": "mcodersir/dicodePing",
+  "package": "ir.dicode.ping.fdroid",
+  "signer_sha256": "0a483317ee0bd0e2aea48d2be72c30f206d3cceb3f178ea18ca22a17d6cdfcc0",
+  "baselines": [
+    {
+      "label": "5.0.2-arm64-v8a",
+      "version": "5.0.2",
+      "asset": "DicodePing-5.0.2-arm64-v8a.apk",
+      "sha256": "48f2cc5b9dd2948e4b8d04f54efa41d294380af2e810e5423d04791ea59bf643",
+      "size": 96466716
+    },
+    {
+      "label": "5.1.0-arm64-v8a",
+      "version": "5.1.0",
+      "asset": "DicodePing-5.1.0-arm64-v8a.apk",
+      "sha256": "af470200631a79cfa7cc83296aae9f25b535d48413c1f31d077ca0af716d3ffc",
+      "size": 99248322
+    },
+    {
+      "label": "5.1.1-arm64-v8a",
+      "version": "5.1.1",
+      "asset": "DicodePing-5.1.1-arm64-v8a.apk",
+      "sha256": "6246bd35d68bd997bc8ad53e240fe8771e9b97369bc9d529ea54039d88100a3c",
+      "size": 99510784
+    },
+    {
+      "label": "5.1.2-arm64-v8a",
+      "version": "5.1.2",
+      "asset": "DicodePing-5.1.2-arm64-v8a.apk",
+      "sha256": "fb9a6dc5ed05216aa0702d9aeab2e0926c0c39f25ce99caf26fc044a7daaaa68",
+      "size": 99518976
+    },
+    {
+      "label": "5.1.2-optimized",
+      "version": "5.1.2",
+      "asset": "DicodePing-5.1.2-android-optimized-universal.apk",
+      "sha256": "628497c4125fdee7323b981d71b079abc987109ddb557f618ca2f98259aa8456",
+      "size": 116162429
+    },
+    {
+      "label": "5.1.2-full-universal",
+      "version": "5.1.2",
+      "asset": "DicodePing-5.1.2-universal.apk",
+      "sha256": "61fe57690972359a246ff2b9c4c542022ec508cbdd93f7b493d7efd524e737ba",
+      "size": 249009118
+    }
+  ]
+}

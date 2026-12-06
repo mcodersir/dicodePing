@@ -4,23 +4,31 @@ import android.os.Bundle
 import androidx.activity.viewModels
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
+import com.v2ray.ang.ui.compose.GlassAlertDialog
+import com.v2ray.ang.ui.compose.ToastType
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
+import com.v2ray.ang.ui.compose.AppScaffold as Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.v2ray.ang.BuildConfig
 import com.v2ray.ang.R
@@ -32,6 +40,7 @@ import com.v2ray.ang.ui.compose.SettingsMenuItem
 import com.v2ray.ang.ui.compose.SettingsSwitchItem
 import com.v2ray.ang.ui.compose.VersionInfoBlock
 import com.v2ray.ang.ui.compose.verticalScrollbar
+import com.v2ray.ang.ui.settings.OptionalAndroidCores
 import com.v2ray.ang.util.Utils
 
 class CheckUpdateActivity : BaseComponentActivity() {
@@ -57,6 +66,8 @@ fun CheckUpdateScreen(
     onBackClick: () -> Unit
 ) {
     val context = LocalContext.current
+    val directUpgrade = supportsDirectUpgrade(context.packageName)
+    var upgradeRequest by remember { mutableStateOf<AndroidUpgradeRequest?>(null) }
 
     val isLoading by viewModel.isLoading.collectAsStateWithLifecycle()
     val checkPreRelease by viewModel.checkPreRelease.collectAsStateWithLifecycle()
@@ -82,26 +93,45 @@ fun CheckUpdateScreen(
                 .padding(innerPadding)
                 .verticalScroll(rememberScrollState())
         ) {
+            VersionInfoBlock(versionText = versionText)
+            Column(Modifier.fillMaxWidth().padding(start = 16.dp, top = 14.dp, end = 16.dp)) {
+                Text(
+                    text = stringResource(R.string.dicode_app_release_updates),
+                    style = MaterialTheme.typography.titleMedium,
+                    modifier = Modifier.semantics { heading() },
+                )
+                Text(
+                    text = stringResource(R.string.dicode_app_release_updates_summary),
+                    modifier = Modifier.padding(top = 4.dp),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
             SettingsSwitchItem(
                 icon = painterResource(R.drawable.ic_source_code_24dp),
                 title = stringResource(R.string.update_check_pre_release),
+                summary = stringResource(R.string.dicode_preview_updates_summary),
                 checked = checkPreRelease,
                 onCheckedChange = { viewModel.toggleCheckPreRelease(it) }
             )
             SettingsMenuItem(
                 icon = painterResource(R.drawable.ic_check_update_24dp),
-                title = stringResource(R.string.update_check_for_update),
+                title = stringResource(if (isLoading) R.string.dicode_update_in_progress else R.string.update_check_for_update),
+                enabled = !isLoading,
                 onClick = { viewModel.checkForUpdates() }
             )
-            VersionInfoBlock(versionText = versionText)
+            Spacer(Modifier.height(8.dp))
+            AndroidUpgradePanel(upgradeRequest)
+            OptionalAndroidCores(showInstalledPackage = true)
             NavigationBarsSpacer()
         }
     }
 
     if (showUpdateDialog && updateResult != null) {
         val result = updateResult!!
-        AlertDialog(
+        GlassAlertDialog(
             onDismissRequest = { viewModel.dismissUpdateDialog() },
+            kind = ToastType.INFO,
             title = { Text(stringResource(R.string.update_new_version_found, result.latestVersion ?: "")) },
             text = {
                 val scrollState = rememberScrollState()
@@ -109,16 +139,25 @@ fun CheckUpdateScreen(
                     text = result.releaseNotes.orEmpty(),
                     modifier = Modifier
                         .fillMaxWidth()
-                        .verticalScroll(scrollState)
                         .verticalScrollbar(scrollState)
+                        .verticalScroll(scrollState)
                 )
             },
             confirmButton = {
-                TextButton(onClick = {
-                    viewModel.dismissUpdateDialog()
-                    result.downloadUrl?.let { Utils.openUri(context, it) }
-                }) {
-                    Text(stringResource(R.string.update_now))
+                TextButton(
+                    enabled = result.downloadUrl != null && (!directUpgrade || result.latestVersion != null),
+                    onClick = {
+                        viewModel.dismissUpdateDialog()
+                        val url = result.downloadUrl ?: return@TextButton
+                        if (directUpgrade) {
+                            val version = result.latestVersion ?: return@TextButton
+                            upgradeRequest = AndroidUpgradeRequest(url, version)
+                        } else {
+                            Utils.openUri(context, url)
+                        }
+                    },
+                ) {
+                    Text(stringResource(if (directUpgrade) R.string.dicode_upgrade_download_action else R.string.update_now))
                 }
             },
             dismissButton = {

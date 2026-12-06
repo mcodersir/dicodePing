@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="module_family_title">內建篩選器的例外</string>
+    <string name="module_family_description">在內建廣告和追蹤器篩選器中排除選定的網域群組。其他篩選器和一般路由仍會決定如何處理流量。此篩選器並非用來攔截 YouTube 影片中的廣告。</string>
+    <string name="module_family_open">選擇網域群組</string>
+    <string name="module_family_retry">無法套用變更。請檢查目前的連線設定，然後重新開啟確認頁面。</string>
+    <string name="module_family_scope">僅適用於由應用程式產生的一般 Xray 設定檔，且連線模式為 VPN 或僅代理。</string>
+    <string name="module_family_select_help">每個選項都包含所列網域及其子網域。這些選項獨立於四個開關的設定快照。</string>
+    <string name="module_family_clear">清除所有選取項目</string>
+    <string name="module_family_review">檢視例外設定</string>
+    <string name="module_family_apply_help">下次產生相容的設定時，內建篩選器將略過下列選取的網域群組。儲存不會重新連線。</string>
+    <string name="module_family_clear_summary">沒有網域群組例外。內建篩選器會使用原本的清單。</string>
+    <string name="module_family_save">儲存例外設定</string>
+    <string name="module_family_saved">例外設定已儲存。目前的連線未重新建立。</string>
+    <string name="module_family_back">返回</string>
+</resources>

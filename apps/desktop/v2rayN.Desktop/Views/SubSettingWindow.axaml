@@ -1,4 +1,5 @@
 <Window
+    FlowDirection="{DynamicResource DicodeLoc.FlowDirection}"
     x:Class="v2rayN.Desktop.Views.SubSettingWindow"
     xmlns="https://github.com/avaloniaui"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
@@ -6,9 +7,8 @@
     xmlns:dd="clr-namespace:v2rayN.Desktop.DesignData"
     xmlns:dialogHost="clr-namespace:DialogHostAvalonia;assembly=DialogHost.Avalonia"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-    xmlns:resx="clr-namespace:ServiceLib.Resx;assembly=ServiceLib"
     xmlns:vms="clr-namespace:ServiceLib.ViewModels;assembly=ServiceLib"
-    Title="{x:Static resx:ResUI.menuSubSetting}"
+    Title="{DynamicResource DicodeLoc.menuSubSetting}"
     Width="900"
     Height="600"
     x:DataType="vms:SubSettingViewModel"
@@ -22,11 +22,11 @@
         Identifier="dialogHostSub">
         <DockPanel Margin="{StaticResource Margin8}">
             <Menu Margin="{StaticResource Margin4}" DockPanel.Dock="Top">
-                <MenuItem x:Name="menuSubAdd" Header="{x:Static resx:ResUI.menuSubAdd}" />
-                <MenuItem x:Name="menuSubDelete" Header="{x:Static resx:ResUI.menuSubDelete}" />
-                <MenuItem x:Name="menuSubEdit" Header="{x:Static resx:ResUI.menuSubEdit}" />
-                <MenuItem x:Name="menuSubShare" Header="{x:Static resx:ResUI.menuSubShare}" />
-                <MenuItem x:Name="menuClose" Header="{x:Static resx:ResUI.menuClose}" />
+                <MenuItem x:Name="menuSubAdd" Header="{DynamicResource DicodeLoc.menuSubAdd}" />
+                <MenuItem x:Name="menuSubDelete" Header="{DynamicResource DicodeLoc.menuSubDelete}" />
+                <MenuItem x:Name="menuSubEdit" Header="{DynamicResource DicodeLoc.menuSubEdit}" />
+                <MenuItem x:Name="menuSubShare" Header="{DynamicResource DicodeLoc.menuSubShare}" />
+                <MenuItem x:Name="menuClose" Header="{DynamicResource DicodeLoc.menuClose}" />
             </Menu>
 
             <DataGrid
@@ -34,7 +34,10 @@
                 AutoGenerateColumns="False"
                 BorderThickness="1"
                 CanUserResizeColumns="True"
-                GridLinesVisibility="All"
+                GridLinesVisibility="None"
+                RowHeight="48"
+                Margin="12"
+                CornerRadius="16"
                 HeadersVisibility="Column"
                 IsReadOnly="True"
                 ItemsSource="{Binding SubItems}">
@@ -43,37 +46,37 @@
                 </DataGrid.KeyBindings>
                 <DataGrid.ContextMenu>
                     <ContextMenu>
-                        <MenuItem x:Name="menuSubAdd2" Header="{x:Static resx:ResUI.menuSubAdd}" />
-                        <MenuItem x:Name="menuSubDelete2" Header="{x:Static resx:ResUI.menuSubDelete}" />
-                        <MenuItem x:Name="menuSubEdit2" Header="{x:Static resx:ResUI.menuSubEdit}" />
-                        <MenuItem x:Name="menuSubShare2" Header="{x:Static resx:ResUI.menuSubShare}" />
+                        <MenuItem x:Name="menuSubAdd2" Header="{DynamicResource DicodeLoc.menuSubAdd}" />
+                        <MenuItem x:Name="menuSubDelete2" Header="{DynamicResource DicodeLoc.menuSubDelete}" />
+                        <MenuItem x:Name="menuSubEdit2" Header="{DynamicResource DicodeLoc.menuSubEdit}" />
+                        <MenuItem x:Name="menuSubShare2" Header="{DynamicResource DicodeLoc.menuSubShare}" />
                     </ContextMenu>
                 </DataGrid.ContextMenu>
                 <DataGrid.Columns>
                     <DataGridTextColumn
                         Width="*"
                         Binding="{Binding Remarks}"
-                        Header="{x:Static resx:ResUI.LvRemarks}" />
+                        Header="{DynamicResource DicodeLoc.LvRemarks}" />
                     <DataGridTextColumn
                         Width="*"
                         Binding="{Binding Url}"
-                        Header="{x:Static resx:ResUI.LvUrl}" />
+                        Header="{DynamicResource DicodeLoc.LvUrl}" />
                     <DataGridCheckBoxColumn
                         Width="100"
                         Binding="{Binding Enabled}"
-                        Header="{x:Static resx:ResUI.LvEnabled}" />
+                        Header="{DynamicResource DicodeLoc.LvEnabled}" />
                     <DataGridTextColumn
                         Width="150"
                         Binding="{Binding AutoUpdateInterval}"
-                        Header="{x:Static resx:ResUI.LvAutoUpdateInterval}" />
+                        Header="{DynamicResource DicodeLoc.LvAutoUpdateInterval}" />
                     <DataGridTextColumn
                         Width="150"
                         Binding="{Binding UserAgent}"
-                        Header="{x:Static resx:ResUI.LvUserAgent}" />
+                        Header="{DynamicResource DicodeLoc.LvUserAgent}" />
                     <DataGridTextColumn
                         Width="80"
                         Binding="{Binding Sort}"
-                        Header="{x:Static resx:ResUI.LvSort}" />
+                        Header="{DynamicResource DicodeLoc.LvSort}" />
                 </DataGrid.Columns>
             </DataGrid>
         </DockPanel>

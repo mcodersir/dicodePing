@@ -1,0 +1,7 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="ir.dicode.fixture.upgradedata" android:versionCode="1" android:versionName="1">
+    <uses-sdk android:minSdkVersion="28" android:targetSdkVersion="36" />
+    <application android:allowBackup="false" android:debuggable="false" android:hasCode="true" />
+    <instrumentation android:name=".UpgradeProbe" android:targetPackage="ir.dicode.ping.fdroid"
+        android:functionalTest="true" android:handleProfiling="false" />
+</manifest>

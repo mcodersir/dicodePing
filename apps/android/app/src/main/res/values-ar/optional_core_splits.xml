@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="optional_split_description">Aether اختياري. محركات الاتصال الأساسية مضمّنة في التطبيق.</string>
+    <string name="optional_split_updates_summary">Aether منفصل عن تحديثات التطبيق. تثبيته لا يغيّر إصدار التطبيق.</string>
+    <string name="optional_split_installed">Aether · مثبّت</string>
+    <string name="optional_split_incompatible">لا توجد حزمة Aether معتمدة لهذا الإصدار من Android أو لهذا المعالج.</string>
+    <string name="optional_split_not_published">لا يتوفر تنزيل Aether موثّق لهذا الإصدار.</string>
+    <string name="optional_split_download">تنزيل Aether</string>
+    <string name="optional_split_downloading">جارٍ تنزيل Aether…</string>
+    <string name="optional_split_installing">في انتظار مثبّت Android…</string>
+    <string name="optional_split_retry">إعادة محاولة تنزيل Aether</string>
+    <string name="optional_split_ready">تم التحقق من التنزيل. يمكنك الآن تثبيت Aether.</string>
+    <string name="optional_split_failed">تعذّر التحقق من Aether أو تثبيته. لم يُستبدل تطبيقك الحالي.</string>
+    <string name="optional_split_declined">أُلغي التثبيت. لا يزال التنزيل الموثّق متاحًا.</string>
+    <string name="optional_split_permission">اسمح بالتثبيت من هذا التطبيق في إعدادات Android، ثم ارجع واضغط على «تثبيت Aether» مجددًا.</string>
+    <string name="optional_split_confirm_title">هل تريد إضافة Aether؟</string>
+    <string name="optional_split_confirm_body">سيطلب Android الموافقة على تثبيت مكوّن Aether الموقّع فقط. لن يتغيّر إصدار التطبيق أو إعدادات الاتصال المحفوظة.</string>
+    <string name="optional_split_confirm_action">تثبيت Aether</string>
+    <string name="optional_split_discard">حذف التنزيل</string>
+</resources>

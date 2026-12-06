@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>راهنمای روباه روی MikroTik و Cisco | DicodePing</title>
+<link rel="stylesheet" href="style.css?v=5.1.4">
+<link rel="stylesheet" href="routeros.css?v=5.1.4">
+<script src="appearance.js?v=5.1.4" defer></script>
+</head>
+<body>
+<main class="shell router-guide">
+<div class="router-guide-toolbar"><a href="./#routers">بازگشت به دانلودها</a><div class="nav-tools"><button id="theme" type="button" aria-label="تغییر تم"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 15.5A8.5 8.5 0 0 1 8.5 4a8.5 8.5 0 1 0 11.5 11.5Z"/></svg></button></div></div>
+<h1>روباه روی روتر MikroTik</h1>
+<p>کانتینر آزمایشی DicodePing روی شبکهٔ محلی یک پراکسی HTTP و SOCKS5 با نام کاربری و رمز ارائه می‌کند. هر دستگاهی که پراکسی را در تنظیمات خودش قرار دهد می‌تواند از روباه استفاده کند. این مسیر ترافیک TCP را حمل می‌کند و مسیر پیش‌فرض شبکه را تغییر نمی‌دهد.</p>
+<nav class="router-guide-nav" aria-label="روش نصب">
+<a href="#chr">آزمایش در VMware / CHR</a><a href="#hardware">روتر واقعی</a><a href="#winbox">نصب با WinBox</a><a href="#troubleshooting">رفع خطا</a>
+</nav>
+<h2 id="chr">آزمایش در VMware Workstation و CHR</h2>
+<p><strong>اگر RouterOS را قبلاً نصب کرده‌اید، ماشین را دوباره نسازید.</strong> از کنسول VMware وارد شوید و با <code>/system/resource/print</code> مدل و معماری، با <code>/system/package/print</code> نسخه و وضعیت بستهٔ Container، و با <code>/system/device-mode/print</code> فعال‌بودن Container را بررسی کنید. نمایش <bdi>x86</bdi> یا <bdi>x86_64</bdi> به‌تنهایی دسترسی به Container را ثابت نمی‌کند. اگر بستهٔ هم‌نسخه و سازگار برای نصب فعلی در دسترس نیست، برای این آزمایش از یک ماشین جدا با <a href="https://manual.mikrotik.com/docs/getting-started/installation-and-upgrade/install/chr-installation/">CHR رسمی</a> استفاده کنید.</p>
+<ol>
+<li>فقط اگر ماشین ندارید، از <a href="https://mikrotik.com/download/chr">دانلود رسمی CHR</a> فایل OVA یا VMDK برای x86_64 و بستهٔ Container هم‌نسخه را بگیرید. OVA را از مسیر File → Open وارد کنید. برای VMDK ماشین Linux ۶۴بیتی بسازید و دیسک موجود را انتخاب کنید.</li>
+<li>دو کارت شبکه تعریف کنید. کارت اول روی NAT برای WAN و کارت دوم روی Host-only برای LAN. برای کلاینت‌های آزمایشی از همان شبکهٔ Host-only استفاده کنید. کارت‌های شبکه و IPهای روتر را در کنسول VMware با <code>/interface/print</code> و <code>/ip/address/print</code> شناسایی کنید.</li>
+<li>اسکریپت دیکد پینگ تنظیم اولیهٔ روتر خام را انجام نمی‌دهد. اگر WAN و LAN از قبل تنظیم شده‌اند، نمونهٔ زیر را اجرا نکنید. اگر ماشین آزمایشی خام است، اول از کنسول یک Snapshot بگیرید. نمونه فقط برای <code>ether1</code> روی NAT با DHCP و <code>ether2</code> روی Host-only است. پیش از اجرا، IP آزاد در رنج Host-only انتخاب کنید و مطمئن شوید آن رنج با WAN یا شبکهٔ کانتینر <bdi>172.30.91.0/24</bdi> هم‌پوشانی ندارد. آدرس نمونه را اگر میزبان VMware یا دستگاه دیگری گرفته است، عوض کنید.</li>
+</ol>
+<pre dir="ltr"><code><span class="code-command">/ip/dhcp-client/add</span> <span class="code-option">interface</span>=ether1 <span class="code-option">disabled</span>=no
+<span class="code-command">/interface/list/add</span> <span class="code-option">name</span>=WAN
+<span class="code-command">/interface/list/member/add</span> <span class="code-option">list</span>=WAN <span class="code-option">interface</span>=ether1
+<span class="code-command">/ip/address/add</span> <span class="code-option">address</span>=192.168.88.1/24 <span class="code-option">interface</span>=ether2</code></pre>
+<p>پیش از واردکردن اسکریپت، با <code>/interface/list/member/print</code> عضویت رابط اینترنت در فهرست WAN و با <code>/ip/address/print</code> آدرس LAN را بررسی کنید. در همین نمونه، در ابتدای اسکریپت <code>wanList "WAN"</code>، <code>lanInterface "ether2"</code> و <code>lanSubnet "192.168.88.0/24"</code> را بگذارید. اگر LAN روی Bridge است، نام خود Bridge را وارد کنید. IP کلاینت آزمایشی می‌تواند <code>192.168.88.10/24</code> و Gateway آدرس LAN روتر، در این نمونه <code>192.168.88.1</code>، باشد. از LAN وارد WinBox شوید؛ WinBox و پورت پراکسی را روی WAN منتشر نکنید. برای شبکه‌ای غیر از آزمایشگاه ایزوله، اول <a href="https://manual.mikrotik.com/docs/getting-started/first-time-configuration/">راهنمای راه‌اندازی امن RouterOS</a> را دنبال کنید.</p>
+<p>برای شروع کانتینر، با <code>/ip/dns/print</code> بررسی کنید روتر دست‌کم یک DNS معتبر برای همین شبکه دارد؛ اگر WAN از DHCP استفاده می‌کند، DNS دریافتی را هم بررسی کنید. برای این کار لازم نیست گزینهٔ <code>allow-remote-requests</code> را روشن کنید. <a href="https://manual.mikrotik.com/docs/containers/">راهنمای Container در MikroTik</a></p>
+<p>یک دیسک دادهٔ جدا به VM اضافه کنید. بعد از شناخته‌شدن در <code>/disk/print</code>، فقط همان دیسک خالی را برای کانتینر آماده کنید. نام واقعی پوشهٔ دیسک را در Files ببینید و همان را در <code>storage</code> وارد کنید؛ <code>disk1</code> فقط مقدار نمونه است. فایل TAR نسخهٔ x86_64 را بدون تغییر نام روی همان دیسک بگذارید. اگر Container فعال نیست، طبق <a href="https://manual.mikrotik.com/docs/system-information-and-utilities/device-mode/">راهنمای Device Mode</a> درخواست فعال‌سازی را ثبت کنید، VM را در مهلت اعلام‌شده خاموش و دوباره روشن کنید و پیش از ادامه وضعیت را بررسی کنید.</p>
+<h2 id="winbox">نصب تازه با WinBox</h2>
+<p><strong>اگر دیکد پینگ قبلاً نصب شده، این اسکریپت را دوباره وارد نکنید.</strong> فایل‌های ۵.۱.۲ و ۵.۱.۴ از نام‌های مشترک برای رابط و قوانین استفاده می‌کنند. اسکریپت با دیدن آن‌ها متوقف می‌شود و ابزار ارتقای درجا نیست. قبل از هر مهاجرت از تنظیمات روتر و داده‌های کانتینر نسخهٔ پشتیبان خصوصی بگیرید؛ برای امتحان نسخهٔ جدید از VM جدا استفاده کنید. برای عبور از این پیام، قوانین یا پوشهٔ نشست نسخهٔ قبلی را حذف نکنید.</p>
+<p>اسکریپت را دانلود کنید و مسیر دیسک، نام فهرست WAN، رابط LAN و رنج LAN را در ابتدای آن با تنظیم روتر خود هماهنگ کنید. هم TAR و هم اسکریپت را در Files بارگذاری کنید. اسکریپت رابط مجازی، NAT، محدودیت دسترسی LAN و واردکردن کانتینر را انجام می‌دهد.</p>
+<p>فایل TAR نسخهٔ <bdi>5.1.4</bdi> را بر اساس معماری بگیرید: <a href="https://github.com/mcodersir/dicodePing/releases/download/v5.1.4/DicodePing-5.1.4-routeros-arm64.tar">ARM64</a> · <a href="https://github.com/mcodersir/dicodePing/releases/download/v5.1.4/DicodePing-5.1.4-routeros-x86_64.tar">x86_64 / CHR</a>.</p>
+<a href="DicodePing-5.1.4-WinBox.rsc" download>دریافت اسکریپت WinBox · <bdi>5.1.4</bdi></a>
+<pre dir="ltr"><code><span class="code-command">/import</span> <span class="code-option">file-name</span>=DicodePing-5.1.4-WinBox.rsc <span class="code-option">verbose</span>=yes <span class="code-option">dry-run</span>=yes
+<span class="code-command">/import</span> <span class="code-option">file-name</span>=DicodePing-5.1.4-WinBox.rsc <span class="code-option">verbose</span>=yes</code></pre>
+<p>فرمان اول طبق <a href="https://help.mikrotik.com/docs/spaces/ROS/pages/328155/Configuration%20Management">مستندات MikroTik</a> واردکردن را بدون ذخیرهٔ تغییرات شبیه‌سازی می‌کند؛ موفقیت آن، آماده‌بودن و اجرای کانتینر را ثابت نمی‌کند. فقط وقتی پیش‌نیازها و خروجی بدون خطا هستند، فرمان دوم را در Safe Mode اجرا کنید. پس از پایان استخراج، وضعیت کانتینر را بررسی کنید. ورود به حساب Firefox و تأیید ایمیل را خودتان در ترمینال تعاملی انجام دهید؛ اسکریپت اطلاعات ورود نمی‌گیرد.</p>
+<details><summary>فایل‌های نصب قبلی · <bdi>5.1.2</bdi></summary><p>برای نصب نسخهٔ قبلی، اسکریپت و TAR هر دو باید از همان نسخه باشند: <a href="DicodePing-5.1.2-WinBox.rsc" download>WinBox · 5.1.2</a> · <a href="https://github.com/mcodersir/dicodePing/releases/download/v5.1.2/DicodePing-5.1.2-routeros-arm64.tar">TAR · ARM64</a> · <a href="https://github.com/mcodersir/dicodePing/releases/download/v5.1.2/DicodePing-5.1.2-routeros-x86_64.tar">TAR · x86_64 / CHR</a>. نمونه‌فرمان‌های این صفحه برای نسخهٔ ۵.۱.۴ هستند.</p></details>
+<h2 id="hardware">۱. نصب دستی روی روتر واقعی</h2>
+<pre dir="ltr"><code><span class="code-command">/system/resource/print</span>
+<span class="code-command">/system/package/print</span>
+<span class="code-command">/system/device-mode/print</span></code></pre>
+<p>بستهٔ <code>container</code> هم‌نسخه با RouterOS را نصب کنید. برای RouterOS روی ARM64 یا x86_64 شامل CHR، TAR هماهنگ با همان معماری را بگیرید. به دیسک خارجی و دسترسی فیزیکی برای تأیید Device Mode نیاز دارید. در صورت غیرفعال‌بودن Container فرمان زیر را اجرا کنید و طبق خروجی روتر، تغییر را با دسترسی فیزیکی تأیید کنید. روتر راه‌اندازی مجدد می‌شود.</p>
+<pre dir="ltr"><code><span class="code-command">/system/device-mode/update</span> <span class="code-option">container</span>=yes</code></pre>
+<h2>۲. شبکهٔ کانتینر را بسازید</h2>
+<p>نمونه از <code>172.30.91.0/24</code> برای کانتینر، <code>192.168.88.0/24</code> برای LAN و <code>disk1</code> برای دیسک استفاده می‌کند. مقادیر را با شبکهٔ خود تطبیق دهید. نام <code>WAN</code> باید فهرست رابط اینترنت روتر شما باشد. هنگام اعمال تغییرات از WinBox Safe Mode استفاده کنید.</p>
+<pre dir="ltr"><code><span class="code-command">/interface/bridge/add</span> <span class="code-option">name</span>=dicode-fox-bridge
+<span class="code-command">/ip/address/add</span> <span class="code-option">address</span>=172.30.91.1/24 <span class="code-option">interface</span>=dicode-fox-bridge <span class="code-option">comment</span>=dicode-fox
+<span class="code-command">/interface/veth/add</span> <span class="code-option">name</span>=dicode-fox-veth <span class="code-option">address</span>=172.30.91.2/24 <span class="code-option">gateway</span>=172.30.91.1
+<span class="code-command">/interface/bridge/port/add</span> <span class="code-option">bridge</span>=dicode-fox-bridge <span class="code-option">interface</span>=dicode-fox-veth
+<span class="code-command">/ip/firewall/nat/add</span> <span class="code-option">chain</span>=srcnat <span class="code-option">src-address</span>=172.30.91.0/24 <span class="code-option">out-interface-list</span>=WAN <span class="code-option">action</span>=masquerade <span class="code-option">comment</span>=dicode-fox</code></pre>
+<p>در زنجیرهٔ <code>forward</code> فایروال، اتصال TCP به <code>172.30.91.2:10810</code> را فقط برای VLAN یا رابط LAN مورد اعتماد باز کنید. این محدودیت باید پیش از قواعد عمومی و FastTrack قرار بگیرد. این پورت را روی WAN منتشر نکنید.</p>
+<p>فایل TAR را در Files روی دیسک روتر بگذارید. برای CHR، در فرمان واردکردن به‌جای نام فایل ARM64 از <code>DicodePing-5.1.4-routeros-x86_64.tar</code> استفاده کنید؛ فایل ARM64 را تغییر نام ندهید.</p>
+<pre dir="ltr"><code><span class="code-command">/container/mounts/add</span> <span class="code-option">list</span>=dicode-fox-data <span class="code-option">src</span>=disk1/dicode-fox-data <span class="code-option">dst</span>=/data
+<span class="code-command">/container/add</span> <span class="code-option">file</span>=disk1/DicodePing-5.1.4-routeros-arm64.tar <span class="code-option">interface</span>=dicode-fox-veth <span class="code-option">root-dir</span>=disk1/dicode-fox-root <span class="code-option">mountlists</span>=dicode-fox-data <span class="code-option">logging</span>=yes <span class="code-option">start-on-boot</span>=no
+<span class="code-command">/container/print</span></code></pre>
+<h2>۳. وارد حساب Firefox شوید و اتصال را بگیرید</h2>
+<p>پس از آماده‌شدن ایمیج، شمارهٔ کانتینر را از خروجی <code>/container/print</code> بردارید. این مثال شمارهٔ صفر را به کار می‌برد.</p>
+<pre dir="ltr"><code><span class="code-command">/container/start</span> 0
+<span class="code-command">/container/shell</span> 0
+<span class="code-command">dicode-router</span> login</code></pre>
+<p>ایمیل و رمز حساب Firefox، کشور و در صورت نیاز کد تأیید را در ترمینال تعاملی وارد کنید. برای پراکسی LAN نام کاربری و رمز جداگانه تعریف کنید. پوشهٔ نشست حساب و رمز پراکسی را خصوصی نگه دارید.</p>
+<p>در دستگاه کلاینت، از پراکسی <code>172.30.91.2</code> روی پورت <code>10810</code> استفاده کنید. curl رمز پراکسی را جداگانه می‌پرسد. IP خروجی را با اجرای URL بدون پراکسی مقایسه کنید.</p>
+<pre dir="ltr"><code><span class="code-command">curl</span> <span class="code-option">--proxy</span> socks5h://172.30.91.2:10810 <span class="code-option">--proxy-user</span> YOUR_PROXY_USER https://api.ipify.org</code></pre>
+<p>برای توقف آزمایش <code>/container/stop 0</code> را اجرا کنید و پراکسی را از کلاینت‌ها بردارید. پس از تأیید اتصال می‌توانید <code>start-on-boot=yes</code> را برای همان کانتینر فعال کنید.</p>
+<h2 id="troubleshooting">وضعیت نصب را پیدا کنید</h2>
+<dl>
+<dt>منوی Container وجود ندارد</dt><dd>بستهٔ Container با نسخه و معماری RouterOS یکی باشد. فایل NPK را در Files بگذارید، روتر را راه‌اندازی مجدد کنید و <code>/system/package/print</code> را بررسی کنید.</dd>
+<dt>فرمان add مسیر TAR را پیدا نمی‌کند</dt><dd>نام کامل فایل، مسیر دیسک، فضای آزاد و معماری را با <code>/file/print</code> و <code>/disk/print</code> تطبیق دهید.</dd>
+<dt>بررسی وضعیت پراکسی</dt><dd>در ترمینال کانتینر، <code>dicode-router status</code> را اجرا کنید. این فرمان مشخص می‌کند تنظیمات کامل‌اند و پراکسی روی پورت 10810 گوش می‌دهد یا نه؛ رمز یا اطلاعات نشست را نشان نمی‌دهد و اتصال به اینترنت را تست نمی‌کند.</dd>
+<dt>کانتینر بالا آمده و پراکسی هنوز آماده نیست</dt><dd>پس از <code>dicode-router login</code> در لاگ دنبال پیام <code>Authenticated proxy started on TCP port 10810</code> بگردید. اگر پیام ظاهر نشد، DNS و اینترنت خود کانتینر و وضعیت حساب Firefox را بررسی کنید.</dd>
+<dt>پراکسی از کلاینت دیده نمی‌شود</dt><dd>Gateway کلاینت، تطابق رابط ورودی با LAN، ترتیب قواعد forward و دسترسی TCP به پورت 10810 را بررسی کنید.</dd>
+</dl>
+<pre dir="ltr"><code><span class="code-command">/container/print</span> detail
+<span class="code-command">/log/print</span> where topics~<span class="code-value">"container"</span>
+<span class="code-command">/ip/firewall/filter/print</span> stats where <span class="code-option">comment</span>=<span class="code-value">"dicodeping-510"</span></code></pre>
+<h2 id="cisco">روباه در شبکهٔ Cisco</h2>
+<p>روی میزبان Linux داخل LAN سیسکو، TAR هماهنگ با معماری میزبان را در Docker بار کنید. در این مثال <code>192.168.88.20</code> آدرس میزبان Linux است. در ACL یا فایروال میزبان، پورت <code>10810</code> را به شبکهٔ مجاز محدود کنید. در فرمان دوم، <code>IMAGE:TAG</code> را با نام و برچسبی که <code>docker load</code> نمایش می‌دهد جایگزین کنید.</p>
+<pre dir="ltr"><code><span class="code-command">docker</span> load <span class="code-option">--input</span> DicodePing-5.1.4-routeros-x86_64.tar
+<span class="code-command">docker</span> run -d <span class="code-option">--name</span> dicode-fox <span class="code-option">--restart</span> unless-stopped -p 192.168.88.20:10810:10810/tcp -v dicode-fox:/data IMAGE:TAG
+<span class="code-command">docker</span> exec -it dicode-fox dicode-router login
+<span class="code-command">curl</span> <span class="code-option">--proxy</span> socks5h://192.168.88.20:10810 <span class="code-option">--proxy-user</span> YOUR_PROXY_USER https://api.ipify.org</code></pre>
+<p>اجرای مستقیم IOS XE به مدل دستگاه و App Hosting وابسته است. این روش به میزبان Linux نیاز دارد. کانتینر آزمایشی فقط برای برنامه‌های سازگار با پراکسی است.</p>
+<p><a href="https://manual.mikrotik.com/docs/containers/">مستندات رسمی Container در RouterOS</a> · <a href="https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/prog/configuration/26x/26x-programmability-cg/application-hosting.html">راهنمای Cisco Application Hosting</a></p>
+</main>
+</body>
+</html>

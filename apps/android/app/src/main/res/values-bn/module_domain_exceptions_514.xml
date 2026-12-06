@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="module_family_title">অ্যাপের নিজস্ব ফিল্টারের ব্যতিক্রম</string>
+    <string name="module_family_description">অ্যাপের নিজস্ব বিজ্ঞাপন ও ট্র্যাকার ফিল্টার থেকে বেছে নেওয়া ডোমেইন গোষ্ঠীগুলো বাদ দিন। ট্র্যাফিক কীভাবে চলবে তা অন্য ফিল্টার ও স্বাভাবিক রাউটিং নিয়মই ঠিক করবে। এই ফিল্টার YouTube ভিডিওর ভেতরের বিজ্ঞাপন আটকানোর জন্য তৈরি নয়।</string>
+    <string name="module_family_open">ডোমেইন গোষ্ঠী বেছে নিন</string>
+    <string name="module_family_retry">পরিবর্তনটি প্রয়োগ করা যায়নি। বর্তমান সংযোগ সেটিংস দেখে পর্যালোচনার পাতা আবার খুলুন।</string>
+    <string name="module_family_scope">কেবল VPN বা কেবল-প্রক্সি মোডে অ্যাপের তৈরি সাধারণ Xray প্রোফাইলে উপলব্ধ।</string>
+    <string name="module_family_select_help">প্রতিটি নির্বাচন তালিকায় দেখানো নির্দিষ্ট ডোমেইন ও তার সাবডোমেইনগুলোকে অন্তর্ভুক্ত করে। এই পছন্দগুলো চারটি সুইচের সংরক্ষিত চেকপয়েন্ট থেকে আলাদা।</string>
+    <string name="module_family_clear">সব নির্বাচন মুছুন</string>
+    <string name="module_family_review">ব্যতিক্রমগুলো দেখে নিন</string>
+    <string name="module_family_apply_help">অ্যাপ পরের বার সামঞ্জস্যপূর্ণ কনফিগারেশন তৈরি করলে, তার নিজস্ব ফিল্টার নিচে বেছে নেওয়া গোষ্ঠীগুলো বাদ দেবে। সংরক্ষণ করলে আবার সংযোগ করা হবে না।</string>
+    <string name="module_family_clear_summary">কোনো ডোমেইন গোষ্ঠী বাদ দেওয়া হয়নি। অ্যাপের নিজস্ব ফিল্টার স্বাভাবিক তালিকাগুলো ব্যবহার করবে।</string>
+    <string name="module_family_save">ব্যতিক্রমগুলো সংরক্ষণ করুন</string>
+    <string name="module_family_saved">ব্যতিক্রমগুলো সংরক্ষিত হয়েছে। বর্তমান সংযোগ আবার চালু করা হয়নি।</string>
+    <string name="module_family_back">ফিরে যান</string>
+</resources>

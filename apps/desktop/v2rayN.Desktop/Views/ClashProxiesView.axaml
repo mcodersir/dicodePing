@@ -6,7 +6,6 @@
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:dd="clr-namespace:v2rayN.Desktop.DesignData"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-    xmlns:resx="clr-namespace:ServiceLib.Resx;assembly=ServiceLib"
     xmlns:vms="clr-namespace:ServiceLib.ViewModels;assembly=ServiceLib"
     d:DesignHeight="450"
     d:DesignWidth="800"
@@ -27,44 +26,46 @@
             <TextBlock
                 Margin="{StaticResource MarginLr8}"
                 VerticalAlignment="Center"
-                Text="{x:Static resx:ResUI.menuRulemode}" />
+                Text="{DynamicResource DicodeLoc.menuRulemode}" />
             <ComboBox
                 x:Name="cmbRulemode"
                 Width="100"
                 Margin="{StaticResource MarginLr8}">
-                <ComboBoxItem Content="{x:Static resx:ResUI.menuModeRule}" />
-                <ComboBoxItem Content="{x:Static resx:ResUI.menuModeGlobal}" />
-                <ComboBoxItem Content="{x:Static resx:ResUI.menuModeDirect}" />
+                <ComboBox.ItemTemplate>
+                    <DataTemplate x:DataType="x:String">
+                        <TextBlock Text="{Binding}" />
+                    </DataTemplate>
+                </ComboBox.ItemTemplate>
             </ComboBox>
 
             <TextBlock
                 Margin="{StaticResource MarginLr8}"
                 VerticalAlignment="Center"
-                Text="{x:Static resx:ResUI.TbSorting}" />
+                Text="{DynamicResource DicodeLoc.TbSorting}" />
             <ComboBox
                 x:Name="cmbSorting"
                 Width="100"
                 Margin="{StaticResource MarginLr8}">
-                <ComboBoxItem Content="{x:Static resx:ResUI.TbSortingDelay}" />
-                <ComboBoxItem Content="{x:Static resx:ResUI.TbSortingName}" />
-                <ComboBoxItem Content="{x:Static resx:ResUI.TbSortingDefault}" />
+                <ComboBoxItem Content="{DynamicResource DicodeLoc.TbSortingDelay}" />
+                <ComboBoxItem Content="{DynamicResource DicodeLoc.TbSortingName}" />
+                <ComboBoxItem Content="{DynamicResource DicodeLoc.TbSortingDefault}" />
             </ComboBox>
 
             <Button
                 x:Name="menuProxiesReload"
                 Margin="{StaticResource MarginLr8}"
                 Classes="IconButton Success"
-                ToolTip.Tip="{x:Static resx:ResUI.menuProxiesReload}">
+                ToolTip.Tip="{DynamicResource DicodeLoc.menuProxiesReload}">
                 <Button.Content>
                     <PathIcon Data="{StaticResource SemiIconRefresh}" />
                 </Button.Content>
             </Button>
 
             <Button
-                x:Name="menuProxiesDelaytest"
+                x:Name="menuGroupProxiesDelaytest"
                 Margin="{StaticResource MarginLr8}"
                 Classes="IconButton Success"
-                ToolTip.Tip="{x:Static resx:ResUI.menuProxiesDelaytest}">
+                ToolTip.Tip="{DynamicResource DicodeLoc.menuDelaytest}">
                 <Button.Content>
                     <PathIcon Data="{StaticResource SemiIconBolt}" />
                 </Button.Content>
@@ -73,12 +74,15 @@
             <TextBlock
                 Margin="{StaticResource MarginLr8}"
                 VerticalAlignment="Center"
-                Text="{x:Static resx:ResUI.TbAutoRefresh}" />
+                Text="{DynamicResource DicodeLoc.TbAutoRefresh}" />
             <ToggleSwitch
                 x:Name="togAutoRefresh"
                 Margin="{StaticResource MarginLr8}"
                 HorizontalAlignment="Left" />
         </WrapPanel>
+        <Border x:Name="emptyProxyGroupsStatus" DockPanel.Dock="Top" Margin="4,2,4,8" Padding="12" Classes="DicodeCard">
+            <TextBlock x:Name="emptyProxyGroupsText" TextWrapping="Wrap" Foreground="{DynamicResource DicodeTextSecondary}" />
+        </Border>
         <DockPanel>
             <ListBox
                 x:Name="lstProxyGroups"
@@ -111,10 +115,10 @@
             <ListBox x:Name="lstProxyDetails" ItemsSource="{Binding ProxyDetails}">
                 <ItemsControl.ContextMenu>
                     <ContextMenu>
-                        <MenuItem x:Name="menuProxiesDelaytestPart" Header="{x:Static resx:ResUI.menuProxiesDelaytestPart}" />
+                        <MenuItem x:Name="menuProxyDelaytest" Header="{DynamicResource DicodeLoc.menuDelaytest}" />
                         <MenuItem
                             x:Name="menuProxiesSelectActivity"
-                            Header="{x:Static resx:ResUI.menuProxiesSelectActivity}"
+                            Header="{DynamicResource DicodeLoc.menuProxiesSelectActivity}"
                             InputGesture="Enter" />
                     </ContextMenu>
                 </ItemsControl.ContextMenu>

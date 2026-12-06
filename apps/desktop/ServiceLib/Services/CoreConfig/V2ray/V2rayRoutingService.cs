@@ -6,6 +6,8 @@ public partial class CoreConfigV2rayService
     {
         try
         {
+            var manager = DesktopModuleManager.Instance;
+            var modules = manager.QualifiedRules(context, out var filterExceptions);
             if (context.IsTunEnabled)
             {
                 var tunRules = JsonUtils.Deserialize<List<RulesItem4Ray>>(EmbedUtils.GetEmbedText(Global.V2raySampleTunRules));
@@ -13,6 +15,7 @@ public partial class CoreConfigV2rayService
                 {
                     _coreConfig.routing.rules.AddRange(tunRules);
                 }
+
                 var lstDirectExe = BuildRoutingDirectExe();
                 if (lstDirectExe.Count > 0)
                 {
@@ -28,9 +31,21 @@ public partial class CoreConfigV2rayService
                         outboundTag = Global.DirectTag,
                     });
                 }
+                // Browsers aggressively prefer QUIC (UDP 443). Forwarding UDP through
+                // the tunnel is unreliable on many networks and a broken QUIC session
+                // surfaces as ERR_QUIC_PROTOCOL_ERROR in the browser. Block it so
+                // clients fall back to TCP/TLS, which the tunnel carries reliably.
                 _coreConfig.routing.rules.Add(new()
                 {
-                    inboundTag = ["tun"],
+                    type = "field",
+                    port = "443",
+                    network = "udp",
+                    outboundTag = Global.BlockTag,
+                });
+                // "socks" is included for setups that feed TUN traffic in via tun2socks
+                _coreConfig.routing.rules.Add(new()
+                {
+                    inboundTag = ["tun", "socks"],
                     port = "53",
                     outboundTag = Global.DnsOutboundTag,
                 });
@@ -38,6 +53,27 @@ public partial class CoreConfigV2rayService
             if (_coreConfig.routing?.rules != null)
             {
                 _coreConfig.routing.domainStrategy = _config.RoutingBasicItem.DomainStrategy;
+
+                var hasTrackingDomains = modules.Tracking && ManagedConnectionAdBlock.HasRemaining(filterExceptions, tracking: true);
+                if (DesktopModuleManager.FromGeneration(context).Evaluate(DesktopConnectionModule.Tracking) ==
+                    DesktopModuleCompatibility.Supported)
+                    _trackingConfiguration = !modules.Tracking ? DesktopManagedFilterConfiguration.NotRequested :
+                        !hasTrackingDomains ? DesktopManagedFilterConfiguration.AllFamiliesExcepted : DesktopManagedFilterConfiguration.Unknown;
+                manager.Materialize(DesktopConnectionModule.Tracking, hasTrackingDomains,
+                    () => _managedTrackingRule = new RulesItem4Ray()
+                    {
+                        type = "field",
+                        domain = ManagedConnectionAdBlock.XrayTrackingDomains(filterExceptions),
+                        outboundTag = Global.BlockTag,
+                    }, _coreConfig.routing.rules);
+                if (!modules.Udp443 && DesktopModuleManager.FromGeneration(context).Evaluate(DesktopConnectionModule.Udp443) ==
+                    DesktopModuleCompatibility.Supported)
+                    _udp443Configuration = DesktopManagedFilterConfiguration.NotRequested;
+                manager.Materialize(DesktopConnectionModule.Udp443, modules.Udp443 && !_coreConfig.routing.rules.Any(rule =>
+                    rule.network == "udp" && rule.port == "443" && rule.outboundTag == Global.BlockTag &&
+                    rule.inboundTag is not { Count: > 0 } && rule.domain is not { Count: > 0 } && rule.ip is not { Count: > 0 }),
+                    () => _managedUdp443Rule = new RulesItem4Ray { type = "field", network = "udp", port = "443", outboundTag = Global.BlockTag },
+                    _coreConfig.routing.rules);
 
                 var routing = context.RoutingItem;
                 if (routing != null)
@@ -63,7 +99,28 @@ public partial class CoreConfigV2rayService
                         GenRoutingUserRule(item2);
                     }
                 }
+                var hasAdvertisingDomains = modules.Advertising && ManagedConnectionAdBlock.HasRemaining(filterExceptions, tracking: false);
+                if (DesktopModuleManager.FromGeneration(context).Evaluate(DesktopConnectionModule.Advertising) ==
+                    DesktopModuleCompatibility.Supported)
+                    _advertisingConfiguration = !modules.Advertising ? DesktopManagedFilterConfiguration.NotRequested :
+                        !hasAdvertisingDomains ? DesktopManagedFilterConfiguration.AllFamiliesExcepted : DesktopManagedFilterConfiguration.Unknown;
+                manager.Materialize(DesktopConnectionModule.Advertising, hasAdvertisingDomains,
+                    () => _managedAdvertisingRule = new RulesItem4Ray()
+                    {
+                        type = "field",
+                        domain = ManagedConnectionAdBlock.XrayDomains(filterExceptions),
+                        outboundTag = Global.BlockTag,
+                    }, _coreConfig.routing.rules);
                 AddDomainFilterRules();
+                var processDirect = (JsonUtils.Deserialize<List<RulesItem>>(context.RoutingItem?.RuleSet ?? "[]") ?? [])
+                    .Where(x => x.Enabled && x.OutboundTag == Global.DirectTag && x.Process?.Count > 0)
+                    .Select(x => {
+                        var rule = JsonUtils.Deserialize<RulesItem4Ray>(JsonUtils.Serialize(x));
+                        rule.type = "field"; rule.domain = null; rule.ip = null;
+                        rule.process = ProcessRoutingPolicy.Normalize(x.Process!);
+                        return rule;
+                    }).ToList();
+                _coreConfig.routing.rules.InsertRange(0, processDirect);
                 var balancerTagList = _coreConfig.routing.balancers
                     ?.Select(p => p.tag)
                     .ToList() ?? [];
@@ -288,7 +345,10 @@ public partial class CoreConfigV2rayService
 
     private List<string> BuildRoutingDirectExe()
     {
-        var directExeSet = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var directExeSet = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "dicode-fox", "aether", "psiphon-tunnel-core", "lyrebird", "tor" };
+
+        directExeSet.Add(Utils.GetExeName("dicode-fox"));
+        directExeSet.Add(Utils.GetBinPath(Utils.GetExeName("dicode-fox"), "fox"));
 
         var allCoreInfo = CoreInfoManager.Instance.GetCoreInfo();
 

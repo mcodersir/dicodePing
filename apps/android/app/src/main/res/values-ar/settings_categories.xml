@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dicode_settings_choose">اختر فئة الإعدادات</string>
+    <string name="dicode_settings_basic">الأساسية</string>
+    <string name="dicode_settings_basic_summary">المظهر واللغة والتفضيلات اليومية</string>
+    <string name="dicode_settings_advanced">المتقدمة</string>
+    <string name="dicode_settings_advanced_summary">أوضاع الاتصال وVPN وDNS والمحركات والتشخيص</string>
+    <string name="dicode_settings_everyday">التفضيلات اليومية</string>
+    <string name="dicode_settings_connection_automation">أتمتة الاتصال</string>
+    <string name="dicode_settings_tests_filters">الاختبارات وعوامل التصفية</string>
+</resources>

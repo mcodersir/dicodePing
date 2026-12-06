@@ -1,0 +1,135 @@
+package @PACKAGE@;
+
+import android.app.Activity;
+import android.app.PendingIntent;
+import android.content.BroadcastReceiver;
+import android.content.ComponentName;
+import android.content.Context;
+import android.content.Intent;
+import android.content.IntentFilter;
+import android.content.pm.ApplicationInfo;
+import android.content.pm.PackageInstaller;
+import android.os.Build;
+import android.os.Bundle;
+import android.util.Log;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.util.UUID;
+
+/** Disposable offline UI fixture. No networking, credentials, or downloaded executable files. */
+public final class ConsentActivity extends Activity {
+    private static final String TAG = "DicodeSplitConsent";
+    private static final String NONCE = "fixture-attempt";
+    private String attempt;
+    private PendingIntent callback;
+    private BroadcastReceiver receiver;
+    private PackageInstaller installer;
+    private int id = -1;
+    private boolean finalResult;
+    private boolean prompted;
+    private boolean registered;
+    private boolean resumed;
+
+    @Override public void onCreate(Bundle bundle) {
+        super.onCreate(bundle);
+        attempt = getIntent().getStringExtra(NONCE);
+        if (attempt == null || !attempt.matches("[a-z0-9]{20,60}")) {
+            finish();
+            return;
+        }
+        try {
+            if (!getPackageManager().canRequestPackageInstalls())
+                throw new IllegalStateException("unknown-source fixture permission missing");
+            String action = getPackageName() + ".CONSENT." + UUID.randomUUID();
+            IntentFilter filter = new IntentFilter(action);
+            callback = PendingIntent.getBroadcast(this, 0, new Intent(action).setPackage(getPackageName()),
+                PendingIntent.FLAG_CANCEL_CURRENT | PendingIntent.FLAG_MUTABLE);
+            receiver = new BroadcastReceiver() {
+                @Override public void onReceive(Context ignored, Intent result) {
+                    if (action.equals(result.getAction()) &&
+                        result.getIntExtra(PackageInstaller.EXTRA_SESSION_ID, -1) == id)
+                        handle(result);
+                }
+            };
+            register(filter);
+            registered = true;
+
+            PackageInstaller.SessionParams params = new PackageInstaller.SessionParams(
+                PackageInstaller.SessionParams.MODE_INHERIT_EXISTING);
+            params.setAppPackageName(getPackageName());
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S)
+                params.setRequireUserAction(PackageInstaller.SessionParams.USER_ACTION_REQUIRED);
+            installer = getPackageManager().getPackageInstaller();
+            id = installer.createSession(params);
+            try (PackageInstaller.Session session = installer.openSession(id);
+                 InputStream input = getAssets().open("signed-fixture-split.apk");
+                 OutputStream output = session.openWrite("fixture-split.apk", 0, -1)) {
+                byte[] buffer = new byte[16384];
+                for (int n; (n = input.read(buffer)) != -1;) output.write(buffer, 0, n);
+                session.fsync(output);
+            }
+            // File streams must be closed before commit.
+            try (PackageInstaller.Session session = installer.openSession(id)) {
+                session.commit(callback.getIntentSender());
+            }
+        } catch (Exception failure) {
+            log("FAIL_SETUP " + failure.getClass().getName() + " " + failure.getMessage());
+            finish();
+        }
+    }
+
+    @SuppressWarnings("UnspecifiedRegisterReceiverFlag")
+    private void register(IntentFilter filter) {
+        if (Build.VERSION.SDK_INT >= 33) registerReceiver(receiver, filter, Context.RECEIVER_NOT_EXPORTED);
+        else registerReceiver(receiver, filter, getPackageName() + ".PRIVATE_FIXTURE_INSTALL_CALLBACK", null);
+    }
+
+    @Override protected void onResume() { super.onResume(); resumed = true; }
+    @Override protected void onPause() { resumed = false; super.onPause(); }
+
+    private void handle(Intent result) {
+        String resultPackage = result.getStringExtra(PackageInstaller.EXTRA_PACKAGE_NAME);
+        if (resultPackage != null && !getPackageName().equals(resultPackage)) return;
+        int status = result.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE);
+        try {
+            if (status == PackageInstaller.STATUS_PENDING_USER_ACTION) {
+                if (prompted || !resumed || isFinishing()) throw new IllegalStateException("not a foreground request");
+                Intent ui = confirmation(result);
+                ComponentName component = ui == null ? null : ui.resolveActivity(getPackageManager());
+                if (component == null) throw new IllegalStateException("no system installer resolved");
+                ApplicationInfo app = getPackageManager().getActivityInfo(component, 0).applicationInfo;
+                if ((app.flags & (ApplicationInfo.FLAG_SYSTEM | ApplicationInfo.FLAG_UPDATED_SYSTEM_APP)) == 0)
+                    throw new IllegalStateException("installer not system-owned");
+                prompted = true;
+                startActivity(ui.setComponent(component));
+                log("PENDING_SYSTEM " + component.getPackageName());
+            } else {
+                finalResult = true;
+                if (!prompted) log("FAIL_NO_CONSENT status=" + status);
+                else if (status == PackageInstaller.STATUS_FAILURE_ABORTED) log("DECLINED");
+                else if (status == PackageInstaller.STATUS_SUCCESS) log("ACCEPTED");
+                else log("FAIL_RESULT status=" + status);
+                finish();
+            }
+        } catch (Exception failure) {
+            log("FAIL_PROMPT " + failure.getClass().getName() + " " + failure.getMessage());
+            finish();
+        }
+    }
+
+    @SuppressWarnings("deprecation")
+    private Intent confirmation(Intent result) {
+        if (Build.VERSION.SDK_INT >= 33) return result.getParcelableExtra(Intent.EXTRA_INTENT, Intent.class);
+        return (Intent) result.getParcelableExtra(Intent.EXTRA_INTENT);
+    }
+
+    private void log(String state) { Log.i(TAG, getPackageName() + " " + attempt + " " + state); }
+    @Override protected void onDestroy() {
+        if (registered) unregisterReceiver(receiver);
+        if (callback != null) callback.cancel();
+        if (!finalResult && installer != null && id >= 0) {
+            try { installer.abandonSession(id); } catch (RuntimeException ignored) { }
+        }
+        super.onDestroy();
+    }
+}

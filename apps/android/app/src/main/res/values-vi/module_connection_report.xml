@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="module_connection_report_title">Báo cáo kết nối riêng tư</string>
+    <string name="module_connection_report_summary">Báo cáo chỉ chứa một số sự kiện kết nối. Báo cáo không chứa nhật ký thô, địa chỉ, URL hoặc dữ liệu tài khoản. Không có dữ liệu nào được gửi cho đến khi bạn chọn nơi chia sẻ.</string>
+</resources>

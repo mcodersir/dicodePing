@@ -39,7 +39,7 @@ public class UpdateService(Config config, Func<bool, string, Task> updateFunc)
 
             url = result.Url.ToString();
             fileName = Utils.GetTempPath(Utils.GetGuid());
-            await downloadHandle.DownloadFileAsync(url, fileName, true, _timeout);
+            await downloadHandle.DownloadFileAsync(url, fileName, true, 600);
         }
         else
         {
@@ -190,15 +190,18 @@ public class UpdateService(Config config, Func<bool, string, Task> updateFunc)
         }
         else
         {
-            var url = Path.Combine(coreInfo.Url, "latest");
+            var url = $"{coreInfo.Url.TrimEnd('/')}/latest";
             var lastUrl = await downloadHandle.UrlRedirectAsync(url, true);
             if (lastUrl == null)
             {
                 return new UpdateResult(false, "");
             }
 
-            tagName = lastUrl?.Split("/tag/").LastOrDefault();
+            tagName = lastUrl.Contains("/tag/", StringComparison.Ordinal)
+                ? lastUrl.Split("/tag/").LastOrDefault() : null;
         }
+        if (string.IsNullOrWhiteSpace(tagName))
+            return new UpdateResult(false, "");
         return new UpdateResult(true, new SemanticVersion(tagName));
     }
 
@@ -227,24 +230,7 @@ public class UpdateService(Config config, Func<bool, string, Task> updateFunc)
 
             var result = await Utils.GetCliWrapOutput(filePath, coreInfo.VersionArg);
             var echo = result ?? "";
-            var version = string.Empty;
-            switch (type)
-            {
-                case ECoreType.v2fly:
-                case ECoreType.Xray:
-                case ECoreType.v2fly_v5:
-                    version = Regex.Match(echo, $"{coreInfo.Match} ([0-9.]+) \\(").Groups[1].Value;
-                    break;
-
-                case ECoreType.mihomo:
-                    version = Regex.Match(echo, $"v[0-9.]+").Groups[0].Value;
-                    break;
-
-                case ECoreType.sing_box:
-                    version = Regex.Match(echo, $"([0-9.]+)").Groups[1].Value;
-                    break;
-            }
-            return new SemanticVersion(version);
+            return CoreRuntimeVersion.Parse(type, echo);
         }
         catch (Exception ex)
         {
@@ -300,7 +286,16 @@ public class UpdateService(Config config, Func<bool, string, Task> updateFunc)
                     throw new ArgumentException("Type");
             }
 
-            if (curVersion >= version && version != new SemanticVersion(0, 0, 0))
+            if (version == new SemanticVersion(0, 0, 0))
+            {
+                // The remote tag could not be parsed into a comparable version
+                // (alpha/build metadata such as "v1.15.0-alpha.10"). Presenting
+                // that as an available update would only be noise, because the
+                // bundled runtimes already track the latest usable release.
+                return new UpdateResult(false, message);
+            }
+
+            if (type == ECoreType.v2rayN ? DicodeReleaseOrder.Compare(curVersion.ToString(), version.ToString()) >= 0 : curVersion >= version)
             {
                 return new UpdateResult(false, message);
             }
@@ -335,7 +330,7 @@ public class UpdateService(Config config, Func<bool, string, Task> updateFunc)
             //Check for avalonia desktop windows version
             if (File.Exists(Path.Combine(Utils.GetBaseDirectory(), "libHarfBuzzSharp.dll")))
             {
-                return url?.Replace(".zip", "-desktop.zip");
+                return coreInfo.CoreType == ECoreType.v2rayN ? url : url?.Replace(".zip", "-desktop.zip");
             }
 
             return url;
@@ -560,6 +555,6 @@ public class UpdateService(Config config, Func<bool, string, Task> updateFunc)
 
     private async Task UpdateFunc(bool notify, string msg)
     {
-        await _updateFunc?.Invoke(notify, msg);
+        await (_updateFunc?.Invoke(notify, msg) ?? Task.CompletedTask);
     }
 }

@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="onboarding_step">第 %1$d 步，共 2 步</string>
+    <string name="onboarding_appearance">歡迎使用 DicodePing</string>
+    <string name="onboarding_modules">設定模組</string>
+    <string name="onboarding_language">應用程式語言</string>
+    <string name="onboarding_system">跟隨系統</string>
+    <string name="onboarding_light">淺色</string>
+    <string name="onboarding_dark">深色</string>
+    <string name="onboarding_continue">繼續</string>
+    <string name="onboarding_done">完成設定</string>
+    <string name="onboarding_back">返回</string>
+    <string name="onboarding_keep_settings">保留我的設定</string>
+    <string name="onboarding_modules_intro">這些選項可自由選擇。完成前不會變更任何設定。連線篩選器將在下次連線時生效。</string>
+    <string name="onboarding_ads_example">例如，在支援的設定檔中封鎖 doubleclick.net 等已知廣告網域。此功能無法可靠地移除 YouTube 影片廣告。</string>
+    <string name="onboarding_trackers_example">例如，在支援的設定檔中篩除送往 google-analytics.com 等已知分析網域的請求。此功能無法阻擋所有追蹤。</string>
+    <string name="onboarding_udp_example">疑難排解 HTTP/3 時可以試用此選項。部分網站可能改用 TCP，仰賴 UDP 443 的應用程式則可能無法正常運作。</string>
+    <string name="onboarding_check_example">連線後，在 DicodePing 保持開啟時，使用你設定的測試位址執行一次延遲檢查。</string>
+    <string name="onboarding_gps_info">你可以稍後在「模組」中進行暫時的 Android GPS 測試。此功能須在開發人員選項中設定，不會在這裡啟用。</string>
+</resources>

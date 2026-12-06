@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="smart_route_removal_action">移除此路由的智能设置</string>
+    <string name="smart_route_removal_title">要移除此路由的智能设置吗？</string>
+    <string name="smart_route_removal_details">下次通过此路由连接时，将使用你的常规模块设置。当前连接和常规设置不会改变。</string>
+    <string name="smart_route_removal_done">已移除。下次通过此路由连接时，将使用你的常规模块设置。</string>
+    <string name="smart_preview_target_unavailable">此路由不适用</string>
+    <string name="smart_preview_graph_constraint">此更改与当前模块设置冲突，或需要另一项设置。</string>
+</resources>

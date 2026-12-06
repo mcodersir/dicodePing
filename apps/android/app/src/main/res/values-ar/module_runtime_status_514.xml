@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="module_runtime_saved_separate">هذه حالة الاتصال الحالي. المفاتيح أدناه تعرض التفضيلات المحفوظة.</string>
+    <string name="module_runtime_status_row">%1$s: %2$s</string>
+    <string name="module_runtime_active">نشط</string>
+    <string name="module_runtime_mandatory">مطلوب لهذا المسار</string>
+    <string name="module_runtime_unavailable">غير متاح على هذا المسار أو مع إعدادات الوكيل المحلي الحالية</string>
+    <string name="module_runtime_disabled">متوقف لهذا الاتصال</string>
+    <string name="module_runtime_waiting">بانتظار جاهزية الاتصال</string>
+    <string name="module_runtime_measuring">جارٍ تشغيل الفحص المُعدّ</string>
+    <string name="module_runtime_verified">تلقّى الفحص المُعدّ استجابة قابلة للاستخدام</string>
+    <string name="module_runtime_failed">تعذر بدء الاتصال</string>
+
+    <string name="module_runtime_recent_checks">الفحوصات الاختيارية الأخيرة (الأحدث أولًا، وقد تشمل اتصالات سابقة)</string>
+    <string name="module_runtime_check_response">زمن استجابة الفحص المُعدّ: %1$d مللي ثانية</string>
+    <string name="module_runtime_check_no_result">لم يُرجع الفحص المُعدّ استجابة قابلة للاستخدام</string>
+    <string name="module_runtime_check_failed">فشل الفحص المُعدّ</string>
+    <string name="module_runtime_mode_unavailable">غير متاح في وضع الاتصال هذا</string>
+    <string name="module_runtime_check_waiting_for_opt_in">بانتظار تأكيد السماح بهذا الفحص</string>
+    <string name="module_runtime_waiting_next_connection">يسري التغيير المحفوظ على الاتصال المتوافق التالي</string>
+    <string name="module_runtime_check_cancelled">أُلغي الفحص</string>
+    <string name="module_runtime_check_throttled">لم يُنفَّذ: بدأ فحص آخر منذ وقت قريب</string>
+    <string name="module_runtime_domain_rule_not_included">لم تُضف قاعدة لتصفية النطاقات لهذا الاتصال</string>
+</resources>

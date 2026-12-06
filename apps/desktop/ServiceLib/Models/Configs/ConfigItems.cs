@@ -15,6 +15,7 @@ public class CoreBasicItem
 
     public string? BindInterface { get; set; }
 
+    public bool SniBlockBypass { get; set; }
     public bool EnableFragment { get; set; }
 
     public bool EnableFinalFragment { get; set; }
@@ -29,7 +30,8 @@ public class InItem
     public string Protocol { get; set; }
     public bool UdpEnabled { get; set; }
     public bool SniffingEnabled { get; set; } = true;
-    public List<string>? DestOverride { get; set; } = ["http", "tls"];
+    // PattN: quic sniffing is on by default
+    public List<string>? DestOverride { get; set; } = ["http", "tls", "quic"];
     public bool RouteOnly { get; set; }
     public bool AllowLANConn { get; set; }
     public bool NewPort4LAN { get; set; }
@@ -74,6 +76,73 @@ public class GUIItem
     public int TrayMenuServersLimit { get; set; } = 20;
     public bool EnableHWA { get; set; } = false;
     public bool EnableLog { get; set; } = true;
+    public bool AutoTestDefaultSubscription { get; set; } = true;
+    private DesktopModulePreferenceVersion _desktopModules = new(new(false, false, false, false));
+
+    // Keep the existing JSON keys for upgrades. Fresh optional network checks are opt-in.
+    public bool BlockManagedAdvertisingDomains
+    {
+        get => ReadModulePreferences().Values.Advertising;
+        set => SetLegacyModuleProperty(v => v with { Advertising = value });
+    }
+    public bool BlockManagedTrackingDomains
+    {
+        get => ReadModulePreferences().Values.Tracking;
+        set => SetLegacyModuleProperty(v => v with { Tracking = value });
+    }
+    public bool BlockManagedUdp443
+    {
+        get => ReadModulePreferences().Values.Udp443;
+        set => SetLegacyModuleProperty(v => v with { Udp443 = value });
+    }
+    public bool AutoCheckConnectedRoute
+    {
+        get => ReadModulePreferences().Values.RouteCheck;
+        set => SetLegacyModuleProperty(v => v with { RouteCheck = value });
+    }
+
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public int ManagedFilterExceptionMask
+    {
+        get => ReadModulePreferences().ManagedFilterExceptions;
+        set
+        {
+            var mask = ManagedFilterExceptions.SafeMask(value);
+            while (true)
+            {
+                var old = ReadModulePreferences();
+                if (old.ManagedFilterExceptions == mask ||
+                    Interlocked.CompareExchange(ref _desktopModules, new DesktopModulePreferenceVersion(old.Values, mask), old) == old)
+                    return;
+            }
+        }
+    }
+
+    /// <summary>A single immutable view for an operation. Save UI changes through ConfigHandler.</summary>
+    public DesktopModulePreferenceVersion ReadModulePreferences() => Volatile.Read(ref _desktopModules);
+
+    private void SetLegacyModuleProperty(Func<DesktopSmartEnginePreferences, DesktopSmartEnginePreferences> update)
+    {
+        while (true)
+        {
+            var old = ReadModulePreferences();
+            var next = update(old.Values);
+            if (next == old.Values ||
+                Interlocked.CompareExchange(ref _desktopModules, new DesktopModulePreferenceVersion(next, old.ManagedFilterExceptions), old) == old)
+                return;
+        }
+    }
+
+    internal GUIItem DraftWithModulePreferences(DesktopModulePreferenceVersion draft)
+    {
+        var copy = (GUIItem)MemberwiseClone();
+        copy._desktopModules = draft;
+        return copy;
+    }
+
+    internal void PublishModulePreferences(DesktopModulePreferenceVersion saved) => Volatile.Write(ref _desktopModules, saved);
+    public bool SubscriptionsSplit497 { get; set; }
+    public bool ServerlessProvisioned4998 { get; set; }
     public string? RootCertProvider { get; set; }
 }
 
@@ -93,7 +162,9 @@ public class UIItem
     public EGirdOrientation MainGirdOrientation { get; set; } = EGirdOrientation.Vertical;
     public string? ColorPrimaryName { get; set; }
     public string? CurrentTheme { get; set; }
+    public string? AppearanceStyle { get; set; }
     public string CurrentLanguage { get; set; }
+    public int PersianDefaultRevision { get; set; }
     public string CurrentFontFamily { get; set; }
     public int CurrentFontSize { get; set; }
     public bool EnableDragDropSort { get; set; }
@@ -104,6 +175,7 @@ public class UIItem
     public List<ColumnItem> MainColumnItem { get; set; }
     public List<WindowSizeItem> WindowSizeItem { get; set; }
     public bool HideColumnIpInfo { get; set; }
+    public string DesktopPage { get; set; } = "home";
 }
 
 [Serializable]
@@ -143,11 +215,12 @@ public class TunModeItem
     public bool EnableTun { get; set; }
     public bool AutoRoute { get; set; } = true;
     public bool StrictRoute { get; set; } = true;
-    public string Stack { get; set; }
+    public string Stack { get; set; } = "mixed";
     public int Mtu { get; set; }
     public bool EnableIPv6Address { get; set; }
     public string IcmpRouting { get; set; }
-    public bool EnableLegacyProtect { get; set; } = true;
+    // PattN: default to Xray's native TUN inbound; sing-box legacy protect is opt-in
+    public bool EnableLegacyProtect { get; set; }
     public List<string>? RouteExcludeAddress { get; set; }
     public string IPv4Address { get; set; }
     public string IPv6Address { get; set; }
@@ -211,12 +284,11 @@ public class HysteriaItem
 [Serializable]
 public class ClashUIItem
 {
-    public ERuleMode RuleMode { get; set; }
     public bool EnableIPv6 { get; set; }
     public bool EnableMixinContent { get; set; }
     public int ProxiesSorting { get; set; }
     public bool ProxiesAutoRefresh { get; set; }
-    public int ProxiesAutoDelayTestInterval { get; set; } = 10;
+    public int ProxiesRefreshInterval { get; set; } = 2;
     public bool ConnectionsAutoRefresh { get; set; }
     public int ConnectionsRefreshInterval { get; set; } = 2;
     public List<ColumnItem> ConnectionsColumnItem { get; set; }
@@ -234,20 +306,22 @@ public class SystemProxyItem
 }
 
 [Serializable]
-public class WebDavItem
+public class WebDavItem : EditorBindableModel
 {
-    public string? Url { get; set; }
-    public string? UserName { get; set; }
-    public string? Password { get; set; }
-    public string? DirName { get; set; }
+    public string? Url { get => field; set => SetEditorProperty(ref field, value); }
+    public string? UserName { get => field; set => SetEditorProperty(ref field, value); }
+    public string? Password { get => field; set => SetEditorProperty(ref field, value); }
+    public string? DirName { get => field; set => SetEditorProperty(ref field, value); }
 }
 
 [Serializable]
 public class CheckUpdateItem
 {
     // DicodePing is currently published through its own prerelease channel.
+    public bool UpdateViaProxy { get; set; } = true;
     public bool CheckPreReleaseUpdate { get; set; } = true;
     public List<string>? SelectedCoreTypes { get; set; }
+    public List<string>? CheckPreReleaseCoreTypes { get; set; }
 }
 
 [Serializable]
@@ -279,8 +353,9 @@ public class SimpleDNSItem
     public bool? UseSystemHosts { get; set; }
     public bool? AddCommonHosts { get; set; }
     public bool? FakeIP { get; set; }
-    public bool? GlobalFakeIp { get; set; }
     public string? FakeIPRange { get; set; }
+    public bool? BlockAAAAQuery { get; set; }
+    public bool? GlobalFakeIp { get; set; }
     public bool? BlockBindingQuery { get; set; }
     public string? DirectDNS { get; set; }
     public string? RemoteDNS { get; set; }
@@ -302,4 +377,29 @@ public class HappyEyeballs4RayItem
     public bool? PrioritizeIPv6 { get; set; }
     public int? Interleave { get; set; }
     public int? MaxConcurrentTry { get; set; }
+}
+
+/// <summary>
+///     Services probed by the sanctions reachability check. An empty list falls
+///     back to the built-in defaults, so existing configurations keep working.
+/// </summary>
+public class SanctionsItem
+{
+    public List<SanctionServiceItem>? Services { get; set; }
+
+    /// <summary>Per-request timeout for each probe, in seconds.</summary>
+    public int TimeoutSeconds { get; set; } = 9;
+}
+
+public class SanctionServiceItem
+{
+    public string Name { get; set; } = string.Empty;
+
+    /// <summary>Probe URL; a 2xx-499 response (except 403/451) counts as reachable.</summary>
+    public string Url { get; set; } = string.Empty;
+
+    /// <summary>Strict services weigh the verdict double and gate the accessible verdict.</summary>
+    public bool Strict { get; set; }
+
+    public bool Enabled { get; set; } = true;
 }

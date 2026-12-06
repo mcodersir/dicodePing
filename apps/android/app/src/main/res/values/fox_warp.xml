@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools" tools:locale="en">
+    <string name="fox_auto_warp_title">Automatic WARP</string>
+    <string name="fox_auto_warp_body">Fox tries its normal connection first. After a network timeout, it tries WARP once as the entry route. Your exit is still Fox.</string>
+    <string name="fox_auto_warp_trying_direct">Trying Fox directly…</string>
+    <string name="fox_auto_warp_trying_warp">Network timed out. Trying Fox via WARP…</string>
+    <string name="fox_auto_warp_connected_warp">Connected via WARP · Fox exit</string>
+    <string name="fox_auto_warp_connected_direct">Connected directly · Fox exit</string>
+    <string name="fox_auto_warp_warp_failed">Could not connect via WARP.</string>
+</resources>

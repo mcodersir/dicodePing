@@ -1,6 +1,7 @@
 package com.v2ray.ang.ui.main
 
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.PrimaryScrollableTabRow
@@ -12,10 +13,13 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.v2ray.ang.ui.compose.LocalGlassAppearance
+import com.v2ray.ang.ui.compose.glassPanel
 import com.v2ray.ang.dto.GroupMapItem
 import com.v2ray.ang.dto.entities.ServersCache
 import kotlinx.coroutines.flow.StateFlow
@@ -28,12 +32,16 @@ fun GroupTabBar(
     onTabClick: (Int) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    if (groups.isEmpty()) return
+    val glass = LocalGlassAppearance.current
+    val rail = if (glass) Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+        .glassPanel(blurBackdrop = true) else Modifier
     PrimaryScrollableTabRow(
         selectedTabIndex = selectedTabIndex.coerceIn(0, groups.lastIndex),
-        modifier = modifier.fillMaxWidth(),
-        containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.95f),
+        modifier = modifier.fillMaxWidth().then(rail),
+        containerColor = if (glass) Color.Transparent else MaterialTheme.colorScheme.surface.copy(alpha = 0.95f),
         contentColor = MaterialTheme.colorScheme.onSurface,
-        edgePadding = 16.dp,
+        edgePadding = if (glass) 8.dp else 16.dp,
         minTabWidth = 56.dp,
         indicator = {
             TabRowDefaults.PrimaryIndicator(
@@ -42,7 +50,7 @@ fun GroupTabBar(
                         selectedTabIndex = selectedTabIndex.coerceIn(0, groups.lastIndex),
                         matchContentSize = true
                     )
-                    .clip(RoundedCornerShape(3.dp)),
+                    .clip(RoundedCornerShape(18.dp)),
                 width = Dp.Unspecified,
                 color = MaterialTheme.colorScheme.secondary
             )
@@ -69,7 +77,10 @@ private fun GroupTabItem(
 ) {
     val serverFlow = remember(group.id) { serverFlowProvider() }
     val servers by serverFlow.collectAsStateWithLifecycle()
+    val glass = LocalGlassAppearance.current
+    val colors = MaterialTheme.colorScheme
     Tab(
+        modifier = Modifier.remoteFocus(),
         selected = selected,
         onClick = onClick,
         text = {
@@ -80,6 +91,7 @@ private fun GroupTabItem(
             }
             Text(
                 text = text,
+                color = if (!glass) Color.Unspecified else if (selected) colors.onSurface else colors.onSurfaceVariant,
                 maxLines = 1,
                 softWrap = false,
                 overflow = TextOverflow.Ellipsis

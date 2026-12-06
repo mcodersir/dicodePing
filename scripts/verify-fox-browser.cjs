@@ -1,0 +1,23 @@
+const fs=require('fs');const{chromium}=require('playwright');
+(async()=>{const browser=await chromium.launch({executablePath:process.env.CHROMIUM_EXECUTABLE,headless:true,args:['--no-sandbox']});try{
+ const source=fs.readFileSync('apps/android/app/src/main/assets/fox-browser.js','utf8');if(source!==fs.readFileSync('apps/desktop/ServiceLib/Resources/fox-browser.js','utf8'))throw Error('Bridge copies differ');
+ const context=await browser.newContext(),page=await context.newPage();let messages=[],pending=null,requests=0;
+ await page.exposeFunction('capture',async raw=>{const d=JSON.parse(raw);if(d.kind==='pending_session'){pending=d;return;}if(d.kind==='bridge_ready'){if(pending)await page.evaluate(d=>window.__dicodeFoxRestore(d.session_token,d.email),pending);return;}if(d.kind!=='auth_progress')messages.push(d);});
+ const script=source.replace('__DICODE_NONCE__',JSON.stringify('fixture-nonce'));
+ await page.addInitScript({content:'window.dicodeFox={postMessage:v=>window.capture(v)};'+script});
+ await page.route('https://accounts.firefox.com/**',r=>r.fulfill({status:200,contentType:'text/html',body:'<html><body>Owned fixture</body></html>'}));
+ await page.route('https://api.accounts.firefox.com/**',r=>{requests++;return r.abort();});
+ const until=async f=>{for(let n=0;n<150;n++){if(f())return;await new Promise(r=>setTimeout(r,20));}throw Error('Handoff timed out');};
+ await page.goto('https://accounts.firefox.com/');
+ const replies=await page.evaluate(()=>{let out=[];window.addEventListener('WebChannelMessageToContent',e=>out.push(typeof e.detail==='string'?JSON.parse(e.detail):e.detail));const send=(command,data,id)=>document.dispatchEvent(new CustomEvent('WebChannelMessageToChrome',{bubbles:true,detail:JSON.stringify({id:'account_updates',message:{command,data,messageId:id}})}));send('fxaccounts:fxa_status',{},'status');send('fxaccounts:can_link_account',{},'link');send('fxaccounts:login',{email:'fixture@example.test',sessionToken:'12'.repeat(32),verified:false},'login');return out;});
+ await until(()=>messages.length===1);
+ if(!replies.some(x=>x.message.command==='fxaccounts:fxa_status')||!replies.some(x=>x.message.command==='fxaccounts:can_link_account'))throw Error('WebChannel reply missing');
+ if(messages[0].kind!=='session'||messages[0].nonce!=='fixture-nonce'||messages[0].session_token!=='12'.repeat(32))throw Error('Untrusted handoff');
+ await page.evaluate(()=>history.pushState({},'','/settings'));await page.reload();await until(()=>messages.length===2);
+ if(messages[1].session_token!==messages[0].session_token)throw Error('Navigation lost session');
+ await page.evaluate(()=>window.__dicodeFoxRetry());await until(()=>messages.length===3);
+ if(requests)throw Error('Browser bypassed native OAuth');
+ const foreign=await context.newPage();await foreign.addInitScript({content:script});await foreign.route('https://foreign.invalid/**',r=>r.fulfill({status:200,contentType:'text/html',body:'<html>Foreign fixture</html>'}));await foreign.goto('https://foreign.invalid/');if(await foreign.evaluate(()=>!!window.__dicodeFoxHooked))throw Error('Foreign origin accepted');
+ const late=await context.newPage();let ready=false;await late.exposeFunction('capture',raw=>{if(JSON.parse(raw).kind==='bridge_ready')ready=true;});await late.route('https://accounts.firefox.com/**',r=>r.fulfill({status:200,contentType:'text/html',body:'<html>Late fixture</html>'}));await late.goto('https://accounts.firefox.com/');await late.evaluate(s=>{window.dicodeFox={postMessage:v=>window.capture(v)};(0,eval)(s);},script);await until(()=>ready);
+ console.log('PASS WebChannel replies, native session handoff, navigation restoration, retry, late injection and origin isolation; native core owns OTP verification and OAuth');
+}finally{await browser.close()}})().catch(e=>{console.error(e);process.exit(1)});

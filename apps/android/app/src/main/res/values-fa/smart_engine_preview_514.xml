@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="smart_preview_title">موتور هوشمند · پیش‌نمایش</string>
+    <string name="smart_preview_read_only">این حالت‌ها فقط برای چهار تنظیم زیر پیشنهاد می‌دهند. پیش‌نمایش چیزی ذخیره نمی‌کند یا اتصال را تغییر نمی‌دهد. سازگاری از این صفحه قابل تأیید نیست.</string>
+    <string name="smart_preview_performance">عملکرد</string>
+    <string name="smart_preview_balanced">متعادل</string>
+    <string name="smart_preview_security">امنیت</string>
+    <string name="smart_preview_stability">پایداری</string>
+    <string name="smart_preview_custom">سفارشی</string>
+    <string name="smart_preview_custom_hint">حالت سفارشی انتخاب‌هایتان را نگه می‌دارد. برای تغییر تنظیمات ذخیره‌شده، از کلیدهای جداگانهٔ پایین استفاده کنید.</string>
+    <string name="smart_preview_target_on">پیشنهاد: روشن</string>
+    <string name="smart_preview_target_off">پیشنهاد: خاموش</string>
+    <string name="smart_preview_target_unchanged">پیشنهاد: حفظ تنظیم ذخیره‌شده</string>
+    <string name="smart_preview_saved_unknown">تنظیم ذخیره‌شده: در دسترس نیست</string>
+    <string name="smart_preview_comparison">%1$s · %2$s</string>
+    <string name="smart_preview_target_unavailable">برای این مسیر قابل اعمال نیست</string>
+    <string name="smart_preview_graph_constraint">این تغییر با تنظیمات فعلی ماژول‌ها تداخل دارد یا به تنظیم دیگری وابسته است.</string>
+</resources>

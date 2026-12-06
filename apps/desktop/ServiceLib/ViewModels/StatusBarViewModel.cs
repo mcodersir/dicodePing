@@ -16,6 +16,7 @@ public partial class StatusBarViewModel : MyReactiveObject
     public EventChannel<RxVoid> AddServerViaScanRequested { get; } = new();
     public EventChannel<RxVoid> AddServerViaClipboardRequested { get; } = new();
     public EventChannel<RxVoid> ToggleConnectionRequested { get; } = new();
+    public EventChannel<RxVoid> QuickConnectionRequested { get; } = new();
     public EventChannel<RxVoid> SmartConnectionRequested { get; } = new();
 
     #region ObservableCollection
@@ -44,6 +45,7 @@ public partial class StatusBarViewModel : MyReactiveObject
     public ReactiveCommand<RxVoid, RxVoid> ShowWindowCmd { get; }
     public ReactiveCommand<RxVoid, RxVoid> HideWindowCmd { get; }
     public ReactiveCommand<RxVoid, RxVoid> ToggleConnectionCmd { get; }
+    public ReactiveCommand<RxVoid, RxVoid> QuickConnectionCmd { get; }
     public ReactiveCommand<RxVoid, RxVoid> SmartConnectionCmd { get; }
 
     #region System Proxy
@@ -99,8 +101,21 @@ public partial class StatusBarViewModel : MyReactiveObject
     [Reactive]
     public partial string SpeedDirectDisplay { get; set; }
     [Reactive] public partial string TotalTrafficDisplay { get; set; }
+    [Reactive] public partial string DownloadTotal { get; set; } = "0 KB";
+    [Reactive] public partial string UploadTotal { get; set; } = "0 KB";
+    [Reactive] public partial string SessionDownload { get; set; } = "—";
+    [Reactive] public partial string SessionUpload { get; set; } = "—";
+    [Reactive] public partial string SessionTrafficStatus { get; set; } = "";
+    [Reactive] public partial bool HasSessionTraffic { get; set; }
+    public string ThisConnectionLabel => TrafficText("این اتصال", "This connection");
+    public string TrafficRateLabel => TrafficText("سرعت فعلی", "Live rate");
+    public string StoredProfileUsageLabel => TrafficText("مصرف ثبت‌شدهٔ پروفایل", "Recorded profile usage");
+    private long? _displayedTrafficSession;
+    [Reactive] public partial string DownloadRate { get; set; } = "0 KB/s";
+    [Reactive] public partial string UploadRate { get; set; } = "0 KB/s";
     [Reactive] public partial string PingDisplay { get; set; }
     [Reactive] public partial string LocationDisplay { get; set; }
+    [Reactive] public partial string LocationCountry { get; set; }
     [Reactive] public partial bool IsConnected { get; set; }
     [Reactive] public partial string ConnectionStatusText { get; set; }
 
@@ -118,14 +133,14 @@ public partial class StatusBarViewModel : MyReactiveObject
         SelectedRouting = new();
         SelectedServer = new();
         RunningServerToolTipText = GetRunningServerToolTipText("-");
-        ConnectionStatusText = "اتصال TUN";
-        TotalTrafficDisplay = "کل ↑ 0 KB  ↓ 0 KB";
-        PingDisplay = "پینگ: —";
-        LocationDisplay = "🏳️ —";
+        ConnectionStatusText = ResUI.DicodeTunConnect;
+        TotalTrafficDisplay = $"{ResUI.DicodeTrafficTotal} ↑ 0 KB  ↓ 0 KB";
+        PingDisplay = $"{ResUI.DicodePingLabel}: —";
+        LocationDisplay = ResUI.DicodeNoLocation;
         BlSystemProxyPacVisible = Utils.IsWindows();
         BlIsNonWindows = Utils.IsNonWindows();
 
-        if (_config.TunModeItem.EnableTun && AllowEnableTun())
+        if (_config.TunModeItem.EnableTun)
         {
             EnableTun = true;
         }
@@ -182,6 +197,7 @@ public partial class StatusBarViewModel : MyReactiveObject
             ToggleConnectionRequested.Publish();
             await Task.CompletedTask;
         });
+        QuickConnectionCmd = ReactiveCommand.Create(() => { QuickConnectionRequested.Publish(); });
         SmartConnectionCmd = ReactiveCommand.CreateFromTask(async () =>
         {
             SmartConnectionRequested.Publish();
@@ -226,6 +242,12 @@ public partial class StatusBarViewModel : MyReactiveObject
         #endregion WhenAnyValue && ReactiveCommand
 
         #region AppEvents
+
+        this.WhenAnyValue(x => x.IsConnected).DistinctUntilChanged().Subscribe(connected =>
+        {
+            if (!connected || _displayedTrafficSession is null)
+                ClearSessionTraffic(connected);
+        });
 
         AppEvents.DispatcherStatisticsRequested
             .AsObservable()
@@ -347,23 +369,37 @@ public partial class StatusBarViewModel : MyReactiveObject
         SetDefaultServerRequested.Publish(SelectedServer.ID);
     }
 
-    public async Task TestServerAvailability()
+    public Task<AvailabilityCheckResult?> TestServerAvailability() => TestServerAvailability(ConnectionHealthTrigger.Manual);
+
+    internal async Task<AvailabilityCheckResult?> TestServerAvailability(ConnectionHealthTrigger trigger)
     {
         var item = await ConfigHandler.GetDefaultServer(_config);
         if (item == null)
         {
-            return;
+            return null;
         }
 
         await TestServerAvailabilitySub(ResUI.Speedtesting);
 
-        var result = await Task.Run(ConnectionHandler.RunAvailabilityCheckDetailed);
+        var session = CoreManager.Instance.SessionId;
+        var result = await Task.Run(() => ConnectionHandler.RunAvailabilityCheckDetailed(trigger));
+        if (!CoreManager.Instance.IsRunning || session != CoreManager.Instance.SessionId ||
+            result.Delay == ConnectionHandler.AutomaticSkippedDelay)
+        {
+            await TestServerAvailabilitySub(string.Empty);
+            return null;
+        }
         var country = result.Location?.Country;
-        PingDisplay = result.Delay > 0 ? $"پینگ: {result.Delay} ms" : "پینگ: ناموفق";
-        LocationDisplay = country.IsNotEmpty() ? $"{CountryFlag(country!)} {country}" : "🏳️ —";
+        PingDisplay = result.Delay > 0 ? $"{ResUI.DicodePingLabel}: {result.Delay} ms" : ResUI.DicodePingFailed;
+        if (trigger != ConnectionHealthTrigger.AutoCheck)
+        {
+            LocationCountry = country.IsNotEmpty() ? country : string.Empty;
+            LocationDisplay = country.IsNotEmpty() ? country! : ResUI.DicodeNoLocation;
+        }
         var msg = $"{PingDisplay} · {LocationDisplay}";
         NoticeManager.Instance.SendMessageEx(msg);
         await TestServerAvailabilitySub(string.Empty);
+        return new AvailabilityCheckResult(result.Delay, result.Location?.ToString());
     }
 
     private async Task TestServerAvailabilitySub(string msg)
@@ -477,7 +513,7 @@ public partial class StatusBarViewModel : MyReactiveObject
 
         _config.TunModeItem.EnableTun = EnableTun;
 
-        if (EnableTun && AllowEnableTun() == false)
+        if (EnableTun && !await AllowEnableTunAsync())
         {
             // When running as a non-administrator, reboot to administrator mode
             if (Utils.IsWindows())
@@ -501,7 +537,17 @@ public partial class StatusBarViewModel : MyReactiveObject
         ReloadRequested.Publish();
     }
 
-    private bool AllowEnableTun()
+    public async Task<bool> EnsureTunPermissionAsync()
+    {
+        if (!_config.TunModeItem.EnableTun || Utils.IsWindows() || Utils.IsAdministrator()
+            || AppManager.Instance.LinuxSudoPwd.IsNotEmpty() || await LinuxTunPermission.HasConfiguredCapabilitiesAsync(_config)) return true;
+        var password = await PasswordInputInteraction.HandleSafe(RxVoid.Default);
+        if (password.IsNullOrEmpty()) return false;
+        AppManager.Instance.LinuxSudoPwd = password;
+        return true;
+    }
+
+    private async Task<bool> AllowEnableTunAsync()
     {
         if (Utils.IsWindows())
         {
@@ -509,7 +555,7 @@ public partial class StatusBarViewModel : MyReactiveObject
         }
         else if (Utils.IsLinux())
         {
-            return AppManager.Instance.LinuxSudoPwd.IsNotEmpty();
+            return AppManager.Instance.LinuxSudoPwd.IsNotEmpty() || await LinuxTunPermission.HasConfiguredCapabilitiesAsync(_config);
         }
         else if (Utils.IsMacOS())
         {
@@ -547,17 +593,49 @@ public partial class StatusBarViewModel : MyReactiveObject
         await Task.CompletedTask;
     }
 
+    private static string TrafficText(string persian, string english) =>
+        (ResUI.Culture ?? System.Globalization.CultureInfo.CurrentUICulture).TwoLetterISOLanguageName == "fa" ? persian : english;
+
+    private void ClearSessionTraffic(bool connected)
+    {
+        _displayedTrafficSession = null;
+        HasSessionTraffic = false;
+        SessionUpload = SessionDownload = "—";
+        UploadRate = DownloadRate = "—";
+        SessionTrafficStatus = !connected
+            ? TrafficText("برای دیدن مصرف این اتصال، وصل شوید.", "Connect to see this session’s usage.")
+            : !_config.GuiItem.EnableStatistics && !_config.GuiItem.DisplayRealTimeSpeed
+                ? TrafficText("آمار ترافیک در تنظیمات خاموش است.", "Traffic statistics are disabled in Settings.")
+                : TrafficText("در انتظار آمار هسته…", "Waiting for traffic counters…");
+    }
+
     public async Task UpdateStatistics(ServerSpeedItem update)
     {
-        if (!_config.GuiItem.DisplayRealTimeSpeed)
-        {
+        if (!_config.GuiItem.EnableStatistics && !_config.GuiItem.DisplayRealTimeSpeed)
             return;
-        }
+
+        var runtime = CoreManager.Instance;
+        if (!IsConnected || !runtime.IsRunning || update.RuntimeSessionId != runtime.SessionId)
+            return;
 
         try
         {
-            TotalTrafficDisplay = $"کل ↑ {Utils.HumanFy(update.TotalUp)}  ↓ {Utils.HumanFy(update.TotalDown)}";
-            if (AppManager.Instance.IsRunningCore(ECoreType.sing_box))
+            _displayedTrafficSession = update.RuntimeSessionId;
+            var aggregate = AppManager.Instance.IsRunningCore(ECoreType.sing_box);
+            SessionTrafficStatus = aggregate
+                ? TrafficText("آمار کلی هسته، نه مصرف هر پراکسی", "Core-wide counters, not per-proxy usage")
+                : TrafficText("ترافیک پراکسی، بدون ترافیک مستقیم", "Proxy traffic, excluding direct traffic");
+            SessionDownload = Utils.HumanFy(update.SessionDown);
+            SessionUpload = Utils.HumanFy(update.SessionUp);
+            DownloadTotal = Utils.HumanFy(update.TotalDown);
+            UploadTotal = Utils.HumanFy(update.TotalUp);
+            TotalTrafficDisplay = $"{ResUI.DicodeTrafficTotal} ↑ {UploadTotal}  ↓ {DownloadTotal}";
+            HasSessionTraffic = true;
+
+            if (!_config.GuiItem.DisplayRealTimeSpeed) return;
+            DownloadRate = Utils.HumanFy(update.ProxyDown) + "/s";
+            UploadRate = Utils.HumanFy(update.ProxyUp) + "/s";
+            if (aggregate)
             {
                 SpeedProxyDisplay = string.Format(ResUI.SpeedDisplayText, EInboundProtocol.mixed, Utils.HumanFy(update.ProxyUp), Utils.HumanFy(update.ProxyDown));
                 SpeedDirectDisplay = string.Empty;

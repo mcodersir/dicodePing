@@ -5,10 +5,11 @@ import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
@@ -17,6 +18,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsBottomHeight
 import androidx.compose.foundation.text.KeyboardOptions
@@ -27,7 +29,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
@@ -55,8 +56,8 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import coil.compose.AsyncImage
-import coil.request.ImageRequest
+import coil3.compose.AsyncImage
+import coil3.request.ImageRequest
 import com.v2ray.ang.R
 import com.v2ray.ang.util.AppIconFetcher
 import sh.calvin.reorderable.ReorderableCollectionItemScope
@@ -75,17 +76,27 @@ fun AppTopBar(
     navigationIcon: @Composable (() -> Unit)? = null,
     actions: @Composable RowScope.() -> Unit = {}
 ) {
-    Column {
+    val glass = LocalGlassAppearance.current
+    val chrome = if (glass) Modifier.statusBarsPadding().padding(horizontal = 8.dp, vertical = 4.dp).glassPanel(blurBackdrop = true) else Modifier
+    Column(modifier = Modifier.then(if (glass) Modifier.fillMaxWidth() else Modifier).then(chrome)) {
         TopAppBar(
             title = {
-                if (isSearchActive) {
-                    SearchInputField(
-                        query = searchQuery,
-                        onQueryChange = onSearchQueryChange,
-                        placeholder = searchPlaceholder
-                    )
-                } else {
-                    Text(text = title)
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Box(Modifier.weight(1f)) {
+                        if (isSearchActive) {
+                            SearchInputField(
+                                query = searchQuery,
+                                onQueryChange = onSearchQueryChange,
+                                placeholder = searchPlaceholder
+                            )
+                        } else {
+                            Text(text = title, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
+                        }
+                    }
+                    // Keep the header height constant and avoid pushing content down on refresh.
+                    if (glass && isLoading) {
+                        AppLoadingPlaceholder(Modifier.padding(start = 4.dp).size(22.dp, 12.dp), compact = true)
+                    }
                 }
             },
             navigationIcon = {
@@ -101,19 +112,19 @@ fun AppTopBar(
                 }
             },
             actions = actions,
+            windowInsets = if (glass) WindowInsets(0) else TopAppBarDefaults.windowInsets,
             colors = TopAppBarDefaults.topAppBarColors(
-                containerColor = MaterialTheme.colorScheme.surface,
+                containerColor = if (glass) Color.Transparent else MaterialTheme.colorScheme.surface,
+                scrolledContainerColor = if (glass) Color.Transparent else MaterialTheme.colorScheme.surfaceContainer,
                 titleContentColor = MaterialTheme.colorScheme.onSurface,
                 navigationIconContentColor = MaterialTheme.colorScheme.onSurface,
                 actionIconContentColor = MaterialTheme.colorScheme.onSurface
             )
         )
-        AnimatedVisibility(
-            visible = isLoading,
-            enter = expandVertically(),
-            exit = shrinkVertically()
-        ) {
-            LinearProgressIndicator(modifier = Modifier.fillMaxWidth(), color = MaterialTheme.colorScheme.secondary)
+        if (!glass) {
+            AnimatedVisibility(visible = isLoading, enter = expandVertically(), exit = shrinkVertically()) {
+                AppLoadingPlaceholder(Modifier.fillMaxWidth())
+            }
         }
     }
 }
@@ -214,7 +225,7 @@ fun AppListItem(
         Checkbox(
             checked = checked,
             onCheckedChange = onCheckedChange,
-            colors = CheckboxDefaults.colors(checkedColor = MaterialTheme.colorScheme.secondary)
+            colors = appCheckboxColors(CheckboxDefaults.colors(checkedColor = MaterialTheme.colorScheme.secondary))
         )
     }
 }
@@ -236,7 +247,7 @@ fun NavigationBarsSpacer(modifier: Modifier = Modifier) {
 }
 
 @Composable
-fun NavigationBarsBottomPadding(): PaddingValues {
+fun navigationBarsBottomPadding(): PaddingValues {
     val bottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     return PaddingValues(bottom = bottom)
 }
@@ -268,14 +279,16 @@ private fun reorderableElevation(isDragging: Boolean) = animateDpAsState(
 )
 
 @Composable
-fun ReorderableCollectionItemScope.reorderableDragHandle(): Modifier {
+fun Modifier.reorderableDragHandle(scope: ReorderableCollectionItemScope): Modifier {
     val hapticFeedback = LocalHapticFeedback.current
-    return Modifier.longPressDraggableHandle(
-        onDragStarted = {
-            // Platform haptics honor the user's touch-feedback setting.
-            hapticFeedback.performHapticFeedback(HapticFeedbackType.GestureThresholdActivate)
-        }
-    )
+    return with(scope) {
+        this@reorderableDragHandle.longPressDraggableHandle(
+            onDragStarted = {
+                // Platform haptics honor the user's touch-feedback setting.
+                hapticFeedback.performHapticFeedback(HapticFeedbackType.GestureThresholdActivate)
+            }
+        )
+    }
 }
 
 @Composable
@@ -285,14 +298,19 @@ fun ReorderableListItem(
     content: @Composable RowScope.() -> Unit
 ) {
     val elevation by reorderableElevation(isDragging)
+    val glass = LocalGlassAppearance.current
     Surface(
         modifier = Modifier.fillMaxWidth(),
+        // The item already paints its rounded Glass panel. Do not add a flat surface behind it.
+        shape = if (glass) MaterialTheme.shapes.large else androidx.compose.ui.graphics.RectangleShape,
+        color = if (glass) Color.Transparent else MaterialTheme.colorScheme.surface,
+        contentColor = MaterialTheme.colorScheme.onSurface,
         shadowElevation = elevation
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .then(with(scope) { reorderableDragHandle() }),
+                .reorderableDragHandle(scope),
             verticalAlignment = Alignment.CenterVertically,
             content = content
         )
@@ -306,10 +324,15 @@ fun ReorderableGridItem(
     content: @Composable () -> Unit
 ) {
     val elevation by reorderableElevation(isDragging)
+    val glass = LocalGlassAppearance.current
     Surface(
         modifier = Modifier
             .fillMaxWidth()
-            .then(with(scope) { reorderableDragHandle() }),
+            .reorderableDragHandle(scope),
+        // The item already paints its rounded Glass panel. Do not add a flat surface behind it.
+        shape = if (glass) MaterialTheme.shapes.large else androidx.compose.ui.graphics.RectangleShape,
+        color = if (glass) Color.Transparent else MaterialTheme.colorScheme.surface,
+        contentColor = MaterialTheme.colorScheme.onSurface,
         shadowElevation = elevation
     ) {
         content()

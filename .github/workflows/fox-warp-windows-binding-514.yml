@@ -1,0 +1,140 @@
+name: DicodePing 5.1.4 Windows WARP binding proof (no publication)
+
+on:
+  push:
+    branches: [codex/dev-5.1.4]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: dicode-windows-warp-binding-514-${{ github.sha }}
+  cancel-in-progress: false
+
+jobs:
+  package-binding:
+    if: github.repository == 'mcodersir/dicodePing' && github.ref == 'refs/heads/codex/dev-5.1.4' && contains(github.event.head_commit.message, '[windows-warp-binding-proof-514]')
+    runs-on: windows-latest
+    timeout-minutes: 90
+    env:
+      DOTNET_CLI_TELEMETRY_OPTOUT: "1"
+      DICODE_GEODATA_PINS: scripts/geodata-pins-5.0.9.json
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Require exact sources and a new hosted work area
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          if ($env:RUNNER_ENVIRONMENT -ne 'github-hosted' -or (git rev-parse HEAD) -cne $env:GITHUB_SHA) { throw 'Isolated exact source is required' }
+          $root = Join-Path $env:RUNNER_TEMP ('dicode-warp-binding-514-' + [Guid]::NewGuid().ToString('N'))
+          New-Item -ItemType Directory -Path $root | Out-Null
+          "DICODE_WARP_BINDING_ROOT=$root" >> $env:GITHUB_ENV
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.15"
+      - uses: actions/setup-go@v6
+        with:
+          go-version: 1.27.3
+          cache: false
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: 10.0.x
+      - uses: ilammy/setup-nasm@v1
+      - name: Build primary Windows desktop and the pinned offline provider input
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          $r = $env:DICODE_WARP_BINDING_ROOT
+          $publish = Join-Path $r 'initial'
+          $updater = Join-Path $r 'updater'
+          $native = Join-Path $r 'native'
+          $version = @('-p:Version=5.1.4','-p:FileVersion=5.1.4.0','-p:InformationalVersion=5.1.4','-p:DicodeOptionalCoreReleaseTag=v5.1.4')
+          dotnet publish apps/desktop/v2rayN.Desktop/v2rayN.Desktop.csproj -c Release -r win-x64 --self-contained true @version -p:PublishSingleFile=true -o $publish
+          dotnet publish apps/desktop/AmazTool/AmazTool.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o $updater
+          Copy-Item "$updater/AmazTool.exe" "$publish/AmazTool.exe"
+          bash tools/qa/fox-warp/stage-windows-provider.sh $native
+          $pin = (Get-FileHash "$native/dicode-fox-owned-provider.exe" -Algorithm SHA256).Hash.ToLowerInvariant()
+          if ([System.IO.File]::ReadAllText("$native/owned-warp.sha256") -cne "$pin`n") { throw 'Provider staging pin did not match' }
+          dotnet publish apps/desktop/v2rayN.Desktop/v2rayN.Desktop.csproj -c Release -r win-x64 --self-contained true @version -p:PublishSingleFile=true "-p:DicodeFoxOwnedProviderSha256=$pin" -o "$r/pinned"
+      - name: Stage regular Windows runtimes without credentials
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          $r = $env:DICODE_WARP_BINDING_ROOT
+          $root = Join-Path $r 'initial'
+          function Digest([string]$path) { (Get-FileHash $path -Algorithm SHA256).Hash.ToLowerInvariant() }
+          function VerifiedArchive([string]$url, [string]$pin, [string]$name) {
+            $zip = Join-Path $r "$name.zip"
+            $out = Join-Path $r $name
+            Invoke-WebRequest -Uri $url -OutFile $zip
+            if ((Digest $zip) -cne $pin) { throw "Runtime pin mismatch: $name" }
+            Expand-Archive $zip -DestinationPath $out
+            $out
+          }
+          function OneFile([string]$folder, [string]$filename) {
+            $found = @(Get-ChildItem $folder -Recurse -File -Filter $filename)
+            if ($found.Count -ne 1) { throw "Missing or ambiguous verified runtime member: $filename" }
+            $found[0].FullName
+          }
+          $xray = VerifiedArchive 'https://github.com/patterniha/Xray-core/releases/download/v26.12.1/Xray-windows-64.zip' '852f0c4a09198f03f58fbef112c10ac169da3cecb2b1a98dddc32195a018884e' 'xray'
+          $sing = VerifiedArchive 'https://github.com/SagerNet/sing-box/releases/download/v1.14.7/sing-box-1.14.7-windows-amd64.zip' '61b1041bf371c8c275fca15987419110a1a4f4fae3221d89b40c6b4b84cb9924' 'singbox'
+          $mihomo = VerifiedArchive 'https://github.com/MetaCubeX/mihomo/releases/download/v1.19.34/mihomo-windows-amd64-v1-v1.19.34.zip' '703e325bfeee582f874b06d054eaae55ab7c194645d1835411685aafa85da5ea' 'mihomo'
+          New-Item -ItemType Directory -Force "$root/bin/xray","$root/bin/sing_box","$root/bin/mihomo" | Out-Null
+          Copy-Item (OneFile $xray 'wintun.dll') "$root/wintun.dll"
+          Copy-Item (OneFile $xray 'wintun.dll') "$root/bin/xray/wintun.dll"
+          Copy-Item (OneFile $xray 'LICENSE-Wintun') "$root/bin/xray/LICENSE-Wintun"
+          Copy-Item (OneFile $sing 'sing-box.exe') "$root/bin/sing_box/sing-box.exe"
+          Copy-Item 'licenses/LICENSE-sing-box' "$root/bin/sing_box/LICENSE-sing-box.txt"
+          $mihomoFiles = @(Get-ChildItem $mihomo -Recurse -File -Filter 'mihomo*.exe')
+          if ($mihomoFiles.Count -ne 1) { throw 'Missing or ambiguous pinned Mihomo member' }
+          Copy-Item $mihomoFiles[0].FullName "$root/bin/mihomo/mihomo.exe"
+          $geo = Get-Content $env:DICODE_GEODATA_PINS -Raw | ConvertFrom-Json
+          foreach ($item in $geo.desktop_geodata) {
+            $destination = Join-Path "$root/bin" $item.name
+            Invoke-WebRequest -Uri $item.url -OutFile $destination
+            if ((Digest $destination) -cne $item.sha256) { throw 'Geo digest mismatch' }
+          }
+          python scripts/build-desktop-xray.py --rid win-x64 --output "$root/bin/xray/xray.exe"
+          python scripts/stage-fox.py --version 5.1.2 --rid win-x64 --output "$root/bin/fox"
+          python scripts/stage-aether.py --rid win-x64 --output "$root/bin/aether"
+          # This local provenance input is not a release manifest. No helper is invoked for it.
+          @{
+            xray = @{ version = '26.12.1'; sha256 = (Digest "$root/bin/xray/xray.exe") }
+            fox = @{ version = '5.1.2'; sha256 = (Digest "$root/bin/fox/dicode-fox.exe") }
+            singbox = @{ version = '1.14.7'; sha256 = (Digest "$root/bin/sing_box/sing-box.exe") }
+            mihomo = @{ version = '1.19.34'; sha256 = (Digest "$root/bin/mihomo/mihomo.exe") }
+            aether = @{ version = '2.4.0'; sha256 = (Digest "$root/bin/aether/aether.exe") }
+          } | ConvertTo-Json -Depth 4 | Set-Content "$root/runtime-versions.json"
+      - name: Test the single-file reader on synthetic fixtures
+        run: python -B tools/qa/fox-warp/test-windows-bundle-514.py
+      - name: Assert ordinary optimized packaging and isolated QA archive binding
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          $r = $env:DICODE_WARP_BINDING_ROOT
+          Push-Location $r
+          try {
+            python "$env:GITHUB_WORKSPACE/scripts/package-optional-cores.py" --version 5.1.4 --platform windows-x64 --root "$r/initial" --stage-primary "$r/unowned"
+            # Ordinary stage above receives no provider pin or files.
+            python "$env:GITHUB_WORKSPACE/tools/qa/fox-warp/windows-binding-514.py" $r
+          } finally { Pop-Location }
+      - name: Verify genuine installed binding without starting the app or provider
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          & ./tools/qa/fox-warp/verify-windows-binding-514.ps1
+      - name: Remove disposable package files
+        if: always()
+        shell: pwsh
+        run: |
+          $r = $env:DICODE_WARP_BINDING_ROOT
+          if ($r -and (Split-Path $r -Parent) -eq $env:RUNNER_TEMP -and (Split-Path $r -Leaf) -cmatch '^dicode-warp-binding-514-[0-9a-f]{32}$') {
+            Remove-Item -LiteralPath $r -Recurse -Force
+          }
