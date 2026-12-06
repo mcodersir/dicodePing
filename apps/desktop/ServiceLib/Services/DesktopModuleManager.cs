@@ -65,6 +65,7 @@ public sealed class DesktopModuleManager
     private Queue<ScopedEntry>? _history;
     private const int RecentRouteCheckLimit = 6;
     private Queue<DesktopRouteCheckResult>? _recentRouteChecks;
+    private long _routeCheckHistoryGeneration;
     private SemaphoreSlim? _probeSlots;
     private int _probeCount;
     private long _lastSession;
@@ -252,12 +253,25 @@ public sealed class DesktopModuleManager
         lock (_sync) return _recentRouteChecks?.Reverse().ToArray() ?? [];
     }
 
+    public void ClearRecentRouteChecks()
+    {
+        lock (_sync)
+        {
+            _routeCheckHistoryGeneration++;
+            _recentRouteChecks?.Clear();
+            if (_history is { } history)
+                _history = new Queue<ScopedEntry>(history.Where(item => item.Value.Module != DesktopConnectionModule.RouteCheck));
+        }
+    }
+
     private void Record(DesktopConnectionModule module, DesktopModuleHealth status, long start, int? rttMs = null,
-        long? session = null, Func<bool>? scope = null, bool includeInRouteHistory = false)
+        long? session = null, Func<bool>? scope = null, bool includeInRouteHistory = false,
+        long? routeCheckHistoryGeneration = null)
     {
         if (_limits is not { } caps) return;
         lock (_sync)
         {
+            if (routeCheckHistoryGeneration.HasValue && routeCheckHistoryGeneration != _routeCheckHistoryGeneration) return;
             if (scope is not null && !scope()) return;
             var history = _history ??= new Queue<ScopedEntry>();
             while (history.Count >= caps.History) history.Dequeue();
@@ -417,11 +431,13 @@ public sealed class DesktopModuleManager
             return fallback;
         var start = _clock.GetTimestamp();
         SemaphoreSlim slots;
+        long historyGeneration;
         lock (_sync)
         {
             if (session <= _lastSession || _probeCount >= caps.Work + caps.Queue ||
                 _lastProbe is long previous && _clock.GetElapsedTime(previous, start) < caps.Interval)
                 return fallback;
+            historyGeneration = _routeCheckHistoryGeneration;
             _lastSession = session;
             _lastProbe = start;
             _probeCount++;
@@ -445,19 +461,21 @@ public sealed class DesktopModuleManager
             var delay = observedRtt(result);
             if (delay is <= 0) delay = null;
             Record(DesktopConnectionModule.RouteCheck, delay.HasValue ? DesktopModuleHealth.Completed :
-                DesktopModuleHealth.NoResult, start, delay, session, StillAllowed, includeResultInHistory?.Invoke(result) ?? true);
+                DesktopModuleHealth.NoResult, start, delay, session, StillAllowed,
+                includeResultInHistory?.Invoke(result) ?? true, historyGeneration);
             return result;
         }
         catch (OperationCanceledException)
         {
             Record(DesktopConnectionModule.RouteCheck, DesktopModuleHealth.Cancelled, start,
-                session: session, scope: currentConsent);
+                session: session, scope: currentConsent, routeCheckHistoryGeneration: historyGeneration);
             return fallback;
         }
         catch (Exception ex) when (ex is not (OutOfMemoryException or StackOverflowException))
         {
             Record(DesktopConnectionModule.RouteCheck, DesktopModuleHealth.Failed, start,
-                session: session, scope: StillAllowed, includeInRouteHistory: invoked);
+                session: session, scope: StillAllowed, includeInRouteHistory: invoked,
+                routeCheckHistoryGeneration: historyGeneration);
             return fallback;
         }
         finally

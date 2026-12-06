@@ -247,6 +247,32 @@ public sealed class DesktopModuleManagerTests
     }
 
     [Fact]
+    public async Task ClearingRouteChecksDropsOnlyRouteHistoryAndSuppressesInFlightResults()
+    {
+        var clock = new TestClock();
+        var manager = New(clock);
+        var token = TestContext.Current.CancellationToken;
+        await manager.RunAutomaticCheckAsync(1, true, _ => Task.FromResult(45), value => value, -1, token);
+        manager.Materialize(DesktopConnectionModule.Advertising, true, () => "rule", new List<string>());
+        clock.Advance(TimeSpan.FromSeconds(31));
+        var pending = new TaskCompletionSource<int>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var inFlight = manager.RunAutomaticCheckAsync(2, true, ct => pending.Task.WaitAsync(ct), value => value, -1, token);
+
+        manager.ClearRecentRouteChecks();
+        Assert.Empty(manager.ReadRecentRouteChecks());
+        Assert.Equal(DesktopConnectionModule.Advertising, Assert.Single(manager.ReadHealth()).Module);
+        pending.SetResult(55);
+        Assert.Equal(55, await inFlight);
+        Assert.Empty(manager.ReadRecentRouteChecks());
+        Assert.Empty(manager.ReadHealth(2));
+        Assert.Equal(-1, await manager.RunAutomaticCheckAsync(3, true, _ => Task.FromResult(65), value => value, -1, token));
+
+        clock.Advance(TimeSpan.FromSeconds(31));
+        await manager.RunAutomaticCheckAsync(3, true, _ => Task.FromResult(65), value => value, -1, token);
+        Assert.Equal(65, Assert.Single(manager.ReadRecentRouteChecks()).ResponseTimeMs);
+    }
+
+    [Fact]
     public async Task RecentRouteChecksExcludeDeclinedSkippedCancelledAndSupersededWork()
     {
         var clock = new TestClock();

@@ -15,6 +15,10 @@ git -C "$native_root" checkout --detach FETCH_HEAD
 test "$(git -C "$native_root" rev-parse HEAD)" = "$wrapper_pin"
 git -C "$native_root" apply --check "$project_root/scripts/patches/android-core-health.patch"
 git -C "$native_root" apply "$project_root/scripts/patches/android-core-health.patch"
+# Backport PattNG P80's geodata reload and regression test without changing the wrapper API.
+if [ "$wrapper_pin:$core_pin" = 31b8ca3bdab48f1726cbe6951ed83b7edd0a1431:15494e07126ff81ca9fbd898aabfeabb9690aa4e ]; then
+    git -C "$native_root" apply "$project_root/scripts/patches/android-pattng-p80-geodata.patch"
+fi
 cp "$project_root/scripts/patches/libv2ray_dicode_health_test.go.txt" "$native_root/libv2ray_dicode_health_test.go"
 # The source-built AAR has no pre-generated Geo assets. Bundle the files
 # referenced by default/user routing in the APK; native Xray can read APK assets

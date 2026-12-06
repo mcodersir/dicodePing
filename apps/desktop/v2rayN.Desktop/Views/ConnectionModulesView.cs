@@ -31,6 +31,7 @@ internal sealed partial class ConnectionModulesView : UserControl
     {
         Name = "modulesRouteHistoryDescription", TextWrapping = TextWrapping.Wrap, FontSize = 12,
     };
+    private readonly Button _clearRouteHistory = new() { Name = "modulesClearRouteHistory", IsEnabled = false };
     private readonly StackPanel _routeHistory = new() { Name = "modulesRouteHistory", Spacing = 5 };
     private DesktopModuleCapability _capability = new(null, null, false, false, Unknown: true);
     private bool _syncing;
@@ -255,6 +256,12 @@ internal sealed partial class ConnectionModulesView : UserControl
                 content.Children.Add(_routeHistoryTitle);
                 content.Children.Add(_routeHistoryDescription);
                 content.Children.Add(_routeHistory);
+                _clearRouteHistory.Click += (_, _) =>
+                {
+                    _modules.ClearRecentRouteChecks();
+                    UpdateRouteHistory();
+                };
+                content.Children.Add(_clearRouteHistory);
             }
             return (id, card, SearchKey($"{fa} {en} {faInfo} {enInfo}"));
         }
@@ -569,8 +576,10 @@ internal sealed partial class ConnectionModulesView : UserControl
         _routeHistoryDescription.Text = FoxUi.T(
             "تا ۶ بررسی خودکار اخیر، از تازه‌ترین. این زمان فقط برای مقصد تست تنظیم‌شده است، نه سرعت سایت‌ها. اینجا تست جدیدی اجرا نمی‌شود و تاریخچه با بستن برنامه پاک می‌شود.",
             "Up to six automatic checks, newest first. Times are for the configured check destination, not website speed. This view runs no new checks. History clears when the app closes.");
+        _clearRouteHistory.Content = FoxUi.T("پاک‌کردن تاریخچه", "Clear check history");
         _routeHistory.Children.Clear();
         var rows = _modules.ReadRecentRouteChecks();
+        _clearRouteHistory.IsEnabled = rows.Count != 0;
         if (rows.Count == 0)
         {
             _routeHistory.Children.Add(Text("هنوز نتیجه‌ای از بررسی مسیر ثبت نشده است.", "No route check results yet.", 12));

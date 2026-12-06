@@ -257,6 +257,7 @@ object AppConfig {
     const val MSG_MODULE_RUNTIME_REQUEST = 430
     const val MSG_MODULE_RUNTIME_RESPONSE = 431
     const val MSG_MODULE_RUNTIME_CHANGED = 432
+    const val MSG_MODULE_CHECK_HISTORY_CLEAR = 433
     const val MSG_STATE_RESTART = 5
     const val MSG_MEASURE_DELAY = 6
     const val MSG_MEASURE_DELAY_RESULT = 61

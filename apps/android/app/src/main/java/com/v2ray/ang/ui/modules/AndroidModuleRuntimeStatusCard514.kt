@@ -8,9 +8,11 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Surface
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -44,6 +46,8 @@ internal fun AndroidModuleRuntimeStatusCard514() {
     val context = LocalContext.current.applicationContext
     val owner = LocalLifecycleOwner.current
     var status by remember { mutableStateOf<AndroidModuleStatus514.Snapshot?>(null) }
+    var confirmClear by remember { mutableStateOf(false) }
+    var clearHistory by remember { mutableStateOf<(() -> Unit)?>(null) }
     LaunchedEffect(context, owner) {
         owner.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
             var pending: String? = null
@@ -51,12 +55,13 @@ internal fun AndroidModuleRuntimeStatusCard514() {
             fun invalidate() {
                 pending = null
                 status = null
+                confirmClear = false
             }
-            fun request() {
+            fun request(what: Int = AppConfig.MSG_MODULE_RUNTIME_REQUEST) {
                 invalidate()
                 val nonce = UUID.randomUUID().toString()
                 pending = nonce
-                MessageHelper.sendMsg2Service(context, AppConfig.MSG_MODULE_RUNTIME_REQUEST, nonce)
+                MessageHelper.sendMsg2Service(context, what, nonce)
             }
             val receiver = object : BroadcastReceiver() {
                 override fun onReceive(context: Context?, intent: Intent?) {
@@ -84,13 +89,36 @@ internal fun AndroidModuleRuntimeStatusCard514() {
             ContextCompat.registerReceiver(context, receiver, IntentFilter(AppConfig.BROADCAST_ACTION_ACTIVITY),
                 ContextCompat.RECEIVER_NOT_EXPORTED)
             try {
+                clearHistory = { request(AppConfig.MSG_MODULE_CHECK_HISTORY_CLEAR) }
                 request()
                 awaitCancellation()
             } finally {
+                clearHistory = null
                 invalidate()
                 context.unregisterReceiver(receiver)
             }
         }
+    }
+
+    if (confirmClear && status?.recentChecks?.isNotEmpty() == true) {
+        AlertDialog(
+            onDismissRequest = { confirmClear = false },
+            title = { Text(stringResource(R.string.module_runtime_clear_history)) },
+            text = { Text(stringResource(R.string.module_runtime_clear_history_confirmation)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    confirmClear = false
+                    clearHistory?.invoke()
+                }, modifier = Modifier.testTag("module-runtime-history-confirm")) {
+                    Text(stringResource(R.string.module_runtime_clear_history))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmClear = false }) {
+                    Text(stringResource(R.string.action_cancel))
+                }
+            },
+        )
     }
 
     val glass = LocalGlassAppearance.current
@@ -132,6 +160,10 @@ internal fun AndroidModuleRuntimeStatusCard514() {
                         }
                         Text(label, Modifier.testTag("module-runtime-recent-check-$index"),
                             style = MaterialTheme.typography.bodySmall)
+                    }
+                    TextButton(onClick = { confirmClear = true }, enabled = clearHistory != null,
+                        modifier = Modifier.testTag("module-runtime-history-clear")) {
+                        Text(stringResource(R.string.module_runtime_clear_history))
                     }
                 }
             }

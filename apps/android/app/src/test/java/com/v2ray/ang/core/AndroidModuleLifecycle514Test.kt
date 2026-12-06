@@ -157,6 +157,43 @@ class AndroidModuleLifecycle514Test {
         assertEquals(ModuleCatalogData514.DecisionHistoryMax, x.statistics().completed)
     }
 
+    @Test fun clearingHistoryFencesInFlightChecksWithoutResettingRuntimeOrThrottle() {
+        var clock = 0L
+        val x = life(clock = { clock })
+        val interval = ModuleCatalogData514.MinProbeIntervalSeconds * 1_000L
+        fun next(key: String): AndroidModuleLifecycle514.Ticket {
+            x.begin(key)
+            x.configure(key, AndroidModuleLifecycle514.Evidence(vpn, AndroidManagedModules.Values(postConnectCheck = true)), 10808)
+            assertTrue(x.ready(key))
+            return x.claim(key)!!
+        }
+
+        val first = x.claim("a")!!
+        assertNotNull(x.start(first, true))
+        assertTrue(x.finishMeasurement(first, 31L, 420L))
+        clock += interval
+        val inFlight = next("in-flight")
+        assertNotNull(x.start(inFlight, true))
+        val before = x.snapshot().states
+
+        x.clearCheckHistory()
+
+        assertTrue(x.history().isEmpty())
+        assertEquals(before, x.snapshot().states)
+        assertTrue(x.finishMeasurement(inFlight, 37L, 420L))
+        assertTrue(x.snapshot().recentChecks.isEmpty())
+        assertEquals(AndroidModuleLifecycle514.Phase.Finished, x.states().last().phase)
+
+        assertNull(x.start(next("throttled"), true))
+        assertEquals(AndroidModuleLifecycle514.Reason.Throttled, x.history().single().reason)
+
+        clock += interval
+        val fresh = next("fresh")
+        assertNotNull(x.start(fresh, true))
+        assertTrue(x.finishMeasurement(fresh, 42L, 420L))
+        assertEquals(listOf(42L), x.snapshot().recentChecks.map { it.responseMs })
+    }
+
     @Test fun projectedRowsUseActualResponseOnlyAndExcludeCancellation() {
         var clock = 0L
         val x = life(clock = { clock })

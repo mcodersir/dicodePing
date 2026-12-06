@@ -56,11 +56,13 @@ internal class AndroidModuleLifecycle514(private val clockMs: () -> Long) {
     class Ticket internal constructor(val sequence: Long, internal val generation: String)
     private data class Active(val generation: String, val sequence: Long, var evidence: Evidence? = null,
                               var diagnosticPort: Int? = null, var ready: Boolean = false, var claimed: Boolean = false,
-                              var diagnostic: State? = null, var failed: Boolean = false)
+                              var diagnostic: State? = null, var failed: Boolean = false,
+                              var probeHistoryRevision: Long = 0L)
 
     private var active: Active? = null
     private var sequence = 0L
     private var lastProbe: Long? = null
+    private var historyRevision = 0L
     private val bounded = ArrayDeque<Outcome>()
 
     @Synchronized fun begin(generation: String) {
@@ -126,6 +128,7 @@ internal class AndroidModuleLifecycle514(private val clockMs: () -> Long) {
         }
         val port = slot.diagnosticPort ?: return null
         lastProbe = now
+        slot.probeHistoryRevision = historyRevision
         slot.diagnostic = State(DiagnosticId, Phase.Running, Reason.Activated, true, true)
         return port
     }
@@ -154,7 +157,9 @@ internal class AndroidModuleLifecycle514(private val clockMs: () -> Long) {
             else -> Phase.Waiting
         }
         slot.diagnostic = State(DiagnosticId, phase, reason, false, true)
-        record(slot.sequence, reason, wallDurationMs, check)
+        if (slot.probeHistoryRevision == historyRevision) {
+            record(slot.sequence, reason, wallDurationMs, check)
+        }
         return true
     }
 
@@ -176,6 +181,12 @@ internal class AndroidModuleLifecycle514(private val clockMs: () -> Long) {
             bounded.asReversed().asSequence().mapNotNull { it.check }.take(AndroidModuleStatus514.MaxChecks).toList())
 
     @Synchronized fun history(): List<Outcome> = bounded.toList()
+
+    /** Forget retained outcomes without changing the route, current status or next-probe admission. */
+    @Synchronized fun clearCheckHistory() {
+        historyRevision++
+        bounded.clear()
+    }
 
     @Synchronized fun statistics(): Statistics {
         fun count(reason: Reason) = bounded.count { it.reason == reason }

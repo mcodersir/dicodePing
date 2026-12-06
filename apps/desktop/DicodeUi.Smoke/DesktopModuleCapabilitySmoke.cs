@@ -156,14 +156,17 @@ internal static class DesktopModuleCapabilitySmoke
             throw new Exception("The last automatic check did not remain separate from the saved preference");
         var routeHistoryHeading = Find<TextBlock>("modulesRouteHistoryHeading");
         var routeHistory = Find<StackPanel>("modulesRouteHistory");
+        var clearRouteHistory = Find<Button>("modulesClearRouteHistory");
         if (routeHistoryHeading.Text != "نتیجهٔ بررسی‌های اخیر مسیر" ||
             routeHistoryHeading.FlowDirection != FlowDirection.RightToLeft ||
             Avalonia.Automation.AutomationProperties.GetHeadingLevel(routeHistoryHeading) != 3 ||
-            !refresh.Focusable || routeHistory.Children.OfType<TextBlock>().Single().Text !=
+            !refresh.Focusable || clearRouteHistory.IsEnabled || clearRouteHistory.Content?.ToString() != "پاک‌کردن تاریخچه" ||
+            routeHistory.Children.OfType<TextBlock>().Single().Text !=
                 "هنوز نتیجه‌ای از بررسی مسیر ثبت نشده است.")
             throw new Exception("Persian passive route history is not accessible or lacks its honest empty state");
         applyLanguage.Invoke(null, ["en"]);
         Wait(() => routeHistoryHeading.Text == "Recent route checks" &&
+            !clearRouteHistory.IsEnabled && clearRouteHistory.Content?.ToString() == "Clear check history" &&
             routeHistory.Children.OfType<TextBlock>().Single().Text == "No route check results yet.");
         applyLanguage.Invoke(null, ["fa"]);
         search.Text = "ردياب";
