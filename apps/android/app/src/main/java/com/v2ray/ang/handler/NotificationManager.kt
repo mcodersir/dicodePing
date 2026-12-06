@@ -21,6 +21,7 @@ import com.v2ray.ang.receiver.VpnNotificationActionReceiver
 import com.v2ray.ang.ui.main.MainActivity
 import com.v2ray.ang.helper.MessageHelper
 import com.v2ray.ang.util.LogUtil
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -83,10 +84,12 @@ object NotificationManager {
             while (isActive) {
                 lastZeroSpeed = try {
                     updateSpeedNotificationOnce(lastZeroSpeed)
-                } catch (error: Exception) {
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (_: Exception) {
                     // A transient stats query must not terminate the only live-traffic
                     // collector. Keep the job alive across core/network handovers.
-                    LogUtil.w(AppConfig.TAG, "Traffic stats query failed; retrying: ${error.message}")
+                    LogUtil.w(AppConfig.TAG, "Traffic stats query failed; retrying")
                     lastZeroSpeed
                 }
                 delay(QUERY_INTERVAL_MS)

@@ -128,6 +128,23 @@ internal static class DesktopModuleCapabilitySmoke
         search.Text = "";
 
         DesktopPrivateReportSmoke.Verify(window, report, Wait);
+        search.Text = "وضعیت محلی هسته";
+        var inspectCore = Find<Button>("modulesInspectPrimaryLifecycle");
+        var localCoreStatus = Find<TextBlock>("modulesPrimaryLifecycleStatus");
+        Wait(() => inspectCore.IsEffectivelyVisible && inspectCore.IsEnabled && !ad.IsEffectivelyVisible);
+        if (localCoreStatus.IsVisible) throw new Exception("Inspecting local core state must be explicit");
+        inspectCore.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        Wait(() => localCoreStatus.IsVisible && localCoreStatus.Text?.Contains("وضعیت شروع یا خروجی") == true);
+        applyLanguage.Invoke(null, ["en"]);
+        inspectCore.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        Wait(() => localCoreStatus.Text == "There is no active startup or recorded exit to show.");
+        if (CoreManager.Instance.IsRunning || CoreManager.Instance.SessionId != session ||
+            config.GuiItem.ReadModulePreferences().Values != baseline ||
+            DesktopModuleManager.Instance.ReadHealth().Any(x => x.Module == DesktopConnectionModule.CoreHealthMonitor))
+            throw new Exception("The local core status button must not start a check, connection or preference write");
+        Console.WriteLine("PASS actual local core status button is explicit, offline, searchable and bilingual");
+        search.Text = "";
+
         DesktopConfigStructureSmoke.Verify(window, Find<Button>("modulesConfigStructure"), search, applyLanguage, Wait);
         applyLanguage.Invoke(null, ["fa"]);
 

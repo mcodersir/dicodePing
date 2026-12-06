@@ -93,6 +93,29 @@ class AndroidSmartRoutePolicyTest {
         assertFalse(Policy.canRemove(removal, reopenedBinding, restored))
     }
 
+    @Test fun canRemoveAnInertSameRouteChoiceWithoutReactivatingItOrEditingManualValues() {
+        val store = Policy.Store(directory)
+        val choice = requireNotNull(Policy.decide(review, accepted, blank))
+        val version = requireNotNull(store.replace(blank, choice) { true })
+        val manual = requireNotNull(base.next(mapOf(Module.Udp443 to false)))
+        val current = accepted.copy(base = manual)
+        assertNull(Policy.active(version, current, true, true))
+        assertEquals(manual.values, Policy.savedValues(version, current))
+
+        val removal = requireNotNull(Policy.reviewRemoval(current, version))
+        assertFalse(Policy.canRemove(removal, accepted, version))
+        assertFalse(Policy.canRemove(removal, current.copy(session = "new request"), version))
+        assertNull(Policy.reviewRemoval(current.copy(route = route.copy(mode = Mode.ProxyOnly)), version))
+        assertNull(Policy.reviewRemoval(current.copy(route = route.copy(key = Policy.digest("changed"))), version))
+        assertNull(Policy.reviewRemoval(current.copy(route = route.copy(diagnosticAvailable = false)), version))
+        val removed = requireNotNull(store.replace(version, null) {
+            Policy.canRemove(removal, current, requireNotNull(store.read()))
+        })
+        assertNull(removed.choice)
+        assertNull(Policy.active(removed, accepted, true, true))
+        assertEquals(manual.values, Policy.savedValues(removed, current))
+    }
+
     @Test fun noDiagnosticOnMissingSocksAndPerformanceStaysOffAfterConfirmation() {
         val forbidden = accepted.copy(route = route.copy(diagnosticAvailable = false))
         assertNull(Policy.decide(review.copy(binding = forbidden, profile = Profile.Stability), forbidden, blank))

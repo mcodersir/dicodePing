@@ -31,6 +31,7 @@ internal sealed class DesktopCoreExitEvidence<TOwner> where TOwner : class
     private TOwner? _primary;
     private long? _readySession;
     private bool _exitObserved;
+    private DesktopPrimaryLifecycle _localSnapshot;
     private DesktopPreparedPrimaryConfig? _prepared;
     private DesktopActiveSelection? _originalSelection;
     private DesktopReadyPrimaryExit<TOwner>? _issuedReceipt;
@@ -41,6 +42,7 @@ internal sealed class DesktopCoreExitEvidence<TOwner> where TOwner : class
         {
             if (ReferenceEquals(_primary, owner)) return;
             _primary = owner;
+            _localSnapshot = DesktopPrimaryLifecycle.Starting;
             _readySession = null;
             _prepared = null;
             _originalSelection = null;
@@ -57,6 +59,7 @@ internal sealed class DesktopCoreExitEvidence<TOwner> where TOwner : class
             if (!chainRunning || session <= 0 || !ReferenceEquals(_primary, owner) || _exitObserved) return false;
             if (_readySession is not null) return _readySession == session;
             _readySession = session;
+            _localSnapshot = DesktopPrimaryLifecycle.ReadyPointReached;
             _prepared = prepared;
             _originalSelection = originalSelection;
             return true;
@@ -76,7 +79,12 @@ internal sealed class DesktopCoreExitEvidence<TOwner> where TOwner : class
             var originalSelection = _originalSelection;
             _prepared = null;
             _originalSelection = null;
-            if (_readySession is not { } acceptedSession) return new(DesktopCoreExitKind.StartingPrimary);
+            if (_readySession is not { } acceptedSession)
+            {
+                _localSnapshot = DesktopPrimaryLifecycle.ObservedExitBeforeReady;
+                return new(DesktopCoreExitKind.StartingPrimary);
+            }
+            _localSnapshot = DesktopPrimaryLifecycle.ObservedExitAfterReady;
             _issuedReceipt = new(owner, acceptedSession, prepared, originalSelection);
             return new(DesktopCoreExitKind.ReadyPrimary, _issuedReceipt);
         }
@@ -87,11 +95,20 @@ internal sealed class DesktopCoreExitEvidence<TOwner> where TOwner : class
         lock (_gate) return ReferenceEquals(_issuedReceipt, receipt);
     }
 
+    internal DesktopPrimaryLifecycle ReadLocalLifecycle()
+    {
+        lock (_gate) return _localSnapshot;
+    }
+
     public void RetirePrimary()
     {
         lock (_gate)
         {
             _primary = null;
+            // Keep the last observed unexpected exit until the next real attempt.
+            // Retiring a primary is not itself proof of a fault.
+            if (_localSnapshot is DesktopPrimaryLifecycle.Starting or DesktopPrimaryLifecycle.ReadyPointReached)
+                _localSnapshot = DesktopPrimaryLifecycle.NoActiveObservation;
             _readySession = null;
             _prepared = null;
             _originalSelection = null;

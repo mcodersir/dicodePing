@@ -57,8 +57,13 @@ internal object AndroidSmartRoutePolicy {
                 AndroidManagedModules.permitsPreferenceChange(binding.base.values, it.values)
         }?.let { Runtime(binding, it) }
 
+    /**
+     * A manual change can make the saved choice inert without deleting it. An explicit
+     * Remove may still clean up only that same route's record; it cannot re-admit the choice.
+     * The caller separately verifies the selected graph before committing any removal.
+     */
     fun reviewRemoval(binding: Binding, version: Version): RemovalReview? =
-        active(version, binding, generatedOrdinaryXray = true, blackholePresent = true)
+        version.choice?.takeIf { binding.route.mode in supportedModes && it.route == binding.route }
             ?.let { RemovalReview(binding, version) }
 
     fun canRemove(review: RemovalReview, actual: Binding?, current: Version): Boolean =

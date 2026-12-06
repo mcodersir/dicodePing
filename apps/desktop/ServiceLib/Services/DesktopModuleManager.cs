@@ -1,5 +1,15 @@
 namespace ServiceLib.Services;
 
+/// <summary>Most recent app-owned primary process signal, not a route or traffic verdict.</summary>
+public enum DesktopPrimaryLifecycle
+{
+    NoActiveObservation,
+    Starting,
+    ReadyPointReached,
+    ObservedExitBeforeReady,
+    ObservedExitAfterReady,
+}
+
 public enum DesktopModuleHealth { Materialized, Completed, NoResult, Cancelled, Failed }
 
 public enum DesktopReportExportOutcome { Saved, Cancelled, Failed, Unavailable }
@@ -31,6 +41,7 @@ public sealed class DesktopModuleManager
             [DesktopConnectionModule.LocationLab] = "location_fixture",
             [DesktopConnectionModule.ConfigValidator] = "config_validator",
             [DesktopConnectionModule.DiagnosticReport] = "diagnostic_report",
+            [DesktopConnectionModule.CoreHealthMonitor] = "core_health_monitor",
         });
     private static readonly DesktopConnectionModule[] PersistentChoices =
     [
@@ -92,11 +103,14 @@ public sealed class DesktopModuleManager
             return route.LocalLabReady
                 ? Match(binding, platform, "local_lab", null, null, ["embedded_local_browser"])
                 : DesktopModuleCompatibility.UnknownContext;
-        if (module is DesktopConnectionModule.ConfigValidator or DesktopConnectionModule.DiagnosticReport)
+        if (module is DesktopConnectionModule.ConfigValidator or DesktopConnectionModule.DiagnosticReport or DesktopConnectionModule.CoreHealthMonitor)
         {
-            string[] required = module == DesktopConnectionModule.ConfigValidator
-                ? ["offline_structure_checker", "explicit_module_action"]
-                : ["private_report_writer", "explicit_report_export"];
+            string[] required = module switch
+            {
+                DesktopConnectionModule.ConfigValidator => ["offline_structure_checker", "explicit_module_action"],
+                DesktopConnectionModule.DiagnosticReport => ["private_report_writer", "explicit_report_export"],
+                _ => ["owned_primary_lifecycle", "explicit_module_action"],
+            };
             return binding.Support.Any(row => row.Platform.Contains(platform, StringComparer.Ordinal) &&
                 row.Mode.Contains("local_lab", StringComparer.Ordinal) && row.Ownership is null && row.Core is null &&
                 row.Capabilities.Length == required.Length &&
@@ -384,6 +398,15 @@ public sealed class DesktopModuleManager
         finally { Volatile.Write(ref _reportExportRunning, 0); }
     }
 
+    public bool CanInspectPrimaryLifecycle =>
+        Resolve(DesktopConnectionModule.CoreHealthMonitor, default) == DesktopModuleCompatibility.Supported;
+
+    public DesktopPrimaryLifecycle? InspectPrimaryLifecycle() =>
+        InspectPrimaryLifecycle(static () => CoreManager.Instance.ReadPrimaryLifecycle());
+
+    internal DesktopPrimaryLifecycle? InspectPrimaryLifecycle(Func<DesktopPrimaryLifecycle> read)
+        => CanInspectPrimaryLifecycle ? read() : null;
+
     internal async Task<T> RunAutomaticCheckAsync<T>(long session, bool consented, Func<CancellationToken, Task<T>> run,
         Func<T, int?> observedRtt, T fallback, CancellationToken cancellationToken = default,
         Func<bool>? currentConsent = null, Func<T, bool>? includeResultInHistory = null)
@@ -466,7 +489,7 @@ public sealed class DesktopModuleManager
             if (matches.Length != 1) continue;
             var item = matches[0];
             string Read(string key) => item.GetProperty(key).GetString() ?? throw new FormatException("Missing catalogue string.");
-            bool explicitAction = module is DesktopConnectionModule.ConfigValidator or DesktopConnectionModule.DiagnosticReport;
+            bool explicitAction = module is DesktopConnectionModule.ConfigValidator or DesktopConnectionModule.DiagnosticReport or DesktopConnectionModule.CoreHealthMonitor;
             if (explicitAction &&
                 (!item.TryGetProperty("activation", out var activation) || activation.ValueKind != JsonValueKind.String ||
                  activation.GetString() != "explicit_action")) continue;

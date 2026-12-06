@@ -11,9 +11,11 @@ import com.v2ray.ang.AppConfig
 import com.v2ray.ang.R
 import com.v2ray.ang.core.AndroidManagedModules.Module
 import com.v2ray.ang.core.AndroidManagedModules.Values
+import com.v2ray.ang.core.AndroidSmartRoutePolicy
 import com.v2ray.ang.core.AndroidSmartRuntime514
 import com.v2ray.ang.core.ConnectionAdBlock
 import com.v2ray.ang.core.CoreConfigManager
+import com.v2ray.ang.core.LauncherManager
 import com.v2ray.ang.core.ModulePreferenceRecord
 import com.v2ray.ang.handler.MmkvManager
 import com.v2ray.ang.dto.entities.ProfileItem
@@ -221,13 +223,22 @@ class ModulesActivityTest {
                     compose.onAllNodesWithTag("smart-remove").fetchSemanticsNodes().isNotEmpty()
                 }
             }
+            // A manual switch edit takes precedence but must not strand the saved
+            // inactive preset. Reopen Modules and exercise the real Remove controls.
+            val manual = requireNotNull(MmkvManager.updateModulePreferences(mapOf(Module.Udp443 to false), seeded))
+            val requestBeforeRemoval = LauncherManager.connectionRequestVersion()
             ActivityScenario.launch(ModulesActivity::class.java).use {
                 compose.waitUntil(5_000) {
                     compose.onAllNodesWithTag("smart-remove").fetchSemanticsNodes().isNotEmpty()
                 }
                 compose.onNodeWithTag("smart-undo").assertDoesNotExist()
-                val savedOnReopen = (AndroidSmartRuntime514.read(context) as AndroidSmartRuntime514.State.Ready).version
-                clickReadySmartAction("smart-remove", "review removal after reopening Modules")
+                val stateOnReopen = AndroidSmartRuntime514.read(context) as AndroidSmartRuntime514.State.Ready
+                val savedOnReopen = stateOnReopen.version
+                assertTrue(savedOnReopen.choice?.values?.ads == true)
+                assertEquals(manual.values, AndroidSmartRoutePolicy.savedValues(
+                    savedOnReopen, stateOnReopen.binding,
+                ))
+                clickReadySmartAction("smart-remove", "review inactive choice removal after reopening Modules")
                 compose.onNodeWithTag("smart-remove-cancel").performClick()
                 assertEquals(savedOnReopen, (AndroidSmartRuntime514.read(context) as AndroidSmartRuntime514.State.Ready).version)
                 clickReadySmartAction("smart-remove", "reopen the canceled removal review")
@@ -236,7 +247,8 @@ class ModulesActivityTest {
                     compose.onAllNodesWithTag("smart-remove").fetchSemanticsNodes().isEmpty()
                 }
                 assertNull((AndroidSmartRuntime514.read(context) as AndroidSmartRuntime514.State.Ready).version.choice)
-                assertEquals(seeded.encode(), settings.decodeString(ModulePreferenceRecord.KEY))
+                assertEquals(manual.encode(), settings.decodeString(ModulePreferenceRecord.KEY))
+                assertEquals(requestBeforeRemoval, LauncherManager.connectionRequestVersion())
             }
         } finally {
             MmkvManager.withSmartRoutePreferences { _, store ->

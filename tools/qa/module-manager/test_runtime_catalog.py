@@ -78,6 +78,29 @@ class RuntimeCatalog(unittest.TestCase):
                     self.assertFalse(plan.allowed)
                     self.assertEqual(dict(plan.decisions)[module].reason, "explicit_user_action_required")
 
+    def test_core_health_is_an_explicit_desktop_lifecycle_observation(self):
+        contract = Contract(projection(self.catalog))
+        requested = frozenset({"owned_primary_lifecycle", "explicit_module_action"})
+        for platform in ("windows", "linux", "macos"):
+            with self.subTest(platform=platform):
+                local = Context(platform, "local_lab", "measurement", "none", requested)
+                background = Context(platform, "local_lab", "measurement", "none",
+                                     frozenset({"owned_primary_lifecycle"}))
+                network = Context(platform, "tun", "generated", "xray", requested)
+                decision = contract.support("core_health_monitor", local)
+                self.assertEqual((decision.state, decision.reason, decision.reconnect),
+                                 ("code_backed", "local_primary_lifecycle_only", "none"))
+                self.assertEqual(contract.support("core_health_monitor", background).reason,
+                                 "required_capability_missing")
+                self.assertEqual(contract.support("core_health_monitor", network).reason,
+                                 "unsupported_path")
+                plan = contract.plan(Snapshot(0, frozenset()), local, {"core_health_monitor": True})
+                self.assertFalse(plan.allowed)
+                self.assertEqual(dict(plan.decisions)["core_health_monitor"].reason,
+                                 "explicit_user_action_required")
+        android = Context("android", "local_lab", "measurement", "none", requested)
+        self.assertEqual(contract.support("core_health_monitor", android).reason, "unsupported_path")
+
     def test_invalid_module_cannot_enter_either_projection(self):
         broken = copy.deepcopy(self.catalog)
         broken["modules"].append(broken["modules"][0])

@@ -20,5 +20,16 @@ class VpnLogPrivacyTest(unittest.TestCase):
                 self.assertTrue(log.endswith('"'), "Do not attach an exception with private settings")
 
 
+    def test_notification_stats_logs_only_a_categorical_failure(self):
+        path = (Path(__file__).resolve().parents[1]
+                / "apps/android/app/src/main/java/com/v2ray/ang/handler/NotificationManager.kt")
+        source = path.read_text(encoding="utf-8")
+        loop = source.split("fun startSpeedNotification()", 1)[1].split(
+            "fun showNotification(", 1)[0]
+        self.assertRegex(loop, r"catch \(cancelled: CancellationException\) \{\s+throw cancelled")
+        logs = re.findall(r"^\s*LogUtil\.[ew]\(AppConfig\.TAG, (.+)\)$", loop, re.MULTILINE)
+        self.assertEqual(logs, ['"Traffic stats query failed; retrying"'])
+
+
 if __name__ == "__main__":
     unittest.main()

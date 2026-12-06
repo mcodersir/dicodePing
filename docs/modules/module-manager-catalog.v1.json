@@ -1120,9 +1120,10 @@
       "version": 1,
       "category": "diagnostics",
       "lifecycle": "lazy",
-      "verification": "none",
+      "activation": "explicit_action",
+      "verification": "source_inventory",
       "permissions": [],
-      "effect": "unimplemented",
+      "effect": "local_lab",
       "reconnect": "none",
       "dependencies": [],
       "conflicts": [],
@@ -1132,8 +1133,27 @@
           "default": false
         }
       },
-      "support": [],
-      "notes": "Requested; no qualified Module Manager adapter."
+      "support": [
+        {
+          "platform": [
+            "windows",
+            "linux",
+            "macos"
+          ],
+          "mode": [
+            "local_lab"
+          ],
+          "ownership": null,
+          "core": null,
+          "capabilities": [
+            "owned_primary_lifecycle",
+            "explicit_module_action"
+          ],
+          "result": "code_backed",
+          "reason": "local_primary_lifecycle_only"
+        }
+      ],
+      "notes": "Explicit desktop observation of the owned primary process lifecycle only. No raw exit code, process ID, account, profile, network quality claim, or automatic reconnect; not an Android capability."
     },
     {
       "id": "connection_quality_history",

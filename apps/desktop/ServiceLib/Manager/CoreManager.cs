@@ -44,6 +44,8 @@ public class CoreManager
     public bool IsRunning => _chainReady && _processService is { HasExited: false }
         && (_processPreService is null || !_processPreService.HasExited)
         && (_foxProcess is null || !_foxProcess.HasExited);
+    internal DesktopPrimaryLifecycle ReadPrimaryLifecycle() => _exitEvidence.ReadLocalLifecycle();
+
     public DesktopManagedFilterStartupState ReadManagedFilterStartup()
     {
         var receipt = Volatile.Read(ref _managedFilterReceipt);
