@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="smart_route_removal_action">移除此路由的智慧設定</string>
+    <string name="smart_route_removal_title">要移除此路由的智慧設定嗎？</string>
+    <string name="smart_route_removal_details">下次透過此路由連線時，將使用你的常規模組設定。目前的連線和常規設定不會變更。</string>
+    <string name="smart_route_removal_done">已移除。下次透過此路由連線時，將使用你的常規模組設定。</string>
+    <string name="smart_preview_target_unavailable">不適用於此路由</string>
+    <string name="smart_preview_graph_constraint">此變更與目前的模組設定衝突，或需要另一項設定。</string>
+</resources>
