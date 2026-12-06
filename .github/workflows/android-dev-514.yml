@@ -252,7 +252,8 @@ jobs:
                     failure = case.find("error")
                 name = f"{case.get('classname', '')}.{case.get('name', '')}"
                 if name in required_results:
-                    from_ui_runner = path.is_relative_to(root)
+                    # The comparator moves the primary UI report aside before running the VLESS-only fixture.
+                    from_ui_runner = path.is_relative_to(primary)
                     required_results[name].append(
                         failure is None and case.find("skipped") is None and
                         (name not in expected_gps_cases or from_ui_runner)
