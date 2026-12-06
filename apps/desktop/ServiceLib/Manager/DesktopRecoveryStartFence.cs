@@ -9,6 +9,15 @@ internal sealed class DesktopRecoveryStartFence(Func<bool> currentReceipt, Func<
 
     internal bool IsCurrent() => currentIntentAndSelection();
 
+    // The lifecycle caller supplies the new primary identity. Selection and
+    // intent remain live checks because the user can change them while waiting.
+    internal async Task<bool> TryApplyProxyAsync(Func<bool> ownsPrimary, Func<Func<bool>, Task<bool>> apply)
+    {
+        bool Current() => IsCurrent() && ownsPrimary();
+        if (!Current()) return false;
+        return await apply(Current) && Current();
+    }
+
     internal void CheckBeforeRetiringPrimary()
     {
         if (!IsCurrent() || !currentReceipt()) throw new Obsolete();

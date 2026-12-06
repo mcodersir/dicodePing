@@ -983,13 +983,20 @@ public partial class MainWindowViewModel : MyReactiveObject
                 {
                     return;
                 }
-                if (!await core.LoadCoreFencedAsync(allResult.MainResult.Context, allResult.PreSocksResult?.Context, fence))
+                var guardNamedProxy = fence is not null && OperatingSystem.IsWindows() &&
+                    _config.SystemProxyItem.SysProxyType == ESysProxyType.ForcedChange;
+                bool NamedProxyStillSelected() => _config.SystemProxyItem.SysProxyType == ESysProxyType.ForcedChange;
+                Func<Func<bool>, Task<bool>>? applyRecoveryProxy = !guardNamedProxy ? null
+                    : stillOwned => SysProxyHandler.UpdateSysProxy(_config, false,
+                        () => NamedProxyStillSelected() && stillOwned());
+                if (!await core.LoadCoreFencedAsync(
+                        allResult.MainResult.Context, allResult.PreSocksResult?.Context, fence, applyRecoveryProxy))
                     return;
                 if (!_connectionDesired || intentVersion != Interlocked.Read(ref _connectionIntentVersion) ||
                     fence?.IsCurrent() == false) return;
                 enteredLegacyLoad = true;
                 if (!core.IsRunning) throw new IOException(core.LastStartupError ?? ResUI.DicodeTunFailedNotice);
-                await SysProxyHandler.UpdateSysProxy(_config, false);
+                if (!guardNamedProxy) await SysProxyHandler.UpdateSysProxy(_config, false);
                 using var probe = new CancellationTokenSource();
                 _connectionProbeCts = probe;
                 if (!_connectionDesired || intentVersion != Interlocked.Read(ref _connectionIntentVersion)) probe.Cancel();

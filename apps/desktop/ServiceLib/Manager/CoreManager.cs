@@ -127,7 +127,8 @@ public class CoreManager
 
     // Return false for a stale retry without treating it as a new user failure.
     internal async Task<bool> LoadCoreFencedAsync(
-        CoreConfigContext? mainContext, CoreConfigContext? preContext, DesktopRecoveryStartFence? fence)
+        CoreConfigContext? mainContext, CoreConfigContext? preContext, DesktopRecoveryStartFence? fence,
+        Func<Func<bool>, Task<bool>>? applyRecoveryProxy = null)
     {
         await _lifecycleGate.WaitAsync();
         try
@@ -136,6 +137,16 @@ public class CoreManager
             using var transition = OperatingSystem.IsWindows() ? await _foxEnrollmentGate.EnterVpnMutationAsync() : null;
             fence?.CheckBeforeRetiringPrimary();
             await LoadCoreExclusive(mainContext, preContext, fence);
+            if (fence is not null && applyRecoveryProxy is not null
+                && _processService is { } primary && IsRunning)
+            {
+                // Capture the replacement while still holding the same gate
+                // that started it, never from a later caller's current session.
+                var session = SessionId;
+                return await fence.TryApplyProxyAsync(
+                    () => ReferenceEquals(_processService, primary) && session == SessionId && IsRunning,
+                    applyRecoveryProxy);
+            }
             return true;
         }
         catch (DesktopRecoveryStartFence.Obsolete) when (fence is not null)

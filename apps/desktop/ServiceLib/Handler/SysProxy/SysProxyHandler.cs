@@ -5,9 +5,17 @@ public static class SysProxyHandler
     private static readonly string _tag = "SysProxyHandler";
     private static readonly Lazy<PacManager> _pacManager = new(() => new PacManager());
 
-    public static async Task<bool> UpdateSysProxy(Config config, bool forceDisable)
+    public static Task<bool> UpdateSysProxy(Config config, bool forceDisable) =>
+        UpdateSysProxy(config, forceDisable, null);
+
+    // Only the Windows named-proxy recovery uses the live owner check.
+    internal static async Task<bool> UpdateSysProxy(Config config, bool forceDisable, Func<bool>? stillOwned)
     {
+        if (stillOwned?.Invoke() == false) return false;
         var type = config.SystemProxyItem.SysProxyType;
+
+        if (stillOwned is not null && (forceDisable || type != ESysProxyType.ForcedChange || !OperatingSystem.IsWindows()))
+            return false;
 
         if (forceDisable && type != ESysProxyType.Unchanged)
         {
@@ -25,6 +33,7 @@ public static class SysProxyHandler
             {
                 case ESysProxyType.ForcedChange when Utils.IsWindows():
                     var (strProxy, strExceptions) = GetWindowsProxyString(config, port);
+                    if (stillOwned?.Invoke() == false) return false;
                     ProxySettingWindows.SetProxy(strProxy, strExceptions, 2);
                     break;
 
@@ -55,6 +64,7 @@ public static class SysProxyHandler
                     break;
             }
 
+            if (stillOwned?.Invoke() == false) return false;
             if (type != ESysProxyType.Pac && Utils.IsWindows())
             {
                 _pacManager.Value.Stop();
@@ -63,6 +73,9 @@ public static class SysProxyHandler
         catch (Exception ex)
         {
             Logging.SaveLog(_tag, ex);
+            // Preserve the existing manual contract, but do not claim a guarded
+            // retry reached the named-proxy boundary if the OS write failed.
+            if (stillOwned is not null) return false;
         }
         return true;
     }
