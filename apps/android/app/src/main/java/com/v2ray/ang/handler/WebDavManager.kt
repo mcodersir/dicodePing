@@ -31,6 +31,9 @@ object WebDavManager {
             .readTimeout(config.timeoutSeconds, TimeUnit.SECONDS)
             .writeTimeout(config.timeoutSeconds, TimeUnit.SECONDS)
             .callTimeout(config.timeoutSeconds, TimeUnit.SECONDS)
+            .followRedirects(false)
+            .followSslRedirects(false)
+            .addInterceptor(WebDavRedirects)
             .build()
     }
 

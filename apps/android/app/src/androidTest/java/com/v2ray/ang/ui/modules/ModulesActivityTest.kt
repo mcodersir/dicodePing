@@ -210,6 +210,29 @@ class ModulesActivityTest {
                 val restored = AndroidSmartRuntime514.read(context) as AndroidSmartRuntime514.State.Ready
                 assertEquals(originalSmart.choice, restored.version.choice)
                 assertEquals(seeded.encode(), settings.decodeString(ModulePreferenceRecord.KEY))
+                apply.performScrollTo().performClick()
+                compose.onNodeWithTag("smart-confirm").performClick()
+                compose.waitUntil(5_000) {
+                    compose.onAllNodesWithTag("smart-remove").fetchSemanticsNodes().isNotEmpty()
+                }
+            }
+            ActivityScenario.launch(ModulesActivity::class.java).use {
+                compose.waitUntil(5_000) {
+                    compose.onAllNodesWithTag("smart-remove").fetchSemanticsNodes().isNotEmpty()
+                }
+                compose.onNodeWithTag("smart-undo").assertDoesNotExist()
+                val savedOnReopen = (AndroidSmartRuntime514.read(context) as AndroidSmartRuntime514.State.Ready).version
+                val remove = compose.onNodeWithTag("smart-remove")
+                remove.performScrollTo().performClick()
+                compose.onNodeWithTag("smart-remove-cancel").performClick()
+                assertEquals(savedOnReopen, (AndroidSmartRuntime514.read(context) as AndroidSmartRuntime514.State.Ready).version)
+                remove.performScrollTo().performClick()
+                compose.onNodeWithTag("smart-remove-confirm").performClick()
+                compose.waitUntil(5_000) {
+                    compose.onAllNodesWithTag("smart-remove").fetchSemanticsNodes().isEmpty()
+                }
+                assertNull((AndroidSmartRuntime514.read(context) as AndroidSmartRuntime514.State.Ready).version.choice)
+                assertEquals(seeded.encode(), settings.decodeString(ModulePreferenceRecord.KEY))
             }
         } finally {
             MmkvManager.withSmartRoutePreferences { _, store ->

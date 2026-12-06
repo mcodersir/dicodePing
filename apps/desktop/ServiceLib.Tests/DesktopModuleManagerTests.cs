@@ -1,6 +1,7 @@
 using ServiceLib.Enums;
 using ServiceLib.Handler;
 using ServiceLib.Manager;
+using ServiceLib.Models.Configs;
 using ServiceLib.Services;
 using Xunit;
 
@@ -34,6 +35,60 @@ public sealed class DesktopModuleManagerTests
             Standard with { ProfileType = EConfigType.Custom, RouteMeasurementReady = true }));
         Assert.Equal(DesktopModuleCompatibility.Supported, manager.Resolve(DesktopConnectionModule.RouteCheck,
             Standard with { ProfileType = EConfigType.Custom, RouteMeasurementReady = true }));
+    }
+
+    [Theory]
+    [InlineData(ECoreType.Xray)]
+    [InlineData(ECoreType.sing_box)]
+    public void ColdGeneratedRouteCanSaveNextChoiceWithoutClaimingMeasurementReady(ECoreType core)
+    {
+        var manager = DesktopModuleManager.Instance;
+        var planned = Standard with { Core = core };
+        Assert.Equal(DesktopModuleCompatibility.NextConnection, manager.Resolve(DesktopConnectionModule.RouteCheck, planned));
+        Assert.Equal(DesktopModuleCompatibility.Supported, manager.Resolve(DesktopConnectionModule.RouteCheck,
+            planned with { RouteMeasurementReady = true }));
+
+        var proposed = manager.ApplyChoice(default, DesktopConnectionModule.RouteCheck, true);
+        Assert.True(manager.ValidatePreferences(default, proposed, planned));
+        Assert.Equal(DesktopModuleCompatibility.PermissionRequired, manager.Resolve(DesktopConnectionModule.RouteCheck,
+            planned with { Tun = true, TunPermission = false }));
+        var imported = planned with { ProfileType = EConfigType.Custom };
+        Assert.Equal(DesktopModuleCompatibility.ImportedJson, manager.Resolve(DesktopConnectionModule.RouteCheck, imported));
+        Assert.False(manager.ValidatePreferences(default, proposed, imported));
+        Assert.True(manager.ValidatePreferences(default, proposed, imported with { RouteMeasurementReady = true }));
+        Assert.Equal(DesktopModuleCompatibility.ImportedJson, manager.Resolve(DesktopConnectionModule.Tracking,
+            imported with { RouteMeasurementReady = true }));
+    }
+
+    [Fact]
+    public void RouteReadinessRequiresExactLeaseCoreModeAndStartupSelection()
+    {
+        var live = new Config { IndexId = "route-a", TunModeItem = new() };
+        var lifetime = new DesktopAutomaticCheckLifetime<object>();
+        var owner = new object();
+        var observed = DesktopModuleRouteObservation.Capture(live);
+        var startup = new DesktopAutomaticCheckLifetime<object>.Route(live.ReadActiveSelection(), ECoreType.Xray, false);
+        var first = lifetime.Publish(1, owner, null, null, startup);
+        Assert.True(lifetime.Confirms(first, live, observed, ECoreType.Xray));
+        Assert.False(lifetime.Confirms(first, live, observed, ECoreType.sing_box));
+        Assert.False(lifetime.Confirms(first, new Config { IndexId = "route-a" }, observed, ECoreType.Xray));
+
+        live.TunModeItem.EnableTun = true;
+        Assert.False(lifetime.Confirms(first, live, DesktopModuleRouteObservation.Capture(live), ECoreType.Xray));
+        live.TunModeItem.EnableTun = false;
+        live.IndexId = "route-b";
+        live.IndexId = "route-a";
+        var sameId = DesktopModuleRouteObservation.Capture(live);
+        Assert.False(lifetime.Confirms(first, live, sameId, ECoreType.Xray));
+        var pending = lifetime.Publish(2, new object(), null, null);
+        Assert.False(lifetime.Confirms(pending, live, sameId, ECoreType.Xray));
+
+        var next = lifetime.Publish(3, new object(), null, null,
+            new(live.ReadActiveSelection(), ECoreType.Xray, false));
+        Assert.False(lifetime.Confirms(first, live, sameId, ECoreType.Xray));
+        Assert.True(lifetime.Confirms(next, live, sameId, ECoreType.Xray));
+        lifetime.Retire();
+        Assert.False(lifetime.Confirms(next, live, sameId, ECoreType.Xray));
     }
 
     [Fact]

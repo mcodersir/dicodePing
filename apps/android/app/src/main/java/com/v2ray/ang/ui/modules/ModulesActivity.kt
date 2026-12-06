@@ -87,6 +87,7 @@ class ModulesActivity : BaseComponentActivity() {
         var saveFailed by remember { mutableStateOf(false) }
         var smartState by remember { mutableStateOf<AndroidSmartRuntime514.State?>(null) }
         var smartReview by remember { mutableStateOf<AndroidSmartRoutePolicy.Review?>(null) }
+        var smartRemoval by remember { mutableStateOf<AndroidSmartRoutePolicy.RemovalReview?>(null) }
         var smartUndo by remember { mutableStateOf<AndroidSmartRoutePolicy.Saved?>(null) }
         var smartMessage by remember { mutableStateOf<Int?>(null) }
 
@@ -106,6 +107,25 @@ class ModulesActivity : BaseComponentActivity() {
                     }
                     smartUndo = updated
                     smartMessage = if (updated != null) R.string.smart_apply_saved else R.string.smart_apply_stale
+                    refreshSmart()
+                } finally {
+                    saving = false
+                }
+            }
+        }
+
+        fun removeSmart(review: AndroidSmartRoutePolicy.RemovalReview) {
+            if (saving) return
+            smartRemoval = null
+            saving = true
+            uiScope.launch {
+                try {
+                    val removed = withContext(Dispatchers.IO) {
+                        val coroutine = currentCoroutineContext()
+                        AndroidSmartRuntime514.remove(this@ModulesActivity, review, coroutine::ensureActive)
+                    }
+                    if (removed) smartUndo = null
+                    smartMessage = if (removed) R.string.smart_route_removal_done else R.string.smart_apply_stale
                     refreshSmart()
                 } finally {
                     saving = false
@@ -209,6 +229,24 @@ class ModulesActivity : BaseComponentActivity() {
             )
         }
 
+        smartRemoval?.let { review ->
+            AlertDialog(
+                onDismissRequest = { smartRemoval = null },
+                title = { Text(stringResource(R.string.smart_route_removal_title)) },
+                text = { Text(stringResource(R.string.smart_route_removal_details)) },
+                confirmButton = {
+                    TextButton(onClick = { removeSmart(review) }, modifier = Modifier.testTag("smart-remove-confirm")) {
+                        Text(stringResource(R.string.smart_route_removal_action))
+                    }
+                },
+                dismissButton = {
+                    TextButton(onClick = { smartRemoval = null }, modifier = Modifier.testTag("smart-remove-cancel")) {
+                        Text(stringResource(android.R.string.cancel))
+                    }
+                },
+            )
+        }
+
         AppScaffold(topBar = {
             AppTopBar(title = stringResource(R.string.connection_modules_title), onBackClick = { finish() })
         }) { insets ->
@@ -238,7 +276,7 @@ class ModulesActivity : BaseComponentActivity() {
                 AndroidModuleRuntimeStatusCard514()
                 if (query.isBlank()) {
                     SmartEnginePreview(smartProfile, snapshot, smartState, !saving,
-                        onApply = { smartReview = it }, onProfile = { smartProfile = it })
+                        onApply = { smartReview = it }, onRemove = { smartRemoval = it }, onProfile = { smartProfile = it })
                     smartMessage?.let { Text(stringResource(it), modifier = Modifier.testTag("smart-apply-status")) }
                     AndroidModuleDomainExceptionsCard514(!saving)
                     AndroidModuleCheckpointCard514(snapshot, !saving) { restored ->
@@ -344,10 +382,13 @@ private fun SmartEnginePreview(
     smartState: AndroidSmartRuntime514.State?,
     enabled: Boolean,
     onApply: (AndroidSmartRoutePolicy.Review) -> Unit,
+    onRemove: (AndroidSmartRoutePolicy.RemovalReview) -> Unit,
     onProfile: (Profile) -> Unit,
 ) {
     val baseline = remember(record) { record?.let { Snapshot(it.revision, it.values) } }
-    val review = (smartState as? AndroidSmartRuntime514.State.Ready)?.review(profile)
+    val ready = smartState as? AndroidSmartRuntime514.State.Ready
+    val review = ready?.review(profile)
+    val removal = ready?.reviewRemoval()
     val proposal = remember(profile, baseline, review) {
         review?.let(AndroidSmartRoutePolicy::proposal) ?: AndroidSmartEnginePlanner.preview(profile, baseline, null)
     }
@@ -405,6 +446,11 @@ private fun SmartEnginePreview(
             if (review != null && proposal.rows.any { it.eligibleChange != null }) {
                 TextButton(onClick = { onApply(review) }, enabled = enabled, modifier = Modifier.testTag("smart-apply")) {
                     Text(stringResource(R.string.smart_apply_button))
+                }
+            }
+            if (removal != null) {
+                TextButton(onClick = { onRemove(removal) }, enabled = enabled, modifier = Modifier.testTag("smart-remove")) {
+                    Text(stringResource(R.string.smart_route_removal_action))
                 }
             }
         }

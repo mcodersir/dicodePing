@@ -22,7 +22,8 @@ public sealed class DesktopModuleCapabilityTests
         var context = new DesktopModuleCapability(kind, core, tun, template, unknown);
         Assert.Equal(reason, context.Evaluate(DesktopConnectionModule.Advertising));
         Assert.Equal(reason, context.Evaluate(DesktopConnectionModule.Tracking));
-        Assert.Equal(reason, context.Evaluate(DesktopConnectionModule.RouteCheck));
+        Assert.Equal(reason == DesktopModuleCompatibility.Supported ? DesktopModuleCompatibility.NextConnection : reason,
+            context.Evaluate(DesktopConnectionModule.RouteCheck));
         Assert.Equal(reason == DesktopModuleCompatibility.Supported && tun ? DesktopModuleCompatibility.AlreadyEnforced : reason,
             context.Evaluate(DesktopConnectionModule.Udp443));
     }

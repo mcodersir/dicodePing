@@ -3,11 +3,19 @@ namespace ServiceLib.Manager;
 // This owns only the optional checks. Neither admission nor retirement controls the core.
 internal sealed class DesktopAutomaticCheckLifetime<TOwner> where TOwner : class
 {
-    internal sealed class Lease(long session, TOwner primary, TOwner? bridge, TOwner? fox)
+    internal readonly record struct Route(DesktopActiveSelection Selection, ECoreType DisplayCore, bool Tun)
+    {
+        internal bool Matches(Config? live, DesktopModuleRouteObservation observed, ECoreType selectedCore) =>
+            DisplayCore is ECoreType.Xray or ECoreType.sing_box && DisplayCore == selectedCore &&
+            Tun == observed.Tun && Selection.IsCurrent(live) && observed.IsCurrent(live);
+    }
+
+    internal sealed class Lease(long session, TOwner primary, TOwner? bridge, TOwner? fox, Route? route)
     {
         private CancellationTokenSource? _source;
         private bool _retired;
         internal long Session { get; } = session;
+        internal Route? StartupRoute { get; } = route;
 
         internal CancellationToken Token
         {
@@ -40,9 +48,9 @@ internal sealed class DesktopAutomaticCheckLifetime<TOwner> where TOwner : class
 
     private Lease? _active;
 
-    internal Lease Publish(long session, TOwner primary, TOwner? bridge, TOwner? fox)
+    internal Lease Publish(long session, TOwner primary, TOwner? bridge, TOwner? fox, Route? route = null)
     {
-        var next = new Lease(session, primary, bridge, fox);
+        var next = new Lease(session, primary, bridge, fox, route);
         var previous = Interlocked.Exchange(ref _active, next);
         if (previous is not null) _ = previous.CancelAsync();
         return next;
@@ -50,6 +58,9 @@ internal sealed class DesktopAutomaticCheckLifetime<TOwner> where TOwner : class
 
     internal Lease? Read() => Volatile.Read(ref _active);
     internal bool IsCurrent(Lease lease) => ReferenceEquals(Read(), lease);
+
+    internal bool Confirms(Lease lease, Config? live, DesktopModuleRouteObservation observed, ECoreType selectedCore) =>
+        IsCurrent(lease) && lease.StartupRoute is { } route && route.Matches(live, observed, selectedCore) && IsCurrent(lease);
 
     internal void Retire()
     {

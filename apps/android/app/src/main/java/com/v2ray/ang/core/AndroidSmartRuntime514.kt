@@ -5,6 +5,7 @@ import com.v2ray.ang.AppConfig
 import com.v2ray.ang.core.AndroidManagedModules.Mode
 import com.v2ray.ang.core.AndroidSmartEnginePlanner.Profile
 import com.v2ray.ang.core.AndroidSmartRoutePolicy.Binding
+import com.v2ray.ang.core.AndroidSmartRoutePolicy.RemovalReview
 import com.v2ray.ang.core.AndroidSmartRoutePolicy.Review
 import com.v2ray.ang.core.AndroidSmartRoutePolicy.Runtime
 import com.v2ray.ang.core.AndroidSmartRoutePolicy.Saved
@@ -19,6 +20,7 @@ internal object AndroidSmartRuntime514 {
     sealed interface State {
         data class Ready(val binding: Binding, val version: Version) : State {
             fun review(profile: Profile) = Review(binding, version, profile)
+            fun reviewRemoval() = AndroidSmartRoutePolicy.reviewRemoval(binding, version)
         }
         data class Unavailable(val reason: Reason) : State
     }
@@ -87,6 +89,21 @@ internal object AndroidSmartRuntime514 {
             } ?: return@withSmartRoutePreferences null
             Saved(before, committed, review.binding)
         }
+    }
+
+    fun remove(context: Context, review: RemovalReview, checkpoint: () -> Unit): Boolean {
+        checkpoint()
+        val inspected = read(context) as? State.Ready ?: return false
+        if (!AndroidSmartRoutePolicy.canRemove(review, inspected.binding, inspected.version)) return false
+        return MmkvManager.withSmartRoutePreferences { base, store ->
+            fun binding() = base()?.let { (current(it) as? State.Ready)?.binding }
+            val before = store.read() ?: return@withSmartRoutePreferences false
+            if (!AndroidSmartRoutePolicy.canRemove(review, binding(), before)) return@withSmartRoutePreferences false
+            store.replace(before, null) {
+                checkpoint()
+                binding() == review.binding
+            } != null
+        } == true
     }
 
     fun undo(saved: Saved, checkpoint: () -> Unit): Boolean =

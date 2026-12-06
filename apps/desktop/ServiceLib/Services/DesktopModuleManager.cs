@@ -103,21 +103,23 @@ public sealed class DesktopModuleManager
         if (route.Tun && route.TunPermission == false) return DesktopModuleCompatibility.PermissionRequired;
 
         if (module == DesktopConnectionModule.RouteCheck)
-            return Match(binding, platform, mode, null, null, ["route_measurement_ready"]);
+            return Match(binding, platform, mode, null, null, [], pendingCapability: "route_measurement_ready");
         string[] capabilities = route.Tun ? ["generated_route_editor", "tun_permission"] : ["generated_route_editor"];
         return Match(binding, platform, mode, "generated", core, capabilities);
     }
 
     private static DesktopModuleCompatibility Match(Binding binding, string platform, string mode,
-        string? ownership, string? core, string[] capabilities)
+        string? ownership, string? core, string[] capabilities, string? pendingCapability = null)
     {
         var match = binding.Support.FirstOrDefault(row => row.Platform.Contains(platform, StringComparer.Ordinal) &&
             row.Mode.Contains(mode, StringComparer.Ordinal) &&
             (row.Ownership is null || row.Ownership.Contains(ownership, StringComparer.Ordinal)) &&
             (row.Core is null || row.Core.Contains(core, StringComparer.Ordinal)) &&
-            row.Capabilities.All(c => capabilities.Contains(c, StringComparer.Ordinal)));
+            row.Capabilities.All(c => capabilities.Contains(c, StringComparer.Ordinal) || c == pendingCapability));
         return match?.Result switch
         {
+            "code_backed" when pendingCapability is not null && match.Capabilities.Contains(pendingCapability, StringComparer.Ordinal)
+                => DesktopModuleCompatibility.NextConnection,
             "code_backed" => DesktopModuleCompatibility.Supported,
             "already_enforced" => DesktopModuleCompatibility.AlreadyEnforced,
             _ => DesktopModuleCompatibility.UnknownContext,
@@ -144,7 +146,7 @@ public sealed class DesktopModuleManager
             if (prior.Get(module) == next.Get(module) && !next.Get(module)) return true;
             if (!_bindings.TryGetValue(module, out var bound)) return prior.Get(module) == next.Get(module) || !next.Get(module);
             if (!next.Get(module)) return true;
-            if (!prior.Get(module) && route.HasValue && Resolve(module, route.Value) != DesktopModuleCompatibility.Supported)
+            if (!prior.Get(module) && route.HasValue && !DesktopModuleCapability.AllowsPreference(Resolve(module, route.Value)))
                 return false;
             return bound.Definition.Dependencies.All(enabled.Contains) && !bound.Definition.Conflicts.Any(enabled.Contains);
         });

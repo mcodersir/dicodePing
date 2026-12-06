@@ -23,6 +23,7 @@ internal object AndroidSmartRoutePolicy {
     data class Binding(val route: Route, val base: ModulePreferenceRecord, val session: String)
     data class Choice(val route: Route, val baseline: String, val values: Values)
     data class Review(val binding: Binding, val previous: Version, val profile: AndroidSmartEnginePlanner.Profile)
+    data class RemovalReview(val binding: Binding, val previous: Version)
     data class Version(val revision: String = "", val choice: Choice? = null)
     data class Saved(val previous: Version, val committed: Version, val binding: Binding)
     data class Runtime(val binding: Binding, val choice: Choice) {
@@ -55,6 +56,14 @@ internal object AndroidSmartRoutePolicy {
                 it.route == binding.route && it.baseline == baseline(binding.base) &&
                 AndroidManagedModules.permitsPreferenceChange(binding.base.values, it.values)
         }?.let { Runtime(binding, it) }
+
+    fun reviewRemoval(binding: Binding, version: Version): RemovalReview? =
+        active(version, binding, generatedOrdinaryXray = true, blackholePresent = true)
+            ?.let { RemovalReview(binding, version) }
+
+    fun canRemove(review: RemovalReview, actual: Binding?, current: Version): Boolean =
+        actual != null && actual == review.binding && current == review.previous &&
+            reviewRemoval(actual, current) == review
 
     fun savedValues(version: Version, binding: Binding): Values =
         active(version, binding, generatedOrdinaryXray = true, blackholePresent = true)?.values ?: binding.base.values

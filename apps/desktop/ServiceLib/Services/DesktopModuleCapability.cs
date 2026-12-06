@@ -3,7 +3,7 @@ namespace ServiceLib.Services;
 public enum DesktopConnectionModule { Advertising, Tracking, RouteCheck, Udp443, LocationLab }
 public enum DesktopModuleCompatibility
 {
-    Supported, NoSelection, ImportedJson, ComplexRoute, OtherCore, UnknownContext, AlreadyEnforced, PermissionRequired,
+    Supported, NoSelection, ImportedJson, ComplexRoute, OtherCore, UnknownContext, AlreadyEnforced, PermissionRequired, NextConnection,
 }
 
 /// <summary>Compatibility of the selected next route, never proof of effective runtime policy.</summary>
@@ -14,4 +14,7 @@ public readonly record struct DesktopModuleCapability(
 {
     public DesktopModuleCompatibility Evaluate(DesktopConnectionModule module) =>
         DesktopModuleManager.Instance.Resolve(module, this);
+
+    public static bool AllowsPreference(DesktopModuleCompatibility compatibility) =>
+        compatibility is DesktopModuleCompatibility.Supported or DesktopModuleCompatibility.NextConnection;
 }

@@ -47,7 +47,17 @@ internal sealed partial class ConnectionModulesView : UserControl
     private static bool IsCurrentRoute(DesktopModuleRouteObservation route) => route.IsCurrent(AppManager.Instance.Config);
 
     private DesktopModuleCapability CurrentCapability =>
-        IsCurrentRoute(_qualifiedRoute) ? _capability : new(null, null, SelectedRoute.Tun, false, Unknown: true);
+        IsCurrentRoute(_qualifiedRoute)
+            ? WithCurrentMeasurement(_qualifiedRoute, _capability)
+            : new(null, null, SelectedRoute.Tun, false, Unknown: true);
+
+    private static DesktopModuleCapability WithCurrentMeasurement(
+        DesktopModuleRouteObservation route, DesktopModuleCapability capability) =>
+        capability with
+        {
+            RouteMeasurementReady = !capability.Unknown && capability.Core is { } core &&
+                CoreManager.Instance.HasConfirmedAutomaticCheckRoute(route, core),
+        };
 
     public ConnectionModulesView(Config config, CheckBox basicCheck, TextBlock basicCheckDetails)
     {
@@ -192,7 +202,9 @@ internal sealed partial class ConnectionModulesView : UserControl
                     (query.Length == 0 || item.Search.Contains(query, StringComparison.OrdinalIgnoreCase)) &&
                     (filters.SelectedIndex switch
                     {
-                        1 => CurrentCapability.Evaluate(item.Id) is DesktopModuleCompatibility.Supported or DesktopModuleCompatibility.AlreadyEnforced,
+                        1 => CurrentCapability.Evaluate(item.Id) is var availability &&
+                            (DesktopModuleCapability.AllowsPreference(availability) ||
+                                availability == DesktopModuleCompatibility.AlreadyEnforced),
                         2 => Read(item.Id),
                         _ => true,
                     });
@@ -320,7 +332,7 @@ internal sealed partial class ConnectionModulesView : UserControl
                 {
                     var choices = accepted.Baseline.Values;
                     foreach (var row in accepted.Preview.Rows)
-                        if (row.EligibleChange is { } value && row.Compatibility == DesktopModuleCompatibility.Supported)
+                        if (row.EligibleChange is { } value && DesktopModuleCapability.AllowsPreference(row.Compatibility))
                             choices = _modules.ApplyChoice(choices, row.Module, value);
 
                     var commit = await ConfigHandler.CommitDesktopModulePreferences(
@@ -422,13 +434,10 @@ internal sealed partial class ConnectionModulesView : UserControl
             var template = core is ECoreType.Xray or ECoreType.sing_box
                 ? await app.GetFullConfigTemplateItem(core).ConfigureAwait(false) : null;
             if (app.GetCoreType(item, item.ConfigType) == core && IsCurrentRoute(route))
-                return new(item.ConfigType, core, tun,
+                return WithCurrentMeasurement(route, new(item.ConfigType, core, tun,
                     template is { Enabled: true } && !string.IsNullOrWhiteSpace(tun ? template.TunConfig : template.Config),
                     ManagedElsewhere: DesktopModuleManager.IsManagedFox(item) || app.Config.EntryHopItem.Applies(item),
-                    RouteMeasurementReady: CoreManager.Instance.IsRunning &&
-                        CoreManager.Instance.ActiveProfileId == selected &&
-                        core is ECoreType.Xray or ECoreType.sing_box,
-                    TunPermission: tun && OperatingSystem.IsWindows() ? Utils.IsAdministrator() : null);
+                    TunPermission: tun && OperatingSystem.IsWindows() ? Utils.IsAdministrator() : null));
         }
         catch (Exception)
         {
@@ -461,7 +470,10 @@ internal sealed partial class ConnectionModulesView : UserControl
         foreach (var (module, badge) in _badges)
         {
             var compatibility = CurrentCapability.Evaluate(module);
-            var reason = CapabilityReason(compatibility);
+            var reason = module == DesktopConnectionModule.RouteCheck && compatibility == DesktopModuleCompatibility.Supported
+                ? FoxUi.T("در آخرین به‌روزرسانی، اتصال همین پروفایل برای سنجش آماده بود. این صفحه سنجش تازه‌ای اجرا نمی‌کند.",
+                    "At last refresh, this profile had a ready connection for measurement. This view does not run a new check.")
+                : CapabilityReason(compatibility);
             var saved = Read(module);
             badge.Text = (saved ? FoxUi.T("تنظیم ذخیره‌شده: روشن", "Saved preference: on") :
                 FoxUi.T("تنظیم ذخیره‌شده: خاموش", "Saved preference: off")) + " · " + reason;
@@ -469,7 +481,7 @@ internal sealed partial class ConnectionModulesView : UserControl
                 badge.Text += "\n" + FilterStartupDetails(filterStartup.Advertising, saved, advertising: true);
             if (module == DesktopConnectionModule.Tracking)
                 badge.Text += "\n" + FilterStartupDetails(filterStartup.Tracking, saved, advertising: false);
-            var canToggle = !_syncing && (saved || compatibility == DesktopModuleCompatibility.Supported);
+            var canToggle = !_syncing && (saved || DesktopModuleCapability.AllowsPreference(compatibility));
             _switches[module].IsEnabled = canToggle;
             if (module == DesktopConnectionModule.RouteCheck)
                 UpdateBasicRouteCheck(canToggle, reason);
@@ -565,7 +577,7 @@ internal sealed partial class ConnectionModulesView : UserControl
             refreshView();
             await RefreshCapability();
             if (!enabled || (IsCurrentRoute(clickedRoute) &&
-                CurrentCapability.Evaluate(module) == DesktopModuleCompatibility.Supported))
+                DesktopModuleCapability.AllowsPreference(CurrentCapability.Evaluate(module))))
             {
                 var capability = CurrentCapability;
                 var proposed = _modules.ApplyChoice(expected.Values, module, enabled);
@@ -588,6 +600,9 @@ internal sealed partial class ConnectionModulesView : UserControl
 
     private static string CapabilityReason(DesktopModuleCompatibility compatibility) => compatibility switch
     {
+        DesktopModuleCompatibility.NextConnection => FoxUi.T(
+            "برای اتصال سازگار بعدی قابل تنظیم است؛ اکنون مسیر آماده‌ای برای سنجش تأیید نشده.",
+            "Available for the next compatible connection; no ready route for measurement is confirmed now."),
         DesktopModuleCompatibility.NoSelection => FoxUi.T("ابتدا یک پروفایل انتخاب کنید.", "Select a profile first."),
         DesktopModuleCompatibility.ImportedJson => FoxUi.T("JSON یا قالب سفارشی تغییر نمی‌کند.", "Imported JSON or a custom template is not modified."),
         DesktopModuleCompatibility.ComplexRoute => FoxUi.T("زنجیرهٔ پراکسی یا گروه مسیر تأیید نشده است.", "Proxy chains and route groups are not qualified."),
@@ -617,7 +632,7 @@ internal sealed partial class ConnectionModulesView : UserControl
             { EligibleChange: bool enabled, Timing: DesktopSmartEngineTiming.NextRouteReady } =>
                 FoxUi.T("پیشنهاد", "Suggested") + ": " + OnOff(enabled) + " · " +
                 FoxUi.T("در بررسی اختیاری اتصال بعدی", "Next connection’s optional route check"),
-            { Requested: bool requested, Compatibility: not DesktopModuleCompatibility.Supported } =>
+            { Requested: bool requested } when !DesktopModuleCapability.AllowsPreference(row.Compatibility) =>
                 FoxUi.T("پیشنهاد در دسترس نیست", "Suggestion unavailable") + " (" + OnOff(requested) + ") · " +
                 CapabilityReason(row.Compatibility),
             { Requested: not null } => FoxUi.T("از قبل مطابق پیشنهاد است", "Already matches suggestion"),

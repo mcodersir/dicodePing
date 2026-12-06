@@ -57,7 +57,14 @@ internal static class DesktopModuleCapabilitySmoke
         var baseline = config.GuiItem.ReadModulePreferences().Values;
         if (baseline.RouteCheck) throw new Exception("Controlled initial automatic route check is already enabled");
         var session = CoreManager.Instance.SessionId;
-        Wait(() => basic.IsEnabled && routeCheck.IsEnabled);
+        var routeBadge = Find<TextBlock>("modulesStatusRouteCheck");
+        Wait(() => basic.IsEnabled && routeCheck.IsEnabled &&
+            basicDetails.Text?.Contains("اکنون مسیر آماده‌ای برای سنجش تأیید نشده") == true &&
+            routeBadge.Text?.Contains("اکنون مسیر آماده‌ای برای سنجش تأیید نشده") == true);
+        applyLanguage.Invoke(null, ["en"]);
+        Wait(() => basicDetails.Text?.Contains("no ready route for measurement is confirmed now") == true &&
+            routeBadge.Text?.Contains("Available for the next compatible connection") == true);
+        applyLanguage.Invoke(null, ["fa"]);
         config.IndexId = raw;
         // A click on a once-valid checkbox must still be rejected if the selection just changed.
         basic.IsChecked = true;

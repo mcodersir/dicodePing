@@ -63,7 +63,7 @@ public static class DesktopSmartEnginePlanner
             var prior = saved.Get(module);
             var requested = Request(profile, module);
             var compatibility = route.Evaluate(module);
-            bool? change = compatibility == DesktopModuleCompatibility.Supported &&
+            bool? change = DesktopModuleCapability.AllowsPreference(compatibility) &&
                            requested.HasValue && requested.Value != prior
                 ? requested.Value
                 : null;

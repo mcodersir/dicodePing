@@ -59,6 +59,14 @@ public class CoreManager
         return lease is not null && IsCurrentAutomaticCheckLease(lease) ? lease : null;
     }
 
+    // Read-only startup identity: this never starts a check or observes a probe result.
+    public bool HasConfirmedAutomaticCheckRoute(DesktopModuleRouteObservation observed, ECoreType selectedCore)
+    {
+        var lease = ReadAutomaticCheckLease();
+        return lease is not null && _automaticChecks.Confirms(lease, AppManager.Instance.Config, observed, selectedCore) &&
+            IsCurrentAutomaticCheckLease(lease);
+    }
+
     internal bool IsCurrentAutomaticCheckLease(DesktopAutomaticCheckLifetime<ProcessService>.Lease lease)
     {
         if (!_automaticChecks.IsCurrent(lease) || lease.Session != SessionId) return false;
@@ -303,7 +311,11 @@ public class CoreManager
             _chainReady = true;
             if (IsRunning)
             {
-                var checkLease = _automaticChecks.Publish(session, _processService, _processPreService, _foxProcess);
+                DesktopAutomaticCheckLifetime<ProcessService>.Route? routeEvidence =
+                    mainContext.OriginalActiveSelection is { } selected
+                        ? new(selected, AppManager.Instance.RunningCoreType, mainContext.AppConfig.TunModeItem.EnableTun)
+                        : null;
+                var checkLease = _automaticChecks.Publish(session, _processService, _processPreService, _foxProcess, routeEvidence);
                 // An exit may have happened just before the lease was published.
                 if (!IsRunning) _automaticChecks.Retire(checkLease);
             }

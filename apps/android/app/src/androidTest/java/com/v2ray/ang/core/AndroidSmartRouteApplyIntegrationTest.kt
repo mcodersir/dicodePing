@@ -8,6 +8,7 @@ import com.v2ray.ang.core.AndroidManagedModules.Module
 import com.v2ray.ang.core.AndroidSmartEnginePlanner.Profile
 import com.v2ray.ang.dto.entities.ProfileItem
 import com.v2ray.ang.enums.EConfigType
+import com.tencent.mmkv.MMKV
 import com.v2ray.ang.handler.MmkvManager
 import org.junit.Assert.*
 import org.junit.Test
@@ -15,6 +16,9 @@ import org.junit.Test
 class AndroidSmartRouteApplyIntegrationTest {
     @Test fun acceptedPresetChangesNextGeneratedConfigNotExportReloadOrUnrelatedProfile() {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val settings = MMKV.mmkvWithID("SETTING", MMKV.MULTI_PROCESS_MODE)
+        val oldRequest = settings.decodeString("dicode_connection_cancellation")
+        val originalSmart = requireNotNull(MmkvManager.withSmartRoutePreferences { _, store -> store.read() })
         val oldSelected = MmkvManager.getSelectServer()
         val previousMode = MmkvManager.decodeSettingsString(AppConfig.PREF_MODE)
         val previousRoot = MmkvManager.decodeSettingsBool(AppConfig.PREF_ROOT_MODE_ENABLE)
@@ -26,7 +30,6 @@ class AndroidSmartRouteApplyIntegrationTest {
         val importedGuid = MmkvManager.encodeServerConfigWithRaw(
             "", ProfileItem(configType = EConfigType.CUSTOM, remarks = "Local imported fixture"), raw,
         )
-        var saved: AndroidSmartRoutePolicy.Saved? = null
         try {
             MmkvManager.setSelectServer(guid)
             assertTrue(MmkvManager.encodeSettings(AppConfig.PREF_MODE, AppConfig.VPN))
@@ -41,7 +44,7 @@ class AndroidSmartRouteApplyIntegrationTest {
             val review = state.review(Profile.Security)
             assertTrue(review.binding.base.values.udp443)
             assertFalse(review.binding.base.values.ads)
-            saved = requireNotNull(AndroidSmartRuntime514.apply(context, review) {})
+            val saved = requireNotNull(AndroidSmartRuntime514.apply(context, review) {})
             assertEquals(baseline, MmkvManager.readModulePreferences(300))
             val prepared = CoreConfigManager.prepareRuntimeLaunch(context, guid, requireNotNull(MmkvManager.decodeServerConfig(guid)))
             val session = LauncherManager.connectionRequestVersion()
@@ -75,12 +78,57 @@ class AndroidSmartRouteApplyIntegrationTest {
             MmkvManager.setSelectServer(guid)
             assertNotNull(CoreConfigManager.getV2rayConfig(context, guid, prepared, smartMode = Mode.Vpn,
                 smartSession = session, reuseSmart = true, previousSmart = active.smartRuntime).smartRuntime)
-            assertTrue(AndroidSmartRuntime514.undo(requireNotNull(saved)) {})
-            saved = null
-            assertNull(CoreConfigManager.getV2rayConfig(context, guid, prepared, smartMode = Mode.Vpn,
-                smartSession = session).smartRuntime)
+            assertTrue(AndroidSmartRuntime514.undo(saved) {})
+            val defaultConfig = CoreConfigManager.getV2rayConfig(context, guid, prepared, smartMode = Mode.Vpn,
+                smartSession = session)
+            assertTrue(defaultConfig.status)
+            assertNull(defaultConfig.smartRuntime)
+
+            val beforeNewRequest = AndroidSmartRuntime514.read(context) as AndroidSmartRuntime514.State.Ready
+            val second = requireNotNull(AndroidSmartRuntime514.apply(context, beforeNewRequest.review(Profile.Security)) {})
+            val oldRemoval = requireNotNull((AndroidSmartRuntime514.read(context) as AndroidSmartRuntime514.State.Ready).reviewRemoval())
+            val nextSession = LauncherManager.beginConnectionRequest()
+            assertNotEquals(session, nextSession)
+            assertFalse(AndroidSmartRuntime514.undo(second) {})
+            assertFalse(AndroidSmartRuntime514.remove(context, oldRemoval) {})
+            val activeNext = CoreConfigManager.getV2rayConfig(context, guid, prepared,
+                smartMode = Mode.Vpn, smartSession = nextSession)
+            assertTrue(activeNext.smartRuntime?.values?.ads == true)
+
+            val reopened = AndroidSmartRuntime514.read(context) as AndroidSmartRuntime514.State.Ready
+            val stale = requireNotNull(reopened.reviewRemoval())
+            // Even writing the same choice at a newer store revision invalidates old confirmation.
+            requireNotNull(MmkvManager.withSmartRoutePreferences { _, store ->
+                store.replace(reopened.version, reopened.version.choice) { true }
+            })
+            assertFalse(AndroidSmartRuntime514.remove(context, stale) {})
+            val current = AndroidSmartRuntime514.read(context) as AndroidSmartRuntime514.State.Ready
+            val removal = requireNotNull(current.reviewRemoval())
+            MmkvManager.setSelectServer(importedGuid)
+            assertFalse(AndroidSmartRuntime514.remove(context, removal) {})
+            assertEquals(raw, MmkvManager.decodeServerRaw(importedGuid))
+            MmkvManager.setSelectServer(guid)
+            val matching = AndroidSmartRuntime514.read(context) as AndroidSmartRuntime514.State.Ready
+            assertTrue(AndroidSmartRuntime514.remove(context, requireNotNull(matching.reviewRemoval())) {})
+            assertEquals(nextSession, LauncherManager.connectionRequestVersion())
+            assertEquals(baseline, MmkvManager.readModulePreferences(300))
+            val sameRunningConfig = CoreConfigManager.getV2rayConfig(context, guid, prepared,
+                smartMode = Mode.Vpn, smartSession = nextSession, reuseSmart = true, previousSmart = activeNext.smartRuntime)
+            assertTrue(sameRunningConfig.smartRuntime?.values?.ads == true)
+            val restoredConfig = CoreConfigManager.getV2rayConfig(context, guid, prepared,
+                smartMode = Mode.Vpn, smartSession = nextSession)
+            assertTrue(restoredConfig.status)
+            assertNull(restoredConfig.smartRuntime)
+            assertEquals(JsonParser.parseString(defaultConfig.content), JsonParser.parseString(restoredConfig.content))
         } finally {
-            saved?.let { AndroidSmartRuntime514.undo(it) {} }
+            if (oldRequest == null) settings.removeValueForKey("dicode_connection_cancellation")
+            else settings.encode("dicode_connection_cancellation", oldRequest)
+            MmkvManager.withSmartRoutePreferences { _, store ->
+                val latest = store.read()
+                if (latest != null && latest.choice != originalSmart.choice) {
+                    store.replace(latest, originalSmart.choice) { true }
+                }
+            }
             val current = MmkvManager.readModulePreferences(300)
             if (current != null) MmkvManager.updateModulePreferences(Module.entries.associateWith(previousBase.values::get), current)
             MmkvManager.encodeSettings(AppConfig.PREF_MODE, previousMode)

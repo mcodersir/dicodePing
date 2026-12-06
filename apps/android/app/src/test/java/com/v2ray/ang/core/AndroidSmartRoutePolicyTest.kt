@@ -71,6 +71,28 @@ class AndroidSmartRoutePolicyTest {
         assertNull(store.replace(committed, choice) { true })
     }
 
+    @Test fun persistedChoiceCanBeReviewedAfterReopenOnlyForExactCurrentRouteAndRevision() {
+        val store = Policy.Store(directory)
+        val choice = requireNotNull(Policy.decide(review, accepted, blank))
+        val version = requireNotNull(store.replace(blank, choice) { true })
+        val reopenedBinding = accepted.copy(session = "new deliberate connection")
+        val reopenedVersion = requireNotNull(Policy.Store(directory).read())
+        val removal = requireNotNull(Policy.reviewRemoval(reopenedBinding, reopenedVersion))
+        assertEquals(version, removal.previous)
+        assertTrue(Policy.canRemove(removal, reopenedBinding, reopenedVersion))
+        assertFalse(Policy.canRemove(removal, accepted, reopenedVersion))
+        assertFalse(Policy.canRemove(removal, reopenedBinding, reopenedVersion.copy(revision = "another revision")))
+        val unrelated = reopenedBinding.copy(route = route.copy(key = Policy.digest("other")))
+        assertNull(Policy.reviewRemoval(unrelated, reopenedVersion))
+        assertFalse(Policy.canRemove(removal, unrelated, reopenedVersion))
+        val restored = requireNotNull(store.replace(reopenedVersion, null) {
+            Policy.canRemove(removal, reopenedBinding, requireNotNull(store.read()))
+        })
+        assertNull(Policy.reviewRemoval(reopenedBinding, restored))
+        assertEquals(base.values, Policy.savedValues(restored, reopenedBinding))
+        assertFalse(Policy.canRemove(removal, reopenedBinding, restored))
+    }
+
     @Test fun noDiagnosticOnMissingSocksAndPerformanceStaysOffAfterConfirmation() {
         val forbidden = accepted.copy(route = route.copy(diagnosticAvailable = false))
         assertNull(Policy.decide(review.copy(binding = forbidden, profile = Profile.Stability), forbidden, blank))

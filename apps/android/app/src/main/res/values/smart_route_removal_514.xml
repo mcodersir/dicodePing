@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools" tools:locale="en">
+    <string name="smart_route_removal_action">Remove Smart settings for this route</string>
+    <string name="smart_route_removal_title">Remove this route’s Smart settings?</string>
+    <string name="smart_route_removal_details">The next connection on this route will use your regular module settings. The current connection and regular settings won’t change.</string>
+    <string name="smart_route_removal_done">Removed. This route will use your regular module settings the next time it connects.</string>
+</resources>
