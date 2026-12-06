@@ -13,6 +13,7 @@ public class CoreManager
     private WindowsJobService? _processJob;
 
     private ProcessService? _processService;
+    private readonly DesktopCoreExitEvidence<ProcessService> _exitEvidence = new();
     private ProcessService? _processPreService;
     private ProcessService? _foxProcess;
     private string? _activeConfigHash;
@@ -21,7 +22,8 @@ public class CoreManager
     private Func<bool, string, Task>? _updateFunc;
     private readonly SemaphoreSlim _lifecycleGate = new(1, 1);
     private readonly FoxOwnedWindowsPreVpnGate _foxEnrollmentGate = new();
-    public long SessionId { get; private set; }
+    private long _sessionId;
+    public long SessionId => Interlocked.Read(ref _sessionId);
     public string? ActiveProfileId { get; private set; }
     // Use the route resolved at startup, not the current selection or an unchanged stored profile.
     public string? ActiveFoxAccountId => IsRunning ? _activeFoxAccountId : null;
@@ -207,8 +209,9 @@ public class CoreManager
             _activeFoxAccountId = fox?.AccountId;
             ActiveLocalPort = mainContext.AppConfig.Inbound.First(i => i.Protocol == nameof(EInboundProtocol.socks)).LocalPort;
             RequestedLocalPort = mainContext.RequestedLocalPort;
-            SessionId++;
+            var session = Interlocked.Increment(ref _sessionId);
             _chainReady = true;
+            _exitEvidence.MarkReady(_processService, session, IsRunning);
             await UpdateFunc(true, $"{node.GetSummary()}");
         }
         } catch { await CoreStopExclusive(); throw; }
@@ -327,6 +330,7 @@ public class CoreManager
 
     private async Task CoreStopExclusive(bool keepEntryHop = false)
     {
+        _exitEvidence.RetirePrimary();
         _chainReady = false;
         _trafficVerified = false;
         ActiveProfileId = null;
@@ -379,13 +383,15 @@ public class CoreManager
         var proc = await RunProcess(coreInfo, Global.CoreConfigFileName, displayLog, true, context.IsTunEnabled);
         if (proc is null) throw new IOException(LastStartupError ?? "Could not start the connection core");
         _processService = proc;
+        _exitEvidence.BeginPrimary(proc);
         proc.Exited += exitCode =>
         {
             if (ReferenceEquals(_processService, proc)
                 && !proc.StopRequested
                 && Volatile.Read(ref _intentionalStopDepth) == 0)
             {
-                Logging.SaveLog($"CoreHandler: active core exited unexpectedly with code {exitCode}.");
+                var exit = _exitEvidence.ObservePrimaryExit(proc, SessionId);
+                Logging.SaveLog($"CoreHandler: active core exited unexpectedly with code {exitCode}. Classification: {exit.Kind}.");
                 var handler = UnexpectedExit;
                 if (handler != null)
                 {
@@ -429,7 +435,8 @@ public class CoreManager
             // the new session or resurrect an intentionally stopped one.
             if (failedProcess.StopRequested || (!ReferenceEquals(_foxProcess, failedProcess)
                 && !ReferenceEquals(_processPreService, failedProcess))) return;
-            Logging.SaveLog($"CoreHandler: proxy/TUN bridge exited with code {code}; stopping the full chain.");
+            var exit = DesktopCoreExitObservation<ProcessService>.Bridge;
+            Logging.SaveLog($"CoreHandler: proxy/TUN bridge exited with code {code}; stopping the full chain. Classification: {exit.Kind}.");
             await CoreStopExclusive();
             } finally { _lifecycleGate.Release(); }
             if (UnexpectedExit is { } handler) await handler(code);

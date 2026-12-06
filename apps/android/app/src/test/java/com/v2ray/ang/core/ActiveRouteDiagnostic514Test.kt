@@ -1,5 +1,6 @@
 package com.v2ray.ang.core
 
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.async
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.runBlocking
@@ -58,6 +59,90 @@ class ActiveRouteDiagnostic514Test {
         return socket
     }
 
+    private fun readyDiagnostic(life: AndroidModuleLifecycle514, generation: String, port: Int) {
+        val scope = AndroidManagedModules.Scope(0L, AndroidManagedModules.Mode.Vpn,
+            AndroidManagedModules.PathKind.GeneratedXray, blockRouteAvailable = true)
+        val evidence = AndroidModuleLifecycle514.Evidence(scope, AndroidManagedModules.Values(postConnectCheck = true))
+        life.begin(generation)
+        life.configure(generation, evidence, port)
+        assertTrue(life.ready(generation))
+    }
+
+    @Test fun aRevokedGenerationCannotAddHistoryEvenIfItsOwnedRequestFinished() {
+        ServerSocket(0, 1, InetAddress.getByName("127.0.0.1")).use { server ->
+            server.soTimeout = 2_500
+            val life = AndroidModuleLifecycle514 { 0L }
+            readyDiagnostic(life, "old", server.localPort)
+            val ticket = requireNotNull(life.claim("old"))
+            val port = requireNotNull(life.start(ticket, true))
+            val admitted = CompletableDeferred<Unit>()
+            val allowResponse = CompletableFuture<Unit>()
+            val executor = Executors.newSingleThreadExecutor()
+            try {
+                val worker = executor.submit {
+                    accept(server).use {
+                        admitted.complete(Unit)
+                        allowResponse.get(2, TimeUnit.SECONDS)
+                        it.getOutputStream().write(
+                            "HTTP/1.1 204 No Content\r\nConnection: close\r\n\r\n".encodeToByteArray(),
+                        )
+                    }
+                }
+                val time = runBlocking {
+                    withTimeout(3_000) {
+                        val request = async { ActiveRouteDiagnostic514.measure(port, "http://module.test/generate_204") }
+                        admitted.await()
+                        life.invalidate("old")
+                        readyDiagnostic(life, "new", server.localPort)
+                        allowResponse.complete(Unit)
+                        request.await()
+                    }
+                }
+                worker.get(2, TimeUnit.SECONDS)
+                assertTrue(time > 0L)
+                assertFalse(life.finishMeasurement(ticket, time, time))
+                assertFalse(life.finishCancelled(ticket))
+                assertEquals(emptyList<AndroidModuleStatus514.Check>(), life.snapshot().recentChecks)
+                assertTrue(life.history().isEmpty())
+            } finally {
+                executor.shutdownNow()
+            }
+        }
+    }
+
+    @Test fun refusingOwnedSocksCannotSendTheRequestDirectlyToTheDestination() {
+        val loopback = InetAddress.getByName("127.0.0.1")
+        ServerSocket(0, 1, loopback).use { http ->
+            ServerSocket(0, 1, loopback).use { socks ->
+                socks.soTimeout = 2_500
+                val executor = Executors.newSingleThreadExecutor()
+                try {
+                    val refused = executor.submit {
+                        socks.accept().use { socket ->
+                            socket.soTimeout = 2_500
+                            val input = DataInputStream(socket.getInputStream())
+                            assertEquals(5, input.readUnsignedByte())
+                            input.readFully(ByteArray(input.readUnsignedByte()))
+                            socket.getOutputStream().write(byteArrayOf(5, -1)) // No acceptable SOCKS method.
+                        }
+                    }
+                    val result = runBlocking {
+                        withTimeout(3_000) {
+                            ActiveRouteDiagnostic514.measure(socks.localPort,
+                                "http://127.0.0.1:${http.localPort}/generate_204")
+                        }
+                    }
+                    refused.get(2, TimeUnit.SECONDS)
+                    assertEquals(-1L, result)
+                    http.soTimeout = 150
+                    assertThrows(java.net.SocketTimeoutException::class.java) { http.accept().close() }
+                } finally {
+                    executor.shutdownNow()
+                }
+            }
+        }
+    }
+
     @Test fun followsNoRedirectAndMeasuresOnlyThroughLocalListener() {
         for ((status, expected) in listOf("204 No Content" to true, "302 Found" to false)) {
             ServerSocket(0, 1, InetAddress.getByName("127.0.0.1")).use { server ->
@@ -97,15 +182,23 @@ class ActiveRouteDiagnostic514Test {
                         it.getInputStream().read()
                     }
                 }
+                val life = AndroidModuleLifecycle514 { 0L }
+                readyDiagnostic(life, "stalled", server.localPort)
+                val ticket = requireNotNull(life.claim("stalled"))
+                val port = requireNotNull(life.start(ticket, true))
                 val start = System.nanoTime()
                 val time = runBlocking {
                     withTimeout((ModuleCatalogData514.HealthTimeoutSeconds + 2) * 1_000L) {
-                        ActiveRouteDiagnostic514.measure(server.localPort, "http://module.test/generate_204")
+                        ActiveRouteDiagnostic514.measure(port, "http://module.test/generate_204")
                     }
                 }
                 assertEquals(-1L, time)
                 assertEquals(-1, disconnected.get(2, TimeUnit.SECONDS))
                 val elapsed = TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - start)
+                assertTrue(life.finishMeasurement(ticket, time, elapsed))
+                assertFalse(life.finishMeasurement(ticket, 37, elapsed))
+                assertEquals(listOf(AndroidModuleStatus514.Check(AndroidModuleStatus514.CheckResult.NoResult)),
+                    life.snapshot().recentChecks)
                 assertTrue(elapsed in (ModuleCatalogData514.HealthTimeoutSeconds * 1_000L - 750L)..
                     (ModuleCatalogData514.HealthTimeoutSeconds * 1_000L + 1_500L))
             } finally {

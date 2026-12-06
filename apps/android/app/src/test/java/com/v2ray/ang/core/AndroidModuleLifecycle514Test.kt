@@ -2,6 +2,9 @@ package com.v2ray.ang.core
 
 import org.junit.jupiter.api.Assertions.*
 import org.junit.jupiter.api.Test
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
 
 class AndroidModuleLifecycle514Test {
     private val vpn = AndroidManagedModules.Scope(0L, AndroidManagedModules.Mode.Vpn,
@@ -61,6 +64,39 @@ class AndroidModuleLifecycle514Test {
         x.invalidate()
         assertFalse(x.isCurrent(claim))
         assertTrue(x.history().isEmpty())
+    }
+
+    @Test fun concurrentReadyCallbacksCanClaimOnlyOneLeaseForTheGeneration() {
+        val x = life()
+        val contenders = 8
+        val executor = Executors.newFixedThreadPool(contenders)
+        val waiting = CountDownLatch(contenders)
+        val go = CountDownLatch(1)
+        try {
+            val claims = (1..contenders).map {
+                executor.submit<AndroidModuleLifecycle514.Ticket?> {
+                    waiting.countDown()
+                    check(go.await(3, TimeUnit.SECONDS))
+                    // Separate calls intentionally leave the same scheduling window as the ready-token path.
+                    if (x.ready("a")) x.claim("a") else null
+                }
+            }
+            assertTrue(waiting.await(3, TimeUnit.SECONDS))
+            go.countDown()
+            val ticket = claims.mapNotNull { it.get(3, TimeUnit.SECONDS) }.single()
+            assertEquals(10808, x.start(ticket, true))
+            assertFalse(x.ready("a"))
+            assertNull(x.start(ticket, true))
+            assertEquals(AndroidModuleLifecycle514.Phase.Running,
+                x.states().single { it.moduleId == "connection_route_check" }.phase)
+            assertTrue(x.finishCancelled(ticket))
+            assertFalse(x.finishMeasurement(ticket, 37, 420))
+            assertEquals(1, x.statistics().cancelled)
+            assertTrue(x.snapshot().recentChecks.isEmpty())
+        } finally {
+            go.countDown()
+            executor.shutdownNow()
+        }
     }
 
     @Test fun lateResultCannotModifyCurrentGenerationOrHistory() {

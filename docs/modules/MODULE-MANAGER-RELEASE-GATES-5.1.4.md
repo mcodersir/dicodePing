@@ -67,9 +67,15 @@ not the final executable or any user network.
   without restart, explicit paste and core choice without displaying pasted
   content, and private report through the system share chooser. Tested by
   [Android development CI](https://github.com/mcodersir/dicodePing/actions/runs/47589753655).
-- [ ] Qualify the integrated recent-connection history and managed filter
-  exceptions. History reflects existing opted-in checks only; filter
-  exceptions remove only app-owned family matchers, never force a route.
+- [x] Development history on `c897ffb5`: the desktop UI and Android 16
+  runtime-status checks passed. It reflects existing opted-in checks only.
+  [Desktop CI](https://github.com/mcodersir/dicodePing/actions/runs/47590880074),
+  [Android CI](https://github.com/mcodersir/dicodePing/actions/runs/47590880091).
+- [ ] Managed filter exceptions on `41f4e40e`: Desktop Verify passed;
+  Android emulator review/save/stale/clear result is still pending.
+  The exceptions remove only app-owned family matchers, never force a route.
+  [Desktop CI](https://github.com/mcodersir/dicodePing/actions/runs/47591549925),
+  [Android CI](https://github.com/mcodersir/dicodePing/actions/runs/47591549900).
 - [ ] The controlled WARP and Community Configs scenarios are not mobile
   network or ISP field results. Those field results are not release gates;
   document the boundary without marking live behavior as passed.
