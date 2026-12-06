@@ -11,6 +11,7 @@ import androidx.compose.ui.test.isEnabled
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.core.content.ContextCompat
@@ -22,6 +23,7 @@ import com.v2ray.ang.R
 import com.v2ray.ang.core.AndroidManagedModules
 import com.v2ray.ang.core.AndroidSmartRoutePolicy
 import com.v2ray.ang.core.AndroidSmartRuntime514
+import com.v2ray.ang.core.AutomaticConnectionCheck
 import com.v2ray.ang.core.ConnectionAdBlock
 import com.v2ray.ang.core.LauncherManager
 import com.v2ray.ang.core.ModuleDomainExceptions514
@@ -39,6 +41,7 @@ import java.net.InetAddress
 import java.net.ServerSocket
 import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.TimeUnit
+import kotlin.concurrent.thread
 
 /** Owned emulator only: actual proxy daemon and Compose UI, neither sends an upstream probe. */
 class ModuleRuntimeStatus514IntegrationTest {
@@ -187,6 +190,153 @@ class ModuleRuntimeStatus514IntegrationTest {
                     checkNotNull(store.replace(latest, oldSmart.choice) { true })
                 }
             }
+            MmkvManager.encodeSettings(AppConfig.PREF_SOCKS_USERNAME, oldUser)
+            MmkvManager.encodeSettings(AppConfig.PREF_SOCKS_PASSWORD, oldPassword)
+            MmkvManager.encodeSettings(AppConfig.PREF_MODE, oldMode)
+            MmkvManager.encodeSettings(AppConfig.PREF_SOCKS_PORT, oldPort)
+            if (oldRoot == null) settings.removeValueForKey(AppConfig.PREF_ROOT_MODE_ENABLE)
+            else MmkvManager.encodeSettings(AppConfig.PREF_ROOT_MODE_ENABLE, oldRoot)
+            if (oldSharing == null) settings.removeValueForKey(AppConfig.PREF_PROXY_SHARING)
+            else MmkvManager.encodeSettings(AppConfig.PREF_PROXY_SHARING, oldSharing)
+            if (oldRecord == null) settings.removeValueForKey(ModulePreferenceRecord.KEY)
+            else settings.encode(ModulePreferenceRecord.KEY, oldRecord)
+        }
+    }
+
+    @Test fun boundedCheckHistoryAppearsAndClearsWithoutInterruptingActiveModules() {
+        val ctx = InstrumentationRegistry.getInstrumentation().targetContext
+        val settings = MMKV.mmkvWithID("SETTING", MMKV.MULTI_PROCESS_MODE)
+        val oldRecord = settings.decodeString(ModulePreferenceRecord.KEY)
+        val oldMode = MmkvManager.decodeSettingsString(AppConfig.PREF_MODE)
+        val oldRoot = if (settings.containsKey(AppConfig.PREF_ROOT_MODE_ENABLE)) settings.decodeBool(AppConfig.PREF_ROOT_MODE_ENABLE) else null
+        val oldSharing = if (settings.containsKey(AppConfig.PREF_PROXY_SHARING))
+            settings.decodeBool(AppConfig.PREF_PROXY_SHARING) else null
+        val oldPort = MmkvManager.decodeSettingsString(AppConfig.PREF_SOCKS_PORT)
+        val oldSelected = MmkvManager.getSelectServer()
+        val oldUser = MmkvManager.decodeSettingsString(AppConfig.PREF_SOCKS_USERNAME)
+        val oldPassword = MmkvManager.decodeSettingsString(AppConfig.PREF_SOCKS_PASSWORD)
+        val oldDelayUrl = MmkvManager.decodeSettingsString(AppConfig.PREF_DELAY_TEST_URL)
+        val events = LinkedBlockingQueue<Pair<Int, String?>>()
+        val receiver = object : BroadcastReceiver() {
+            override fun onReceive(context: Context?, intent: Intent?) {
+                events.offer((intent?.getIntExtra("key", 0) ?: 0) to intent?.getStringExtra(MessageHelper.EXTRA_REQUEST_ID))
+            }
+        }
+        fun awaitEvent(expected: Int): String? {
+            val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(20)
+            while (System.nanoTime() < deadline) {
+                val event = events.poll(250, TimeUnit.MILLISECONDS) ?: continue
+                if (event.first == expected) return event.second
+                check(event.first != AppConfig.MSG_STATE_START_FAILURE) { "Fixture daemon failed to start" }
+            }
+            error("Expected daemon lifecycle notification $expected not received")
+        }
+        ContextCompat.registerReceiver(ctx, receiver, IntentFilter(AppConfig.BROADCAST_ACTION_ACTIVITY),
+            ContextCompat.RECEIVER_NOT_EXPORTED)
+        var guid: String? = null
+        val upstream = ServerSocket(0, 4, InetAddress.getByName("127.0.0.1"))
+        val server = thread(isDaemon = true) {
+            while (!upstream.isClosed) {
+                val client = runCatching { upstream.accept() }.getOrNull() ?: break
+                thread(isDaemon = true) {
+                    client.use { socket ->
+                        socket.soTimeout = 4_000
+                        val input = socket.getInputStream()
+                        val output = socket.getOutputStream()
+                        val ver = input.read()
+                        val nMethods = input.read()
+                        if (ver != 5 || nMethods < 0) return@use
+                        repeat(nMethods) { input.read() }
+                        output.write(byteArrayOf(5, 0))
+                        output.flush()
+                        val head = ByteArray(4)
+                        if (input.read(head) != 4 || head[1].toInt() != 1) return@use
+                        when (head[3].toInt()) {
+                            1 -> { val addr = ByteArray(4); input.read(addr) }
+                            3 -> { val len = input.read(); if (len > 0) input.read(ByteArray(len)) }
+                            4 -> input.read(ByteArray(16))
+                        }
+                        input.read(); input.read()
+                        output.write(byteArrayOf(5, 0, 0, 1, 127, 0, 0, 1, 0, 0))
+                        output.flush()
+                        val reader = input.bufferedReader()
+                        while (true) {
+                            val line = reader.readLine() ?: break
+                            if (line.isEmpty()) break
+                        }
+                        output.write("HTTP/1.1 204 No Content\r\nContent-Length: 0\r\nConnection: close\r\n\r\n".toByteArray())
+                        output.flush()
+                    }
+                }
+            }
+        }
+        try {
+            settings.removeValueForKey(ModulePreferenceRecord.KEY)
+            val snapshot = checkNotNull(MmkvManager.readModulePreferences(300))
+            checkNotNull(MmkvManager.updateModulePreferences(
+                mapOf(AndroidManagedModules.Module.Ads to true, AndroidManagedModules.Module.PostConnectCheck to true),
+                snapshot,
+            ))
+            MmkvManager.encodeSettings(AppConfig.PREF_MODE, "Proxy only")
+            MmkvManager.encodeSettings(AppConfig.PREF_SOCKS_USERNAME, "")
+            MmkvManager.encodeSettings(AppConfig.PREF_SOCKS_PASSWORD, "")
+            MmkvManager.encodeSettings(AppConfig.PREF_ROOT_MODE_ENABLE, false)
+            MmkvManager.encodeSettings(AppConfig.PREF_PROXY_SHARING, false)
+            MmkvManager.encodeSettings(AppConfig.PREF_DELAY_TEST_URL, "http://owned.invalid/generate_204")
+            val port = ServerSocket(0, 1, InetAddress.getByName("127.0.0.1")).use { it.localPort }
+            MmkvManager.encodeSettings(AppConfig.PREF_SOCKS_PORT, port.toString())
+            val key = MmkvManager.encodeServerConfig("", ProfileItem(configType = EConfigType.SOCKS,
+                remarks = "Check history fixture", server = "127.0.0.1", serverPort = upstream.localPort.toString()))
+            guid = key
+            MmkvManager.setSelectServer(key)
+            ActivityScenario.launch(ModulesActivity::class.java).use { scenario ->
+                val requestVersion = LauncherManager.beginConnectionRequest()
+                var activeLabel = ""
+                var cancelLabel = ""
+                scenario.onActivity {
+                    activeLabel = it.getString(R.string.module_runtime_active)
+                    cancelLabel = it.getString(R.string.action_cancel)
+                    LauncherManager.startService(it, key, requestVersion)
+                }
+                val generation = checkNotNull(awaitEvent(AppConfig.MSG_STATE_START_SUCCESS))
+                MessageHelper.sendMsg2Service(ctx, AppConfig.MSG_MEASURE_DELAY,
+                    AutomaticConnectionCheck.requestId(requestVersion, generation))
+                compose.waitUntil(10_000) {
+                    compose.onAllNodesWithTag("module-runtime-recent-check-0").fetchSemanticsNodes().isNotEmpty()
+                }
+                compose.onNodeWithTag("module-runtime-ad_block").performScrollTo()
+                    .assertTextContains(activeLabel, substring = true)
+                compose.onNodeWithTag("module-runtime-history-clear").performScrollTo().assertIsDisplayed().performClick()
+                compose.waitUntil(5_000) {
+                    compose.onAllNodesWithTag("module-runtime-history-confirm").fetchSemanticsNodes().isNotEmpty()
+                }
+                compose.onNodeWithText(cancelLabel).performClick()
+                compose.onNodeWithTag("module-runtime-recent-check-0").assertExists()
+
+                compose.onNodeWithTag("module-runtime-history-clear").performScrollTo().performClick()
+                compose.waitUntil(5_000) {
+                    compose.onAllNodesWithTag("module-runtime-history-confirm").fetchSemanticsNodes().isNotEmpty()
+                }
+                compose.onNodeWithTag("module-runtime-history-confirm").performClick()
+                compose.waitUntil(7_500) {
+                    compose.onAllNodesWithTag("module-runtime-recent-check-0").fetchSemanticsNodes().isEmpty() &&
+                        compose.onAllNodesWithTag("module-runtime-history-clear").fetchSemanticsNodes().isEmpty()
+                }
+                compose.onNodeWithTag("module-runtime-ad_block").performScrollTo()
+                    .assertTextContains(activeLabel, substring = true)
+                assertEquals(requestVersion, LauncherManager.connectionRequestVersion())
+
+                LauncherManager.stopService(ctx)
+                awaitEvent(AppConfig.MSG_STATE_STOP_SUCCESS)
+            }
+        } finally {
+            runCatching { upstream.close() }
+            server.join(2_000)
+            LauncherManager.stopService(ctx)
+            ctx.unregisterReceiver(receiver)
+            guid?.takeIf { it.isNotBlank() }?.let(MmkvManager::removeServer)
+            oldSelected?.let(MmkvManager::setSelectServer)
+            MmkvManager.encodeSettings(AppConfig.PREF_DELAY_TEST_URL, oldDelayUrl)
             MmkvManager.encodeSettings(AppConfig.PREF_SOCKS_USERNAME, oldUser)
             MmkvManager.encodeSettings(AppConfig.PREF_SOCKS_PASSWORD, oldPassword)
             MmkvManager.encodeSettings(AppConfig.PREF_MODE, oldMode)

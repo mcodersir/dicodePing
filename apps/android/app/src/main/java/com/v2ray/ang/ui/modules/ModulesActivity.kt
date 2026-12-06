@@ -69,7 +69,7 @@ class ModulesActivity : BaseComponentActivity() {
                 val raw = MmkvManager.decodeServerRaw(guid)
                 if (raw.isNullOrBlank()) ModuleProfileContext.Unknown else ModuleProfileContext.Imported
             }
-            profile.configType == EConfigType.PROXYCHAIN -> ModuleProfileContext.Chain
+            profile.configType == EConfigType.PROXYCHAIN || profile.configType == EConfigType.POLICYGROUP -> ModuleProfileContext.Chain
             else -> ModuleProfileContext.AppManaged
         }
         return routeNote(context, SettingsManager.isRootMode())

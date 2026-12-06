@@ -1,6 +1,8 @@
 package com.v2ray.ang.service
 
+import android.annotation.SuppressLint
 import android.content.Context
+import android.content.Intent
 import android.graphics.drawable.Icon
 import android.os.Build
 import android.service.quicksettings.Tile
@@ -32,11 +34,16 @@ abstract class RouteShortcutTileService : TileService() {
         if (isLocked) unlockAndRun(::openRouteActivity) else openRouteActivity()
     }
 
-    @Suppress("DEPRECATION")
     private fun openRouteActivity() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE)
             startActivityAndCollapse(RouteShortcutActivity.pendingIntent(this, shortcut))
-        else startActivityAndCollapse(RouteShortcutActivity.intent(this, shortcut))
+        else startLegacyRouteActivity(RouteShortcutActivity.intent(this, shortcut))
+    }
+
+    @Suppress("DEPRECATION")
+    @SuppressLint("StartActivityAndCollapseDeprecated")
+    private fun startLegacyRouteActivity(intent: Intent) {
+        startActivityAndCollapse(intent)
     }
 }
 

@@ -225,7 +225,10 @@ class ModulesActivityTest {
             }
             // A manual switch edit takes precedence but must not strand the saved
             // inactive preset. Reopen Modules and exercise the real Remove controls.
-            val manual = requireNotNull(MmkvManager.updateModulePreferences(mapOf(Module.Udp443 to false), seeded))
+            val currentSeeded = requireNotNull(MmkvManager.readModulePreferences(300))
+            assertEquals(seeded.values, currentSeeded.values)
+            assertEquals(seeded.revision, currentSeeded.revision)
+            val manual = requireNotNull(MmkvManager.updateModulePreferences(mapOf(Module.Udp443 to false), currentSeeded))
             val requestBeforeRemoval = LauncherManager.connectionRequestVersion()
             ActivityScenario.launch(ModulesActivity::class.java).use {
                 compose.waitUntil(5_000) {

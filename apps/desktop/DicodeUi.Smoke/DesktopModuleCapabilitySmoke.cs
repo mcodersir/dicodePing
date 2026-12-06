@@ -169,6 +169,33 @@ internal static class DesktopModuleCapabilitySmoke
             !clearRouteHistory.IsEnabled && clearRouteHistory.Content?.ToString() == "Clear check history" &&
             routeHistory.Children.OfType<TextBlock>().Single().Text == "No route check results yet.");
         applyLanguage.Invoke(null, ["fa"]);
+        var priorHealthCount = DesktopModuleManager.Instance.ReadHealth().Count;
+        var checkSession = CoreManager.Instance.SessionId + 1000;
+        var runAutomaticCheck = typeof(DesktopModuleManager)
+            .GetMethod("RunAutomaticCheckAsync", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!
+            .MakeGenericMethod(typeof(int));
+        var recorded = ((Task<int>)runAutomaticCheck.Invoke(DesktopModuleManager.Instance, [
+            checkSession, true, (Func<CancellationToken, Task<int>>)(_ => Task.FromResult(25)),
+            (Func<int, int?>)(r => r), -1, CancellationToken.None, null, null,
+        ])!).GetAwaiter().GetResult();
+        if (recorded != 25 || DesktopModuleManager.Instance.ReadRecentRouteChecks().Count != 1)
+            throw new Exception("Could not seed passive route check history for UI clear verification");
+        refresh.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        Wait(() => clearRouteHistory.IsEnabled &&
+            routeHistory.Children.OfType<TextBlock>().Any(x => x.Text?.Contains("25") == true));
+        applyLanguage.Invoke(null, ["en"]);
+        Wait(() => clearRouteHistory.IsEnabled && clearRouteHistory.Content?.ToString() == "Clear check history" &&
+            routeHistory.Children.OfType<TextBlock>().Any(x => x.Text?.Contains("Configured check response time: 25 ms") == true));
+        applyLanguage.Invoke(null, ["fa"]);
+        clearRouteHistory.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        Wait(() => !clearRouteHistory.IsEnabled &&
+            DesktopModuleManager.Instance.ReadRecentRouteChecks().Count == 0 &&
+            routeHistory.Children.OfType<TextBlock>().Single().Text == "هنوز نتیجه‌ای از بررسی مسیر ثبت نشده است.");
+        if (DesktopModuleManager.Instance.ReadHealth().Count < priorHealthCount ||
+            CoreManager.Instance.IsRunning ||
+            ConfigHandler.LoadConfig()?.GuiItem.BlockManagedAdvertisingDomains == true)
+            throw new Exception("Clearing route check history mutated unrelated health, runtime, or saved module state");
+        Console.WriteLine("PASS desktop route check history displays and clears safely without touching preferences");
         search.Text = "ردياب";
         Wait(() => tracker.IsEffectivelyVisible && !ad.IsEffectivelyVisible);
         search.Text = "";
