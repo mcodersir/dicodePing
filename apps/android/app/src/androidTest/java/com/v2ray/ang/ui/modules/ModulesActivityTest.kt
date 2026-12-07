@@ -294,7 +294,7 @@ class ModulesActivityTest {
         } catch (failure: Throwable) {
             val nodeInfo = runCatching {
                 val n = compose.onNodeWithTag(tag).fetchSemanticsNode()
-                "boundsInRoot=${n.boundsInRoot} boundsInWindow=${n.boundsInWindow} rootSize=${n.root.boundsInRoot}"
+                "boundsInRoot=${n.boundsInRoot} boundsInWindow=${n.boundsInWindow} size=${n.size}"
             }.getOrElse { "nodeInfo=${it.message}" }
             // The hosted summary shows only the first line of instrumentation failures.
             throw AssertionError("Smart UI: $stage ($tag) [$nodeInfo]: ${failure.message?.lineSequence()?.firstOrNull()}")
