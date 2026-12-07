@@ -192,10 +192,14 @@ class ModulesActivityTest {
             assertTrue(MmkvManager.encodeSettings(AppConfig.PREF_MODE, AppConfig.VPN))
             assertTrue(MmkvManager.encodeSettings(AppConfig.PREF_ROOT_MODE_ENABLE, false))
             MmkvManager.setSelectServer(selected)
-            ActivityScenario.launch(ModulesActivity::class.java).use {
+            ActivityScenario.launch(ModulesActivity::class.java).use { scenario ->
+                val readyText = InstrumentationRegistry.getInstrumentation().targetContext
+                    .getString(R.string.smart_apply_local_only)
                 compose.waitUntil(10_000) {
-                    compose.onAllNodesWithTag("modules-switch-Udp443").fetchSemanticsNodes().isNotEmpty()
+                    compose.onAllNodesWithTag("modules-switch-Udp443").fetchSemanticsNodes().isNotEmpty() &&
+                        compose.onAllNodesWithText(readyText).fetchSemanticsNodes().isNotEmpty()
                 }
+                scenario.onActivity { }
                 clickReadySmartAction("smart-profile-Security", "select Security")
                 clickReadySmartAction("smart-apply", "open the initial Apply review")
                 compose.onNodeWithTag("smart-cancel").performClick()
@@ -278,12 +282,22 @@ class ModulesActivityTest {
             compose.waitUntil(10_000) {
                 compose.onAllNodes(hasTestTag(tag) and isEnabled()).fetchSemanticsNodes().size == 1
             }
-            compose.onNodeWithTag(tag).performScrollTo()
-            compose.waitForIdle()
+            compose.waitUntil(10_000) {
+                runCatching {
+                    compose.onNodeWithTag(tag).performScrollTo()
+                    compose.waitForIdle()
+                    compose.onNodeWithTag(tag).assertIsDisplayed()
+                    true
+                }.getOrDefault(false)
+            }
             compose.onNodeWithTag(tag).assertIsDisplayed().assertIsEnabled().performClick()
-        } catch (failure: AssertionError) {
+        } catch (failure: Throwable) {
+            val nodeInfo = runCatching {
+                val n = compose.onNodeWithTag(tag).fetchSemanticsNode()
+                "boundsInRoot=${n.boundsInRoot} boundsInWindow=${n.boundsInWindow} rootSize=${n.root.boundsInRoot}"
+            }.getOrElse { "nodeInfo=${it.message}" }
             // The hosted summary shows only the first line of instrumentation failures.
-            throw AssertionError("Smart UI: $stage ($tag): ${failure.message?.lineSequence()?.firstOrNull()}")
+            throw AssertionError("Smart UI: $stage ($tag) [$nodeInfo]: ${failure.message?.lineSequence()?.firstOrNull()}")
                 .apply { initCause(failure) }
         }
     }
