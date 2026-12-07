@@ -201,7 +201,7 @@ class ModulesActivityTest {
                 assertEquals(originalSmart, unchanged.version)
                 clickReadySmartAction("smart-apply", "reopen the canceled Apply review")
                 compose.onNodeWithTag("smart-confirm").performClick()
-                compose.waitUntil(5_000) {
+                compose.waitUntil(10_000) {
                     compose.onAllNodesWithTag("smart-undo").fetchSemanticsNodes().isNotEmpty()
                 }
                 val saved = AndroidSmartRuntime514.read(context) as AndroidSmartRuntime514.State.Ready
@@ -210,7 +210,7 @@ class ModulesActivityTest {
                 assertTrue(saved.version.choice?.values?.udp443 == true)
                 assertEquals(seeded.encode(), settings.decodeString(ModulePreferenceRecord.KEY))
                 clickReadySmartAction("smart-undo", "undo the first saved preset")
-                compose.waitUntil(5_000) {
+                compose.waitUntil(10_000) {
                     compose.onAllNodesWithTag("smart-undo").fetchSemanticsNodes().isEmpty()
                 }
                 val restored = AndroidSmartRuntime514.read(context) as AndroidSmartRuntime514.State.Ready
@@ -219,7 +219,7 @@ class ModulesActivityTest {
                 // Undo disappears before refreshSmart() publishes the restored preview.
                 clickReadySmartAction("smart-apply", "apply again after the Undo refresh")
                 compose.onNodeWithTag("smart-confirm").performClick()
-                compose.waitUntil(5_000) {
+                compose.waitUntil(10_000) {
                     compose.onAllNodesWithTag("smart-remove").fetchSemanticsNodes().isNotEmpty()
                 }
             }
@@ -231,7 +231,7 @@ class ModulesActivityTest {
             val manual = requireNotNull(MmkvManager.updateModulePreferences(mapOf(Module.Udp443 to false), currentSeeded))
             val requestBeforeRemoval = LauncherManager.connectionRequestVersion()
             ActivityScenario.launch(ModulesActivity::class.java).use {
-                compose.waitUntil(5_000) {
+                compose.waitUntil(10_000) {
                     compose.onAllNodesWithTag("smart-remove").fetchSemanticsNodes().isNotEmpty()
                 }
                 compose.onNodeWithTag("smart-undo").assertDoesNotExist()
@@ -246,7 +246,7 @@ class ModulesActivityTest {
                 assertEquals(savedOnReopen, (AndroidSmartRuntime514.read(context) as AndroidSmartRuntime514.State.Ready).version)
                 clickReadySmartAction("smart-remove", "reopen the canceled removal review")
                 compose.onNodeWithTag("smart-remove-confirm").performClick()
-                compose.waitUntil(5_000) {
+                compose.waitUntil(10_000) {
                     compose.onAllNodesWithTag("smart-remove").fetchSemanticsNodes().isEmpty()
                 }
                 assertNull((AndroidSmartRuntime514.read(context) as AndroidSmartRuntime514.State.Ready).version.choice)

@@ -265,8 +265,8 @@ jobs:
                 if failure is not None and name == "com.v2ray.ang.core.FoxNativeTest.normalVlessVpnStartsPassesTrafficAndSurvivesASecondSession":
                     print(f"FAIL {name}: see bounded controlled-fixture checkpoint above")
                 elif failure is not None:
-                    line = (failure.get("message") or (failure.text or "").strip() or "No assertion message").splitlines()[0]
-                    print(f"FAIL {name}: {line[:600]}")
+                    detail = "\n".join((failure.text or failure.get("message") or "No assertion message").splitlines()[:12])
+                    print(f"FAIL {name}: {detail[:1200]}")
                 else:
                     print(f"{'SKIP' if case.find('skipped') is not None else 'PASS'} {name}")
         missing_or_failed = sorted(name for name, result in required_results.items() if result != [True])
