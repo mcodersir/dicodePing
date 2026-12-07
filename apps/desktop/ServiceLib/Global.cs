@@ -710,11 +710,12 @@ public class Global
 
     public static readonly List<string> IPAPIUrls =
     [
+        @"https://speed.cloudflare.com/meta",
+        @"https://api.country.is/",
+        @"https://ipinfo.io/json",
         @"https://api.ip.sb/geoip",
         @"https://api-ipv4.ip.sb/geoip",
-        @"https://speed.cloudflare.com/meta",
-        @"https://api.ipapi.is",
-        @""
+        @"https://api.ipapi.is"
     ];
 
     public static readonly List<string> UdpTestTargets =

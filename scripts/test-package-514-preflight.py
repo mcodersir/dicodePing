@@ -34,9 +34,12 @@ class Package514Preflight(unittest.TestCase):
         self.assertFalse(any("optimized" in name or "android9" in name for name in names))
         validate_primary_target(VERSION, CODE, True, complete_matrix=True)
         for args in ((VERSION, 55100300, True, True), (VERSION, CODE, False, True),
-                     (VERSION, CODE, True, False), ("5.1.5", 55100500, True, True)):
+                     (VERSION, CODE, True, False), ("5.1.6", 55100600, True, True)):
             with self.subTest(args=args), self.assertRaises(ValueError):
                 validate_primary_target(*args[:3], complete_matrix=args[3])
+        validate_primary_target("5.1.5", 55100500, True, complete_matrix=True)
+        badging_515 = BADGING.replace("55100400", "55100500").replace("5.1.4", "5.1.5")
+        validate_stable_514_payload("DicodePing-5.1.5-arm64-v8a.apk", badging_515, [])
 
     def test_exact_package_versions_and_sdk(self):
         validate_stable_514_payload(PHONE, BADGING, ["lib/arm64-v8a/libdicodefox.so"])

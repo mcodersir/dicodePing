@@ -160,7 +160,7 @@ internal class AndroidModuleCatalogPolicy514 private constructor(private val ent
                 val reconnect = row.get("reconnect").asString
                 require(reconnect in setOf("none", "next_connection"))
                 val enabled = row.getAsJsonObject("settings").getAsJsonObject("enabled")
-                require(enabled.get("type").asString == "boolean" && !enabled.get("default").asBoolean)
+                require(enabled.get("type").asString == "boolean" && (!enabled.get("default").asBoolean || id == "connection_route_check"))
                 val offlineAction = id == "config_validator" &&
                     row.get("activation")?.asString == "explicit_action" &&
                     row.get("effect")?.asString == "local_lab" &&

@@ -26,6 +26,8 @@ def target_for_tag(tag):
         return "5.1.3", 55100300
     if tag == "v5.1.4":
         return "5.1.4", 55100400
+    if tag == "v5.1.5":
+        return "5.1.5", 55100500
     raise ValueError("use an exact supported release tag")
 
 

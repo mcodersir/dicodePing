@@ -18,6 +18,7 @@ public partial class StatusBarViewModel : MyReactiveObject
     public EventChannel<RxVoid> ToggleConnectionRequested { get; } = new();
     public EventChannel<RxVoid> QuickConnectionRequested { get; } = new();
     public EventChannel<RxVoid> SmartConnectionRequested { get; } = new();
+    public EventChannel<(string IndexId, AvailabilityCheckResult Result)> AvailabilityResultUpdated { get; } = new();
 
     #region ObservableCollection
 
@@ -47,6 +48,7 @@ public partial class StatusBarViewModel : MyReactiveObject
     public ReactiveCommand<RxVoid, RxVoid> ToggleConnectionCmd { get; }
     public ReactiveCommand<RxVoid, RxVoid> QuickConnectionCmd { get; }
     public ReactiveCommand<RxVoid, RxVoid> SmartConnectionCmd { get; }
+    public ReactiveCommand<RxVoid, RxVoid> RefreshAvailabilityCmd { get; }
 
     #region System Proxy
 
@@ -117,7 +119,11 @@ public partial class StatusBarViewModel : MyReactiveObject
     [Reactive] public partial string LocationDisplay { get; set; }
     [Reactive] public partial string LocationCountry { get; set; }
     [Reactive] public partial bool IsConnected { get; set; }
+    [Reactive] public partial bool IsRefreshingAvailability { get; set; }
+    [Reactive] public partial bool CanRefreshAvailability { get; set; }
     [Reactive] public partial string ConnectionStatusText { get; set; }
+    private int _availabilityProbeRunning;
+    public string RefreshAvailabilityToolTip => TrafficText("به‌روزرسانی پینگ و لوکیشن", "Refresh ping and location");
 
     [Reactive]
     public partial bool EnableTun { get; set; }
@@ -203,6 +209,10 @@ public partial class StatusBarViewModel : MyReactiveObject
             SmartConnectionRequested.Publish();
             await Task.CompletedTask;
         });
+        RefreshAvailabilityCmd = ReactiveCommand.CreateFromTask(async () =>
+        {
+            await TestServerAvailability(ConnectionHealthTrigger.Manual);
+        });
 
         AddServerViaClipboardCmd = ReactiveCommand.CreateFromTask(async () =>
             {
@@ -247,6 +257,17 @@ public partial class StatusBarViewModel : MyReactiveObject
         {
             if (!connected || _displayedTrafficSession is null)
                 ClearSessionTraffic(connected);
+            if (!connected)
+            {
+                PingDisplay = $"{ResUI.DicodePingLabel}: —";
+                LocationCountry = string.Empty;
+                LocationDisplay = ResUI.DicodeNoLocation;
+            }
+            CanRefreshAvailability = connected && !IsRefreshingAvailability;
+        });
+        this.WhenAnyValue(x => x.IsRefreshingAvailability).DistinctUntilChanged().Subscribe(refreshing =>
+        {
+            CanRefreshAvailability = IsConnected && !refreshing;
         });
 
         AppEvents.DispatcherStatisticsRequested
@@ -378,28 +399,42 @@ public partial class StatusBarViewModel : MyReactiveObject
         {
             return null;
         }
-
-        await TestServerAvailabilitySub(ResUI.Speedtesting);
-
-        var session = CoreManager.Instance.SessionId;
-        var result = await Task.Run(() => ConnectionHandler.RunAvailabilityCheckDetailed(trigger));
-        if (!CoreManager.Instance.IsRunning || session != CoreManager.Instance.SessionId ||
-            result.Delay == ConnectionHandler.AutomaticSkippedDelay)
+        if (Interlocked.CompareExchange(ref _availabilityProbeRunning, 1, 0) != 0)
         {
-            await TestServerAvailabilitySub(string.Empty);
             return null;
         }
-        var country = result.Location?.Country;
-        PingDisplay = result.Delay > 0 ? $"{ResUI.DicodePingLabel}: {result.Delay} ms" : ResUI.DicodePingFailed;
-        if (trigger != ConnectionHealthTrigger.AutoCheck)
+
+        RxSchedulers.MainThreadScheduler.Schedule(() => IsRefreshingAvailability = true);
+        await TestServerAvailabilitySub(ResUI.Speedtesting);
+        try
         {
+            var session = CoreManager.Instance.SessionId;
+            var result = await Task.Run(() => ConnectionHandler.RunAvailabilityCheckDetailed(trigger));
+            if (!CoreManager.Instance.IsRunning || session != CoreManager.Instance.SessionId ||
+                result.Delay == ConnectionHandler.AutomaticSkippedDelay)
+            {
+                await TestServerAvailabilitySub(string.Empty);
+                return null;
+            }
+            var country = result.Location?.Country;
+            PingDisplay = result.Delay > 0 ? $"{ResUI.DicodePingLabel}: {result.Delay} ms" : ResUI.DicodePingFailed;
             LocationCountry = country.IsNotEmpty() ? country : string.Empty;
             LocationDisplay = country.IsNotEmpty() ? country! : ResUI.DicodeNoLocation;
+            var msg = $"{PingDisplay} · {LocationDisplay}";
+            NoticeManager.Instance.SendMessageEx(msg);
+            await TestServerAvailabilitySub(string.Empty);
+            var availability = new AvailabilityCheckResult(result.Delay, result.Location?.ToString());
+            if (trigger == ConnectionHealthTrigger.Manual && item.IndexId.IsNotEmpty())
+            {
+                AvailabilityResultUpdated.Publish((item.IndexId, availability));
+            }
+            return availability;
         }
-        var msg = $"{PingDisplay} · {LocationDisplay}";
-        NoticeManager.Instance.SendMessageEx(msg);
-        await TestServerAvailabilitySub(string.Empty);
-        return new AvailabilityCheckResult(result.Delay, result.Location?.ToString());
+        finally
+        {
+            Interlocked.Exchange(ref _availabilityProbeRunning, 0);
+            RxSchedulers.MainThreadScheduler.Schedule(() => IsRefreshingAvailability = false);
+        }
     }
 
     private async Task TestServerAvailabilitySub(string msg)

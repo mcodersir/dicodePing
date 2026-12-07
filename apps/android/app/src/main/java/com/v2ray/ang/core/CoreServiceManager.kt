@@ -53,6 +53,7 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.async
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import libv2ray.CoreCallbackHandler
 import libv2ray.CoreController
 import libv2ray.ProcessFinder
@@ -66,6 +67,7 @@ object CoreServiceManager {
     private val coreController: CoreController = CoreNativeManager.newCoreController(CoreCallback())
     private val mMsgReceive = ReceiveMessageHandler()
     private var currentConfig: ProfileItem? = null
+    private var currentGuid: String? = null
     private val sessionOwner = CoreSessionOwner<Service>()
     private val pendingRestarts = java.util.concurrent.ConcurrentHashMap<Service, String>()
 
@@ -364,6 +366,7 @@ object CoreServiceManager {
         automaticGeneration: String?,
     ) {
         currentConfig = config
+        currentGuid = guid
         currentAether = aether
         var tunFd = vpnInterface?.fd ?: 0
         val dialerMode = BrowserDialerMode.from(config.browserDialerMode)
@@ -805,13 +808,23 @@ object CoreServiceManager {
                     }
                     MessageHelper.sendMsg2UI(service, AppConfig.MSG_MODULE_RUNTIME_CHANGED, "")
                     val checkStarted = android.os.SystemClock.elapsedRealtime()
+                    val activeGuid = currentGuid ?: MmkvManager.getSelectServer().orEmpty()
+                    val exitLookup = async(Dispatchers.IO) { SpeedtestManager.getRemoteIPInfo() }
                     val time = ActiveRouteDiagnostic514.measure(port, SettingsManager.getDelayTestUrl())
+                    val endpoint = withTimeoutOrNull(4_000L) { exitLookup.await() }
                     ensureActive()
                     if (current() && moduleLifecycle.finishMeasurement(ticket, time,
                             android.os.SystemClock.elapsedRealtime() - checkStarted)) {
+                        if (endpoint != null && activeGuid.isNotBlank()) {
+                            MmkvManager.encodeServerLocation(activeGuid, endpoint.country, endpoint.ipAddress)
+                        }
                         withContext(Dispatchers.Main.immediate) {
                             if (current()) MessageHelper.sendMsg2UI(service, AppConfig.MSG_MEASURE_DELAY_RESULT,
-                                ConnectionTestResult(delayMillis = time), requestId)
+                                ConnectionTestResult(
+                                    delayMillis = time,
+                                    country = endpoint?.country,
+                                    ipAddress = endpoint?.ipAddress,
+                                ), requestId)
                         }
                     }
                 } catch (cancelled: CancellationException) {

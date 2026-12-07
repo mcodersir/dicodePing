@@ -117,6 +117,11 @@ public static class ConfigHandler
         config.TunModeItem.StrictRoute = true;
         if (config.TunModeItem.Mtu <= 0 || config.TunModeItem.Mtu == 9000) config.TunModeItem.Mtu = 1500;
         config.GuiItem ??= new();
+        if (!config.GuiItem.RouteCheckDefault515Applied)
+        {
+            config.GuiItem.AutoCheckConnectedRoute = true;
+            config.GuiItem.RouteCheckDefault515Applied = true;
+        }
         config.GuiItem.EnableStatistics = true;
         config.GuiItem.DisplayRealTimeSpeed = true;
         if (!Global.RootCertProviders.Contains(config.GuiItem.RootCertProvider))

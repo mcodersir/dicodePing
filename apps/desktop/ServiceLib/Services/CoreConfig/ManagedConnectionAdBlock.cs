@@ -53,4 +53,23 @@ internal static class ManagedConnectionAdBlock
 
     public static List<string> SingboxDomains(int exceptions = 0) =>
         Remaining(exceptions, tracking: false).Select(domain => $@"(?i)(^|\.){Regex.Escape(domain)}\.?$").ToList();
+
+    private static readonly string[] ThreatDomains =
+    [
+        "authedmine.com", "coin-hive.com", "coinhive.com", "coinimp.com",
+        "crypto-loot.com", "cryptoloot.pro", "jsecoin.com", "minero.cc",
+        "ppoi.org", "webminepool.com",
+    ];
+
+    public static List<string> XrayThreatDomains() =>
+        ThreatDomains.Select(domain => "domain:" + domain).ToList();
+
+    public static List<string> SingboxThreatDomains() =>
+        ThreatDomains.Select(domain => $@"(?i)(^|\.){Regex.Escape(domain)}\.?$").ToList();
+
+    public static List<string> LocalPrivateCidrs() =>
+    [
+        "127.0.0.0/8", "10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16",
+        "169.254.0.0/16", "fc00::/7", "fe80::/10",
+    ];
 }

@@ -97,7 +97,7 @@ public sealed class DesktopModulePreferencesTransactionTests : IDisposable
         var gui = config.GuiItem;
         var old = gui.ReadModulePreferences();
         Assert.Equal(new DesktopSmartEnginePreferences(false, true, false, false), old.Values);
-        Assert.False(LegacyConfig().GuiItem.ReadModulePreferences().Values.RouteCheck);
+        Assert.True(LegacyConfig().GuiItem.ReadModulePreferences().Values.RouteCheck);
         Assert.True(LegacyConfig("""{"AutoCheckConnectedRoute":true}""").GuiItem.ReadModulePreferences().Values.RouteCheck);
         var desired = old.Values with { Advertising = true, Tracking = false, Udp443 = true };
         var service = new DesktopModulePreferencesTransaction(new AtomicConfigFile());

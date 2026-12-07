@@ -3,7 +3,7 @@
 import argparse, os, pathlib, subprocess, tempfile, time
 
 parser = argparse.ArgumentParser()
-parser.add_argument('--version', default='5.1.4')
+parser.add_argument('--version', default='5.1.5')
 args = parser.parse_args()
 
 assert os.geteuid() != 0, 'The GUI test must run as an ordinary desktop user'

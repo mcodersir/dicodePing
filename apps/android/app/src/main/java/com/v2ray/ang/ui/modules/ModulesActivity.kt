@@ -1,5 +1,6 @@
 package com.v2ray.ang.ui.modules
 
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
@@ -31,6 +32,7 @@ import com.v2ray.ang.core.AndroidSmartEnginePlanner
 import com.v2ray.ang.core.AndroidSmartRoutePolicy
 import com.v2ray.ang.core.AndroidSmartRuntime514
 import com.v2ray.ang.core.AndroidSmartEnginePlanner.Profile
+import com.v2ray.ang.core.ConnectionAdBlock
 import com.v2ray.ang.core.ModulePreferenceRecord
 import com.v2ray.ang.enums.EConfigType
 import com.v2ray.ang.handler.MmkvManager
@@ -50,10 +52,19 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.launch
 
 private data class ModuleRow(val module: Module, val title: Int, val summary: Int, val icon: Int)
+private data class ExtraModuleRow(val key: String, val tag: String, val title: Int, val summary: Int, val icon: Int, val category: String)
 private val trafficModules = listOf(
     ModuleRow(Module.Ads, R.string.connection_modules_ad_block_title, R.string.connection_modules_ad_block_summary, R.drawable.ic_outline_filter_alt_24),
     ModuleRow(Module.Trackers, R.string.connection_modules_trackers_title, R.string.connection_modules_trackers_summary, R.drawable.ic_privacy_24dp),
     ModuleRow(Module.Udp443, R.string.connection_modules_udp443_title, R.string.connection_modules_udp443_summary, R.drawable.ic_sanctions_blocked_24dp),
+)
+private val extraSecurityModules = listOf(
+    ExtraModuleRow(ConnectionAdBlock.THREAT_SETTING, "ThreatProtection", R.string.connection_modules_threat_title, R.string.connection_modules_threat_summary, R.drawable.ic_privacy_24dp, "security"),
+    ExtraModuleRow(ConnectionAdBlock.IPV6_GUARD_SETTING, "Ipv6Guard", R.string.connection_modules_ipv6_guard_title, R.string.connection_modules_ipv6_guard_summary, R.drawable.ic_sanctions_blocked_24dp, "security"),
+)
+private val extraConnectionModules = listOf(
+    ExtraModuleRow(ConnectionAdBlock.IRAN_ROUTING_SETTING, "IranRouting", R.string.connection_modules_iran_routing_title, R.string.connection_modules_iran_routing_summary, R.drawable.ic_routing_24dp, "connection"),
+    ExtraModuleRow(ConnectionAdBlock.LAN_ACCESS_SETTING, "LanAccess", R.string.connection_modules_lan_access_title, R.string.connection_modules_lan_access_summary, R.drawable.ic_settings_24dp, "connection"),
 )
 private val checkModule = ModuleRow(Module.PostConnectCheck, R.string.dicode_auto_connection_check, R.string.dicode_auto_connection_check_summary, R.drawable.ic_fab_check)
 
@@ -85,6 +96,14 @@ class ModulesActivity : BaseComponentActivity() {
         var compatibility by remember { mutableStateOf(ModuleRouteNote.Unverified) }
         var smartProfile by rememberSaveable { mutableStateOf(Profile.Custom) }
         var query by rememberSaveable { mutableStateOf("") }
+        var category by rememberSaveable { mutableStateOf("all") }
+        var extraStates by remember {
+            mutableStateOf(
+                (extraSecurityModules + extraConnectionModules).associate { row ->
+                    row.key to MmkvManager.decodeSettingsBool(row.key, false)
+                }
+            )
+        }
         var saveFailed by remember { mutableStateOf(false) }
         var smartState by remember { mutableStateOf<AndroidSmartRuntime514.State?>(null) }
         var smartReview by remember { mutableStateOf<AndroidSmartRoutePolicy.Review?>(null) }
@@ -251,13 +270,25 @@ class ModulesActivity : BaseComponentActivity() {
         AppScaffold(topBar = {
             AppTopBar(title = stringResource(R.string.connection_modules_title), onBackClick = { finish() })
         }) { insets ->
-            val routing = trafficModules.filter { moduleMatches(query, stringResource(it.title), stringResource(it.summary), it.module.name) }
-            val showCheck = moduleMatches(query, stringResource(checkModule.title), stringResource(checkModule.summary), "diagnostics ping")
-            val showReport = moduleMatches(query, stringResource(R.string.module_connection_report_title),
+            val inAllOr = { target: String -> category == "all" || category == target }
+            val routing = trafficModules.filter {
+                val modCat = if (it.module == Module.Udp443) "connection" else "security"
+                (inAllOr(modCat) || inAllOr("security") && it.module != Module.Udp443) &&
+                    moduleMatches(query, stringResource(it.title), stringResource(it.summary), it.module.name)
+            }
+            val secExtra = if (inAllOr("security")) {
+                extraSecurityModules.filter { moduleMatches(query, stringResource(it.title), stringResource(it.summary), it.tag) }
+            } else emptyList()
+            val connExtra = if (inAllOr("connection")) {
+                extraConnectionModules.filter { moduleMatches(query, stringResource(it.title), stringResource(it.summary), it.tag) }
+            } else emptyList()
+            val showCheck = inAllOr("connection") && moduleMatches(query, stringResource(checkModule.title), stringResource(checkModule.summary), "diagnostics ping")
+            val showSmart = query.isBlank() && inAllOr("smart")
+            val showReport = inAllOr("tools") && moduleMatches(query, stringResource(R.string.module_connection_report_title),
                 stringResource(R.string.module_connection_report_summary), "diagnostics report export")
-            val showJson = moduleMatches(query, stringResource(R.string.module_json_title),
+            val showJson = inAllOr("tools") && moduleMatches(query, stringResource(R.string.module_json_title),
                 stringResource(R.string.module_json_scope), "JSON config structure Xray sing-box validator")
-            val showGps = moduleMatches(query, stringResource(R.string.dicode_mock_gps_title), stringResource(R.string.connection_modules_mock_summary), "GPS")
+            val showGps = inAllOr("tools") && moduleMatches(query, stringResource(R.string.dicode_mock_gps_title), stringResource(R.string.connection_modules_mock_summary), "GPS")
             Column(
                 Modifier.fillMaxSize().padding(insets).verticalScroll(rememberScrollState())
                     .padding(horizontal = 12.dp, vertical = 10.dp),
@@ -274,12 +305,31 @@ class ModulesActivity : BaseComponentActivity() {
                     } else null,
                     singleLine = true,
                 )
+                Row(
+                    Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    listOf(
+                        "all" to R.string.module_cat_all,
+                        "security" to R.string.module_cat_security,
+                        "connection" to R.string.module_cat_connection,
+                        "smart" to R.string.module_cat_smart,
+                        "tools" to R.string.module_cat_diagnostics,
+                    ).forEach { (key, labelRes) ->
+                        FilterChip(
+                            selected = category == key,
+                            onClick = { category = key },
+                            label = { Text(stringResource(labelRes), maxLines = 1) },
+                            modifier = Modifier.testTag("modules-cat-$key"),
+                        )
+                    }
+                }
                 AndroidModuleRuntimeStatusCard514()
-                if (query.isBlank()) {
+                if (showSmart) {
+                    ModuleHeading(stringResource(R.string.module_cat_smart))
                     SmartEnginePreview(smartProfile, snapshot, smartState, !saving,
                         onApply = { smartReview = it }, onRemove = { smartRemoval = it }, onProfile = { smartProfile = it })
                     smartMessage?.let { Text(stringResource(it), modifier = Modifier.testTag("smart-apply-status")) }
-                    AndroidModuleDomainExceptionsCard514(!saving)
                     AndroidModuleCheckpointCard514(snapshot, !saving) { restored ->
                         snapshot = restored
                         undo = null
@@ -293,6 +343,9 @@ class ModulesActivity : BaseComponentActivity() {
                             Text(stringResource(R.string.module_manager_undo_preference))
                         }
                     }
+                }
+                if (query.isBlank() && inAllOr("security")) {
+                    AndroidModuleDomainExceptionsCard514(!saving)
                 }
                 if (snapshot == null) {
                     Text(stringResource(R.string.connection_modules_unavailable), color = MaterialTheme.colorScheme.error,
@@ -315,13 +368,13 @@ class ModulesActivity : BaseComponentActivity() {
                         Text(stringResource(R.string.module_manager_undo_preference))
                     }
                 }
-                if (routing.isNotEmpty() && saved != null) {
+                if ((routing.isNotEmpty() && saved != null) || secExtra.isNotEmpty()) {
                     Column(
                         Modifier.fillMaxWidth().testTag("modules-traffic-filters"),
-                        verticalArrangement = Arrangement.spacedBy(10.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
-                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            ModuleHeading(stringResource(R.string.module_manager_filtering))
+                        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            ModuleHeading(stringResource(R.string.module_cat_security))
                             Text(
                                 stringResource(compatibility.noteRes()),
                                 style = MaterialTheme.typography.bodySmall,
@@ -329,23 +382,39 @@ class ModulesActivity : BaseComponentActivity() {
                                 modifier = Modifier.testTag("modules-filter-compatibility"),
                             )
                         }
-                        routing.forEach { row -> ModuleSwitchCard(row, saved.get(row.module), R.string.module_manager_next_connection, !saving) { saveForNextEvent(row, it) } }
+                        if (saved != null) {
+                            routing.forEach { row -> ModuleSwitchCard(row, saved.get(row.module), R.string.module_manager_next_connection, !saving) { saveForNextEvent(row, it) } }
+                        }
+                        secExtra.forEach { row ->
+                            ExtraModuleSwitchCard(row, extraStates[row.key] == true, !saving) { enabled ->
+                                MmkvManager.encodeSettings(row.key, enabled)
+                                extraStates = extraStates + (row.key to enabled)
+                            }
+                        }
                     }
                 }
-                if (showCheck && saved != null) {
-                    ModuleHeading(stringResource(R.string.module_manager_diagnostics))
-                    ModuleSwitchCard(checkModule, saved.get(checkModule.module), R.string.module_manager_next_ready, !saving) { saveForNextEvent(checkModule, it) }
+                if ((showCheck && saved != null) || connExtra.isNotEmpty()) {
+                    ModuleHeading(stringResource(R.string.module_cat_connection))
+                    if (showCheck && saved != null) {
+                        ModuleSwitchCard(checkModule, saved.get(checkModule.module), R.string.module_manager_next_ready, !saving) { saveForNextEvent(checkModule, it) }
+                    }
+                    connExtra.forEach { row ->
+                        ExtraModuleSwitchCard(row, extraStates[row.key] == true, !saving) { enabled ->
+                            MmkvManager.encodeSettings(row.key, enabled)
+                            extraStates = extraStates + (row.key to enabled)
+                        }
+                    }
+                }
+                if (showReport || showJson || showGps) {
+                    ModuleHeading(stringResource(R.string.module_cat_diagnostics))
                 }
                 if (showReport) {
-                    if (!showCheck || saved == null) ModuleHeading(stringResource(R.string.module_manager_diagnostics))
                     ModuleCard { ModuleConnectionReport514() }
                 }
                 if (showJson) {
-                    if (!showReport && (!showCheck || saved == null)) ModuleHeading(stringResource(R.string.module_manager_diagnostics))
                     ModuleCard { AndroidModuleJsonStructure514() }
                 }
                 if (showGps) {
-                    ModuleHeading(stringResource(R.string.module_manager_tools))
                     ModuleCard {
                         MockLocationPreference(
                             icon = painterResource(R.drawable.ic_module_location_24dp),
@@ -353,7 +422,9 @@ class ModulesActivity : BaseComponentActivity() {
                         )
                     }
                 }
-                if (routing.isEmpty() && !showCheck && !showGps && !showReport && !showJson) Text(stringResource(R.string.module_manager_empty))
+                if (routing.isEmpty() && secExtra.isEmpty() && connExtra.isEmpty() && !showCheck && !showSmart && !showGps && !showReport && !showJson) {
+                    Text(stringResource(R.string.module_manager_empty))
+                }
             }
         }
     }
@@ -515,6 +586,31 @@ private fun ModuleSwitchCard(row: ModuleRow, checked: Boolean, timing: Int, enab
                 Text(stringResource(row.summary), style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Text(savedLabel + " · " + stringResource(timing), style = MaterialTheme.typography.labelMedium)
+            }
+            Switch(checked = checked, onCheckedChange = null, enabled = enabled, colors = appSwitchColors(SwitchDefaults.colors()))
+        }
+    }
+}
+
+@Composable
+private fun ExtraModuleSwitchCard(row: ExtraModuleRow, checked: Boolean, enabled: Boolean, onChange: (Boolean) -> Unit) {
+    val savedLabel = stringResource(if (checked) R.string.module_manager_saved_on else R.string.module_manager_saved_off)
+    ModuleCard {
+        Row(
+            Modifier.fillMaxWidth().testTag("modules-switch-${row.tag}")
+                .toggleable(checked, enabled = enabled, role = Role.Switch, onValueChange = onChange)
+                .semantics { stateDescription = savedLabel }
+                .padding(horizontal = 12.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Icon(painterResource(row.icon), contentDescription = null, modifier = Modifier.size(20.dp))
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(stringResource(row.title), style = MaterialTheme.typography.titleMedium)
+                Text(stringResource(row.summary), style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2)
+                Text(savedLabel + " · " + stringResource(R.string.module_manager_next_connection),
+                    style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             Switch(checked = checked, onCheckedChange = null, enabled = enabled, colors = appSwitchColors(SwitchDefaults.colors()))
         }

@@ -159,9 +159,7 @@ public static class ConnectionHandler
                 () => trigger == ConnectionHealthTrigger.AutoCheck
                     ? MeasureAutomaticDelayAsync(webProxy, cancellationToken)
                     : GetRealPingTime(webProxy, cancellationToken), delay => delay > 0);
-            // The optional module measures delay only. A country/IP lookup is a separate manual action.
-            var location = trigger == ConnectionHealthTrigger.AutoCheck ? Task.FromResult<IpInfoResult?>(null) :
-                ConnectionHealthDiagnostics.ObserveAsync(trigger, ConnectionHealthStage.ExitLookup, route,
+            var location = ConnectionHealthDiagnostics.ObserveAsync(trigger, ConnectionHealthStage.ExitLookup, route,
                     () => GetIPInfo(webProxy, cancellationToken), info => info is not null);
             await Task.WhenAll(ping, location);
             if (session != core.SessionId || !core.IsRunning || automaticScope?.Invoke() == false)
@@ -283,6 +281,8 @@ public static class ConnectionHandler
                 var policy = CertPemManager.Instance.BuildCertificateChainPolicy();
                 if (policy is not null) handler.SslOptions.CertificateChainPolicy = policy;
                 using var client = new HttpClient(handler) { Timeout = TimeSpan.FromSeconds(8), MaxResponseContentBufferSize = 65536 };
+                client.DefaultRequestHeaders.UserAgent.TryParseAdd(Utils.GetVersion(false));
+                client.DefaultRequestHeaders.Accept.TryParseAdd("application/json");
                 var text = await client.GetStringAsync(url, stop.Token);
                 return ParseIPInfo(text);
             } catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested) { throw; }

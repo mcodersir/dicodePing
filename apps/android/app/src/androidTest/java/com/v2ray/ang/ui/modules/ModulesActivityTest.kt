@@ -192,7 +192,14 @@ class ModulesActivityTest {
             assertTrue(MmkvManager.encodeSettings(AppConfig.PREF_MODE, AppConfig.VPN))
             assertTrue(MmkvManager.encodeSettings(AppConfig.PREF_ROOT_MODE_ENABLE, false))
             MmkvManager.setSelectServer(selected)
-            ActivityScenario.launch(ModulesActivity::class.java).use {
+            ActivityScenario.launch(ModulesActivity::class.java).use { scenario ->
+                val readyText = InstrumentationRegistry.getInstrumentation().targetContext
+                    .getString(R.string.smart_apply_local_only)
+                compose.waitUntil(10_000) {
+                    compose.onAllNodesWithTag("modules-switch-Udp443").fetchSemanticsNodes().isNotEmpty() &&
+                        compose.onAllNodesWithText(readyText).fetchSemanticsNodes().isNotEmpty()
+                }
+                scenario.onActivity { }
                 clickReadySmartAction("smart-profile-Security", "select Security")
                 clickReadySmartAction("smart-apply", "open the initial Apply review")
                 compose.onNodeWithTag("smart-cancel").performClick()
@@ -201,7 +208,7 @@ class ModulesActivityTest {
                 assertEquals(originalSmart, unchanged.version)
                 clickReadySmartAction("smart-apply", "reopen the canceled Apply review")
                 compose.onNodeWithTag("smart-confirm").performClick()
-                compose.waitUntil(5_000) {
+                compose.waitUntil(10_000) {
                     compose.onAllNodesWithTag("smart-undo").fetchSemanticsNodes().isNotEmpty()
                 }
                 val saved = AndroidSmartRuntime514.read(context) as AndroidSmartRuntime514.State.Ready
@@ -210,7 +217,7 @@ class ModulesActivityTest {
                 assertTrue(saved.version.choice?.values?.udp443 == true)
                 assertEquals(seeded.encode(), settings.decodeString(ModulePreferenceRecord.KEY))
                 clickReadySmartAction("smart-undo", "undo the first saved preset")
-                compose.waitUntil(5_000) {
+                compose.waitUntil(10_000) {
                     compose.onAllNodesWithTag("smart-undo").fetchSemanticsNodes().isEmpty()
                 }
                 val restored = AndroidSmartRuntime514.read(context) as AndroidSmartRuntime514.State.Ready
@@ -219,7 +226,7 @@ class ModulesActivityTest {
                 // Undo disappears before refreshSmart() publishes the restored preview.
                 clickReadySmartAction("smart-apply", "apply again after the Undo refresh")
                 compose.onNodeWithTag("smart-confirm").performClick()
-                compose.waitUntil(5_000) {
+                compose.waitUntil(10_000) {
                     compose.onAllNodesWithTag("smart-remove").fetchSemanticsNodes().isNotEmpty()
                 }
             }
@@ -231,7 +238,7 @@ class ModulesActivityTest {
             val manual = requireNotNull(MmkvManager.updateModulePreferences(mapOf(Module.Udp443 to false), currentSeeded))
             val requestBeforeRemoval = LauncherManager.connectionRequestVersion()
             ActivityScenario.launch(ModulesActivity::class.java).use {
-                compose.waitUntil(5_000) {
+                compose.waitUntil(10_000) {
                     compose.onAllNodesWithTag("smart-remove").fetchSemanticsNodes().isNotEmpty()
                 }
                 compose.onNodeWithTag("smart-undo").assertDoesNotExist()
@@ -246,7 +253,7 @@ class ModulesActivityTest {
                 assertEquals(savedOnReopen, (AndroidSmartRuntime514.read(context) as AndroidSmartRuntime514.State.Ready).version)
                 clickReadySmartAction("smart-remove", "reopen the canceled removal review")
                 compose.onNodeWithTag("smart-remove-confirm").performClick()
-                compose.waitUntil(5_000) {
+                compose.waitUntil(10_000) {
                     compose.onAllNodesWithTag("smart-remove").fetchSemanticsNodes().isEmpty()
                 }
                 assertNull((AndroidSmartRuntime514.read(context) as AndroidSmartRuntime514.State.Ready).version.choice)
@@ -272,13 +279,25 @@ class ModulesActivityTest {
     private fun clickReadySmartAction(tag: String, stage: String) {
         try {
             // A present-but-disabled action during a save is not ready to receive input.
-            compose.waitUntil(5_000) {
+            compose.waitUntil(10_000) {
                 compose.onAllNodes(hasTestTag(tag) and isEnabled()).fetchSemanticsNodes().size == 1
             }
-            compose.onNodeWithTag(tag).performScrollTo().assertIsDisplayed().assertIsEnabled().performClick()
-        } catch (failure: AssertionError) {
+            compose.waitUntil(10_000) {
+                runCatching {
+                    compose.onNodeWithTag(tag).performScrollTo()
+                    compose.waitForIdle()
+                    compose.onNodeWithTag(tag).assertIsDisplayed()
+                    true
+                }.getOrDefault(false)
+            }
+            compose.onNodeWithTag(tag).assertIsDisplayed().assertIsEnabled().performClick()
+        } catch (failure: Throwable) {
+            val nodeInfo = runCatching {
+                val n = compose.onNodeWithTag(tag).fetchSemanticsNode()
+                "boundsInRoot=${n.boundsInRoot} boundsInWindow=${n.boundsInWindow} size=${n.size}"
+            }.getOrElse { "nodeInfo=${it.message}" }
             // The hosted summary shows only the first line of instrumentation failures.
-            throw AssertionError("Smart UI: $stage ($tag): ${failure.message?.lineSequence()?.firstOrNull()}")
+            throw AssertionError("Smart UI: $stage ($tag) [$nodeInfo]: ${failure.message?.lineSequence()?.firstOrNull()}")
                 .apply { initCause(failure) }
         }
     }

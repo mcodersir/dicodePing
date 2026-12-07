@@ -120,7 +120,12 @@ def validate_catalog(catalog):
         for key_list in ("dependencies", "conflicts"):
             if not is_unique_string_list(entry[key_list], ID.fullmatch):
                 raise ValueError("invalid module dependencies/conflicts")
-        if entry["settings"] != {"enabled": {"type": "boolean", "default": False}}:
+        enabled_setting = entry["settings"]
+        if (not isinstance(enabled_setting, dict) or set(enabled_setting) != {"enabled"}
+            or not isinstance(enabled_setting["enabled"], dict)
+            or enabled_setting["enabled"].get("type") != "boolean"
+            or type(enabled_setting["enabled"].get("default")) is not bool
+            or (enabled_setting["enabled"]["default"] and key != "connection_route_check")):
             raise ValueError("unsupported v1 settings")
         rules = entry["support"]
         if not isinstance(rules, list) or not all(isinstance(rule, dict) for rule in rules):

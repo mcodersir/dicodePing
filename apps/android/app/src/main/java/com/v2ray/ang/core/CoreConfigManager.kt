@@ -121,6 +121,16 @@ object CoreConfigManager {
             val moduleEvidence = AndroidModuleRuntimePolicy.applyToGeneratedXray(
                 v2rayConfig, moduleSnapshot, runtimeScope, exclusions,
             )
+            ConnectionAdBlock.applyExtraModulesToGeneratedXray(
+                v2rayConfig,
+                runtimeScope,
+                ConnectionAdBlock.ExtraValues(
+                    threatProtection = MmkvManager.decodeSettingsBool(ConnectionAdBlock.THREAT_SETTING, false),
+                    ipv6Guard = MmkvManager.decodeSettingsBool(ConnectionAdBlock.IPV6_GUARD_SETTING, false),
+                    iranRouting = MmkvManager.decodeSettingsBool(ConnectionAdBlock.IRAN_ROUTING_SETTING, false),
+                    lanAccess = MmkvManager.decodeSettingsBool(ConnectionAdBlock.LAN_ACCESS_SETTING, false),
+                ),
+            )
             unbuiltRoutingTarget(v2rayConfig)?.let { return routingTargetFailure(context, guid, it) }
             unbuiltGroupFallback(v2rayConfig)?.let { return groupFallbackFailure(context, guid, it) }
             // PattNG: what the Aether core sends out leaves through Xray.
@@ -291,6 +301,16 @@ object CoreConfigManager {
             val snapshot = checkNotNull(modules)
             val applied = AndroidModuleRuntimePolicy.managedFoxCopy(scope, snapshot, json, AppConfig.TAG_BLOCKED)
             if (applied != null) json = applied.config
+            ConnectionAdBlock.applyExtraModulesToManagedBridge(
+                json,
+                scope,
+                ConnectionAdBlock.ExtraValues(
+                    threatProtection = MmkvManager.decodeSettingsBool(ConnectionAdBlock.THREAT_SETTING, false),
+                    ipv6Guard = MmkvManager.decodeSettingsBool(ConnectionAdBlock.IPV6_GUARD_SETTING, false),
+                    iranRouting = MmkvManager.decodeSettingsBool(ConnectionAdBlock.IRAN_ROUTING_SETTING, false),
+                    lanAccess = MmkvManager.decodeSettingsBool(ConnectionAdBlock.LAN_ACCESS_SETTING, false),
+                ),
+            )
             if (actualMode != null) result.moduleRuntimeEvidence =
                 AndroidModuleLifecycle514.Evidence.forManagedFoxBridge(scope, snapshot.values, applied)
         }

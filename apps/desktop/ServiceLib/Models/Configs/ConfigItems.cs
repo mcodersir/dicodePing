@@ -77,9 +77,14 @@ public class GUIItem
     public bool EnableHWA { get; set; } = false;
     public bool EnableLog { get; set; } = true;
     public bool AutoTestDefaultSubscription { get; set; } = true;
-    private DesktopModulePreferenceVersion _desktopModules = new(new(false, false, false, false));
+    private DesktopModulePreferenceVersion _desktopModules = new(new(false, false, true, false));
 
-    // Keep the existing JSON keys for upgrades. Fresh optional network checks are opt-in.
+    // Keep the existing JSON keys for upgrades.
+    public bool RouteCheckDefault515Applied { get; set; }
+    public bool BlockThreatDomains { get; set; }
+    public bool ProtectIpv6Leak { get; set; }
+    public bool EnableIranSmartRouting { get; set; }
+    public bool AllowLocalNetworkAccess { get; set; }
     public bool BlockManagedAdvertisingDomains
     {
         get => ReadModulePreferences().Values.Advertising;

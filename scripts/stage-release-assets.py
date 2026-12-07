@@ -19,7 +19,7 @@ for manifest in manifests:
         assert name not in checksums, name
         checksums[name] = checksum
 assert expected <= checksums.keys(), sorted(expected - checksums.keys())
-if version == "5.1.4":
+if version in ("5.1.4", "5.1.5"):
     assert len(checksums) == 41, len(checksums)
 else:
     assert checksums.keys() == expected

@@ -223,7 +223,8 @@ public partial class MainWindow : WindowBase<MainWindowViewModel>
 
             if (!Design.IsDesignMode)
             {
-                ThreadPool.RegisterWaitForSingleObject(Program.ProgramStarted, OnProgramStarted, null, -1, false);
+                if (Program.ProgramStarted is not null)
+                    ThreadPool.RegisterWaitForSingleObject(Program.ProgramStarted, OnProgramStarted, null, -1, false);
                 HotkeyManager.Instance.Init(_config, OnHotkeyHandler);
             }
         }

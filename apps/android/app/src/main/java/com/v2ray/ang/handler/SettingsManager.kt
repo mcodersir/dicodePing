@@ -38,6 +38,7 @@ object SettingsManager {
 
     fun initApp(context: Context) {
         ensureDefaultSettings()
+        ensureDefaultRouteCheck515()
         //ensureDefaultSubscription()
         initRoutingRulesets(context)
         migrateServerListToSubscriptions()
@@ -640,6 +641,16 @@ object SettingsManager {
     private fun ensureDefaultValue(key: String, default: String) {
         if (MmkvManager.decodeSettingsString(key).isNullOrEmpty()) {
             MmkvManager.encodeSettings(key, default)
+        }
+    }
+
+    private fun ensureDefaultRouteCheck515() {
+        val migrationKey = "pref_route_check_default_515"
+        if (MmkvManager.decodeSettingsBool(migrationKey, false)) return
+        MmkvManager.encodeSettings(migrationKey, true)
+        val current = MmkvManager.readModulePreferences(300) ?: return
+        if (!current.values.postConnectCheck) {
+            MmkvManager.updateModulePreferences(mapOf(com.v2ray.ang.core.AndroidManagedModules.Module.PostConnectCheck to true), current)
         }
     }
 

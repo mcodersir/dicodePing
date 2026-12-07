@@ -15,9 +15,9 @@ internal sealed partial class ConnectionModulesView
         message.Name = "modulesCheckpointStatus";
         message.IsVisible = false;
         var pane = new StackPanel { Spacing = 6, Children = { save, review, rows, apply, message } };
-        var card = Card("↶", "بازیابی تنظیمات ماژول‌ها", "Module settings recovery",
-            "فقط انتخاب‌های چهار ماژول در یک نقطهٔ محلی ذخیره می‌شوند. حساب، مسیر و کانفیگ در آن نیست. بازیابی اتصال فعلی را دوباره برقرار نمی‌کند.",
-            "One local checkpoint stores only four module choices. No account, route or configuration is included. Restoring will not restart the current connection.", pane);
+        var card = Card("↶", "بازیابی تنظیمات ماژول‌ها", "Settings checkpoint",
+            "نقطهٔ بازگشت محلی برای ذخیره یا بازیابی انتخاب‌های فعلی.",
+            "Local checkpoint to save or restore current choices.", pane);
         (DesktopModuleRecoveryPreview Plan, DesktopModuleRouteObservation Route,
             DesktopModulePreferenceVersion Baseline)? approved = null;
         CancellationTokenSource? active = null;

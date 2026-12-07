@@ -126,10 +126,12 @@
       "version": 1,
       "category": "security",
       "lifecycle": "lazy",
-      "verification": "none",
-      "permissions": [],
-      "effect": "unimplemented",
-      "reconnect": "none",
+      "verification": "source_inventory",
+      "permissions": [
+        "tun_permission"
+      ],
+      "effect": "managed_routing",
+      "reconnect": "next_connection",
       "dependencies": [],
       "conflicts": [],
       "settings": {
@@ -138,8 +140,45 @@
           "default": false
         }
       },
-      "support": [],
-      "notes": "Requested; no qualified Module Manager adapter."
+      "support": [
+        {
+          "platform": ["windows", "linux", "macos"],
+          "mode": ["system_proxy"],
+          "ownership": ["generated"],
+          "core": ["xray", "sing_box"],
+          "capabilities": ["generated_route_editor"],
+          "result": "code_backed",
+          "reason": "existing_narrow_scope"
+        },
+        {
+          "platform": ["windows", "linux", "macos"],
+          "mode": ["tun"],
+          "ownership": ["generated"],
+          "core": ["xray", "sing_box"],
+          "capabilities": ["generated_route_editor", "tun_permission"],
+          "result": "code_backed",
+          "reason": "existing_narrow_scope"
+        },
+        {
+          "platform": ["android"],
+          "mode": ["tun"],
+          "ownership": ["generated", "managed_fox_bridge"],
+          "core": ["xray"],
+          "capabilities": ["generated_route_editor", "tun_permission"],
+          "result": "code_backed",
+          "reason": "existing_narrow_scope"
+        },
+        {
+          "platform": ["android"],
+          "mode": ["proxy_only"],
+          "ownership": ["generated", "managed_fox_bridge"],
+          "core": ["xray"],
+          "capabilities": ["generated_route_editor"],
+          "result": "code_backed",
+          "reason": "existing_narrow_scope"
+        }
+      ],
+      "notes": "Blocks outbound IPv6 ::/0 egress on app-owned generated routes."
     },
     {
       "id": "secure_dns",
@@ -166,10 +205,12 @@
       "version": 1,
       "category": "security",
       "lifecycle": "lazy",
-      "verification": "none",
-      "permissions": [],
-      "effect": "unimplemented",
-      "reconnect": "none",
+      "verification": "source_inventory",
+      "permissions": [
+        "tun_permission"
+      ],
+      "effect": "managed_routing",
+      "reconnect": "next_connection",
       "dependencies": [],
       "conflicts": [],
       "settings": {
@@ -178,8 +219,45 @@
           "default": false
         }
       },
-      "support": [],
-      "notes": "Requested; no qualified Module Manager adapter."
+      "support": [
+        {
+          "platform": ["windows", "linux", "macos"],
+          "mode": ["system_proxy"],
+          "ownership": ["generated"],
+          "core": ["xray", "sing_box"],
+          "capabilities": ["generated_route_editor"],
+          "result": "code_backed",
+          "reason": "existing_narrow_scope"
+        },
+        {
+          "platform": ["windows", "linux", "macos"],
+          "mode": ["tun"],
+          "ownership": ["generated"],
+          "core": ["xray", "sing_box"],
+          "capabilities": ["generated_route_editor", "tun_permission"],
+          "result": "code_backed",
+          "reason": "existing_narrow_scope"
+        },
+        {
+          "platform": ["android"],
+          "mode": ["tun"],
+          "ownership": ["generated", "managed_fox_bridge"],
+          "core": ["xray"],
+          "capabilities": ["generated_route_editor", "tun_permission"],
+          "result": "code_backed",
+          "reason": "existing_narrow_scope"
+        },
+        {
+          "platform": ["android"],
+          "mode": ["proxy_only"],
+          "ownership": ["generated", "managed_fox_bridge"],
+          "core": ["xray"],
+          "capabilities": ["generated_route_editor"],
+          "result": "code_backed",
+          "reason": "existing_narrow_scope"
+        }
+      ],
+      "notes": "Blocks curated cryptominer and malvertising threat domains on app-owned generated routes."
     },
     {
       "id": "ad_block",
@@ -758,10 +836,12 @@
       "version": 1,
       "category": "iran",
       "lifecycle": "lazy",
-      "verification": "none",
-      "permissions": [],
-      "effect": "unimplemented",
-      "reconnect": "none",
+      "verification": "source_inventory",
+      "permissions": [
+        "tun_permission"
+      ],
+      "effect": "managed_routing",
+      "reconnect": "next_connection",
       "dependencies": [],
       "conflicts": [],
       "settings": {
@@ -770,8 +850,45 @@
           "default": false
         }
       },
-      "support": [],
-      "notes": "Requested; no qualified Module Manager adapter."
+      "support": [
+        {
+          "platform": ["windows", "linux", "macos"],
+          "mode": ["system_proxy"],
+          "ownership": ["generated"],
+          "core": ["xray", "sing_box"],
+          "capabilities": ["generated_route_editor"],
+          "result": "code_backed",
+          "reason": "existing_narrow_scope"
+        },
+        {
+          "platform": ["windows", "linux", "macos"],
+          "mode": ["tun"],
+          "ownership": ["generated"],
+          "core": ["xray", "sing_box"],
+          "capabilities": ["generated_route_editor", "tun_permission"],
+          "result": "code_backed",
+          "reason": "existing_narrow_scope"
+        },
+        {
+          "platform": ["android"],
+          "mode": ["tun"],
+          "ownership": ["generated", "managed_fox_bridge"],
+          "core": ["xray"],
+          "capabilities": ["generated_route_editor", "tun_permission"],
+          "result": "code_backed",
+          "reason": "existing_narrow_scope"
+        },
+        {
+          "platform": ["android"],
+          "mode": ["proxy_only"],
+          "ownership": ["generated", "managed_fox_bridge"],
+          "core": ["xray"],
+          "capabilities": ["generated_route_editor"],
+          "result": "code_backed",
+          "reason": "existing_narrow_scope"
+        }
+      ],
+      "notes": "Direct routing for .ir domains on app-owned generated routes."
     },
     {
       "id": "banking_mode",
@@ -902,10 +1019,12 @@
       "version": 1,
       "category": "traffic",
       "lifecycle": "lazy",
-      "verification": "none",
-      "permissions": [],
-      "effect": "unimplemented",
-      "reconnect": "none",
+      "verification": "source_inventory",
+      "permissions": [
+        "tun_permission"
+      ],
+      "effect": "managed_routing",
+      "reconnect": "next_connection",
       "dependencies": [],
       "conflicts": [],
       "settings": {
@@ -914,8 +1033,45 @@
           "default": false
         }
       },
-      "support": [],
-      "notes": "Requested; no qualified Module Manager adapter."
+      "support": [
+        {
+          "platform": ["windows", "linux", "macos"],
+          "mode": ["system_proxy"],
+          "ownership": ["generated"],
+          "core": ["xray", "sing_box"],
+          "capabilities": ["generated_route_editor"],
+          "result": "code_backed",
+          "reason": "existing_narrow_scope"
+        },
+        {
+          "platform": ["windows", "linux", "macos"],
+          "mode": ["tun"],
+          "ownership": ["generated"],
+          "core": ["xray", "sing_box"],
+          "capabilities": ["generated_route_editor", "tun_permission"],
+          "result": "code_backed",
+          "reason": "existing_narrow_scope"
+        },
+        {
+          "platform": ["android"],
+          "mode": ["tun"],
+          "ownership": ["generated", "managed_fox_bridge"],
+          "core": ["xray"],
+          "capabilities": ["generated_route_editor", "tun_permission"],
+          "result": "code_backed",
+          "reason": "existing_narrow_scope"
+        },
+        {
+          "platform": ["android"],
+          "mode": ["proxy_only"],
+          "ownership": ["generated", "managed_fox_bridge"],
+          "core": ["xray"],
+          "capabilities": ["generated_route_editor"],
+          "result": "code_backed",
+          "reason": "existing_narrow_scope"
+        }
+      ],
+      "notes": "Direct routing for private LAN/loopback/link-local CIDRs on app-owned generated routes."
     },
     {
       "id": "gaming_mode",
@@ -1251,7 +1407,7 @@
       "settings": {
         "enabled": {
           "type": "boolean",
-          "default": false
+          "default": true
         }
       },
       "support": [

@@ -40,13 +40,13 @@ class OptionalCoreSplitCatalogTest {
     }
 
     @Test
-    fun stableCatalogRequiresExact514AppIdentityAndBuildCode() {
-        val stable = catalog.replace("v5.1.3-rc.1", "v5.1.4")
-            .replace("5.1.3", "5.1.4").replace("55100300", "55100400")
-        assertEquals("v5.1.4", OptionalCoreSplitCatalogReader.parse(stable)!!.artifacts.single().releaseTag)
-        assertNull(OptionalCoreSplitCatalogReader.parse(stable.replace("55100400", "55100300")))
-        assertNull(OptionalCoreSplitCatalogReader.parse(stable.replace("v5.1.4", "v5.1.5")))
-        assertNull(OptionalCoreSplitCatalogReader.parse(stable.replace("v5.1.4", "v5.1.4/other")))
+    fun stableCatalogRequiresExact515AppIdentityAndBuildCode() {
+        val stable = catalog.replace("v5.1.3-rc.1", "v5.1.5")
+            .replace("5.1.3", "5.1.5").replace("55100300", "55100500")
+        assertEquals("v5.1.5", OptionalCoreSplitCatalogReader.parse(stable)!!.artifacts.single().releaseTag)
+        assertNull(OptionalCoreSplitCatalogReader.parse(stable.replace("55100500", "55100400")))
+        assertNull(OptionalCoreSplitCatalogReader.parse(stable.replace("v5.1.5", "v5.1.6")))
+        assertNull(OptionalCoreSplitCatalogReader.parse(stable.replace("v5.1.5", "v5.1.5/other")))
         assertNull(OptionalCoreSplitCatalogReader.parse(stable.replace(
             "\"minSdk\":29", "\"minSdk\":29,\"applicationId\":\"ir.dicode.ping.fdroid\"",
         )))

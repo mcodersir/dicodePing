@@ -11,9 +11,9 @@ plugins {
 val android9Proof = providers.gradleProperty("dicodeAndroid9Proof").orNull == "true"
 val android9Disposable = providers.gradleProperty("dicodeAndroid9DisposableProof").orNull == "true"
 if (android9Disposable) {
-    require(providers.gradleProperty("dicodeVersion").orNull == "5.1.4" &&
+    require(providers.gradleProperty("dicodeVersion").orNull in setOf("5.1.4", "5.1.5") &&
         providers.gradleProperty("ABI_FILTERS").orNull == "arm64-v8a") {
-        "Android 9 disposable proof requires exactly 5.1.4 and arm64-v8a."
+        "Android 9 disposable proof requires 5.1.4 or 5.1.5 and arm64-v8a."
     }
     require(!providers.gradleProperty("dicodeOwnedWarpStage").isPresent &&
         System.getenv().keys.none { it.startsWith("DICODE_KEY") }) {
@@ -127,8 +127,8 @@ if (android9Proof || android9Release) {
     }
 }
 if (android9Release) {
-    require(providers.gradleProperty("dicodeVersion").orNull in setOf("5.1.3", "5.1.4")) {
-        "Android 9 release mode requires an explicitly qualified release version: 5.1.3 or 5.1.4."
+    require(providers.gradleProperty("dicodeVersion").orNull in setOf("5.1.3", "5.1.4", "5.1.5")) {
+        "Android 9 release mode requires an explicitly qualified release version: 5.1.3, 5.1.4, or 5.1.5."
     }
     require(listOf("DICODE_KEYSTORE_PATH", "DICODE_KEYSTORE_PASSWORD", "DICODE_KEY_ALIAS",
         "DICODE_KEY_PASSWORD").all { !System.getenv(it).isNullOrBlank() }) {
@@ -150,8 +150,9 @@ android {
         // SDK made installers on stable devices report compatibility problems.
         targetSdk = 36
         // Monotonic shared version code permits switching architecture without a downgrade.
-        val declaredVersion = (project.findProperty("dicodeVersion") as? String)?.takeIf { it.isNotBlank() } ?: "5.1.4"
+        val declaredVersion = (project.findProperty("dicodeVersion") as? String)?.takeIf { it.isNotBlank() } ?: "5.1.5"
         versionCode = when (declaredVersion) {
+            "5.1.5", "5.1.5-dev" -> 501005
             "5.1.4", "5.1.4-dev" -> 501004
             "5.1.3" -> 501003
             else -> 501002

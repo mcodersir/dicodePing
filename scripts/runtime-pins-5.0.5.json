@@ -1,12 +1,12 @@
 {
-  "xray": "v26.11.23",
-  "android": "v26.11.23",
+  "xray": "v26.12.1",
+  "android": "v26.12.1",
   "aether": "v2.4.0",
   "assets": {
-    "Xray-linux-64.zip": "a24261217cfee0110412183b4fd5225e9595c736edede7537d07341c6dc9d579",
-    "Xray-macos-64.zip": "3e7458974ad7da3b52714093422883ef7c9676fa6f1ec183799434fea23eebd6",
-    "Xray-macos-arm64-v8a.zip": "0cc006bdf392ed94ae0ff419b5f5786d5052bd144e2b9e17441b651c4badd9fe",
-    "Xray-windows-64.zip": "c0191caf477c8f7370f1c8eecbc1a0f82a4c0a5ef7804f05f2f0acfb1f6b1206",
+    "Xray-linux-64.zip": "fa6e677718add1c5e9b5bfacc1e355d11e7cfc7e8cfa6f9f686edc6dc15878ec",
+    "Xray-macos-64.zip": "2f0d75b3892c5dd03d5aad1dba5214c0c69cbdbd84d90c13d45456096f3ce5bd",
+    "Xray-macos-arm64-v8a.zip": "2c72c08be6f88835d8f6e37e26652e58e8886b9805869d8e556ee65d4cdec01a",
+    "Xray-windows-64.zip": "852f0c4a09198f03f58fbef112c10ac169da3cecb2b1a98dddc32195a018884e",
     "aether-android-arm64.tar.gz": "02f1a1d673cf2f3e5592c90ce7ef4d6f03e218d41a333bdd175e0da92ce2073c",
     "aether-android-armv7.tar.gz": "13a170d175eab5a64d69c6fa3c174430754f01171d616a00eba0b3598315da1d",
     "aether-android-x86_64.tar.gz": "b8d18baf6b1efe120d04109f819d08ca822c1fafeb3d61297b0e035cf095ae07",
@@ -32,7 +32,7 @@
   "android_build": {
     "source_commit": "ff68169d2191455c0f93296d8a9867b9ae44fb1b",
     "health_patch_sha256": "9719a829a6f0b732e40727eb97332af54bb5bd7118659d367c26fd119c378f7c",
-    "xray_commit": "40fd599029e19f439f192b77cf428ac500b3372a"
+    "xray_commit": "15494e07126ff81ca9fbd898aabfeabb9690aa4e"
   },
   "hev": {
     "version": "2.20.0",
@@ -41,18 +41,18 @@
   "android_geodata": [
     {
       "name": "geoip.dat",
-      "url": "https://github.com/Chocolate4U/Iran-v2ray-rules/releases/download/202611161306/geoip.dat",
-      "sha256": "aedd81b8100178217b62cb62ae64181e29842dd03a17f71b90445be33fbbb4f2"
+      "url": "https://github.com/Chocolate4U/Iran-v2ray-rules/releases/download/202612040530/geoip.dat",
+      "sha256": "c8a53ac252ef03cfeb87cbf2fd8bca90a7c5ad55cdb30818cbd15c0bcfd3fc51"
     },
     {
       "name": "geosite.dat",
-      "url": "https://github.com/Chocolate4U/Iran-v2ray-rules/releases/download/202611161306/geosite.dat",
-      "sha256": "a14bd17f34ff2567b690c0668422804c24969dab339b172b9aacb8e527093d9e"
+      "url": "https://github.com/Chocolate4U/Iran-v2ray-rules/releases/download/202612040530/geosite.dat",
+      "sha256": "10fcc12c5e06d1207e8844aedbab99226d74ebeaa7eaf599336afab1f038e3f3"
     },
     {
       "name": "geoip-only-cn-private.dat",
-      "url": "https://github.com/Loyalsoldier/geoip/releases/download/202611120018/geoip-only-cn-private.dat",
-      "sha256": "9e57839992119b094a9ad2c5d18ba5d8dff0ebd8da21986ab0d75baac44e8a09"
+      "url": "https://github.com/Loyalsoldier/geoip/releases/download/202612030025/geoip-only-cn-private.dat",
+      "sha256": "c4f471822b8d3e94f9bcbaa48fea555850c032d0374592dbfa54b9af83a19489"
     }
   ],
   "mihomo": "v1.19.34",
@@ -104,61 +104,61 @@
     }
   },
   "singbox": {
-    "version": "1.14.4",
+    "version": "1.14.8",
     "assets": {
       "win-x64": {
-        "name": "sing-box-1.14.4-windows-amd64.zip",
-        "url": "https://github.com/SagerNet/sing-box/releases/download/v1.14.4/sing-box-1.14.4-windows-amd64.zip",
-        "sha256": "99185d75d314a07dbba4a130c8ad986cbeb629a07927975636b341ca61f991df"
+        "name": "sing-box-1.14.8-windows-amd64.zip",
+        "url": "https://github.com/SagerNet/sing-box/releases/download/v1.14.8/sing-box-1.14.8-windows-amd64.zip",
+        "sha256": "2d92eebbfe43cba7830eabac506309a97bf7ba6b2e8ba54543dc49baf3fb84f6"
       },
       "linux-x64": {
-        "name": "sing-box-1.14.4-linux-amd64.tar.gz",
-        "url": "https://github.com/SagerNet/sing-box/releases/download/v1.14.4/sing-box-1.14.4-linux-amd64.tar.gz",
-        "sha256": "699a1b510aa4396b2176d32d1181920399ebf1e267835da6f3b598d0f7c24968"
+        "name": "sing-box-1.14.8-linux-amd64.tar.gz",
+        "url": "https://github.com/SagerNet/sing-box/releases/download/v1.14.8/sing-box-1.14.8-linux-amd64.tar.gz",
+        "sha256": "6e8f1df4be5a483351e55a2e6ab24e21b7a2c804d2d787a7899c7a969ee9f9b7"
       },
       "osx-x64": {
-        "name": "sing-box-1.14.4-darwin-amd64.tar.gz",
-        "url": "https://github.com/SagerNet/sing-box/releases/download/v1.14.4/sing-box-1.14.4-darwin-amd64.tar.gz",
-        "sha256": "eae86b9b033bba50b7c44ab719e4bfac0aca05efd28483390ed3aa510f32db25"
+        "name": "sing-box-1.14.8-darwin-amd64.tar.gz",
+        "url": "https://github.com/SagerNet/sing-box/releases/download/v1.14.8/sing-box-1.14.8-darwin-amd64.tar.gz",
+        "sha256": "9b17083faf6a9641653f2ad40e21397061cff2268b2d6937b36406f37d26dad7"
       },
       "osx-arm64": {
-        "name": "sing-box-1.14.4-darwin-arm64.tar.gz",
-        "url": "https://github.com/SagerNet/sing-box/releases/download/v1.14.4/sing-box-1.14.4-darwin-arm64.tar.gz",
-        "sha256": "0d8c7f5ed5d587b0f1a5e9772a708ec3bfa4ac4c9329604b01d8d9c2ba406838"
+        "name": "sing-box-1.14.8-darwin-arm64.tar.gz",
+        "url": "https://github.com/SagerNet/sing-box/releases/download/v1.14.8/sing-box-1.14.8-darwin-arm64.tar.gz",
+        "sha256": "89026ec3dc441b8d0c78f2ca80c7d01629e89b389324eec21d1273902ce564f6"
       },
       "x86": {
-        "name": "sing-box-1.14.4-android-386.tar.gz",
-        "url": "https://github.com/SagerNet/sing-box/releases/download/v1.14.4/sing-box-1.14.4-android-386.tar.gz",
-        "sha256": "6b715f5ee3d1ad1738da99e7c207db807a06560f623a2a44105dd3c34339fd93"
+        "name": "sing-box-1.14.8-android-386.tar.gz",
+        "url": "https://github.com/SagerNet/sing-box/releases/download/v1.14.8/sing-box-1.14.8-android-386.tar.gz",
+        "sha256": "346d80918dd82f110152baa3d9875bad2637714421264c79238e2325c19343f7"
       },
       "x86_64": {
-        "name": "sing-box-1.14.4-android-amd64.tar.gz",
-        "url": "https://github.com/SagerNet/sing-box/releases/download/v1.14.4/sing-box-1.14.4-android-amd64.tar.gz",
-        "sha256": "e72a8eead1ace9ce84a4ed07dfbf364e87562b736463fc00967b845cf9b3b8ac"
+        "name": "sing-box-1.14.8-android-amd64.tar.gz",
+        "url": "https://github.com/SagerNet/sing-box/releases/download/v1.14.8/sing-box-1.14.8-android-amd64.tar.gz",
+        "sha256": "01537721a05d8e96d1b1db9b5891911dd43cf3ba4612d5658d1e1932af37b72a"
       },
       "armeabi-v7a": {
-        "name": "sing-box-1.14.4-android-arm.tar.gz",
-        "url": "https://github.com/SagerNet/sing-box/releases/download/v1.14.4/sing-box-1.14.4-android-arm.tar.gz",
-        "sha256": "a89f48c4f2691bf37476308212175ba7b7315db5ca03c0bf9b20d15f26bc70e9"
+        "name": "sing-box-1.14.8-android-arm.tar.gz",
+        "url": "https://github.com/SagerNet/sing-box/releases/download/v1.14.8/sing-box-1.14.8-android-arm.tar.gz",
+        "sha256": "c481fd49aed3a3c5c0f10ec1d5c2149a5f304bb21b372d3846870db795447a34"
       },
       "arm64-v8a": {
-        "name": "sing-box-1.14.4-android-arm64.tar.gz",
-        "url": "https://github.com/SagerNet/sing-box/releases/download/v1.14.4/sing-box-1.14.4-android-arm64.tar.gz",
-        "sha256": "fb3a6c5197f4044f82c8fd75e01ce14c28b6abdd4c3df84bb987d41a962a320f"
+        "name": "sing-box-1.14.8-android-arm64.tar.gz",
+        "url": "https://github.com/SagerNet/sing-box/releases/download/v1.14.8/sing-box-1.14.8-android-arm64.tar.gz",
+        "sha256": "47d84ce9f844539fba50d7a7c2560dc3dd32b6ef917aff11e03e62a82f31ffeb"
       }
     },
-    "source_commit": "c005f35300ce76427dc285481ec5695f5b179cd2"
+    "source_commit": "b5576563db0e9cd475f2140d40c269e99dab0085"
   },
   "desktop_geodata": [
     {
       "name": "geoip.dat",
-      "url": "https://github.com/Loyalsoldier/v2ray-rules-dat/releases/download/202611172204/geoip.dat",
-      "sha256": "304ac8a1cbcc8166e4f5a4f32955e4d0fb77a1bd713583e371b30ee27f3659d8"
+      "url": "https://github.com/Loyalsoldier/v2ray-rules-dat/releases/download/202612062204/geoip.dat",
+      "sha256": "00e3003d790c8e28cc5a177d296226dc0f630c296382abd00e6222064ecdc5a0"
     },
     {
       "name": "geosite.dat",
-      "url": "https://github.com/Loyalsoldier/v2ray-rules-dat/releases/download/202611172204/geosite.dat",
-      "sha256": "118d2e1358b892129be6aaf47e1f0c19d48944cf8f979980c65c7de423947883"
+      "url": "https://github.com/Loyalsoldier/v2ray-rules-dat/releases/download/202612062204/geosite.dat",
+      "sha256": "74b9bfa22098c8a248e20870cf7f2a720d30e6fb778a93a9dfeb57ddd2b2c450"
     }
   ],
   "base": {

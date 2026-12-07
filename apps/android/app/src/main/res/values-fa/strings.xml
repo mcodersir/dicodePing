@@ -896,4 +896,17 @@
     <string name="fox_auto_warp_prepare_description">وقتی وی‌پی‌ان قطع است، یک هویت جداگانهٔ کلادفلر برای مسیر پشتیبان روباه بسازید. ورود به حساب روباه تغییر نمی‌کند.</string>
     <string name="fox_auto_warp_prepared">وارپ آماده شد. حالا می‌توانید وارپ خودکار را روشن کنید.</string>
     <string name="fox_auto_warp_prepare_failed">وارپ آماده نشد. وی‌پی‌ان را قطع کنید و دوباره امتحان کنید.</string>
+    <string name="module_cat_all">همه</string>
+    <string name="module_cat_security">امنیت</string>
+    <string name="module_cat_connection">اتصال</string>
+    <string name="module_cat_smart">هوشمند</string>
+    <string name="module_cat_diagnostics">ابزارها</string>
+    <string name="connection_modules_threat_title">محافظت تهدیدات</string>
+    <string name="connection_modules_threat_summary">مسدودسازی دامنه‌های مخرب و ماینینگ.</string>
+    <string name="connection_modules_ipv6_guard_title">محافظت نشت IPv6</string>
+    <string name="connection_modules_ipv6_guard_summary">بستن خروجی IPv6 برای جلوگیری از نشت.</string>
+    <string name="connection_modules_iran_routing_title">مسیریابی هوشمند ایران</string>
+    <string name="connection_modules_iran_routing_summary">عبور مستقیم دامنه‌های .ir و خدمات داخلی.</string>
+    <string name="connection_modules_lan_access_title">دسترسی شبکه محلی (LAN)</string>
+    <string name="connection_modules_lan_access_summary">دسترسی مستقیم به روتر و دستگاه‌های شبکه داخلی.</string>
 </resources>
