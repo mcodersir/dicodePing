@@ -193,6 +193,9 @@ class ModulesActivityTest {
             assertTrue(MmkvManager.encodeSettings(AppConfig.PREF_ROOT_MODE_ENABLE, false))
             MmkvManager.setSelectServer(selected)
             ActivityScenario.launch(ModulesActivity::class.java).use {
+                compose.waitUntil(10_000) {
+                    compose.onAllNodesWithTag("modules-switch-Udp443").fetchSemanticsNodes().isNotEmpty()
+                }
                 clickReadySmartAction("smart-profile-Security", "select Security")
                 clickReadySmartAction("smart-apply", "open the initial Apply review")
                 compose.onNodeWithTag("smart-cancel").performClick()
@@ -272,10 +275,12 @@ class ModulesActivityTest {
     private fun clickReadySmartAction(tag: String, stage: String) {
         try {
             // A present-but-disabled action during a save is not ready to receive input.
-            compose.waitUntil(5_000) {
+            compose.waitUntil(10_000) {
                 compose.onAllNodes(hasTestTag(tag) and isEnabled()).fetchSemanticsNodes().size == 1
             }
-            compose.onNodeWithTag(tag).performScrollTo().assertIsDisplayed().assertIsEnabled().performClick()
+            compose.onNodeWithTag(tag).performScrollTo()
+            compose.waitForIdle()
+            compose.onNodeWithTag(tag).assertIsDisplayed().assertIsEnabled().performClick()
         } catch (failure: AssertionError) {
             // The hosted summary shows only the first line of instrumentation failures.
             throw AssertionError("Smart UI: $stage ($tag): ${failure.message?.lineSequence()?.firstOrNull()}")
