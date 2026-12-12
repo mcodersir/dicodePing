@@ -160,7 +160,7 @@ jobs:
         Copy-Item $xray.FullName "$xrayDir/${{ matrix.xray_binary }}" -Force
         # Xray loads wintun beside its executable; keep the signed driver from
         # the checksum-verified upstream archive in every Windows package.
-        if ('${{ matrix.rid }}' -eq 'win-x64') {
+        if ('${{ matrix.rid }}' -like 'win-*') {
           $wintun = Get-ChildItem xray-runtime -Recurse -File -Filter 'wintun.dll' | Select-Object -First 1
           if ($null -eq $wintun) { throw 'wintun.dll missing from verified Xray archive' }
           Copy-Item $wintun.FullName "$xrayDir/wintun.dll" -Force
@@ -254,7 +254,7 @@ jobs:
           @{ name = 'usque'; path = "publish/bin/usque/usque$exeSuffix"; arg = 'version'; version = $runtimePins.usque.version }
         )
         if ('${{ matrix.rid }}' -ne 'win-x86') {
-          $checks += @{ name = 'aether'; path = "publish/bin/aether/aether$exeSuffix"; arg = '--version'; version = $runtimePins.aether }
+          $checks += @{ name = 'aether'; path = "publish/bin/aether/aether$exeSuffix"; arg = '--version'; version = $runtimePins.aether.TrimStart('v') }
         }
         if ('${{ matrix.mihomo_asset }}' -ne '') {
           $checks += @{ name = 'mihomo'; path = 'publish/bin/mihomo/${{ matrix.mihomo_binary }}'; arg = '-v'; version = $runtimePins.mihomo_version }
@@ -524,7 +524,7 @@ jobs:
         done
         test "$(git -C native-upstream rev-parse HEAD)" = a9833ac19c63eecad94b9bac9ae2d95451f802e4
         for attempt in 1 2 3 4; do
-          if git -C native-upstream submodule update --init --recursive --depth 1 AndroidLibXrayLite hev-socks5-tunnel; then
+          if git -C native-upstream submodule update --init --recursive --depth 1; then
             break
           fi
           test "$attempt" -lt 4
