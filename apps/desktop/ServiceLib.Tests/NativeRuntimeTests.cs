@@ -57,11 +57,43 @@ public class NativeRuntimeTests
     {
         var root = Environment.GetEnvironmentVariable("DICODE_RUNTIME_TEST_ROOT");
         if (!OperatingSystem.IsWindows() || string.IsNullOrEmpty(root)) Assert.Skip("Windows driver loading is validated in Windows release CI.");
+        var hostMachine = System.Runtime.InteropServices.RuntimeInformation.ProcessArchitecture switch
+        {
+            System.Runtime.InteropServices.Architecture.X64 => System.Reflection.PortableExecutable.Machine.Amd64,
+            System.Runtime.InteropServices.Architecture.X86 => System.Reflection.PortableExecutable.Machine.I386,
+            System.Runtime.InteropServices.Architecture.Arm64 => System.Reflection.PortableExecutable.Machine.Arm64,
+            _ => System.Reflection.PortableExecutable.Machine.Unknown,
+        };
         foreach (var relative in new[] { "wintun.dll", Path.Combine("bin", "xray", "wintun.dll") })
         {
-            var handle = System.Runtime.InteropServices.NativeLibrary.Load(Path.Combine(root!, relative));
-            try { Assert.NotEqual(IntPtr.Zero, System.Runtime.InteropServices.NativeLibrary.GetExport(handle, "WintunCreateAdapter")); }
-            finally { System.Runtime.InteropServices.NativeLibrary.Free(handle); }
+            var fullPath = Path.Combine(root!, relative);
+            var bytes = File.ReadAllBytes(fullPath);
+            using var pe = new System.Reflection.PortableExecutable.PEReader(new MemoryStream(bytes, writable: false));
+            Assert.True(pe.PEHeaders.IsDll, $"{relative} must be a Windows DLL");
+            var machine = pe.PEHeaders.CoffHeader.Machine;
+            if (machine == hostMachine)
+            {
+                var handle = System.Runtime.InteropServices.NativeLibrary.Load(fullPath);
+                try { Assert.NotEqual(IntPtr.Zero, System.Runtime.InteropServices.NativeLibrary.GetExport(handle, "WintunCreateAdapter")); }
+                finally { System.Runtime.InteropServices.NativeLibrary.Free(handle); }
+            }
+            else
+            {
+                // Cross-arch validation (e.g. 32-bit win-x86 staged payload inspected on 64-bit Windows runner)
+                var exportEntry = pe.PEHeaders.PEHeader!.ExportTableDirectory;
+                Assert.True(pe.PEHeaders.TryGetDirectoryOffset(exportEntry, out int dirOffset), $"{relative} lacks PE export table");
+                int numberOfNames = BitConverter.ToInt32(bytes, dirOffset + 24);
+                int namesRva = BitConverter.ToInt32(bytes, dirOffset + 32);
+                Assert.True(numberOfNames > 0 && pe.PEHeaders.TryGetDirectoryOffset(new System.Reflection.PortableExecutable.DirectoryEntry(namesRva, numberOfNames * 4), out int namesOffset));
+                var found = Enumerable.Range(0, numberOfNames).Any(i =>
+                {
+                    int nameRva = BitConverter.ToInt32(bytes, namesOffset + (i * 4));
+                    if (!pe.PEHeaders.TryGetDirectoryOffset(new System.Reflection.PortableExecutable.DirectoryEntry(nameRva, 1), out int sOff)) return false;
+                    int end = Array.IndexOf(bytes, (byte)0, sOff);
+                    return end > sOff && Encoding.ASCII.GetString(bytes, sOff, end - sOff) == "WintunCreateAdapter";
+                });
+                Assert.True(found, $"{relative} ({machine}) does not export WintunCreateAdapter");
+            }
         }
     }
 
@@ -121,7 +153,7 @@ public class NativeRuntimeTests
             using var process = new Process { StartInfo = new ProcessStartInfo(alias, "version") { RedirectStandardOutput = true, RedirectStandardError = true, UseShellExecute = false } };
             process.Start(); var output = process.StandardOutput.ReadToEndAsync(TestContext.Current.CancellationToken); using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(10));
             try { await process.WaitForExitAsync(timeout.Token); } catch { process.Kill(true); throw; }
-            Assert.Equal(0,process.ExitCode); Assert.Contains("26.12.1", await output);
+            Assert.Equal(0,process.ExitCode); Assert.Contains("26.12.8", await output);
         } finally { Directory.Delete(folder,true); }
     }
 

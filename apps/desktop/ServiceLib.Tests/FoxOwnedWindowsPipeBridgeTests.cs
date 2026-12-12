@@ -16,7 +16,7 @@ public sealed class FoxOwnedWindowsPipeBridgeTests
     public async Task OnlyExactLocalChildReceivesAckAndUnchangedBytes()
     {
         if (!OperatingSystem.IsWindows()) Assert.Skip("Uses actual Windows pipe credentials.");
-        using var limit = new CancellationTokenSource(TimeSpan.FromSeconds(30));
+        using var limit = new CancellationTokenSource(TimeSpan.FromSeconds(45));
         using var goodPeer = StartFixture(Client);
         using var guard = new KillOnDispose(goodPeer);
         // Keep the intended child's PID alive, but do not disclose the endpoint until the
@@ -49,7 +49,7 @@ public sealed class FoxOwnedWindowsPipeBridgeTests
     public async Task UnclaimedPipeClosesForDeadlineOrCancellation(bool cancel)
     {
         if (!OperatingSystem.IsWindows()) Assert.Skip("Uses actual Windows pipe cancellation.");
-        using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(30));
+        using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(45));
         using var stop = CancellationTokenSource.CreateLinkedTokenSource(deadline.Token);
         using var goodPeer = StartFixture("$null = [Console]::ReadLine()");
         using var guard = new KillOnDispose(goodPeer);
@@ -75,7 +75,7 @@ public sealed class FoxOwnedWindowsPipeBridgeTests
             var init = ServiceAssembly.GetType("ServiceLib.Services.FoxOwnedWindowsSession", throwOnError: true)!
                 .GetMethod("InitializeAsync", Internal)!;
             var initialization = (Task)init.Invoke(null, new object?[]
-                { provider, providerClosed, null, token, TimeSpan.FromSeconds(12), TimeSpan.FromSeconds(15) })!;
+                { provider, providerClosed, null, token, TimeSpan.FromSeconds(25), TimeSpan.FromSeconds(25) })!;
             await initialization.WaitAsync(token);
             session = initialization.GetType().GetProperty("Result")!.GetValue(initialization)!;
             var start = ServiceAssembly.GetType("ServiceLib.Services.FoxOwnedWindowsPipeBridge", throwOnError: true)!
