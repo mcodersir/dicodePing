@@ -5,7 +5,7 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
-	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -14,16 +14,14 @@ import (
 
 // fakeGateways answers handshakes as the gateways in delays do, after
 // their delay; the others never answer.
-func fakeGateways(t *testing.T, delays map[string]time.Duration, sni *string) {
+func fakeGateways(t *testing.T, delays map[string]time.Duration, sni *atomic.Pointer[string]) {
 	t.Helper()
 	old := probeSNI
 	t.Cleanup(func() { probeSNI = old })
-	var mu sync.Mutex
 	probeSNI = func(ctx context.Context, gateway, name string) (bool, error) {
 		if sni != nil {
-			mu.Lock()
-			*sni = name
-			mu.Unlock()
+			n := name
+			sni.Store(&n)
 		}
 		d, ok := delays[gateway]
 		if !ok {
@@ -62,28 +60,31 @@ func TestCheckGateways(t *testing.T) {
 		saveLastConn(t, dir, peer)
 		memory.Ready(dir, "AS58224", "")
 	}
-	var sni string
-	fakeGateways(t, map[string]time.Duration{"10.0.0.1:443": 0}, &sni)
+	var sni1 atomic.Pointer[string]
+	fakeGateways(t, map[string]time.Duration{"10.0.0.1:443": 0}, &sni1)
 	e := &Engine{}
 	network := "AS58224"
 	e.network.Store(&network)
 	e.checkGateways(context.Background(), dir, evasion.Tunnel{Name: "plain"}, "")
-	if sni != defaultSNI {
-		t.Fatalf("server name %q", sni)
+	if got := sni1.Load(); got == nil || *got != defaultSNI {
+		t.Fatalf("server name %v", got)
 	}
 	if got := memory.Gateways(dir, "AS58224"); !slices.Contains(got, "10.0.0.2:443") {
 		t.Fatalf("one miss dropped a gateway: %v", got)
 	}
+	var sni2 atomic.Pointer[string]
+	fakeGateways(t, map[string]time.Duration{"10.0.0.1:443": 0}, &sni2)
 	e.SetOptions(Options{SNI: "set.example"})
 	e.checkGateways(context.Background(), dir, evasion.Tunnel{Name: "sni"}, "")
-	if sni != "set.example" {
-		t.Fatalf("server name %q", sni)
+	if got := sni2.Load(); got == nil || *got != "set.example" {
+		t.Fatalf("server name %v", got)
 	}
 	// A gateway set by hand: no check.
-	sni = ""
+	var sni3 atomic.Pointer[string]
+	fakeGateways(t, map[string]time.Duration{"10.0.0.1:443": 0}, &sni3)
 	e.SetOptions(Options{Endpoint: "1.2.3.4:443"})
 	e.checkGateways(context.Background(), dir, evasion.Tunnel{Name: "sni"}, "a.example")
-	if sni != "" {
+	if got := sni3.Load(); got != nil {
 		t.Fatal("checked with a gateway set by hand")
 	}
 }
@@ -97,7 +98,7 @@ func TestCalledOffCheckCountsNoMiss(t *testing.T) {
 		saveLastConn(t, dir, peer)
 		memory.Ready(dir, "AS58224", "")
 	}
-	var sni string
+	var sni atomic.Pointer[string]
 	fakeGateways(t, map[string]time.Duration{}, &sni)
 	e := &Engine{}
 	network := "AS58224"

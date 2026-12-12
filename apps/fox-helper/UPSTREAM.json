@@ -236,6 +236,7 @@
     "proxy/socks.go": "45a1a522826615ee0eff7d352b2b09e5ed2170d2b1c76db2f49d14238a587720",
     "proxy/upstream_h2.go": "f6c32ac6644d9b7b2e08c95c686cf99cf47e3230ec0dd4c86d53cca41d3218c7",
     "warp/gateways.go": "2ffa182643379a8504939402f87a9b07dc1bff4603e9f7100c9a61074682ed80",
+    "warp/gateways_test.go": "2bf8a5bb4ca9be59565d4b362836752565c513c0cff367afe4832cba27463dac",
     "warp/sni.go": "f403ec476066bdba0f070ccf1b80844a61f2ff115f089ead5d6e63622689aedb"
   },
   "excluded_files": {
