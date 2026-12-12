@@ -250,7 +250,7 @@ class RealPingWorkerService(
         var passed = 0
         var strictFailed = false
 
-        suspend fun runBatch(measureUrl: suspend (String) -> Long) {
+        fun runBatch(measureUrl: (String) -> Long) {
             SANCTIONS_SERVICES.forEach { service ->
                 job.ensureActive()
                 val delay = runCatching { measureUrl(service.url) }.getOrDefault(-1L)
@@ -275,27 +275,30 @@ class RealPingWorkerService(
         } else {
             val configResult = CoreConfigManager.getV2rayConfig4Speedtest(context, guid)
             if (!configResult.status) return Triple(false, 0, total)
+            val singBoxConfig = configResult.singBoxConfig
+            val foxAccountId = configResult.foxAccountId
+            val aetherCore = configResult.aetherCore
             when {
-                configResult.singBoxConfig != null -> {
+                singBoxConfig != null -> {
                     RealPingExecutionLimiter.run(config.configType) {
                         com.v2ray.ang.core.SingBoxProcess(context).use { helper ->
                             helpers.add(helper); scope.ensureActive()
-                            helper.start(configResult.singBoxConfig, configResult.singBoxPort); scope.ensureActive()
+                            helper.start(singBoxConfig, configResult.singBoxPort); scope.ensureActive()
                             runBatch { url -> AetherDelayTester.requestDelay(configResult.singBoxPort, url) }
                         }
                     }
                 }
-                configResult.foxAccountId != null -> {
+                foxAccountId != null -> {
                     RealPingExecutionLimiter.run(config.configType) {
                         com.v2ray.ang.core.FoxProcess(context).use { helper ->
                             helpers.add(helper); scope.ensureActive()
-                            val port = helper.start(configResult.foxAccountId, configResult.foxCountry, configResult.foxPort)
+                            val port = helper.start(foxAccountId, configResult.foxCountry, configResult.foxPort)
                             runBatch { url -> helper.measure(port, url) }
                         }
                     }
                 }
-                configResult.aetherCore != null -> {
-                    AetherDelayTester.measureVia(context, guid, configResult.aetherCore, configResult.content) { _, _ ->
+                aetherCore != null -> {
+                    AetherDelayTester.measureVia(context, guid, aetherCore, configResult.content) { _, _ ->
                         SANCTIONS_SERVICES.forEach { service ->
                             if (!scope.isActive) return@measureVia -1L
                             val delay = runCatching {

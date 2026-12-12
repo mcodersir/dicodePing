@@ -139,7 +139,7 @@ internal object ConnectionAdBlock {
             config.routing.rules.add(0, RulesBean(ip = localPrivateCidrs, outboundTag = AppConfig.TAG_DIRECT))
         }
         if (scope.blockRouteAvailable && extra.ipv6Guard) {
-            config.dns?.let { dns -> dns.queryStrategy = "UseIPv4" }
+            config.dns = config.dns?.copy(queryStrategy = "UseIPv4")
             if (config.routing.rules.none {
                     it.outboundTag == AppConfig.TAG_BLOCKED && it.ip?.contains("::/0") == true
                 }

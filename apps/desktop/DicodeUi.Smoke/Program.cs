@@ -985,13 +985,14 @@ static void VerifyMainModules()
         var iran = toggles.Single(t => t.Name == "modulesIranRouting");
         var lan = toggles.Single(t => t.Name == "modulesLanAccess");
         var sysProxy = toggles.Single(t => t.Name == "modulesSystemProxy");
+        var gpsSpoofing = toggles.Single(t => t.Name == "modulesGpsSpoofingToggle");
         var locationLab = page.GetVisualDescendants().OfType<Button>().Single(t => t.Name == "modulesLocationLab");
         if (!locationLab.IsEnabled) throw new Exception("Desktop location lab is not available from modules");
         var basic = shell.FindControl<CheckBox>("simpleAutoCheck")!;
-        if (!page.IsVisible || shell.FindControl<Panel>("pageHome")!.IsVisible || toggles.Length != 9 ||
+        if (!page.IsVisible || shell.FindControl<Panel>("pageHome")!.IsVisible || toggles.Length != 10 ||
             ads.IsChecked == true || trackers.IsChecked == true || udp443.IsChecked == true ||
             threat.IsChecked == true || ipv6.IsChecked == true || iran.IsChecked == true || lan.IsChecked == true ||
-            sysProxy.IsChecked == true)
+            sysProxy.IsChecked == true || gpsSpoofing.IsChecked == true)
             throw new Exception("Modules navigation, default or Android-only scope is incorrect");
         void WaitFor(Func<bool> condition, string message)
         {
