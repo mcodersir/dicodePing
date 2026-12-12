@@ -11,7 +11,7 @@
 [CmdletBinding()]
 param(
     [Parameter(Mandatory)][ValidateSet('5.0.2', '5.1.0', '5.1.1', '5.1.2', '5.1.3', '5.1.4')][string] $BaselineVersion,
-    [ValidateSet('5.1.3', '5.1.4', '5.1.5', '5.1.9')][string] $CandidateVersion = '5.1.3',
+    [ValidateSet('5.1.3', '5.1.4', '5.1.5', '5.1.9', '5.1.91')][string] $CandidateVersion = '5.1.3',
     [Parameter(Mandatory)][string] $CandidateInstaller,
     [Parameter(Mandatory)][ValidatePattern('^[0-9a-fA-F]{64}$')][string] $CandidateInstallerSha256,
     [Parameter(Mandatory)][string] $CandidatePortable,

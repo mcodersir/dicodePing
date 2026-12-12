@@ -9,6 +9,7 @@ import shutil
 import plistlib
 import subprocess
 import tempfile
+import time
 
 from desktop_package_policy import required_runtime, update_checksums, verify_tree, verify_zip_members
 
@@ -121,9 +122,17 @@ def image_bundle(root: pathlib.Path, platform: str, output: pathlib.Path, versio
         source_size = sum(file.stat().st_size for file in root.rglob("*") if file.is_file())
         # Allow for filesystem metadata and allocation overhead in the temporary volume.
         volume_mebibytes = (source_size * 2 + mebibyte - 1) // mebibyte + 128
-        subprocess.run(["hdiutil", "create", "-ov", "-format", "UDZO", "-volname",
-                        "DicodePing", "-size", f"{volume_mebibytes}m", "-srcfolder",
-                        str(root), str(image)], check=True)
+        # macOS runners intermittently return EBUSY from Spotlight while packing a fresh tree.
+        for attempt in range(1, 5):
+            try:
+                subprocess.run(["hdiutil", "create", "-ov", "-format", "UDZO", "-volname",
+                                "DicodePing", "-size", f"{volume_mebibytes}m", "-srcfolder",
+                                str(root), str(image)], check=True)
+                break
+            except subprocess.CalledProcessError:
+                if attempt == 4:
+                    raise
+                time.sleep(attempt * 5)
         subprocess.run(["hdiutil", "verify", str(image)], check=True)
         return image
 
