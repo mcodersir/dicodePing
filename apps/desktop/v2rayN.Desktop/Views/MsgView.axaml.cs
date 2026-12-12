@@ -19,7 +19,7 @@ public partial class MsgView : ReactiveUserControl<MsgViewModel>
             if (ViewModel?.LogItems is { } logItems)
             {
                 logItems.CollectionChanged += LogItems_CollectionChanged;
-                Disposable.Create(() => logItems.CollectionChanged -= LogItems_CollectionChanged).DisposeWith(disposables);
+                System.Reactive.Disposables.Disposable.Create(() => logItems.CollectionChanged -= LogItems_CollectionChanged).DisposeWith(disposables);
             }
             ScrollToEnd();
         });
