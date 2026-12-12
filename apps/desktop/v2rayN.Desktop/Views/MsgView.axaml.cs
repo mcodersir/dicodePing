@@ -19,7 +19,7 @@ public partial class MsgView : ReactiveUserControl<MsgViewModel>
             if (ViewModel?.LogItems is { } logItems)
             {
                 logItems.CollectionChanged += LogItems_CollectionChanged;
-                System.Reactive.Disposables.Disposable.Create(() => logItems.CollectionChanged -= LogItems_CollectionChanged).DisposeWith(disposables);
+                disposables.Add(new UnsubscribeDisposable(() => logItems.CollectionChanged -= LogItems_CollectionChanged));
             }
             ScrollToEnd();
         });
@@ -47,6 +47,11 @@ public partial class MsgView : ReactiveUserControl<MsgViewModel>
     public void ClearMsg()
     {
         ViewModel?.Clear();
+    }
+
+    private sealed class UnsubscribeDisposable(Action dispose) : IDisposable
+    {
+        public void Dispose() => dispose();
     }
 
     private async void menuMsgViewCopyAll_Click(object? sender, RoutedEventArgs e)
