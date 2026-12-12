@@ -437,6 +437,13 @@ jobs:
         echo '${{ secrets.ANDROID_KEYSTORE_BASE64 }}' | base64 --decode > dicodeping-release.jks
         export DICODE_KEYSTORE_PATH="$PWD/dicodeping-release.jks"
         chmod +x gradlew
+        for attempt in 1 2 3; do
+          if ./gradlew help --no-daemon -PdicodeVersion=5.1.9 >/dev/null; then
+            break
+          fi
+          test "$attempt" -lt 3
+          sleep $((attempt * 5))
+        done
         ./gradlew testFdroidDebugUnitTest --no-daemon -PdicodeVersion=5.1.9
         ./gradlew assembleFdroidRelease --no-daemon -PdicodeVersion=5.1.9
         ./gradlew assembleTvRelease --no-daemon -PdicodeVersion=5.1.9
@@ -553,6 +560,13 @@ jobs:
         echo '${{ secrets.ANDROID_KEYSTORE_BASE64 }}' | base64 --decode > dicodeping-release.jks
         export DICODE_KEYSTORE_PATH="$PWD/dicodeping-release.jks"
         chmod +x gradlew
+        for attempt in 1 2 3; do
+          if ./gradlew help --no-daemon -PdicodeAndroid9Release=true -PdicodeVersion=5.1.9 "-PABI_FILTERS=arm64-v8a;armeabi-v7a" >/dev/null; then
+            break
+          fi
+          test "$attempt" -lt 3
+          sleep $((attempt * 5))
+        done
         ./gradlew :app:assembleFdroidRelease --no-daemon -PdicodeAndroid9Release=true -PdicodeVersion=5.1.9 "-PABI_FILTERS=arm64-v8a;armeabi-v7a"
     - name: Verify signed Android 7-9 packages and stage checksums
       run: |
