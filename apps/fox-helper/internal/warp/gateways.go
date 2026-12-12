@@ -86,9 +86,10 @@ func pickGateways(ctx context.Context, gateways []string, sni string) (answered,
 		addr string
 		ok   bool
 	}, len(gateways))
+	probe := probeSNI
 	for _, g := range gateways {
 		go func() {
-			_, err := probeSNI(ctx, g, sni)
+			_, err := probe(ctx, g, sni)
 			results <- struct {
 				addr string
 				ok   bool

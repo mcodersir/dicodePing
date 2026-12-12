@@ -265,9 +265,10 @@ func pickSNI(ctx context.Context, gateway string, names []string) (string, error
 		reached bool
 	}
 	results := make(chan result, len(names))
+	probe := probeSNI
 	for i, n := range names {
 		go func() {
-			reached, err := probeSNI(ctx, gateway, n)
+			reached, err := probe(ctx, gateway, n)
 			results <- result{i, err == nil, reached}
 		}()
 	}
