@@ -22,7 +22,10 @@ class OptionalCoreSplitPolicyTest {
     fun onlyExactVersionPackageSignerAndSupportedProcessAbiAreEligible() {
         assertTrue(eligible())
         assertFalse(eligible(sdk = 28))
-        assertFalse(eligible(p = pin.copy(minSdk = 28), sdk = 28))
+        assertTrue(eligible(p = pin.copy(minSdk = 24), sdk = 24))
+        assertTrue(eligible(p = pin.copy(minSdk = 28), sdk = 28))
+        assertFalse(eligible(p = pin.copy(minSdk = 23), sdk = 23))
+        assertFalse(eligible(sdk = 23))
         assertFalse(eligible(version = 55_100_301))
         assertFalse(eligible(host = "ir.dicode.ping"))
         assertFalse(eligible(abi = "armeabi-v7a"))
