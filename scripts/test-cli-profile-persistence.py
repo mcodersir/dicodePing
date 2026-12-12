@@ -29,7 +29,7 @@ def main():
             return run.stdout.strip()
 
         version = invoke("--version")
-        if not version.startswith("5.1.3"):
+        if not version.startswith("5.1.9"):
             raise AssertionError(f"Incorrect development version: {version}")
         if f"DicodePing CLI {version}" not in invoke("--help"):
             raise AssertionError("Help and --version disagree")
