@@ -84,8 +84,9 @@ public class NativeRuntimeTests
                 Assert.True(pe.PEHeaders.TryGetDirectoryOffset(exportEntry, out int dirOffset), $"{relative} lacks PE export table");
                 int numberOfNames = BitConverter.ToInt32(bytes, dirOffset + 24);
                 int namesRva = BitConverter.ToInt32(bytes, dirOffset + 32);
+                int namesOffset = 0;
                 bool hasNames = numberOfNames > 0 && pe.PEHeaders.TryGetDirectoryOffset(
-                    new System.Reflection.PortableExecutable.DirectoryEntry(namesRva, numberOfNames * 4), out int namesOffset);
+                    new System.Reflection.PortableExecutable.DirectoryEntry(namesRva, numberOfNames * 4), out namesOffset);
                 Assert.True(hasNames, $"{relative} lacks PE export names");
                 var found = Enumerable.Range(0, numberOfNames).Any(i =>
                 {
