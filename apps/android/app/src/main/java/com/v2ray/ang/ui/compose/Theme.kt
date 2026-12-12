@@ -19,15 +19,18 @@ import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.intl.Locale
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.sp
 import androidx.core.view.WindowCompat
 import com.v2ray.ang.AppConfig
@@ -250,6 +253,11 @@ fun AppTheme(
     content: @Composable () -> Unit
 ) {
     val scene by ThemeManager.appearanceStyle.collectAsState()
+    val appFontScale by MmkvManager.appFontScale.collectAsState()
+    val baseDensity = LocalDensity.current
+    val scaledDensity = remember(baseDensity, appFontScale) {
+        Density(baseDensity.density, baseDensity.fontScale * appFontScale)
+    }
     val colorScheme = androidx.compose.runtime.remember(scene, darkTheme) { sceneColors(scene, darkTheme) }
     val snackbarController = rememberAppSnackbarController()
     val isPersian = Locale.current.language.equals("fa", ignoreCase = true)
@@ -275,6 +283,7 @@ fun AppTheme(
 
     val glassBackdropState = dev.chrisbanes.haze.rememberHazeState()
     CompositionLocalProvider(
+        LocalDensity provides scaledDensity,
         LocalGlassBackdrop provides glassBackdropState,
         LocalGlassScene provides scene,
         LocalDarkTheme provides darkTheme,

@@ -1027,6 +1027,11 @@ public partial class MainWindowViewModel : MyReactiveObject
             {
                 _connectionDesired = false;
             }
+            else if (_config.GuiItem.GpsSpoofingEnabled &&
+                     string.Equals(_config.GuiItem.GpsSpoofingMode, "exit-ip", StringComparison.OrdinalIgnoreCase))
+            {
+                _ = Task.Run(() => DesktopGpsSpoofingService.SyncWithExitIpAsync(_config));
+            }
             if (_config.GuiItem.AutoCheckConnectedRoute)
             {
                 RxSchedulers.MainThreadScheduler.Schedule(async () =>

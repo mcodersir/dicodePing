@@ -4,7 +4,7 @@
     <string name="fab_auto_connect_best">Connect to best</string>
     <string name="fab_finding_best">Finding best…</string>
     <string name="fab_manual_connect">Connect selected server</string>
-    <string name="fab_location_beta">Test location (Beta)</string>
+    <string name="fab_location_beta">Test location</string>
     <string name="app_widget_name">Switch</string>
     <string name="app_tile_name">Switch</string>
     <string name="app_tile_first_use">Add a profile in the app before using this feature.</string>
@@ -270,8 +270,8 @@
     <string name="domain_filter_only">Route only these domains through VPN</string>
     <string name="domain_filter_bypass">Do not route these domains through VPN</string>
     <string name="save_and_apply">Save and apply now</string>
-    <string name="security_test_beta">Security test (Beta)</string>
-    <string name="sanctions_test_beta">Sanctions test (Beta)</string>
+    <string name="security_test_beta">Security test</string>
+    <string name="sanctions_test_beta">Sanctions test</string>
     <string name="sanctions_accessible">Accessible · %1$d/%2$d</string>
     <string name="sanctions_blocked">Restricted · %1$d/%2$d</string>
     <string name="title_pref_domain_filter_list">Filtered domains (comma or newline separated)</string>
@@ -877,7 +877,7 @@
     <string name="pool_ui_11">Follow log</string>
     <string name="pool_ui_12">No servers saved yet. Start collecting.</string>
     <string name="fox_recommended">Recommended · Mozilla anycast route</string>
-    <string name="fox_subscription_usage">Used: %1$.2f GB · Remaining: %2$.2f GB</string>
+    <string name="fox_subscription_usage">Used: \u2066%1$.2f GB\u2069 · Remaining: \u2066%2$.2f GB\u2069</string>
     <string name="dicode_traffic_verification_failed">The core started, but traffic verification failed. Check the test URL and routing settings.</string>
     <string name="connection_speed_test">Test download and upload</string>
     <string name="connection_speed_result">Download: %1$s Mbps · Upload: %2$s Mbps</string>
@@ -935,14 +935,14 @@
     <string name="module_cat_connection">Connection</string>
     <string name="module_cat_smart">Smart</string>
     <string name="module_cat_diagnostics">Tools</string>
-    <string name="connection_modules_threat_title">Threat protection</string>
-    <string name="connection_modules_threat_summary">Block known cryptominer and malvertising domains.</string>
-    <string name="connection_modules_ipv6_guard_title">IPv6 leak guard</string>
-    <string name="connection_modules_ipv6_guard_summary">Block IPv6 egress to prevent dual-stack leaks.</string>
-    <string name="connection_modules_iran_routing_title">Iran smart routing</string>
-    <string name="connection_modules_iran_routing_summary">Route .ir domains directly without leaving VPN.</string>
-    <string name="connection_modules_lan_access_title">Local network (LAN)</string>
-    <string name="connection_modules_lan_access_summary">Keep local printers, routers and LAN devices reachable.</string>
+    <string name="connection_modules_threat_title">Malware &amp; coin-miner protection</string>
+    <string name="connection_modules_threat_summary">Blocks known malicious and hidden crypto-mining websites that slow down your device or drain battery. Recommended for daily browsing.</string>
+    <string name="connection_modules_ipv6_guard_title">IPv6 leak protection</string>
+    <string name="connection_modules_ipv6_guard_summary">Prevents apps from bypassing the VPN over IPv6 on dual-stack networks. Turn on if your ISP supports IPv6 and you want stricter privacy.</string>
+    <string name="connection_modules_iran_routing_title">Direct Iran websites &amp; apps</string>
+    <string name="connection_modules_iran_routing_summary">Opens .ir websites, banks, and domestic services directly at full local speed without going through the VPN.</string>
+    <string name="connection_modules_lan_access_title">Allow local network (LAN)</string>
+    <string name="connection_modules_lan_access_summary">Lets your phone reach home routers, printers, smart TVs, and local devices while VPN is connected.</string>
     <string name="module_cat_updates">Updates</string>
     <string name="core_store_title">Core &amp; Rules Store</string>
     <string name="core_store_summary">Update Iran routing rules in-app without reinstalling, and inspect bundled core runtimes.</string>
@@ -991,4 +991,10 @@
     <string name="core_store_modal_body_geo">New Iran routing &amp; Geo rules (%1$s) are ready to install directly without reinstalling the app.</string>
     <string name="core_store_modal_body_split">An optional core module update is ready in Modules.</string>
     <string name="core_store_modal_open">Open Core Store</string>
+    <string name="title_pref_app_font_scale">Font size</string>
+    <string name="font_scale_small">Compact</string>
+    <string name="font_scale_normal">Default</string>
+    <string name="font_scale_large">Large</string>
+    <string name="font_scale_xlarge">Extra large</string>
+    <string name="font_scale_xxlarge">Maximum</string>
 </resources>

@@ -32,12 +32,10 @@ public sealed class ServerPoolWindow : Window
     public ServerPoolWindow(MainWindowViewModel main)
     {
         Title = ResUI.DicodeServerPool;
-        FlowDirection = string.Equals(AppManager.Instance.Config?.UiItem?.CurrentLanguage, "fa", StringComparison.OrdinalIgnoreCase)
-            ? FlowDirection.RightToLeft
-            : FlowDirection.LeftToRight;
+        FoxUi.BindFlowDirection(this);
         Width = 850; Height = 680; MinWidth = 340; MinHeight = 420;
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
-        var isPersian = FlowDirection == FlowDirection.RightToLeft;
+        var isPersian = string.Equals(AppManager.Instance.Config?.UiItem?.CurrentLanguage, "fa", StringComparison.OrdinalIgnoreCase);
         string Local(string fa, string en) => isPersian ? fa : en;
         TextBlock Text(string text, double size = 14) => new() { Text = text, FontSize = size, TextWrapping = TextWrapping.Wrap };
         TextBlock Heading(string text, double size = 16) => new() {

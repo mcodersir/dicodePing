@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="whats_new_title">%1$s 更新内容</string>
+    <string name="whats_new_intro">5.1.91 版本带来了更可靠的更新机制、更流畅的字体缩放与更强的隐私保护：</string>
+    <string name="whats_new_section_features">新增功能</string>
+    <string name="whats_new_section_fixes">问题修复</string>
+    <string name="whats_new_feature_font_scale">在外观设置中新增实时字体大小调节，无需重启即可生效</string>
+    <string name="whats_new_feature_gps_spoof">新增持久 GPS 定位模拟，支持随出口 IP 自动同步及应用内 WebView 定位覆盖</string>
+    <string name="whats_new_feature_modules_live">所有安全与分流模块开关立即生效，并在已连接时自动重载当前连接</string>
+    <string name="whats_new_feature_masque_sni">Fox MASQUE-H2 默认 SNI 更新为 chatgpt.com，支持自动回退与 IPv6 优先</string>
+    <string name="whats_new_fix_updater_fallback">修复应用与核心更新器，支持代理回退下载及授权后自动恢复安装</string>
+    <string name="whats_new_fix_high_font_layout">优化窄屏与大字体下的界面布局，防止标题和节点名称被裁切</string>
+    <string name="whats_new_fix_core_versions">过滤无效的 0.0.0 核心版本号并扩展受信任的 GitHub 下载域名</string>
+    <string name="whats_new_fix_bidi_counters">为速度与流量数字添加 LTR 隔离，避免在 RTL 语言中单位错乱</string>
+    <string name="whats_new_dismiss">知道了</string>
+</resources>

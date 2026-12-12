@@ -1,20 +1,28 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="dicode_mock_gps_title">موقعیت آزمایشی GPS</string>
-    <string name="dicode_mock_gps_summary">برای تست برنامه‌ها، موقعیت موقت و آزمایشی GPS را تنظیم کنید.</string>
-    <string name="dicode_mock_gps_instructions">در گزینه‌های توسعه‌دهندهٔ اندروید، دیکد پینگ را در «انتخاب برنامهٔ موقعیت ساختگی» انتخاب کنید. مدت آزمایش را مشخص کنید. با پایان زمان یا رفتن این صفحه به پس‌زمینه، آزمایش متوقف می‌شود. اندروید موقعیت را آزمایشی علامت می‌زند.</string>
-    <string name="dicode_mock_gps_open_developer">بازکردن گزینه‌های توسعه‌دهنده</string>
+    <string name="dicode_mock_gps_title">تغییر موقعیت GPS</string>
+    <string name="dicode_mock_gps_summary">موقعیت GPS گوشی را به‌صورت دائمی با آی‌پی خروجی یا شهر دلخواه هماهنگ کنید.</string>
+    <string name="dicode_mock_gps_mode_title">حالت تغییر موقعیت</string>
+    <string name="dicode_mock_gps_mode_exit_ip">هماهنگ با موقعیت آی‌پی خروجی VPN</string>
+    <string name="dicode_mock_gps_mode_custom">شهر یا مختصات دلخواه</string>
+    <string name="dicode_mock_gps_exit_ip_hint">پس از اتصال به VPN، مختصات سرور خروجی به‌صورت خودکار دریافت و اعمال می‌شود.</string>
+    <string name="dicode_mock_gps_resync_now">همگام‌سازی مجدد با آی‌پی فعلی</string>
+    <string name="dicode_mock_gps_syncing">در حال دریافت مختصات آی‌پی خروجی…</string>
+    <string name="dicode_mock_gps_sync_failed">مختصات آی‌پی خروجی دریافت نشد. ابتدا به یک سرور متصل شوید و دوباره تلاش کنید.</string>
+    <string name="dicode_mock_gps_running_summary">فعال: %1$s</string>
+    <string name="dicode_mock_gps_instructions">برای تغییر GPS در کل سیستم، دکمهٔ گزینه‌های توسعه‌دهنده را بزنید و دیکد پینگ را به‌عنوان برنامهٔ موقعیت ساختگی انتخاب کنید. در صفحات وب داخلی، موقعیت به‌صورت خودکار تغییر می‌کند.</string>
+    <string name="dicode_mock_gps_open_developer">بازکردن گزینه‌های توسعه‌دهنده و انتخاب دیکد پینگ</string>
     <string name="dicode_mock_gps_latitude">عرض جغرافیایی (۹۰− تا ۹۰)</string>
     <string name="dicode_mock_gps_longitude">طول جغرافیایی (۱۸۰− تا ۱۸۰)</string>
-    <string name="dicode_mock_gps_start">شروع آزمایش</string>
-    <string name="dicode_mock_gps_stop">توقف آزمایش</string>
+    <string name="dicode_mock_gps_start">فعال‌سازی تغییر موقعیت</string>
+    <string name="dicode_mock_gps_stop">توقف تغییر موقعیت</string>
     <string name="dicode_mock_gps_invalid">عرض و طول جغرافیایی معتبر و اعشاری وارد کنید.</string>
-    <string name="dicode_mock_gps_active">موقعیت آزمایشی فعال است. این صفحه را باز نگه دارید.</string>
-    <string name="dicode_mock_gps_stopped">آزمایش متوقف شد.</string>
-    <string name="dicode_mock_gps_no_permission">اول دیکد پینگ را در گزینه‌های توسعه‌دهنده به‌عنوان برنامهٔ موقعیت ساختگی انتخاب کنید.</string>
-    <string name="dicode_mock_gps_unavailable">امکان استفاده از موقعیت آزمایشی GPS روی این دستگاه در دسترس نیست.</string>
-    <string name="dicode_mock_gps_cleanup">اندروید حذف موقعیت آزمایشی را تأیید نکرد. دوباره توقف را بزنید یا برنامهٔ موقعیت ساختگی را از گزینه‌های توسعه‌دهنده بردارید.</string>
-    <string name="dicode_mock_gps_no_settings">گزینه‌های توسعه‌دهنده باز نشد. آن‌ها را از تنظیمات اندروید باز کنید.</string>
+    <string name="dicode_mock_gps_active">تغییر موقعیت GPS فعال است و به‌صورت پیوسته اجرا می‌شود.</string>
+    <string name="dicode_mock_gps_stopped">تغییر موقعیت GPS متوقف شد.</string>
+    <string name="dicode_mock_gps_no_permission">برای اعمال سیستمی، دیکد پینگ را در گزینه‌های توسعه‌دهنده به‌عنوان برنامهٔ موقعیت ساختگی انتخاب کنید (تغییر موقعیت وب فعال است).</string>
+    <string name="dicode_mock_gps_unavailable">سرویس موقعیت ساختگی سیستم روی این دستگاه در دسترس نیست.</string>
+    <string name="dicode_mock_gps_cleanup">اندروید حذف موقعیت ساختگی را تأیید نکرد. دوباره توقف را بزنید یا برنامهٔ موقعیت ساختگی را از گزینه‌های توسعه‌دهنده بردارید.</string>
+    <string name="dicode_mock_gps_no_settings">گزینه‌های توسعه‌دهنده باز نشد. ابتدا آن را از تنظیمات اندروید فعال کنید.</string>
     <string name="dicode_mock_gps_show_presets">انتخاب شهر آماده</string>
     <string name="dicode_mock_gps_hide_presets">پنهان‌کردن شهرهای آماده</string>
     <string name="dicode_mock_gps_search_presets">جست‌وجوی شهر یا کشور</string>
@@ -23,5 +31,5 @@
     <string name="dicode_mock_gps_duration_minutes">%1$d دقیقه</string>
     <string name="dicode_mock_gps_duration_label">مدت آزمایش: %1$s</string>
     <string name="dicode_mock_gps_remaining">زمان باقی‌مانده: %1$s</string>
-    <string name="dicode_mock_gps_expired">زمان تمام شد و موقعیت آزمایشی پاک شد.</string>
+    <string name="dicode_mock_gps_expired">زمان تمام شد و موقعیت پاک شد.</string>
 </resources>

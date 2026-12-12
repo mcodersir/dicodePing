@@ -111,11 +111,17 @@ public partial class MainWindow : WindowBase<MainWindowViewModel>
         _manager = new WindowNotificationManager(TopLevel.GetTopLevel(this))
         {
             MaxItems = 3,
-            Position = NotificationPosition.TopRight,
-            FlowDirection = FlowDirection.LeftToRight,
-            Margin = new Avalonia.Thickness(16, 46, 16, 16),
+            Position = FlowDirection == FlowDirection.RightToLeft ? NotificationPosition.TopLeft : NotificationPosition.TopRight,
+            FlowDirection = FlowDirection,
+            Margin = new Avalonia.Thickness(20, 68, 20, 20),
             ClipToBounds = true,
         };
+        this.GetObservable(FlowDirectionProperty).Subscribe(flow =>
+        {
+            if (_manager is null) return;
+            _manager.FlowDirection = flow;
+            _manager.Position = flow == FlowDirection.RightToLeft ? NotificationPosition.TopLeft : NotificationPosition.TopRight;
+        });
 
         KeyDown += MainWindow_KeyDown;
         Closed += (_, _) => _startupCts?.Cancel();
@@ -344,7 +350,12 @@ public partial class MainWindow : WindowBase<MainWindowViewModel>
         var hostWidth = double.IsFinite(Bounds.Width) && Bounds.Width > 0
             ? Bounds.Width
             : (double.IsFinite(Width) && Width > 0 ? Width : 600);
-        var width = Math.Clamp(hostWidth - 48, 180, 340);
+        var width = Math.Clamp(hostWidth - 56, 168, 320);
+        if (_manager is not null)
+        {
+            _manager.FlowDirection = FlowDirection;
+            _manager.Position = FlowDirection == FlowDirection.RightToLeft ? NotificationPosition.TopLeft : NotificationPosition.TopRight;
+        }
         _manager?.Show(GlassNoticeContent.Create(notice.Content, type, width, FlowDirection), type,
             TimeSpan.FromSeconds(type is NotificationType.Error or NotificationType.Warning ? 8 : 5),
             null, null, null);
@@ -477,8 +488,24 @@ public partial class MainWindow : WindowBase<MainWindowViewModel>
 
             var store = new CoreStoreUpdateService();
             var items = await store.InspectAllAsync(_config, checkRemote: true, _config.CheckUpdateItem.CheckPreReleaseUpdate, CancellationToken.None);
+            var geoItem = items.FirstOrDefault(x => x.IsGeo);
+            if (geoItem is { State: CoreStoreState.UpdateAvailable or CoreStoreState.NotInstalled } && _config.GuiItem.AutoUpdateInterval > 0)
+            {
+                _ = Task.Run(async () =>
+                {
+                    try
+                    {
+                        await new ServiceLib.Services.UpdateService(_config, (_, _) => Task.CompletedTask).UpdateGeoFileAll();
+                        CoreStoreUpdateService.RecordGeoVersionStamp(geoItem.LatestVersion);
+                    }
+                    catch (Exception ex)
+                    {
+                        Logging.SaveLog("Background geo update failed", ex);
+                    }
+                });
+            }
             var updates = items
-                .Where(x => x.State == CoreStoreState.UpdateAvailable)
+                .Where(x => !x.IsGeo && x.State == CoreStoreState.UpdateAvailable)
                 .Select(x => FoxUi.T($"{x.TitleFa} ({x.InstalledVersion} ← {x.LatestVersion})", $"{x.TitleEn} ({x.InstalledVersion} → {x.LatestVersion})"))
                 .ToList();
             if (updates.Count > 0 && IsVisible)

@@ -1045,10 +1045,10 @@
     <value>Управление перегрузками</value>
   </data>
   <data name="TbHttpOutboundHeaders" xml:space="preserve">
-    <value>HTTP-заголовки</value>
+    <value>Заголовки HTTP</value>
   </data>
   <data name="TipHttpOutboundHeaders" xml:space="preserve">
-    <value>Пользовательские заголовки исходящего HTTP-запроса. Введите JSON-объект, значения которого — строка или массив строк</value>
+    <value>Пользовательские HTTP-заголовки исходящего запроса в виде JSON-объекта со строковыми значениями или массивами строк.</value>
   </data>
   <data name="LvPrevProfile" xml:space="preserve">
     <value>Псевдоним предыдущего прокси</value>
@@ -1570,7 +1570,7 @@
     <value>Тип правила</value>
   </data>
   <data name="TbBootstrapDNS" xml:space="preserve">
-    <value>Bootstrap DNS</value>
+    <value>Начальный DNS (Bootstrap)</value>
   </data>
   <data name="TbBootstrapDNSTips" xml:space="preserve">
     <value>Для разрешения доменных имён DNS-серверов необходимо указать IP-адрес</value>
@@ -1780,40 +1780,40 @@
     <value>Доступно обновление</value>
   </data>
   <data name="MsgAllowInsecureDeprecated" xml:space="preserve">
-    <value>Предупреждение: 1 августа 2026 г. Xray отключит пропуск проверки сертификата (allowInsecure). Как можно скорее перейдите на привязанный отпечаток сертификата (pinnedPeerCertSha256). После этой даты allowInsecure использовать будет нельзя</value>
+    <value>Текущий узел использует незашифрованное соединение, из-за чего ваш трафик может напрямую отслеживаться сетевыми посредниками. По соображениям безопасности узлы такого типа не могут подключаться через Xray-core версии 26.2.6 и выше. Если это собственный узел, включите TLS или другое надёжное шифрование либо закрепите сертификат через pinSHA256. Если узел предоставлен провайдером, обратитесь к нему за обновлением или выберите провайдера, уделяющего внимание безопасности. Подробнее: https://github.com/mcodersir/dicodePing.</value>
   </data>
   <data name="TbRouteExcludeAddress" xml:space="preserve">
-    <value>Адреса, исключаемые из маршрутизации</value>
+    <value>Исключённые адреса маршрута</value>
   </data>
   <data name="TbRouteExcludeAddressTip" xml:space="preserve">
-    <value>Разделяйте запятыми (,)</value>
+    <value>Разделяйте запятыми (,).</value>
   </data>
   <data name="MsgTunRouteExcludeInvalidAddress" xml:space="preserve">
-    <value>Недопустимый адрес в списке исключений маршрутизации TUN: {0}</value>
+    <value>Недопустимый адрес в списке исключений маршрута TUN: {0}</value>
   </data>
   <data name="MsgOptionsConflict" xml:space="preserve">
     <value>Конфликт между {0} и {1}</value>
   </data>
   <data name="TbEnableFinalFragment" xml:space="preserve">
-    <value>Включить финальную фрагментацию (Final Fragment)</value>
+    <value>Включить финальную фрагментацию</value>
   </data>
   <data name="TbEnableFinalFragmentTip" xml:space="preserve">
-    <value>Разбивать конец пакетов на более мелкие фрагменты при отправке. Это может влиять на пропускную способность и задержку</value>
+    <value>Разбивает конец пакетов на меньшие фрагменты. Это может повлиять на пропускную способность и задержку.</value>
   </data>
   <data name="TbEnabletDnsViaProxy" xml:space="preserve">
-    <value>DNS через Bridge</value>
+    <value>DNS через мост</value>
   </data>
   <data name="MsgInsecureConfiguration" xml:space="preserve">
-    <value>Обнаружена небезопасная конфигурация: AllowInsecure включён, но сертификат не предоставлен. Это может привести к атаке «человек посередине» (MITM)</value>
+    <value>Обнаружена небезопасная конфигурация: включён AllowInsecure, но сертификат не указан. Это может привести к атакам MITM.</value>
   </data>
   <data name="TbHy2RealmUrl" xml:space="preserve">
-    <value>Realm URL</value>
+    <value>URL области (Realm)</value>
   </data>
   <data name="InvalidHy2RealmUrl" xml:space="preserve">
-    <value>Некорректный Realm URL</value>
+    <value>Некорректный URL области (Realm).</value>
   </data>
   <data name="InvalidHttpOutboundHeaders" xml:space="preserve">
-    <value>Введите корректный JSON заголовков HTTP-запроса</value>
+    <value>Введите корректный JSON с заголовками HTTP-запроса.</value>
   </data>
   <data name="TbHy2RealmUrlTip" xml:space="preserve">
     <value>Формат: realm://&lt;token&gt;@&lt;rendezvous-host&gt;[:port]/&lt;realm-name&gt;?stun=&lt;stun-host&gt;[:port]</value>
@@ -1822,25 +1822,25 @@
     <value>Размер пакета Gecko (мин/макс)</value>
   </data>
   <data name="TbLegacyProtectTip" xml:space="preserve">
-    <value>Если включено, используется sing-box TUN; иначе — xray TUN</value>
+    <value>Если включено, используется TUN от sing-box; иначе используется TUN от xray.</value>
   </data>
   <data name="TbRootCertificateProvider" xml:space="preserve">
     <value>Поставщик корневых сертификатов</value>
   </data>
   <data name="TbRootCertificateProviderTip" xml:space="preserve">
-    <value>Применяется только к загрузкам и сетевым запросам графического интерфейса DicodePing. Не влияет на проверку сертификатов ядром</value>
+    <value>Применяется только к загрузкам и сетевым запросам интерфейса DicodePing. Не влияет на проверку сертификатов ядром.</value>
   </data>
   <data name="TbProxyDialResolveStrategy" xml:space="preserve">
-    <value>Стратегия разрешения DNS при подключении к прокси</value>
+    <value>Стратегия разрешения имён для прокси</value>
   </data>
   <data name="TbProxyDialResolveStrategyTip" xml:space="preserve">
-    <value>Не рекомендуется; может вызвать петли маршрутизации</value>
+    <value>Не рекомендуется; может вызывать петли маршрутизации.</value>
   </data>
   <data name="TbEnableHappyEyeballs" xml:space="preserve">
     <value>Включить Happy Eyeballs</value>
   </data>
   <data name="TbEnableHappyEyeballsTip" xml:space="preserve">
-    <value>Требуется стратегия UseIP. При включении одновременно устанавливаются соединения по IPv4 и IPv6 и автоматически выбирается более быстрый доступный путь</value>
+    <value>Требует стратегию UseIP. При включении одновременно пробует подключения по IPv4 и IPv6 и автоматически выбирает более быстрый доступный путь.</value>
   </data>
   <data name="TbIpv6Address" xml:space="preserve">
     <value>Адрес IPv6</value>
@@ -1855,7 +1855,7 @@
     <value>Файл пользовательского outbound {0} не найден: {1}</value>
   </data>
   <data name="TbCustomOutboundTip" xml:space="preserve">
-    <value>Для xray/sing-box поддерживается только один outbound/endpoint</value>
+    <value>Для xray/sing-box поддерживается только один outbound или endpoint</value>
   </data>
   <data name="LvCustomCoreType" xml:space="preserve">
     <value>Ядро пользовательской конфигурации</value>
@@ -1865,7 +1865,7 @@
   </data>
 
 <data name="TbCipherSuites" xml:space="preserve">
-    <value>Cipher Suites</value>
+    <value>Наборы шифров</value>
   </data>
 
 <data name="TbDialMode" xml:space="preserve">
@@ -1972,28 +1972,641 @@
     <value>Добавить сервер [MASQUE]</value>
   </data>
 
-<data name="DicodeAutoPrepare" xml:space="preserve"><value>Automatically test and sort the enabled default subscription</value></data>
-<data name="DicodePreparing" xml:space="preserve"><value>Preparing your fastest routes</value></data>
-<data name="DicodePreparationHint" xml:space="preserve"><value>Real latency and location checks run before Home opens. You can skip; completed results are kept.</value></data>
-<data name="DicodeSkipPreparation" xml:space="preserve"><value>Skip and open Home</value></data>
-<data name="DicodeNoReachable" xml:space="preserve"><value>No reachable server was measured. Refresh or test again.</value></data>
-<data name="DicodeEntryTitle" xml:space="preserve"><value>Entry hop</value></data>
-<data name="DicodeEntryEnable" xml:space="preserve"><value>Enable entry hop</value></data>
-<data name="DicodeEntryExternal" xml:space="preserve"><value>Existing local SOCKS proxy</value></data>
-<data name="DicodeEntryProfile" xml:space="preserve"><value>Selected profile</value></data>
-<data name="DicodeEntrySubscription" xml:space="preserve"><value>Selected subscription</value></data>
-<data name="DicodeEntryAll" xml:space="preserve"><value>All profiles</value></data>
-<data name="DicodeEntryFirst" xml:space="preserve"><value>First reachable transport</value></data>
-<data name="DicodeEntryBest" xml:space="preserve"><value>Best available transport</value></data>
-<data name="DicodeEntryRescan" xml:space="preserve"><value>Rescan transports</value></data>
-<data name="DicodeEntryReady" xml:space="preserve"><value>Real traffic verified</value></data>
-<data name="DicodeEntryPort" xml:space="preserve"><value>Local SOCKS port</value></data>
-<data name="DicodeEntryHint" xml:space="preserve"><value>Aether/Psiphon is the first hop before your selected route. HTTP/3, HTTP/2 and WireGuard are tested through SOCKS with time limits. The winner is saved per network. Tor needs a locally installed Tor client. UDP support depends on the helper. Logs are in Reports.</value></data>
-<data name="DicodeEntryFailed" xml:space="preserve"><value>Entry hop failed. See Reports; no direct fallback is used.</value></data>
-<data name="DicodeEntryPortBusy" xml:space="preserve"><value>Choose an available local port between 1024 and 65535.</value></data>
-<data name="DicodeEntryCustomUnsupported" xml:space="preserve"><value>For custom JSON, configure the local SOCKS entry hop explicitly.</value></data>
-<data name="DicodeSniPreset" xml:space="preserve"><value>SNI-block preset for imported TLS profiles (opt-in)</value></data>
-<data name="DicodeDiscoverMask" xml:space="preserve"><value>Find a working FinalMask</value></data>
-<data name="DicodeDiscoverFailed" xml:space="preserve"><value>No tested preset worked; original settings kept.</value></data>
-<data name="DicodeEntryFailureThreshold" xml:space="preserve"><value>Rescan after this many consecutive failures</value></data>
+<data name="DicodeAutoPrepare" xml:space="preserve"><value>Автоматически проверять и сортировать включённую подписку по умолчанию</value></data>
+<data name="DicodePreparing" xml:space="preserve"><value>Подготовка самых быстрых маршрутов</value></data>
+<data name="DicodePreparationHint" xml:space="preserve"><value>Перед открытием главной страницы выполняются проверки реальной задержки и местоположения. Можно пропустить; готовые результаты сохранятся.</value></data>
+<data name="DicodeSkipPreparation" xml:space="preserve"><value>Пропустить и открыть Главную</value></data>
+<data name="DicodeNoReachable" xml:space="preserve"><value>Доступные серверы не обнаружены. Обновите список или повторите проверку.</value></data>
+<data name="DicodeEntryTitle" xml:space="preserve"><value>Входной узел</value></data>
+<data name="DicodeEntryEnable" xml:space="preserve"><value>Включить входной узел</value></data>
+<data name="DicodeEntryExternal" xml:space="preserve"><value>Существующий локальный SOCKS-прокси</value></data>
+<data name="DicodeEntryProfile" xml:space="preserve"><value>Выбранный профиль</value></data>
+<data name="DicodeEntrySubscription" xml:space="preserve"><value>Выбранная подписка</value></data>
+<data name="DicodeEntryAll" xml:space="preserve"><value>Все профили</value></data>
+<data name="DicodeEntryFirst" xml:space="preserve"><value>Первый доступный транспорт</value></data>
+<data name="DicodeEntryBest" xml:space="preserve"><value>Лучший доступный транспорт</value></data>
+<data name="DicodeEntryRescan" xml:space="preserve"><value>Пересканировать транспорты</value></data>
+<data name="DicodeEntryReady" xml:space="preserve"><value>Реальный трафик подтверждён</value></data>
+<data name="DicodeEntryPort" xml:space="preserve"><value>Локальный порт SOCKS</value></data>
+<data name="DicodeEntryHint" xml:space="preserve"><value>Aether/Psiphon выступает первым узлом перед выбранным маршрутом. HTTP/3, HTTP/2 и WireGuard тестируются через SOCKS с ограничением по времени. Победитель сохраняется для каждой сети. Для Tor требуется локально установленный клиент Tor. Поддержка UDP зависит от вспомогательного модуля. Журналы находятся в разделе «Отчёты».</value></data>
+<data name="DicodeEntryFailed" xml:space="preserve"><value>Ошибка входного узла. См. «Отчёты»; прямой резервный маршрут не используется.</value></data>
+<data name="DicodeEntryPortBusy" xml:space="preserve"><value>Выберите свободный локальный порт от 1024 до 65535.</value></data>
+<data name="DicodeEntryCustomUnsupported" xml:space="preserve"><value>Для пользовательского JSON явно настройте локальный входной узел SOCKS.</value></data>
+<data name="DicodeSniPreset" xml:space="preserve"><value>Пресет обхода SNI-блокировки для импортированных профилей TLS (по желанию)</value></data>
+<data name="DicodeDiscoverMask" xml:space="preserve"><value>Найти рабочий FinalMask</value></data>
+<data name="DicodeDiscoverFailed" xml:space="preserve"><value>Ни один проверенный пресет не сработал; сохранены исходные настройки.</value></data>
+<data name="DicodeEntryFailureThreshold" xml:space="preserve"><value>Пересканировать после стольких сбоев подряд</value></data>
+  <data name="TbSettingsWindowsProxyRestoreWarning" xml:space="preserve">
+    <value>Настройка системного прокси или использование PAC изменяет параметры прокси Windows. При отключении или закрытии DicodePing эти параметры могут быть очищены без восстановления прежних значений. На рабочем или учебном ПК выберите «Не изменять системный прокси» перед подключением или обратитесь к администратору.</value>
+  </data>
+  <data name="DicodeHome" xml:space="preserve">
+    <value>Главная</value>
+  </data>
+  <data name="DicodeProfiles" xml:space="preserve">
+    <value>Профили</value>
+  </data>
+  <data name="DicodeProxies" xml:space="preserve">
+    <value>Прокси</value>
+  </data>
+  <data name="DicodeSettings" xml:space="preserve">
+    <value>Настройки</value>
+  </data>
+  <data name="DicodeReports" xml:space="preserve">
+    <value>Отчёты</value>
+  </data>
+  <data name="DicodeAbout" xml:space="preserve">
+    <value>О программе</value>
+  </data>
+  <data name="DicodeServerPool" xml:space="preserve">
+    <value>Пул серверов</value>
+  </data>
+  <data name="DicodeDomainFilter" xml:space="preserve">
+    <value>Фильтр доменов</value>
+  </data>
+  <data name="DicodeCheckUpdates" xml:space="preserve">
+    <value>Обновить DicodePing и ядра</value>
+  </data>
+  <data name="DicodeAppSubtitle" xml:space="preserve">
+    <value>Умные подключения. Под вашим контролем.</value>
+  </data>
+  <data name="DicodeHomeTitle" xml:space="preserve">
+    <value>Центр подключений</value>
+  </data>
+  <data name="DicodeHomeSubtitle" xml:space="preserve">
+    <value>Выберите маршрут, проверьте его и подключайтесь одним спокойным нажатием.</value>
+  </data>
+  <data name="DicodeProfilesTitle" xml:space="preserve">
+    <value>Профили</value>
+  </data>
+  <data name="DicodeProfilesSubtitle" xml:space="preserve">
+    <value>Управляйте подключениями в одном списке. У каждой проверки свой результат и прогресс.</value>
+  </data>
+  <data name="DicodeProxiesTitle" xml:space="preserve">
+    <value>Прокси</value>
+  </data>
+  <data name="DicodeProxiesSubtitle" xml:space="preserve">
+    <value>Группы и выбираемые исходящие маршруты находятся на отдельной странице.</value>
+  </data>
+  <data name="DicodeSettingsTitle" xml:space="preserve">
+    <value>Настройки</value>
+  </data>
+  <data name="DicodeSettingsSubtitle" xml:space="preserve">
+    <value>Настраивайте маршрутизацию, DNS, фильтры доменов, обновления и резервные копии в одном месте.</value>
+  </data>
+  <data name="DicodeAboutTitle" xml:space="preserve">
+    <value>О DicodePing</value>
+  </data>
+  <data name="DicodeAboutText" xml:space="preserve">
+    <value>DicodePing — это TUN-клиент для управления профилями, проверки маршрутов и подключения через удобный многоязычный интерфейс.</value>
+  </data>
+  <data name="DicodeQuickActions" xml:space="preserve">
+    <value>Быстрые действия</value>
+  </data>
+  <data name="DicodeAddProfile" xml:space="preserve">
+    <value>Добавить профиль</value>
+  </data>
+  <data name="DicodeRefresh" xml:space="preserve">
+    <value>Обновить</value>
+  </data>
+  <data name="DicodeSmartConnect" xml:space="preserve">
+    <value>Умное подключение</value>
+  </data>
+  <data name="DicodeBest" xml:space="preserve">
+    <value>Лучший</value>
+  </data>
+  <data name="DicodeLocationTestAll" xml:space="preserve">
+    <value>Проверить локацию всех серверов</value>
+  </data>
+  <data name="DicodeSecurityTestAll" xml:space="preserve">
+    <value>Проверить безопасность всех серверов</value>
+  </data>
+  <data name="DicodeSanctionsTestAll" xml:space="preserve">
+    <value>Проверить доступность без санкций для всех серверов</value>
+  </data>
+  <data name="DicodeSecurityBeta" xml:space="preserve">
+    <value>Безопасность</value>
+  </data>
+  <data name="DicodeSanctionsBeta" xml:space="preserve">
+    <value>Санкции</value>
+  </data>
+  <data name="DicodeJoinTelegramPrompt" xml:space="preserve">
+    <value>Присоединиться к официальному каналу DicodePing?
+https://t.me/dicodeping</value>
+  </data>
+  <data name="DicodeDomainFilterDesc" xml:space="preserve">
+    <value>Выберите, должен ли TUN применяться только к указанным доменам или обходить их напрямую.</value>
+  </data>
+  <data name="DicodeDomainFilterOnly" xml:space="preserve">
+    <value>Пускать через TUN только эти домены</value>
+  </data>
+  <data name="DicodeDomainFilterBypass" xml:space="preserve">
+    <value>Обходить TUN для этих доменов</value>
+  </data>
+  <data name="DicodeDomainFilterWatermark" xml:space="preserve">
+    <value>example.com — по одному домену в строке</value>
+  </data>
+  <data name="DicodeCancel" xml:space="preserve">
+    <value>Отмена</value>
+  </data>
+  <data name="DicodeSaveApply" xml:space="preserve">
+    <value>Сохранить и применить</value>
+  </data>
+  <data name="DicodeLocationPanelTitle" xml:space="preserve">
+    <value>Локации серверов — проверка локации запускается кнопкой глобуса.</value>
+  </data>
+  <data name="DicodeEventLog" xml:space="preserve">
+    <value>События DicodePing</value>
+  </data>
+  <data name="DicodeTunConnect" xml:space="preserve">
+    <value>Подключить TUN</value>
+  </data>
+  <data name="DicodeTunConnected" xml:space="preserve">
+    <value>Подключено; нажмите для отключения</value>
+  </data>
+  <data name="DicodeTunDisconnected" xml:space="preserve">
+    <value>TUN отключён</value>
+  </data>
+  <data name="DicodeTunConnectedNotice" xml:space="preserve">
+    <value>TUN-подключение установлено</value>
+  </data>
+  <data name="DicodeTunFailedNotice" xml:space="preserve">
+    <value>Ошибка TUN-подключения; подробности см. в журнале</value>
+  </data>
+  <data name="DicodeConnectingSelected" xml:space="preserve">
+    <value>Подключение к выбранному маршруту...</value>
+  </data>
+  <data name="DicodeSmartTesting" xml:space="preserve">
+    <value>Проверка реальных маршрутов для умного подключения...</value>
+  </data>
+  <data name="DicodeBestRouteConnecting" xml:space="preserve">
+    <value>Выбран лучший маршрут; подключение...</value>
+  </data>
+  <data name="DicodeTestAlreadyRunning" xml:space="preserve">
+    <value>Проверка уже выполняется; повторите попытку после её завершения</value>
+  </data>
+  <data name="DicodeSecurityHighRiskInsecure" xml:space="preserve">
+    <value>Высокий риск · проверка сертификата отключена</value>
+  </data>
+  <data name="DicodeSecuritySecure" xml:space="preserve">
+    <value>Шифрование {0}</value>
+  </data>
+  <data name="DicodeSecurityHighRiskPlain" xml:space="preserve">
+    <value>Высокий риск · без шифрования</value>
+  </data>
+  <data name="DicodeSecurityMediumNoTls" xml:space="preserve">
+    <value>Средний риск · без TLS</value>
+  </data>
+  <data name="DicodeSecurityDone" xml:space="preserve">
+    <value>Проверка безопасности для всех конфигураций серверов завершена</value>
+  </data>
+  <data name="DicodeChecking" xml:space="preserve">
+    <value>Проверка...</value>
+  </data>
+  <data name="DicodeRoute" xml:space="preserve">
+    <value>Маршрут</value>
+  </data>
+  <data name="DicodeTraffic" xml:space="preserve">
+    <value>Трафик</value>
+  </data>
+  <data name="DicodeTrafficTotal" xml:space="preserve">
+    <value>Всего</value>
+  </data>
+  <data name="DicodePingLabel" xml:space="preserve">
+    <value>Пинг</value>
+  </data>
+  <data name="DicodePingFailed" xml:space="preserve">
+    <value>Пинг: ошибка</value>
+  </data>
+  <data name="DicodeNoLocation" xml:space="preserve">
+    <value>Нет локации</value>
+  </data>
+  <data name="DicodeSanctionsAccessible" xml:space="preserve">
+    <value>Доступно · {0}/{1}</value>
+  </data>
+  <data name="DicodeSanctionsRestricted" xml:space="preserve">
+    <value>Ограничено · {0}/{1}</value>
+  </data>
+  <data name="DicodeDomainList" xml:space="preserve">
+    <value>Список доменов</value>
+  </data>
+  <data name="DicodeDomainFilterOff" xml:space="preserve">
+    <value>Выкл.</value>
+  </data>
+  <data name="DicodeDomainFilterBypassMode" xml:space="preserve">
+    <value>Пускать указанные домены напрямую</value>
+  </data>
+  <data name="DicodeDomainFilterOnlyMode" xml:space="preserve">
+    <value>Использовать VPN только для указанных доменов</value>
+  </data>
+  <data name="DicodeGeoFileReady" xml:space="preserve">
+    <value>GeoFile готов к загрузке актуальных официальных данных</value>
+  </data>
+  <data name="DicodePoolReady" xml:space="preserve">
+    <value>Готов к сбору</value>
+  </data>
+  <data name="DicodePoolPipeline" xml:space="preserve">
+    <value>Активный маршрут -&gt; резерв подписки по умолчанию -&gt; каналы -&gt; тест -&gt; сохранение</value>
+  </data>
+  <data name="DicodePoolRequirement" xml:space="preserve">
+    <value>Каждый ответ должен быть корректным и не медленнее 900 мс.</value>
+  </data>
+  <data name="DicodePoolFollowLog" xml:space="preserve">
+    <value>Следить за журналом</value>
+  </data>
+  <data name="DicodePoolStart" xml:space="preserve">
+    <value>Начать сбор</value>
+  </data>
+  <data name="DicodePoolStop" xml:space="preserve">
+    <value>Остановить</value>
+  </data>
+  <data name="DicodePoolCopyLog" xml:space="preserve">
+    <value>Копировать журнал</value>
+  </data>
+  <data name="DicodePoolClearLog" xml:space="preserve">
+    <value>Очистить журнал</value>
+  </data>
+  <data name="DicodePoolTarget" xml:space="preserve">
+    <value>Цель успешных серверов</value>
+  </data>
+  <data name="DicodePoolRounds" xml:space="preserve">
+    <value>Раундов теста на сервер</value>
+  </data>
+  <data name="DicodePoolLiveLog" xml:space="preserve">
+    <value>Журнал в реальном времени</value>
+  </data>
+  <data name="DicodePoolSavedServers" xml:space="preserve">
+    <value>Сохранённые серверы</value>
+  </data>
+  <data name="DicodePoolRunning" xml:space="preserve">
+    <value>Выполняется...</value>
+  </data>
+  <data name="DicodePoolStopSaving" xml:space="preserve">
+    <value>Плавная остановка; завершённые успешные серверы будут сохранены...</value>
+  </data>
+  <data name="DicodePoolStopping" xml:space="preserve">
+    <value>Остановка сбора...</value>
+  </data>
+  <data name="DicodePoolNewRun" xml:space="preserve">
+    <value>Новый запуск · {0} · цель {1} серверов · {2} раундов</value>
+  </data>
+  <data name="DicodePoolStopped" xml:space="preserve">
+    <value>Остановлено</value>
+  </data>
+  <data name="DicodePoolStoppedKeepPrev" xml:space="preserve">
+    <value>Операция остановлена до получения успешного результата; предыдущий пул сохранён.</value>
+  </data>
+  <data name="DicodePoolRunAgain" xml:space="preserve">
+    <value>Запустить снова</value>
+  </data>
+  <data name="DicodePoolError" xml:space="preserve">
+    <value>Ошибка</value>
+  </data>
+  <data name="DicodePoolCountsCollecting" xml:space="preserve">
+    <value>{0}/{1} · кандидаты: {2} · ошибки: {3}</value>
+  </data>
+  <data name="DicodePoolCountsTest" xml:space="preserve">
+    <value>{0}/{1} · пройдено: {2} · не пройдено: {3}</value>
+  </data>
+  <data name="DicodePoolStageActiveRoute" xml:space="preserve">
+    <value>Активный маршрут</value>
+  </data>
+  <data name="DicodePoolStagePool" xml:space="preserve">
+    <value>Пул</value>
+  </data>
+  <data name="DicodePoolStageDefaultSub" xml:space="preserve">
+    <value>Подписка по умолчанию</value>
+  </data>
+  <data name="DicodePoolStageConnection" xml:space="preserve">
+    <value>Подключение</value>
+  </data>
+  <data name="DicodePoolStageChannels" xml:space="preserve">
+    <value>Каналы</value>
+  </data>
+  <data name="DicodePoolStageCollecting" xml:space="preserve">
+    <value>Сбор</value>
+  </data>
+  <data name="DicodePoolStageTest" xml:space="preserve">
+    <value>Тест</value>
+  </data>
+  <data name="DicodePoolStageSave" xml:space="preserve">
+    <value>Сохранение</value>
+  </data>
+  <data name="DicodePoolStageStopped" xml:space="preserve">
+    <value>Остановлено</value>
+  </data>
+  <data name="DicodePoolStageDone" xml:space="preserve">
+    <value>Готово</value>
+  </data>
+  <data name="DicodePoolActiveConnection" xml:space="preserve">
+    <value>Активное подключение DicodePing</value>
+  </data>
+  <data name="DicodePoolDirectRoute" xml:space="preserve">
+    <value>Прямой системный маршрут или другой VPN</value>
+  </data>
+  <data name="DicodePoolFallbackRoute" xml:space="preserve">
+    <value>Резервный маршрут подписки по умолчанию</value>
+  </data>
+  <data name="DicodePoolNoPublicPage" xml:space="preserve">
+    <value>Публичная страница сообщений не получена</value>
+  </data>
+  <data name="DicodePoolSubCreateFailed" xml:space="preserve">
+    <value>Не удалось создать подписку пула серверов.</value>
+  </data>
+  <data name="DicodePoolCheckingRoute" xml:space="preserve">
+    <value>Проверка {0} без изменения текущего подключения...</value>
+  </data>
+  <data name="DicodePoolChannelListUnavailable" xml:space="preserve">
+    <value>Список каналов недоступен</value>
+  </data>
+  <data name="DicodePoolTelegramUnavailable" xml:space="preserve">
+    <value>Предпросмотр Telegram недоступен</value>
+  </data>
+  <data name="DicodePoolRouteUsable" xml:space="preserve">
+    <value>{0} пригоден; подключение пользователя не будет изменено.</value>
+  </data>
+  <data name="DicodePoolRouteNotUsable" xml:space="preserve">
+    <value>{0} не подошёл ни для источников GitHub, ни для Telegram.</value>
+  </data>
+  <data name="DicodePoolAnotherRunning" xml:space="preserve">
+    <value>Уже выполняется другой сбор.</value>
+  </data>
+  <data name="DicodePoolSubReady" xml:space="preserve">
+    <value>Независимая подписка {0} готова.</value>
+  </data>
+  <data name="DicodePoolNoTelegramRoute" xml:space="preserve">
+    <value>Активный маршрут для Telegram не найден; проверяем подписку по умолчанию...</value>
+  </data>
+  <data name="DicodePoolSubNoResults" xml:space="preserve">
+    <value>Обновление подписки не вернуло результатов; проверяем существующий кэш.</value>
+  </data>
+  <data name="DicodePoolSubUnavailable" xml:space="preserve">
+    <value>Обновление подписки недоступно ({0}); проверяем существующий кэш.</value>
+  </data>
+  <data name="DicodePoolNoHealthyConfig" xml:space="preserve">
+    <value>В кэше подписки по умолчанию не найдено активного маршрута или рабочей конфигурации; попробуйте снова.</value>
+  </data>
+  <data name="DicodePoolFallbackStarting" xml:space="preserve">
+    <value>Запуск резервного подключения к лучшему маршруту подписки по умолчанию · {0} мс</value>
+  </data>
+  <data name="DicodePoolFallbackStillBlocked" xml:space="preserve">
+    <value>Резервное подключение установлено, но GitHub и Telegram по-прежнему недоступны через него.</value>
+  </data>
+  <data name="DicodePoolChannelsReady" xml:space="preserve">
+    <value>Готово каналов: {0} из {1}.</value>
+  </data>
+  <data name="DicodePoolUniqueConfigs" xml:space="preserve">
+    <value>Уникальных конфигураций: {0}</value>
+  </data>
+  <data name="DicodePoolNoConfigs" xml:space="preserve">
+    <value>Из доступных сообщений не извлечено ни одной прокси-конфигурации; тестирование не запущено. Проверьте детали каналов в журнале; предыдущий пул сохранён.</value>
+  </data>
+  <data name="DicodePoolTestStart" xml:space="preserve">
+    <value>{0} конфигураций к тесту · цель {1} успешных серверов · {2} параллельных раундов реального теста</value>
+  </data>
+  <data name="DicodePoolNoQualified" xml:space="preserve">
+    <value>Подходящих конфигураций не найдено; предыдущий пул сохранён.</value>
+  </data>
+  <data name="DicodePoolSavingStopped" xml:space="preserve">
+    <value>Остановлено; сохранение {0} завершённых успешных серверов...</value>
+  </data>
+  <data name="DicodePoolSaving" xml:space="preserve">
+    <value>Сохранение {0} проверенных конфигураций...</value>
+  </data>
+  <data name="DicodePoolStoppedSaved" xml:space="preserve">
+    <value>Тестирование остановлено по запросу; в пул сохранено успешных серверов: {0}.</value>
+  </data>
+  <data name="DicodePoolSaved" xml:space="preserve">
+    <value>Рабочих конфигураций сохранено в пул: {0}.</value>
+  </data>
+  <data name="DicodePoolCoreNotReady" xml:space="preserve">
+    <value>Ядро этого пакета не готово; изолируем несовместимую конфигурацию...</value>
+  </data>
+  <data name="DicodePoolIncompatibleRejected" xml:space="preserve">
+    <value>Несовместимая с ядром конфигурация отклонена; тестирование остальных серверов продолжается.</value>
+  </data>
+  <data name="DicodePoolCoreExited" xml:space="preserve">
+    <value>Ядро конфигурации завершилось до начала теста, поэтому сервер отклонён.</value>
+  </data>
+  <data name="DicodePoolTestPortNotReady" xml:space="preserve">
+    <value>Сервер {0} · порт тестового ядра не готов</value>
+  </data>
+  <data name="DicodePoolServerRound" xml:space="preserve">
+    <value>Сервер {0} · раунд {1}/{2}: {3}</value>
+  </data>
+  <data name="DicodePoolFailed" xml:space="preserve">
+    <value>сбой</value>
+  </data>
+  <data name="DicodePoolServerResponses" xml:space="preserve">
+    <value>Сервер {0} · ответы: {1} · {2}</value>
+  </data>
+  <data name="DicodePoolAccepted" xml:space="preserve">
+    <value>принято</value>
+  </data>
+  <data name="DicodePoolRejected" xml:space="preserve">
+    <value>отклонено</value>
+  </data>
+  <data name="DicodePoolRealTestPassed" xml:space="preserve">
+    <value>Тест реального маршрута · пройдено {0}/{1}</value>
+  </data>
+  <data name="DicodePoolRealTest" xml:space="preserve">
+    <value>Тест реального маршрута</value>
+  </data>
+  <data name="DicodePoolLocalPortNotReady" xml:space="preserve">
+    <value>Локальный порт ядра не готов; проверьте журнал подключений.</value>
+  </data>
+  <data name="DicodePoolTimeout" xml:space="preserve">
+    <value>Тайм-аут ответа</value>
+  </data>
+  <data name="DicodePoolNetworkError" xml:space="preserve">
+    <value>Ошибка сети, DNS или TLS</value>
+  </data>
+  <data name="DicodePoolInvalidList" xml:space="preserve">
+    <value>Некорректный список</value>
+  </data>
+  <data name="DicodePoolChannelsReceived" xml:space="preserve">
+    <value>Получено каналов: {0}.</value>
+  </data>
+  <data name="DicodePoolFetchAttempt" xml:space="preserve">
+    <value>Загрузка из {0} · попытка {1}/2: {2}</value>
+  </data>
+  <data name="DicodePoolPortReadyFetchFail" xml:space="preserve">
+    <value>Порт подключения готов, но не удалось загрузить список каналов с GitHub. Попробуйте снова; это не означает отключение VPN.</value>
+  </data>
+  <data name="DicodeReportsTitle" xml:space="preserve">
+    <value>Отчёты</value>
+  </data>
+  <data name="DicodeReportsSubtitle" xml:space="preserve">
+    <value>События приложения, журнал подключений и диагностика.</value>
+  </data>
+  <data name="DicodeSanctionsServices" xml:space="preserve">
+    <value>Сервисы проверки санкций</value>
+  </data>
+  <data name="DicodeSanctionsServicesDesc" xml:space="preserve">
+    <value>Управляйте сервисами, проверяемыми тестом доступности. Строгие сервисы определяют итоговый вердикт; снятые сервисы пропускаются.</value>
+  </data>
+  <data name="DicodeSanctionsAddService" xml:space="preserve">
+    <value>Добавить сервис</value>
+  </data>
+  <data name="DicodeSanctionsResetDefaults" xml:space="preserve">
+    <value>Сбросить по умолчанию</value>
+  </data>
+  <data name="DicodeSanctionsEnableAll" xml:space="preserve">
+    <value>Включить все</value>
+  </data>
+  <data name="DicodeSanctionsSearch" xml:space="preserve">
+    <value>Поиск сервисов...</value>
+  </data>
+  <data name="DicodeSettingsTabGeneral" xml:space="preserve">
+    <value>Общие</value>
+  </data>
+  <data name="DicodeSettingsTabSanctions" xml:space="preserve">
+    <value>Проверка санкций</value>
+  </data>
+  <data name="DicodeJoinTelegram" xml:space="preserve">
+    <value>Присоединиться к каналу Telegram</value>
+  </data>
+  <data name="DicodeProbeLatency" xml:space="preserve">
+    <value>Пинг</value>
+  </data>
+  <data name="DicodeProbeSpeed" xml:space="preserve">
+    <value>Скорость</value>
+  </data>
+  <data name="DicodeProbeLocation" xml:space="preserve">
+    <value>Локация</value>
+  </data>
+  <data name="DicodeProbeSecurity" xml:space="preserve">
+    <value>Безопасность</value>
+  </data>
+  <data name="DicodeProbeSanctions" xml:space="preserve">
+    <value>Доступ</value>
+  </data>
+  <data name="DicodeSortLatency" xml:space="preserve">
+    <value>Сначала быстрые</value>
+  </data>
+  <data name="DicodeSortSpeed" xml:space="preserve">
+    <value>По скорости</value>
+  </data>
+  <data name="DicodeListHint" xml:space="preserve">
+    <value>Выберите профили для управления · двойной щелчок для подключения</value>
+  </data>
+  <data name="DicodeActiveProfile" xml:space="preserve">
+    <value>Активен</value>
+  </data>
+  <data name="DicodeEmptyProfilesTitle" xml:space="preserve">
+    <value>Ваши подключения начинаются здесь</value>
+  </data>
+  <data name="DicodeEmptyProfilesHint" xml:space="preserve">
+    <value>Обновите подписку или импортируйте конфигурацию из буфера обмена с помощью Ctrl+V.</value>
+  </data>
+  <data name="DicodeProfilesCount" xml:space="preserve">
+    <value>профилей</value>
+  </data>
+  <data name="DicodeStopDiagnostics" xml:space="preserve">
+    <value>Остановить тесты · Esc</value>
+  </data>
+  <data name="DicodeMetricLatency" xml:space="preserve">
+    <value>Задержка · мс</value>
+  </data>
+  <data name="DicodeMetricSpeed" xml:space="preserve">
+    <value>Скорость · МБ/с</value>
+  </data>
+  <data name="DicodeRefreshRunning" xml:space="preserve">
+    <value>Обновление подписок…</value>
+  </data>
+  <data name="DicodeRefreshFinished" xml:space="preserve">
+    <value>Обновление завершено</value>
+  </data>
+  <data name="DicodeRefreshFailed" xml:space="preserve">
+    <value>Ошибка обновления; см. Отчёты</value>
+  </data>
+  <data name="DicodeProbeRunning" xml:space="preserve">
+    <value>Выполняется</value>
+  </data>
+  <data name="DicodeProbeStopping" xml:space="preserve">
+    <value>Остановка…</value>
+  </data>
+  <data name="DicodeTestScope" xml:space="preserve">
+    <value>Диагностика запускается для видимой подписки. Результаты появляются постепенно.</value>
+  </data>
+  <data name="DicodeSources" xml:space="preserve">
+    <value>Подписка</value>
+  </data>
+  <data name="DicodeHomeHint" xml:space="preserve">
+    <value>Выберите маршрут в разделе «Профили» или подключитесь к лучшему проверенному маршруту.</value>
+  </data>
+  <data name="DicodeUploadLabel" xml:space="preserve">
+    <value>Отдача ↑</value>
+  </data>
+  <data name="DicodeDownloadLabel" xml:space="preserve">
+    <value>Загрузка ↓</value>
+  </data>
+  <data name="DicodeFoxTitle" xml:space="preserve">
+    <value>Fox · Firefox VPN</value>
+  </data>
+  <data name="DicodeTrafficVerificationFailed" xml:space="preserve">
+    <value>Ядро запущено, но проверка трафика через этот маршрут не удалась. Проверьте URL теста и настройки маршрутизации.</value>
+  </data>
+  <data name="DicodeTunUnverified" xml:space="preserve">
+    <value>Туннель активен · Интернет не подтверждён</value>
+  </data>
+  <data name="DicodeLocalSocksMissing" xml:space="preserve">
+    <value>Локальный исходящий SOCKS {0}:{1} не запущен. Выберите управляемый профиль аккаунта Fox или сначала запустите внешний прокси.</value>
+  </data>
+  <data name="DicodeQuickConnect" xml:space="preserve">
+    <value>Быстрое подключение</value>
+  </data>
+  <data name="DicodeBestConnect" xml:space="preserve">
+    <value>Подключиться к лучшему</value>
+  </data>
+  <data name="DicodePrimaryEmpty" xml:space="preserve">
+    <value>Dicode Config Checker не вернул конфигураций. При необходимости выберите другую подписку отдельно.</value>
+  </data>
+  <data name="DicodeOpenConfigStructureCheck" xml:space="preserve">
+    <value>Открыть проверку структуры JSON</value>
+  </data>
+  <data name="DicodeExportConnectionReport" xml:space="preserve">
+    <value>Сохранить приватный отчёт о подключении</value>
+  </data>
+  <data name="DicodeExportConnectionReportHint" xml:space="preserve">
+    <value>Сохраняются только недавние результаты проверок подключения. Без сырых журналов, адресов и данных аккаунта.</value>
+  </data>
+  <data name="DicodeExportSupportLogs" xml:space="preserve">
+    <value>Экспортировать полные журналы поддержки</value>
+  </data>
+  <data name="DicodeExportSupportLogsHint" xml:space="preserve">
+    <value>Включает журналы приложения и сведения о системе. Проверьте перед отправкой.</value>
+  </data>
+  <data name="DicodeExportConnectionReportSaved" xml:space="preserve">
+    <value>Отчёт о подключении сохранён.</value>
+  </data>
+  <data name="DicodeExportConnectionReportFailed" xml:space="preserve">
+    <value>Не удалось сохранить отчёт о подключении.</value>
+  </data>
+  <data name="DicodeExportDiagnostics" xml:space="preserve">
+    <value>Экспортировать диагностический ZIP</value>
+  </data>
+  <data name="DicodeRemovedCore" xml:space="preserve">
+    <value>Для этой пользовательской конфигурации требуется удалённый движок. Импортируйте конфигурацию Xray или ссылку на протокол.</value>
+  </data>
+  <data name="DicodeInterfaceStyle" xml:space="preserve">
+    <value>Стиль интерфейса</value>
+  </data>
+  <data name="DicodeGlassPromptTitle" xml:space="preserve">
+    <value>Попробовать Liquid Glass (бета)?</value>
+  </data>
+  <data name="DicodeGlassPromptBody" xml:space="preserve">
+    <value>Попробуйте стеклянные панели и фон, адаптирующийся к светлой и тёмной темам. Переключить стиль можно в любой момент в Настройках.</value>
+  </data>
+  <data name="DicodeGlassTry" xml:space="preserve">
+    <value>Попробовать Liquid Glass (бета)</value>
+  </data>
+  <data name="DicodeStyleClassic" xml:space="preserve">
+    <value>Классический</value>
+  </data>
+  <data name="DicodeStyleGlass" xml:space="preserve">
+    <value>Liquid Glass (бета)</value>
+  </data>
+  <data name="DicodeAppearanceSaveFailed" xml:space="preserve">
+    <value>Не удалось сохранить стиль интерфейса.</value>
+  </data>
 </root>

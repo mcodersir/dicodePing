@@ -117,6 +117,8 @@ public class CoreConfigClashService(Config config, bool isTunEnabled)
                 Logging.SaveLog($"{_tag}-Mixin", ex);
             }
 
+            ApplyManagedModuleRules(fileContent, node);
+
             var txtFileNew = YamlUtils.ToYaml(fileContent).Replace(tagYamlStr2, tagYamlStr3);
             await File.WriteAllTextAsync(fileName, txtFileNew);
             //check again
@@ -240,6 +242,56 @@ public class CoreConfigClashService(Config config, bool isTunEnabled)
         else
         {
             return level;
+        }
+    }
+
+    private void ApplyManagedModuleRules(Dictionary<string, object> fileContent, ProfileItem node)
+    {
+        var gui = config.GuiItem;
+        var moduleVersion = gui.ReadModulePreferences();
+        var prefs = moduleVersion.Values;
+        var exceptions = moduleVersion.ManagedFilterExceptions;
+        var rules = new List<object>();
+
+        if (gui.AllowLocalNetworkAccess)
+        {
+            foreach (var cidr in ManagedConnectionAdBlock.LocalPrivateCidrs())
+            {
+                var ruleType = cidr.Contains(':') ? "IP-CIDR6" : "IP-CIDR";
+                rules.Add($"{ruleType},{cidr},{Global.DirectTag},no-resolve");
+            }
+        }
+        if (prefs.Udp443)
+        {
+            rules.Add("AND,((NETWORK,UDP),(DST-PORT,443)),REJECT");
+        }
+        if (prefs.Tracking && ManagedConnectionAdBlock.HasRemaining(exceptions, tracking: true))
+        {
+            foreach (var domain in ManagedConnectionAdBlock.ClashTrackingDomains(exceptions))
+                rules.Add($"DOMAIN-SUFFIX,{domain},REJECT");
+        }
+        if (prefs.Advertising && ManagedConnectionAdBlock.HasRemaining(exceptions, tracking: false))
+        {
+            foreach (var domain in ManagedConnectionAdBlock.ClashDomains(exceptions))
+                rules.Add($"DOMAIN-SUFFIX,{domain},REJECT");
+        }
+        if (gui.BlockThreatDomains)
+        {
+            foreach (var domain in ManagedConnectionAdBlock.ClashThreatDomains())
+                rules.Add($"DOMAIN-SUFFIX,{domain},REJECT");
+        }
+        if (gui.EnableIranSmartRouting && !DesktopModuleManager.IsManagedFox(node))
+        {
+            rules.Add($"DOMAIN-SUFFIX,ir,{Global.DirectTag}");
+        }
+        if (gui.ProtectIpv6Leak)
+        {
+            rules.Add("IP-CIDR6,::/0,REJECT,no-resolve");
+        }
+
+        if (rules.Count > 0)
+        {
+            ModifyContentMerge(fileContent, "prepend-rules", rules);
         }
     }
 }

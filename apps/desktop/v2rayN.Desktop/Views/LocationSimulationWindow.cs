@@ -14,21 +14,28 @@ public sealed class LocationSimulationWindow : Window
     private bool _closed;
     private string? _allowedPage;
 
-    internal LocationSimulationWindow(DesktopModuleManager.LocalLabSubmit submit)
+    internal LocationSimulationWindow(DesktopModuleManager.LocalLabSubmit submit, bool autoPreviewActive = false)
     {
         Name = "localLocationLabWindow";
-        Title = FoxUi.T("آزمایش موقعیت GPS", "GPS location lab");
+        Title = FoxUi.T("آزمایش و انتخاب موقعیت GPS", "GPS location picker & verifier");
         var persian = FoxUi.T("fa", "en") == "fa";
-        FlowDirection = persian ? FlowDirection.RightToLeft : FlowDirection.LeftToRight;
+        FoxUi.BindFlowDirection(this);
         Width = 620;
-        Height = 620;
+        Height = 640;
         MinWidth = 315;
         MinHeight = 350;
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
 
-        var latitude = Input("عرض جغرافیایی", "Latitude", "35.6892");
-        var longitude = Input("طول جغرافیایی", "Longitude", "51.3890");
-        var accuracy = Input("دقت (متر)", "Accuracy (metres)", "20");
+        var config = AppManager.Instance.Config;
+        var effective = config is not null ? DesktopGpsSpoofingService.GetEffectiveCoordinates(config) : null;
+        var initialLat = effective is not null ? effective.Latitude.ToString("0.######", System.Globalization.CultureInfo.InvariantCulture) : "35.6892";
+        var initialLon = effective is not null ? effective.Longitude.ToString("0.######", System.Globalization.CultureInfo.InvariantCulture) : "51.3890";
+        var initialAcc = effective is not null ? effective.AccuracyMeters.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture) : "20";
+        var selectedLabel = effective?.Label ?? "";
+
+        var latitude = Input("عرض جغرافیایی", "Latitude", initialLat);
+        var longitude = Input("طول جغرافیایی", "Longitude", initialLon);
+        var accuracy = Input("دقت (متر)", "Accuracy (metres)", initialAcc);
         var presetToggle = new Button { Content = FoxUi.T("انتخاب شهر آماده", "Choose a preset city") };
         var presetSearchLabel = FoxUi.T("جست‌وجوی شهر یا کشور", "Search cities or countries");
         var presetSearch = new TextBox
@@ -203,6 +210,7 @@ public sealed class LocationSimulationWindow : Window
             var index = presetList.SelectedIndex;
             if (index < 0 || index >= matches.Count) return;
             var preset = matches[index];
+            selectedLabel = preset.Label(persian);
             if (GpsLabPoint.TryParse(preset.Latitude, preset.Longitude, out var point)) SelectPoint(point);
             presetPicker.IsVisible = false;
             presetToggle.Focus();
@@ -226,6 +234,7 @@ public sealed class LocationSimulationWindow : Window
         };
         RefreshSelection();
 
+        var applySpoof = new Button { Name = "applyGpsSpoofingButton", Content = FoxUi.T("اعمال به ماژول جعل GPS", "Apply to GPS spoofing") };
         var place = new Button { IsEnabled = false, Content = FoxUi.T("آزمایش موقعیت", "Test location") };
         var clear = new Button { IsEnabled = false, Content = FoxUi.T("پاک‌کردن", "Clear") };
         var close = new Button { Name = "closeLocalLocationLab", Content = FoxUi.T("بستن", "Close") };
@@ -238,23 +247,46 @@ public sealed class LocationSimulationWindow : Window
             {
                 new TextBlock
                 {
-                    Text = FoxUi.T("موقعیت واقعی: خوانده یا ذخیره نمی‌شود.", "Real location: not read or saved."),
+                    Text = FoxUi.T("از نقشهٔ آفلاین یا شهرهای آماده برای انتخاب مختصات سفارشی و بررسی در مرورگر داخلی استفاده کنید.",
+                        "Use the offline map or preset cities to choose custom coordinates and verify them in the embedded browser."),
                     TextWrapping = TextWrapping.Wrap,
                 },
-                new TextBlock
-                {
-                    Text = FoxUi.T("موقعیت آزمایشی فقط در صفحهٔ داخلی همین پنجره اعمال می‌شود؛ موقعیت سیستم، سایت‌های دیگر و IP تغییر نمی‌کنند.",
-                        "The simulated location applies only to the built-in page in this window. It does not change system location, other sites or your IP address."),
-                    TextWrapping = TextWrapping.Wrap,
-                },
-                new WrapPanel { Children = { mapToggle, presetToggle, savedToggle } },
+                new WrapPanel { ItemSpacing = 6, LineSpacing = 6, Children = { mapToggle, presetToggle, savedToggle } },
                 mapHolder, presetPicker, savedPanel, latitude, longitude, accuracy, favorite, storeStatus,
-                new WrapPanel { Children = { place, clear, close } },
+                new WrapPanel { ItemSpacing = 6, LineSpacing = 6, Children = { applySpoof, place, clear, close } },
                 state, host,
             },
         };
         Content = new ScrollViewer { Content = controls, Padding = new Thickness(18) };
         close.Click += (_, _) => Close();
+        applySpoof.Click += async (_, _) =>
+        {
+            if (!LocationSimulationPage.TryPoint(latitude.Text, longitude.Text, accuracy.Text, out var point) || point is null)
+            {
+                state.Text = FoxUi.T("عرض: ۹۰- تا ۹۰، طول: ۱۸۰- تا ۱۸۰، دقت: ۰ تا ۱۰۰٬۰۰۰ متر.",
+                    "Enter latitude −90 to 90, longitude −180 to 180 and accuracy 0 to 100,000 metres.");
+                return;
+            }
+            if (AppManager.Instance.Config is { } cfg)
+            {
+                cfg.GuiItem.GpsSpoofingEnabled = true;
+                cfg.GuiItem.GpsSpoofingMode = "custom";
+                cfg.GuiItem.GpsLatitude = point.Latitude;
+                cfg.GuiItem.GpsLongitude = point.Longitude;
+                cfg.GuiItem.GpsAccuracyMeters = point.Accuracy;
+                cfg.GuiItem.GpsLocationLabel = string.IsNullOrWhiteSpace(selectedLabel)
+                    ? $"{point.Latitude:0.####}, {point.Longitude:0.####}"
+                    : selectedLabel;
+                await ConfigHandler.SaveConfig(cfg);
+                await DesktopGpsSpoofingService.TryApplyCdpGeolocationOverrideAsync(cfg, _closing.Token);
+                DesktopGpsSpoofingService.NotifyUpdated();
+            }
+            if (_web is not null)
+                ShowPoint(point);
+            state.Text = FoxUi.T(
+                $"مختصات سفارشی ذخیره و فعال شد: \u2066{point.Latitude:0.####}, {point.Longitude:0.####}\u2069",
+                $"Custom coordinates saved & active: {point.Latitude:0.####}, {point.Longitude:0.####}");
+        };
         place.Click += (_, _) =>
         {
             if (_web is null || _closed) return;
@@ -322,7 +354,10 @@ public sealed class LocationSimulationWindow : Window
                 await web.InitializeAsync(_closing.Token);
                 if (_closed) return;
                 place.IsEnabled = clear.IsEnabled = true;
-                ShowPoint(null);
+                if (autoPreviewActive && LocationSimulationPage.TryPoint(latitude.Text, longitude.Text, accuracy.Text, out var initialPoint))
+                    ShowPoint(initialPoint);
+                else
+                    ShowPoint(null);
             }
             catch (OperationCanceledException) { }
             catch (Exception)

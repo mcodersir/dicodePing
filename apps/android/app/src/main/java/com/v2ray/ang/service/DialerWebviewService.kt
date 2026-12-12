@@ -50,6 +50,7 @@ class DialerWebviewService : IDialerService {
                     // Prevent aggressive caching issues
                     cacheMode = WebSettings.LOAD_DEFAULT
                 }
+                com.v2ray.ang.ui.settings.MockGpsWebViewHook.configure(this)
 
                 webViewClient = object : WebViewClient() {
                     override fun onRenderProcessGone(view: WebView, detail: RenderProcessGoneDetail): Boolean {
@@ -67,6 +68,7 @@ class DialerWebviewService : IDialerService {
                     override fun onPageFinished(view: WebView?, url: String?) {
                         if (view === webView) {
                             view?.onResume()
+                            com.v2ray.ang.ui.settings.MockGpsWebViewHook.injectIfActive(view)
                         }
                     }
                 }

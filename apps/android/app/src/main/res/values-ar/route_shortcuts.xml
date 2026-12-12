@@ -6,5 +6,6 @@
     <string name="dicode_shortcut_no_last">لا يتوفر مسار سبق تشغيله. اتصل من داخل DicodePing أولًا.</string>
     <string name="dicode_shortcut_root">اتصل من التطبيق عند تفعيل وضع الروت.</string>
     <string name="dicode_shortcut_permission">يلزم إذن VPN من Android. أعد المحاولة أو افتح DicodePing.</string>
+    <string name="dicode_shortcut_permission_short">اضغط للسماح بـ VPN</string>
     <string name="dicode_shortcut_failed">تعذّر بدء المسار المحفوظ. افتح DicodePing لمراجعته.</string>
 </resources>

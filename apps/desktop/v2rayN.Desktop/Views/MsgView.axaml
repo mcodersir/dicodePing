@@ -17,56 +17,51 @@
             Padding="10"
             Classes="DicodeCard"
             DockPanel.Dock="Top">
-            <WrapPanel VerticalAlignment="Center" Orientation="Horizontal">
+            <WrapPanel VerticalAlignment="Center" Orientation="Horizontal" ItemSpacing="8" LineSpacing="8">
                 <TextBox
                     x:Name="cmbMsgFilter"
-                    Width="220"
-                    Margin="{StaticResource MarginLr8}"
+                    MinWidth="180"
+                    MaxWidth="320"
+                    FlowDirection="{DynamicResource DicodeLoc.FlowDirection}"
                     VerticalContentAlignment="Center"
                     PlaceholderText="{DynamicResource DicodeLoc.MsgFilterTitle}" />
                 <Button
                     x:Name="btnCopy"
-                    Margin="{StaticResource MarginLr8}"
                     Click="menuMsgViewCopyAll_Click"
                     Content="{DynamicResource DicodeLoc.menuMsgViewCopyAll}" />
                 <Button
                     x:Name="btnSafeConnectionReport"
                     AutomationProperties.Name="{DynamicResource DicodeLoc.DicodeExportConnectionReport}"
-                    Margin="{StaticResource MarginLr8}"
                     Click="ExportConnectionReport_Click"
                     Content="{DynamicResource DicodeLoc.DicodeExportConnectionReport}"
                     ToolTip.Tip="{DynamicResource DicodeLoc.DicodeExportConnectionReportHint}" />
                 <Button
                     x:Name="btnSupportLogs"
-                    Margin="{StaticResource MarginLr8}"
                     Click="ExportDiagnostics_Click"
                     Content="{DynamicResource DicodeLoc.DicodeExportSupportLogs}"
                     ToolTip.Tip="{DynamicResource DicodeLoc.DicodeExportSupportLogsHint}" />
                 <Button
                     x:Name="btnClear"
-                    Margin="{StaticResource MarginLr8}"
                     Click="menuMsgViewClear_Click"
                     Content="{DynamicResource DicodeLoc.menuMsgViewClear}" />
-                <TextBlock
-                    Margin="{StaticResource MarginLr8}"
-                    VerticalAlignment="Center"
-                    Text="{DynamicResource DicodeLoc.TbAutoRefresh}" />
-                <ToggleSwitch
-                    x:Name="togAutoRefresh"
-                    Margin="{StaticResource MarginLr8}"
-                    HorizontalAlignment="Left"
-                    IsChecked="True"
-                    Theme="{DynamicResource SimpleToggleSwitch}" />
-                <TextBlock
-                    Margin="{StaticResource MarginLr8}"
-                    VerticalAlignment="Center"
-                    Text="{DynamicResource DicodeLoc.TbAutoScrollToEnd}" />
-                <ToggleSwitch
-                    x:Name="togScrollToEnd"
-                    Margin="{StaticResource MarginLr8}"
-                    HorizontalAlignment="Left"
-                    IsChecked="True"
-                    Theme="{DynamicResource SimpleToggleSwitch}" />
+                <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                    <TextBlock
+                        VerticalAlignment="Center"
+                        Text="{DynamicResource DicodeLoc.TbAutoRefresh}" />
+                    <ToggleSwitch
+                        x:Name="togAutoRefresh"
+                        IsChecked="True"
+                        Theme="{DynamicResource SimpleToggleSwitch}" />
+                </StackPanel>
+                <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                    <TextBlock
+                        VerticalAlignment="Center"
+                        Text="{DynamicResource DicodeLoc.TbAutoScrollToEnd}" />
+                    <ToggleSwitch
+                        x:Name="togScrollToEnd"
+                        IsChecked="True"
+                        Theme="{DynamicResource SimpleToggleSwitch}" />
+                </StackPanel>
             </WrapPanel>
         </Border>
 

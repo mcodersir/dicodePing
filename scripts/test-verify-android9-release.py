@@ -28,8 +28,9 @@ class LegacyAndroidReleasePolicyTest(unittest.TestCase):
                 policy.verify_filename(pathlib.Path(f"DicodePing-{version}-android9-optimized-arm64-v8a.apk"), version)
                 policy.verify_badging(package(version, code), version)
         for abi in ("arm64-v8a", "armeabi-v7a"):
-            with self.subTest(version="5.1.9", abi=abi):
-                policy.verify_filename(pathlib.Path(f"DicodePing-5.1.9-android9-optimized-{abi}.apk"), "5.1.9", abi)
+            for version in ("5.1.9", "5.1.91"):
+                with self.subTest(version=version, abi=abi):
+                    policy.verify_filename(pathlib.Path(f"DicodePing-{version}-android9-optimized-{abi}.apk"), version, abi)
 
     def test_unqualified_versions_stay_closed(self):
         for version in ("", "5.1.2", "5.1.4-dev", "5.1.4-rc.1", "5.1.6"):

@@ -12,7 +12,7 @@ public sealed class SubscriptionPickerWindow : Window
     public SubscriptionPickerWindow(Window owner, IReadOnlyList<SubItem> entries, SubItem? current)
     {
         Title = FoxUi.T("انتخاب اشتراک سرورها", "Choose a server subscription");
-        FlowDirection = owner.FlowDirection;
+        FoxUi.BindFlowDirection(this);
         Width = Math.Clamp(owner.Bounds.Width - 24, 264, 500);
         Height = Math.Clamp(owner.Bounds.Height - 28, 282, 470);
         MinWidth = 264;

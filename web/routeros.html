@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>راهنمای روباه روی MikroTik و Cisco | DicodePing</title>
-<link rel="stylesheet" href="style.css?v=5.1.9">
-<link rel="stylesheet" href="routeros.css?v=5.1.9">
-<script src="appearance.js?v=5.1.9" defer></script>
+<link rel="stylesheet" href="style.css?v=5.1.91">
+<link rel="stylesheet" href="routeros.css?v=5.1.91">
+<script src="appearance.js?v=5.1.91" defer></script>
 </head>
 <body>
 <main class="shell router-guide">
@@ -33,12 +33,12 @@
 <h2 id="winbox">نصب تازه با WinBox</h2>
 <p><strong>اگر دیکد پینگ قبلاً نصب شده، این اسکریپت را دوباره وارد نکنید.</strong> فایل‌های ۵.۱.۲ تا ۵.۱.۹ از نام‌های مشترک برای رابط و قوانین استفاده می‌کنند. اسکریپت با دیدن آن‌ها متوقف می‌شود و ابزار ارتقای درجا نیست. قبل از هر مهاجرت از تنظیمات روتر و داده‌های کانتینر نسخهٔ پشتیبان خصوصی بگیرید؛ برای امتحان نسخهٔ جدید از VM جدا استفاده کنید. برای عبور از این پیام، قوانین یا پوشهٔ نشست نسخهٔ قبلی را حذف نکنید.</p>
 <p>اسکریپت را دانلود کنید و مسیر دیسک، نام فهرست WAN، رابط LAN و رنج LAN را در ابتدای آن با تنظیم روتر خود هماهنگ کنید. هم TAR و هم اسکریپت را در Files بارگذاری کنید. اسکریپت رابط مجازی، NAT، محدودیت دسترسی LAN و واردکردن کانتینر را انجام می‌دهد.</p>
-<p>فایل TAR نسخهٔ <bdi>5.1.9</bdi> را بر اساس معماری بگیرید: <a href="https://github.com/mcodersir/dicodePing/releases/download/v5.1.9/DicodePing-5.1.9-routeros-arm64.tar">ARM64</a> · <a href="https://github.com/mcodersir/dicodePing/releases/download/v5.1.9/DicodePing-5.1.9-routeros-x86_64.tar">x86_64 / CHR</a>.</p>
-<a href="DicodePing-5.1.9-WinBox.rsc" download>دریافت اسکریپت WinBox · <bdi>5.1.9</bdi></a>
-<pre dir="ltr"><code><span class="code-command">/import</span> <span class="code-option">file-name</span>=DicodePing-5.1.9-WinBox.rsc <span class="code-option">verbose</span>=yes <span class="code-option">dry-run</span>=yes
-<span class="code-command">/import</span> <span class="code-option">file-name</span>=DicodePing-5.1.9-WinBox.rsc <span class="code-option">verbose</span>=yes</code></pre>
+<p>فایل TAR نسخهٔ <bdi>5.1.91</bdi> را بر اساس معماری بگیرید: <a href="https://github.com/mcodersir/dicodePing/releases/download/v5.1.91/DicodePing-5.1.91-routeros-arm64.tar">ARM64</a> · <a href="https://github.com/mcodersir/dicodePing/releases/download/v5.1.91/DicodePing-5.1.91-routeros-x86_64.tar">x86_64 / CHR</a>.</p>
+<a href="DicodePing-5.1.91-WinBox.rsc" download>دریافت اسکریپت WinBox · <bdi>5.1.91</bdi></a>
+<pre dir="ltr"><code><span class="code-command">/import</span> <span class="code-option">file-name</span>=DicodePing-5.1.91-WinBox.rsc <span class="code-option">verbose</span>=yes <span class="code-option">dry-run</span>=yes
+<span class="code-command">/import</span> <span class="code-option">file-name</span>=DicodePing-5.1.91-WinBox.rsc <span class="code-option">verbose</span>=yes</code></pre>
 <p>فرمان اول طبق <a href="https://help.mikrotik.com/docs/spaces/ROS/pages/328155/Configuration%20Management">مستندات MikroTik</a> واردکردن را بدون ذخیرهٔ تغییرات شبیه‌سازی می‌کند؛ موفقیت آن، آماده‌بودن و اجرای کانتینر را ثابت نمی‌کند. فقط وقتی پیش‌نیازها و خروجی بدون خطا هستند، فرمان دوم را در Safe Mode اجرا کنید. پس از پایان استخراج، وضعیت کانتینر را بررسی کنید. ورود به حساب Firefox و تأیید ایمیل را خودتان در ترمینال تعاملی انجام دهید؛ اسکریپت اطلاعات ورود نمی‌گیرد.</p>
-<details><summary>فایل‌های نصب قبلی · <bdi>5.1.5</bdi>، <bdi>5.1.4</bdi> و <bdi>5.1.2</bdi></summary><p>برای نصب نسخهٔ قبلی، اسکریپت و TAR هر دو باید از همان نسخه باشند: <a href="DicodePing-5.1.5-WinBox.rsc" download>WinBox · 5.1.5</a> · <a href="https://github.com/mcodersir/dicodePing/releases/download/v5.1.5/DicodePing-5.1.5-routeros-arm64.tar">TAR · 5.1.5 ARM64</a> · <a href="https://github.com/mcodersir/dicodePing/releases/download/v5.1.5/DicodePing-5.1.5-routeros-x86_64.tar">TAR · 5.1.5 x86_64</a> · <a href="DicodePing-5.1.4-WinBox.rsc" download>WinBox · 5.1.4</a> · <a href="https://github.com/mcodersir/dicodePing/releases/download/v5.1.4/DicodePing-5.1.4-routeros-arm64.tar">TAR · 5.1.4 ARM64</a> · <a href="DicodePing-5.1.4-WinBox.rsc" download>WinBox · 5.1.4</a> · <a href="DicodePing-5.1.2-WinBox.rsc" download>WinBox · 5.1.2</a> · <a href="https://github.com/mcodersir/dicodePing/releases/download/v5.1.2/DicodePing-5.1.2-routeros-arm64.tar">TAR · 5.1.2 ARM64</a>. نمونه‌فرمان‌های این صفحه برای نسخهٔ ۵.۱.۹ هستند.</p></details>
+<details><summary>فایل‌های نصب قبلی · <bdi>5.1.9</bdi>، <bdi>5.1.5</bdi>، <bdi>5.1.4</bdi> و <bdi>5.1.2</bdi></summary><p>برای نصب نسخهٔ قبلی، اسکریپت و TAR هر دو باید از همان نسخه باشند: <a href="DicodePing-5.1.9-WinBox.rsc" download>WinBox · 5.1.9</a> · <a href="https://github.com/mcodersir/dicodePing/releases/download/v5.1.9/DicodePing-5.1.9-routeros-arm64.tar">TAR · 5.1.9 ARM64</a> · <a href="https://github.com/mcodersir/dicodePing/releases/download/v5.1.9/DicodePing-5.1.9-routeros-x86_64.tar">TAR · 5.1.9 x86_64</a> · <a href="DicodePing-5.1.5-WinBox.rsc" download>WinBox · 5.1.5</a> · <a href="https://github.com/mcodersir/dicodePing/releases/download/v5.1.5/DicodePing-5.1.5-routeros-arm64.tar">TAR · 5.1.5 ARM64</a> · <a href="https://github.com/mcodersir/dicodePing/releases/download/v5.1.5/DicodePing-5.1.5-routeros-x86_64.tar">TAR · 5.1.5 x86_64</a> · <a href="DicodePing-5.1.4-WinBox.rsc" download>WinBox · 5.1.4</a> · <a href="https://github.com/mcodersir/dicodePing/releases/download/v5.1.4/DicodePing-5.1.4-routeros-arm64.tar">TAR · 5.1.4 ARM64</a> · <a href="DicodePing-5.1.2-WinBox.rsc" download>WinBox · 5.1.2</a> · <a href="https://github.com/mcodersir/dicodePing/releases/download/v5.1.2/DicodePing-5.1.2-routeros-arm64.tar">TAR · 5.1.2 ARM64</a>. نمونه‌فرمان‌های این صفحه برای نسخهٔ ۵.۱.۹۱ هستند.</p></details>
 <h2 id="hardware">۱. نصب دستی روی روتر واقعی</h2>
 <pre dir="ltr"><code><span class="code-command">/system/resource/print</span>
 <span class="code-command">/system/package/print</span>
@@ -53,9 +53,9 @@
 <span class="code-command">/interface/bridge/port/add</span> <span class="code-option">bridge</span>=dicode-fox-bridge <span class="code-option">interface</span>=dicode-fox-veth
 <span class="code-command">/ip/firewall/nat/add</span> <span class="code-option">chain</span>=srcnat <span class="code-option">src-address</span>=172.30.91.0/24 <span class="code-option">out-interface-list</span>=WAN <span class="code-option">action</span>=masquerade <span class="code-option">comment</span>=dicode-fox</code></pre>
 <p>در زنجیرهٔ <code>forward</code> فایروال، اتصال TCP به <code>172.30.91.2:10810</code> را فقط برای VLAN یا رابط LAN مورد اعتماد باز کنید. این محدودیت باید پیش از قواعد عمومی و FastTrack قرار بگیرد. این پورت را روی WAN منتشر نکنید.</p>
-<p>فایل TAR را در Files روی دیسک روتر بگذارید. برای CHR، در فرمان واردکردن به‌جای نام فایل ARM64 از <code>DicodePing-5.1.9-routeros-x86_64.tar</code> استفاده کنید؛ فایل ARM64 را تغییر نام ندهید.</p>
+<p>فایل TAR را در Files روی دیسک روتر بگذارید. برای CHR، در فرمان واردکردن به‌جای نام فایل ARM64 از <code>DicodePing-5.1.91-routeros-x86_64.tar</code> استفاده کنید؛ فایل ARM64 را تغییر نام ندهید.</p>
 <pre dir="ltr"><code><span class="code-command">/container/mounts/add</span> <span class="code-option">list</span>=dicode-fox-data <span class="code-option">src</span>=disk1/dicode-fox-data <span class="code-option">dst</span>=/data
-<span class="code-command">/container/add</span> <span class="code-option">file</span>=disk1/DicodePing-5.1.9-routeros-arm64.tar <span class="code-option">interface</span>=dicode-fox-veth <span class="code-option">root-dir</span>=disk1/dicode-fox-root <span class="code-option">mountlists</span>=dicode-fox-data <span class="code-option">logging</span>=yes <span class="code-option">start-on-boot</span>=no
+<span class="code-command">/container/add</span> <span class="code-option">file</span>=disk1/DicodePing-5.1.91-routeros-arm64.tar <span class="code-option">interface</span>=dicode-fox-veth <span class="code-option">root-dir</span>=disk1/dicode-fox-root <span class="code-option">mountlists</span>=dicode-fox-data <span class="code-option">logging</span>=yes <span class="code-option">start-on-boot</span>=no
 <span class="code-command">/container/print</span></code></pre>
 <h2>۳. وارد حساب Firefox شوید و اتصال را بگیرید</h2>
 <p>پس از آماده‌شدن ایمیج، شمارهٔ کانتینر را از خروجی <code>/container/print</code> بردارید. این مثال شمارهٔ صفر را به کار می‌برد.</p>
@@ -79,7 +79,7 @@
 <span class="code-command">/ip/firewall/filter/print</span> stats where <span class="code-option">comment</span>=<span class="code-value">"dicodeping-510"</span></code></pre>
 <h2 id="cisco">روباه در شبکهٔ Cisco</h2>
 <p>روی میزبان Linux داخل LAN سیسکو، TAR هماهنگ با معماری میزبان را در Docker بار کنید. در این مثال <code>192.168.88.20</code> آدرس میزبان Linux است. در ACL یا فایروال میزبان، پورت <code>10810</code> را به شبکهٔ مجاز محدود کنید. در فرمان دوم، <code>IMAGE:TAG</code> را با نام و برچسبی که <code>docker load</code> نمایش می‌دهد جایگزین کنید.</p>
-<pre dir="ltr"><code><span class="code-command">docker</span> load <span class="code-option">--input</span> DicodePing-5.1.9-routeros-x86_64.tar
+<pre dir="ltr"><code><span class="code-command">docker</span> load <span class="code-option">--input</span> DicodePing-5.1.91-routeros-x86_64.tar
 <span class="code-command">docker</span> run -d <span class="code-option">--name</span> dicode-fox <span class="code-option">--restart</span> unless-stopped -p 192.168.88.20:10810:10810/tcp -v dicode-fox:/data IMAGE:TAG
 <span class="code-command">docker</span> exec -it dicode-fox dicode-router login
 <span class="code-command">curl</span> <span class="code-option">--proxy</span> socks5h://192.168.88.20:10810 <span class="code-option">--proxy-user</span> YOUR_PROXY_USER https://api.ipify.org</code></pre>

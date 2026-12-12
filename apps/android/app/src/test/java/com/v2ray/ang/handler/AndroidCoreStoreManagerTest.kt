@@ -78,6 +78,8 @@ class AndroidCoreStoreManagerTest {
     fun parsesAppReleasesRespectingDraftAndPrerelease() {
         val json = """
             [
+              {"tag_name": "v0.0.0", "draft": false, "prerelease": false},
+              {"tag_name": "Prerelease-Alpha", "draft": false, "prerelease": true},
               {"tag_name": "v5.2.0-rc.1", "draft": false, "prerelease": true},
               {"tag_name": "v5.3.0", "draft": true, "prerelease": false},
               {"tag_name": "v5.1.9", "draft": false, "prerelease": false},
@@ -90,6 +92,14 @@ class AndroidCoreStoreManagerTest {
 
         val withPre = AndroidCoreStorePolicy.parseAppReleasesJson(json, includePreRelease = true)
         assertEquals("5.2.0-rc.1", withPre?.version)
+
+        assertFalse(AndroidCoreStorePolicy.isValidNonZeroVersion("0.0.0"))
+        assertFalse(AndroidCoreStorePolicy.isValidNonZeroVersion("Prerelease-Alpha"))
+        assertTrue(AndroidCoreStorePolicy.isValidNonZeroVersion("1.19.34"))
+        assertEquals(
+            CoreStoreState.BUNDLED_READY,
+            AndroidCoreStorePolicy.evaluateBundledCoreState(true, "5.1.9", "0.0.0"),
+        )
     }
 
     @Test
@@ -132,10 +142,32 @@ class AndroidCoreStoreManagerTest {
     fun approvedDownloadUrlsRejectInsecureOrUntrustedHosts() {
         assertTrue(AndroidCoreStorePolicy.isApprovedGeoDownloadUrl("https://github.com/FDeghy/Iran-v2ray-rules/releases/latest/download/geoip.dat"))
         assertTrue(AndroidCoreStorePolicy.isApprovedGeoDownloadUrl("https://objects.githubusercontent.com/github-production-release-asset/123"))
+        assertTrue(AndroidCoreStorePolicy.isApprovedGeoDownloadUrl("https://github-releases.githubusercontent.com/123/geoip.dat"))
+        assertTrue(AndroidCoreStorePolicy.isApprovedGeoDownloadUrl("https://media.githubusercontent.com/media/123/geoip.dat"))
         assertFalse(AndroidCoreStorePolicy.isApprovedGeoDownloadUrl("http://github.com/a/b"))
         assertFalse(AndroidCoreStorePolicy.isApprovedGeoDownloadUrl("https://evil.example.com/geoip.dat"))
         assertFalse(AndroidCoreStorePolicy.isApprovedGeoDownloadUrl("https://github.com/a/../b"))
         assertFalse(AndroidCoreStorePolicy.isApprovedGeoDownloadUrl("https://user@github.com/a/b"))
+    }
+
+    @Test
+    fun summarizeUpdatesSurfacesAppUpdateWithoutSplit() {
+        val bundledUpdate = CoreStoreItem(
+            id = "xray",
+            kind = CoreStoreItemKind.BUNDLED_CORE,
+            titleRes = 0,
+            subtitleRes = 0,
+            installedVersion = "5.1.9",
+            latestVersion = "5.1.91",
+            pinnedVersion = "5.1.9",
+            state = CoreStoreState.UPDATE_AVAILABLE,
+        )
+        val summary = AndroidCoreStorePolicy.summarizeUpdates(listOf(bundledUpdate))
+        assertNotNull(summary)
+        assertEquals("5.1.91", summary!!.appUpdateVersion)
+        assertFalse(summary.splitAvailable)
+        assertEquals(1, summary.updatableCount)
+        assertTrue(ReleaseCompatibility.compareVersions("5.1.91", "5.1.9") > 0)
     }
 
     @Test

@@ -64,7 +64,13 @@ fun AboutScreen(
     var showOssDialog by remember { mutableStateOf(false) }
 
     val libVersion = CoreNativeManager.getLibVersion()
-    val versionText = "v${BuildConfig.VERSION_NAME} ($libVersion)"
+        .trim()
+        .takeIf { it.isNotEmpty() && it != "0.0.0" && !it.equals("Unknown", ignoreCase = true) }
+    val versionText = if (libVersion != null && libVersion != BuildConfig.VERSION_NAME) {
+        "v${BuildConfig.VERSION_NAME} ($libVersion)"
+    } else {
+        "v${BuildConfig.VERSION_NAME}"
+    }
     val appIdText = BuildConfig.APPLICATION_ID
 
     Scaffold(

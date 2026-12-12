@@ -1,12 +1,12 @@
 <resources>
     <string name="connection_modules_title">ماژول‌ها</string>
-    <string name="connection_modules_intro">پیش از اتصال ابزارهای موردنیازت را انتخاب کن. پس از تغییر مسدودکننده، دوباره وصل شو.</string>
-    <string name="connection_modules_ad_block_title">مسدودکردن دامنه‌های رایج تبلیغات</string>
-    <string name="connection_modules_ad_block_summary">دامنه‌های منتخب شبکه‌های تبلیغاتی را در مسیرهای داخلی Xray و روباه پس از اتصال مجدد می‌بندد. تبلیغات درون ویدیوی یوتیوب را نمی‌توان با این روش مطمئن حذف کرد؛ دامنه‌های پخش و کانفیگ JSON سفارشی دست‌نخورده می‌مانند.</string>
-    <string name="connection_modules_mock_summary">موقعیت آزمایشی اندروید را برای ۱، ۵ یا ۱۵ دقیقه و تا وقتی پنجره باز است اجرا کنید. قبل از اتصال هم می‌توانید شروع کنید.</string>
-    <string name="connection_modules_save_failed">تنظیم ذخیره نشد. دوباره تلاش کن.</string>
-    <string name="connection_modules_trackers_title">مسدودسازی ردیاب‌های منتخب</string>
-    <string name="connection_modules_trackers_summary">پس از اتصال مجدد، چند دامنهٔ شناخته‌شدهٔ تحلیل رفتار را در مسیرهای مدیریت‌شدهٔ Xray و روباه مسدود می‌کند. همهٔ ردیاب‌ها را پوشش نمی‌دهد و JSON سفارشی را تغییر نمی‌دهد.</string>
-    <string name="connection_modules_udp443_title">مسدودسازی UDP روی پورت ۴۴۳</string>
-    <string name="connection_modules_udp443_summary">برای عیب‌یابی HTTP/3، پس از اتصال مجدد UDP روی پورت ۴۴۳ را در مسیرهای مدیریت‌شدهٔ Xray و روباه می‌بندد. ممکن است روی برنامه‌های وابسته به این پورت اثر بگذارد؛ JSON سفارشی دست‌نخورده می‌ماند.</string>
+    <string name="connection_modules_intro">هر زمان بخواهید ابزارها را روشن یا خاموش کنید. تغییرات بلافاصله ذخیره شده و اتصال فعال را خودکار به‌روزرسانی می‌کنند.</string>
+    <string name="connection_modules_ad_block_title">مسدودکنندهٔ تبلیغات</string>
+    <string name="connection_modules_ad_block_summary">تبلیغات و پاپ‌آپ‌های رایج را می‌بندد تا صفحات سریع‌تر باز شوند و مصرف اینترنت کمتر شود. برای مرور بدون مزاحمت و صرفه‌جویی در حجم اینترنت روشن کنید.</string>
+    <string name="connection_modules_mock_summary">موقعیت GPS گوشی را با کشور آی‌پی VPN هماهنگ کنید یا شهر دلخواه انتخاب کنید. مناسب برنامه‌ها و سایت‌هایی که همزمان موقعیت GPS و آی‌پی را چک می‌کنند.</string>
+    <string name="connection_modules_save_failed">تنظیم ذخیره نشد. دوباره تلاش کنید.</string>
+    <string name="connection_modules_trackers_title">محافظت در برابر ردیاب‌ها</string>
+    <string name="connection_modules_trackers_summary">جلوی سرویس‌های ردیابی و جمع‌آوری آمار را در برنامه‌ها و وب‌سایت‌ها می‌گیرد. برای حریم خصوصی بیشتر در استفادهٔ روزمره روشن کنید.</string>
+    <string name="connection_modules_udp443_title">حالت پایداری اتصال (مسدودسازی QUIC)</string>
+    <string name="connection_modules_udp443_summary">ترافیک UDP پورت ۴۴۳ را می‌بندد تا مرورگرها از مسیر پایدارتر TCP استفاده کنند. اگر صفحات دیر باز می‌شوند یا روی اینترنت شما اختلال UDP وجود دارد روشن کنید.</string>
 </resources>

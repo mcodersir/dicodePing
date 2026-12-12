@@ -113,6 +113,8 @@ object AppConfig {
     const val PREF_TELEGRAM_PROMPT_COUNT = "pref_telegram_prompt_count"
     const val PREF_WHATS_NEW_LAST_SEEN_VERSION = "whats_new_last_seen_version"
     const val PREF_GEO_FILES_SOURCES = "pref_geo_files_sources"
+    const val PREF_AUTO_UPDATE_GEO = "pref_auto_update_geo"
+    const val PREF_APP_FONT_SCALE = "pref_app_font_scale"
 
     /** The exit countries Psiphon last reported it can leave from, ISO codes comma separated; see PsiphonServerList. */
     const val PREF_PSIPHON_REGIONS = "pref_psiphon_regions"
@@ -222,7 +224,8 @@ object AppConfig {
      * PattNG: the server name the MASQUE handshakes of the Aether core put in their ClientHello, unless a profile names
      * another; the core's own default as well. The HTTP host of the CONNECT request stays the core's.
      */
-    const val AETHER_MASQUE_SNI = "www.cloudflare.com"
+    const val AETHER_MASQUE_SNI = "chatgpt.com"
+    val AETHER_MASQUE_SNI_FALLBACKS = listOf("chatgpt.com", "android.chat.openai.com")
 
     /** PattNG: where the Aether core sends the calls to the WARP API, which register and enroll the keys, unless told otherwise. */
     const val AETHER_ENROLL_ADDRESS = "api.cloudflareclient.com"

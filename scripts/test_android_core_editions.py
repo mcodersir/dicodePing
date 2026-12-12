@@ -22,6 +22,9 @@ class AndroidCoreEditions(unittest.TestCase):
         abi = "arm64-v8a"
         self.assertTrue(is_optional_entry(f"lib/{abi}/libsingbox.so", primary=False))
         self.assertFalse(is_optional_entry(f"lib/{abi}/libsingbox.so", primary=True))
+        for ver in ("5.1.9", "5.1.91"):
+            self.assertFalse(is_optional_entry(f"lib/{abi}/libaether.so", primary=True, version=ver))
+            self.assertFalse(is_optional_entry("assets/psiphon_servers.txt", primary=True, version=ver))
 
 
 if __name__ == "__main__":

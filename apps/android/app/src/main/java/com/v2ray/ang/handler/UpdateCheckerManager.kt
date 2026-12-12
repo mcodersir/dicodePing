@@ -13,74 +13,97 @@ import com.v2ray.ang.util.LogUtil
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
+internal object UpdateCheckerPolicy {
+    fun sanitizeVersionTag(tagName: String?): String? {
+        val stripped = tagName?.trim()?.removePrefix("v")?.removePrefix("V")?.trim().orEmpty()
+        return stripped.takeIf { AndroidCoreStorePolicy.isValidNonZeroVersion(it) }
+    }
+
+    fun selectBestRelease(releases: Array<GitHubRelease>?, includePreRelease: Boolean): GitHubRelease? {
+        if (releases == null) return null
+        var best: GitHubRelease? = null
+        var bestVersion: String? = null
+        for (release in releases) {
+            if (release.draft) continue
+            if (!includePreRelease && release.prerelease) continue
+            val version = sanitizeVersionTag(release.tagName) ?: continue
+            if (bestVersion == null || ReleaseCompatibility.compareVersions(version, bestVersion) > 0) {
+                best = release
+                bestVersion = version
+            }
+        }
+        return best
+    }
+
+    fun parseReleaseResponse(responseBody: String, includePreRelease: Boolean): GitHubRelease? {
+        val trimmed = responseBody.trimStart()
+        if (trimmed.startsWith("[")) {
+            return selectBestRelease(
+                JsonUtil.fromJsonSafe(trimmed, Array<GitHubRelease>::class.java),
+                includePreRelease,
+            )
+        }
+        val single = JsonUtil.fromJsonSafe(trimmed, GitHubRelease::class.java) ?: return null
+        if (single.draft) return null
+        if (!includePreRelease && single.prerelease) return null
+        if (sanitizeVersionTag(single.tagName) == null) return null
+        return single
+    }
+}
+
 object UpdateCheckerManager {
+    private fun fetchWithProxyFallback(url: String, userAgent: String): String? {
+        val direct = HttpUtil.getUrlContent(
+            UrlContentRequest(
+                url = url,
+                timeout = 15000,
+                userAgent = userAgent,
+            )
+        )
+        if (!direct.isNullOrEmpty()) return direct
+        val httpPort = SettingsManager.getHttpPort()
+        if (httpPort <= 0) return null
+        return HttpUtil.getUrlContent(
+            UrlContentRequest(
+                url = url,
+                timeout = 15000,
+                httpPort = httpPort,
+                proxyUsername = SettingsManager.getSocksUsername(),
+                proxyPassword = SettingsManager.getSocksPassword(),
+                userAgent = userAgent,
+            )
+        )?.takeIf { it.isNotEmpty() }
+    }
+
     suspend fun checkForUpdate(includePreRelease: Boolean = false): CheckUpdateResult = withContext(Dispatchers.IO) {
-        val url = if (includePreRelease) {
-            "${AppConfig.APP_API_URL}?per_page=20"
+        val userAgent = "DicodePing/${BuildConfig.VERSION_NAME}"
+        val primaryUrl = if (includePreRelease) {
+            "${AppConfig.APP_API_URL}?per_page=10"
         } else {
             AppConfig.APP_API_URL.concatUrl("latest")
         }
 
-        val proxyUsername = SettingsManager.getSocksUsername()
-        val proxyPassword = SettingsManager.getSocksPassword()
-
-        var response = HttpUtil.getUrlContent(
-            UrlContentRequest(
-                url = url,
-                timeout = 15000,
-                userAgent = "DicodePing/${BuildConfig.VERSION_NAME}"
-            )
-        )
-        if (response.isNullOrEmpty()) {
-            val httpPort = SettingsManager.getHttpPort()
-            response = HttpUtil.getUrlContent(
-                UrlContentRequest(
-                    url = url,
-                    timeout = 15000,
-                    httpPort = httpPort,
-                    proxyUsername = proxyUsername,
-                    proxyPassword = proxyPassword,
-                    userAgent = "DicodePing/${BuildConfig.VERSION_NAME}"
-                )
-            )
-        }
+        var response = fetchWithProxyFallback(primaryUrl, userAgent)
+        var latestRelease = response?.let { UpdateCheckerPolicy.parseReleaseResponse(it, includePreRelease) }
 
         // GitHub's `/latest` endpoint intentionally excludes prereleases and can
-        // return 404 while a project is prerelease-only. Fall back to the release
-        // list so the update page remains usable for every DicodePing channel.
-        if (response.isNullOrEmpty() && !includePreRelease) {
-            response = HttpUtil.getUrlContent(
-                UrlContentRequest(
-                    url = "${AppConfig.APP_API_URL}?per_page=20",
-                    timeout = 15000,
-                    httpPort = SettingsManager.getHttpPort(),
-                    proxyUsername = proxyUsername,
-                    proxyPassword = proxyPassword,
-                    userAgent = "DicodePing/${BuildConfig.VERSION_NAME}"
-                )
-            )
-            if (response.isNullOrEmpty()) {
-                throw IllegalStateException("Failed to reach the update service")
-            }
+        // return 404 while a project is prerelease-only (or if `/latest` points to 0.0.0).
+        // Fall back to `/releases?per_page=10` so the update page remains usable.
+        if (latestRelease == null && !includePreRelease) {
+            val fallbackUrl = "${AppConfig.APP_API_URL}?per_page=10"
+            response = fetchWithProxyFallback(fallbackUrl, userAgent)
+            latestRelease = response?.let { UpdateCheckerPolicy.parseReleaseResponse(it, includePreRelease = false) }
         }
 
-        val responseBody = response ?: throw IllegalStateException("Failed to reach the update service")
-        val latestRelease = if (includePreRelease) {
-            JsonUtil.fromJsonSafe(responseBody, Array<GitHubRelease>::class.java)
-                ?.filterNot { it.draft }
-                ?.maxByOrNull { it.publishedAt }
-                ?: throw IllegalStateException("No release found")
-        } else {
-            JsonUtil.fromJsonSafe(responseBody, GitHubRelease::class.java)
-                ?: JsonUtil.fromJsonSafe(responseBody, Array<GitHubRelease>::class.java)
-                    ?.filter { !it.prerelease && !it.draft }
-                    ?.maxByOrNull { it.publishedAt }
+        if (response.isNullOrEmpty() && latestRelease == null) {
+            throw IllegalStateException("Failed to reach the update service")
         }
         if (latestRelease == null) {
             return@withContext CheckUpdateResult(hasUpdate = false)
         }
 
-        val latestVersion = latestRelease.tagName.removePrefix("v")
+        val latestVersion = UpdateCheckerPolicy.sanitizeVersionTag(latestRelease.tagName)
+            ?: return@withContext CheckUpdateResult(hasUpdate = false)
         LogUtil.i(
             AppConfig.TAG,
             "Found new version: $latestVersion (current: ${BuildConfig.VERSION_NAME})"

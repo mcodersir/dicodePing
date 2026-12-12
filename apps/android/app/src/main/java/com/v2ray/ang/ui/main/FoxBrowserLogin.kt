@@ -224,6 +224,7 @@ internal fun FoxBrowserLogin(onDismiss: () -> Unit, onComplete: (String) -> Unit
                             }
                             val documentStart = bridgeSupported && WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)
                             if (documentStart) WebViewCompat.addDocumentStartJavaScript(this, script, setOf("https://accounts.firefox.com"))
+                            com.v2ray.ang.ui.settings.MockGpsWebViewHook.configure(this)
                             webViewClient = object : WebViewClient() {
                                 override fun onRenderProcessGone(view: WebView, detail: RenderProcessGoneDetail): Boolean {
                                     if (view !== browser) return false
@@ -243,12 +244,14 @@ internal fun FoxBrowserLogin(onDismiss: () -> Unit, onComplete: (String) -> Unit
                                 override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean = request.isForMainFrame && !foxAllowedNavigation(request.url)
                                 override fun onPageStarted(view: WebView, url: String?, icon: android.graphics.Bitmap?) {
                                     if (owns(view) && bridgeSupported && !documentStart && foxTrustedOrigin(Uri.parse(url ?: ""))) view.evaluateJavascript(script, null)
+                                    if (owns(view)) com.v2ray.ang.ui.settings.MockGpsWebViewHook.injectIfActive(view)
                                 }
                                 override fun onPageFinished(view: WebView, url: String?) {
                                     if (owns(view) && bridgeSupported && !documentStart && foxTrustedOrigin(Uri.parse(url ?: ""))) {
                                         view.evaluateJavascript(script, null)
                                         if (pendingSession.isNotEmpty()) view.evaluateJavascript("window.__dicodeFoxRestore && window.__dicodeFoxRestore(" + JSONObject.quote(pendingSession) + "," + JSONObject.quote(pendingEmail) + ")", null)
                                     }
+                                    if (owns(view)) com.v2ray.ang.ui.settings.MockGpsWebViewHook.injectIfActive(view)
                                 }
                                 override fun onReceivedError(view: WebView, request: WebResourceRequest, error: android.webkit.WebResourceError) {
                                     mainFrameFailed(view, request)

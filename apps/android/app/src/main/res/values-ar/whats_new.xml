@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="whats_new_title">ما الجديد في %1$s</string>
+    <string name="whats_new_intro">يقدّم الإصدار 5.1.91 تحديثات أكثر موثوقية وتحجيمًا أفضل للخطوط وأدوات خصوصية أقوى:</string>
+    <string name="whats_new_section_features">الميزات الجديدة</string>
+    <string name="whats_new_section_fixes">إصلاحات الأخطاء</string>
+    <string name="whats_new_feature_font_scale">إضافة تحجيم حجم الخط الفوري في إعدادات المظهر دون إعادة تشغيل التطبيق</string>
+    <string name="whats_new_feature_gps_spoof">إضافة تزييف موقع GPS مستمر مع المزامنة التلقائية لعنوان IP الخارجي ودعم WebView</string>
+    <string name="whats_new_feature_modules_live">تطبيق فوري لجميع وحدات الحماية والتوجيه مع إعادة تحميل الاتصال النشط تلقائيًا</string>
+    <string name="whats_new_feature_masque_sni">تحديث SNI الافتراضي لـ Fox MASQUE-H2 إلى chatgpt.com مع بديل تلقائي وتفضيل IPv6</string>
+    <string name="whats_new_fix_updater_fallback">إصلاح موثوقية محدّث التطبيق والنواة عبر البروكسي النشط واستئناف التثبيت تلقائيًا</string>
+    <string name="whats_new_fix_high_font_layout">تحسين التجاوب على الشاشات الضيقة والخطوط الكبيرة لمنع اقتصاص العناوين والملحوظات</string>
+    <string name="whats_new_fix_core_versions">تصفية إصدارات النواة غير الصالحة 0.0.0 وتوسيع نطاق مضيفي تنزيل GitHub الموثوقين</string>
+    <string name="whats_new_fix_bidi_counters">عزل عدادات السرعة وحجم البيانات رقميًا في اللغات من اليمين إلى اليسار لمنع تداخل الوحدات</string>
+    <string name="whats_new_dismiss">حسنًا</string>
+</resources>

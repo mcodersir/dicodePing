@@ -16,7 +16,8 @@ public class EntryHopItem
     public string ScanMode { get; set; } = "balanced";
     public string ObfuscationMode { get; set; } = "default";
     public string PsiphonMode { get; set; } = "auto";
-    public string MasqueSni { get; set; } = "android.chat.openai.com";
+    public string MasqueSni { get; set; } = "chatgpt.com";
+    public string Ipv6Mode { get; set; } = "auto";
     public bool Applies(ProfileItem node) => Enabled && (ProfileId.IsNotEmpty() ? node.IndexId == ProfileId
         : SubscriptionId.IsNotEmpty() ? node.Subid == SubscriptionId : true);
 }

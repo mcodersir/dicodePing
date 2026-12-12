@@ -166,6 +166,7 @@ class RealPingWorkerService(
                 }?.asJsonObject ?: return null
                 proxy.addProperty("tag", "exit-node")
                 val port = CoreNativeManager.openExit(context, json.toString())
+                if (port <= 0) return null
                 return try { scope.ensureActive(); SpeedtestManager.getProxyLocationInfo(port) }
                 finally { CoreNativeManager.closeExit() }
             }
@@ -245,14 +246,14 @@ class RealPingWorkerService(
 
     private suspend fun startSanctionsCheck(guid: String): Triple<Boolean, Int, Int> {
         val config = MmkvManager.decodeServerConfig(guid) ?: return Triple(false, 0, 0)
-        val configResult = CoreConfigManager.getV2rayConfig4Speedtest(context, guid)
-        if (!configResult.status) return Triple(false, 0, 0)
+        val total = SANCTIONS_SERVICES.size
         var passed = 0
         var strictFailed = false
-        RealPingExecutionLimiter.run(if (config.configType == EConfigType.CUSTOM) EConfigType.VLESS else config.configType) {
+
+        suspend fun runBatch(measureUrl: suspend (String) -> Long) {
             SANCTIONS_SERVICES.forEach { service ->
                 job.ensureActive()
-                val delay = measureConfiguration(config.configType, configResult.content, service.url)
+                val delay = runCatching { measureUrl(service.url) }.getOrDefault(-1L)
                 if (delay >= 0L) {
                     passed++
                 } else if (service.strict) {
@@ -260,7 +261,59 @@ class RealPingWorkerService(
                 }
             }
         }
-        val total = SANCTIONS_SERVICES.size
+
+        if (config.configType == EConfigType.AETHER && !com.v2ray.ang.core.CoreConfigContextBuilder.isChained(config)) {
+            val aether = com.v2ray.ang.core.AetherCore.of(config)
+            AetherDelayTester.measureVia(context, guid, aether) { port, _ ->
+                SANCTIONS_SERVICES.forEach { service ->
+                    if (!scope.isActive) return@measureVia -1L
+                    val delay = runCatching { AetherDelayTester.requestDelay(port, service.url) }.getOrDefault(-1L)
+                    if (delay >= 0L) passed++ else if (service.strict) strictFailed = true
+                }
+                if (passed > 0) 1L else -1L
+            }
+        } else {
+            val configResult = CoreConfigManager.getV2rayConfig4Speedtest(context, guid)
+            if (!configResult.status) return Triple(false, 0, total)
+            when {
+                configResult.singBoxConfig != null -> {
+                    RealPingExecutionLimiter.run(config.configType) {
+                        com.v2ray.ang.core.SingBoxProcess(context).use { helper ->
+                            helpers.add(helper); scope.ensureActive()
+                            helper.start(configResult.singBoxConfig, configResult.singBoxPort); scope.ensureActive()
+                            runBatch { url -> AetherDelayTester.requestDelay(configResult.singBoxPort, url) }
+                        }
+                    }
+                }
+                configResult.foxAccountId != null -> {
+                    RealPingExecutionLimiter.run(config.configType) {
+                        com.v2ray.ang.core.FoxProcess(context).use { helper ->
+                            helpers.add(helper); scope.ensureActive()
+                            val port = helper.start(configResult.foxAccountId, configResult.foxCountry, configResult.foxPort)
+                            runBatch { url -> helper.measure(port, url) }
+                        }
+                    }
+                }
+                configResult.aetherCore != null -> {
+                    AetherDelayTester.measureVia(context, guid, configResult.aetherCore, configResult.content) { _, _ ->
+                        SANCTIONS_SERVICES.forEach { service ->
+                            if (!scope.isActive) return@measureVia -1L
+                            val delay = runCatching {
+                                CoreNativeManager.measureOutboundDelay(configResult.content, service.url, batch)
+                            }.getOrDefault(-1L)
+                            if (delay >= 0L) passed++ else if (service.strict) strictFailed = true
+                        }
+                        if (passed > 0) 1L else -1L
+                    }
+                }
+                else -> {
+                    val limiterType = if (config.configType == EConfigType.CUSTOM) EConfigType.VLESS else config.configType
+                    RealPingExecutionLimiter.run(limiterType) {
+                        runBatch { url -> measureConfiguration(config.configType, configResult.content, url) }
+                    }
+                }
+            }
+        }
         // Strict services are the most reliable sanctions indicators; the overall
         // pass ratio must also clear two thirds for an accessible verdict.
         val accessible = !strictFailed && passed * 3 >= total * 2

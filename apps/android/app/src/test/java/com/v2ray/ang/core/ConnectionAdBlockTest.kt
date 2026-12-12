@@ -98,4 +98,38 @@ class ConnectionAdBlockTest {
         assertEquals("192.0.2.1", hosts.get("full:private.example.invalid").asString)
         assertEquals(listOf("0.0.0.0", "::"), hosts.getAsJsonArray("domain:doubleclick.net").map { it.asString })
     }
+
+    @Test fun extraModulesApplyAllRulesAndIpv6QueryStrategyToManagedBridge() {
+        val config = JsonParser.parseString("""{
+            "dns":{"servers":["https://example.invalid/dns-query"]},
+            "outbounds":[{"tag":"proxy","protocol":"socks"},{"tag":"direct","protocol":"freedom"},{"tag":"block","protocol":"blackhole"}],
+            "routing":{"domainStrategy":"AsIs","rules":[{"type":"field","network":"tcp,udp","outboundTag":"proxy"}]}
+        }""").asJsonObject
+        val scope = AndroidManagedModules.Scope(
+            generation = 1L,
+            mode = AndroidManagedModules.Mode.Vpn,
+            path = AndroidManagedModules.PathKind.ManagedFoxBridge,
+            blockRouteAvailable = true,
+        )
+        ConnectionAdBlock.applyExtraModulesToManagedBridge(
+            config,
+            scope,
+            ConnectionAdBlock.ExtraValues(
+                threatProtection = true,
+                ipv6Guard = true,
+                iranRouting = true,
+                lanAccess = true,
+                includeGeoIpIr = true,
+            ),
+            blockTag = "block",
+            directTag = "direct",
+        )
+        val rules = config.getAsJsonObject("routing").getAsJsonArray("rules").map { it.asJsonObject }
+        assertTrue(rules.any { it.get("outboundTag")?.asString == "direct" && it.getAsJsonArray("domain")?.any { d -> d.asString == "domain:ir" } == true })
+        assertTrue(rules.any { it.get("outboundTag")?.asString == "direct" && it.getAsJsonArray("ip")?.any { ip -> ip.asString == "geoip:ir" } == true })
+        assertTrue(rules.any { it.get("outboundTag")?.asString == "direct" && it.getAsJsonArray("ip")?.any { ip -> ip.asString == "192.168.0.0/16" } == true })
+        assertTrue(rules.any { it.get("outboundTag")?.asString == "block" && it.getAsJsonArray("domain")?.any { d -> d.asString == "domain:coinhive.com" } == true })
+        assertTrue(rules.any { it.get("outboundTag")?.asString == "block" && it.getAsJsonArray("ip")?.any { ip -> ip.asString == "::/0" } == true })
+        assertEquals("UseIPv4", config.getAsJsonObject("dns").get("queryStrategy").asString)
+    }
 }

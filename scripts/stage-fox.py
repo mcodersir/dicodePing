@@ -8,7 +8,7 @@ parser.add_argument('--android', action='store_true')
 parser.add_argument('--android9-proof-abi', choices=['arm64-v8a', 'armeabi-v7a', 'x86_64'])
 parser.add_argument('--android-api', type=int)
 parser.add_argument('--abis', nargs='+', choices=['arm64-v8a', 'armeabi-v7a', 'x86_64', 'x86'])
-parser.add_argument('--version', default='5.1.9')
+parser.add_argument('--version', default='5.1.91')
 parser.add_argument('--output', type=pathlib.Path, required=True)
 args = parser.parse_args()
 if args.android9_proof_abi and not args.android:

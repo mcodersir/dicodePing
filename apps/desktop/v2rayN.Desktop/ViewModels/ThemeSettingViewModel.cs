@@ -212,6 +212,11 @@ public partial class ThemeSettingViewModel : MyReactiveObject
     private static void SetBrush(Application app, string key, string color) =>
         app.Resources[key] = new SolidColorBrush(Color.Parse(color));
 
+    private static Style? _fontSizeStyle;
+    private static Style? _fontSizeCaptionStyle;
+    private static Style? _fontSizeDataGridStyle;
+    private static Style? _fontFamilyStyle;
+
     private void ModifyFontSize()
     {
         double size = CurrentFontSize;
@@ -220,35 +225,60 @@ public partial class ThemeSettingViewModel : MyReactiveObject
             return;
         }
 
-        Style style = new(x => Selectors.Or(
+        if (Application.Current is not { } app)
+            return;
+
+        app.Resources["DicodeBaseFontSize"] = size;
+        if (_fontSizeStyle is not null) app.Styles.Remove(_fontSizeStyle);
+        if (_fontSizeCaptionStyle is not null) app.Styles.Remove(_fontSizeCaptionStyle);
+
+        var style = new Style(x => Selectors.Or(
             x.OfType<Button>(),
             x.OfType<TextBox>(),
             x.OfType<TextBlock>(),
             x.OfType<SelectableTextBlock>(),
-            x.OfType<Menu>(),
-            x.OfType<ContextMenu>(),
+            x.OfType<ComboBox>(),
+            x.OfType<ComboBoxItem>(),
+            x.OfType<CheckBox>(),
+            x.OfType<ToggleSwitch>(),
+            x.OfType<TabItem>(),
+            x.OfType<DataGridCell>(),
             x.OfType<DataGridRow>(),
             x.OfType<ListBoxItem>(),
+            x.OfType<MenuItem>(),
+            x.OfType<Menu>(),
+            x.OfType<ContextMenu>(),
             x.OfType<HeaderedContentControl>(),
+            x.OfType<NumericUpDown>(),
             x.OfType<TextEditor>()
         ));
-        style.Add(new Setter()
+        style.Add(new Setter
         {
             Property = TemplatedControl.FontSizeProperty,
             Value = size,
         });
-        Application.Current?.Styles.Add(style);
+        _fontSizeStyle = style;
+        app.Styles.Add(style);
+
+        var captionStyle = new Style(x => x.OfType<TextBlock>().Class("DicodeCaption"));
+        captionStyle.Add(new Setter(TextBlock.FontSizeProperty, Math.Max(9d, size - 3d)));
+        _fontSizeCaptionStyle = captionStyle;
+        app.Styles.Add(captionStyle);
 
         ModifyFontSizeEx(size);
     }
 
     private void ModifyFontSizeEx(double size)
     {
-        //DataGrid
-        var rowHeight = 20 + (size / 2);
+        if (Application.Current is not { } app)
+            return;
+        if (_fontSizeDataGridStyle is not null)
+            app.Styles.Remove(_fontSizeDataGridStyle);
+        var rowHeight = Math.Max(34d, 20d + (size * 1.4d));
         var style = new Style(x => x.OfType<DataGrid>());
         style.Add(new Setter(DataGrid.RowHeightProperty, rowHeight));
-        Application.Current?.Styles.Add(style);
+        _fontSizeDataGridStyle = style;
+        app.Styles.Add(style);
     }
 
     private void ModifyFontFamily()
@@ -257,11 +287,22 @@ public partial class ThemeSettingViewModel : MyReactiveObject
 
         try
         {
-            Style style = new(x => Selectors.Or(
+            if (Application.Current is not { } app)
+                return;
+            if (_fontFamilyStyle is not null)
+                app.Styles.Remove(_fontFamilyStyle);
+            var style = new Style(x => Selectors.Or(
                 x.OfType<Button>(),
                 x.OfType<TextBox>(),
                 x.OfType<TextBlock>(),
                 x.OfType<SelectableTextBlock>(),
+                x.OfType<ComboBox>(),
+                x.OfType<ComboBoxItem>(),
+                x.OfType<CheckBox>(),
+                x.OfType<ToggleSwitch>(),
+                x.OfType<TabItem>(),
+                x.OfType<DataGridCell>(),
+                x.OfType<MenuItem>(),
                 x.OfType<Menu>(),
                 x.OfType<ContextMenu>(),
                 x.OfType<DataGridRow>(),
@@ -270,12 +311,13 @@ public partial class ThemeSettingViewModel : MyReactiveObject
                 x.OfType<WindowNotificationManager>(),
                 x.OfType<TextEditor>()
             ));
-            style.Add(new Setter()
+            style.Add(new Setter
             {
                 Property = TemplatedControl.FontFamilyProperty,
                 Value = new FontFamily(currentFontFamily),
             });
-            Application.Current?.Styles.Add(style);
+            _fontFamilyStyle = style;
+            app.Styles.Add(style);
         }
         catch (Exception ex)
         {

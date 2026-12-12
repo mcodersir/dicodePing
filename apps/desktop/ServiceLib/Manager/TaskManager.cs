@@ -154,7 +154,7 @@ public class TaskManager
             var store = new CoreStoreUpdateService();
             var items = await store.InspectAllAsync(_config, checkRemote: true, _config.CheckUpdateItem.CheckPreReleaseUpdate, CancellationToken.None);
             var coreUpdates = items
-                .Where(x => x.State == CoreStoreState.UpdateAvailable)
+                .Where(x => !x.IsGeo && x.State == CoreStoreState.UpdateAvailable)
                 .Select(x => $"{x.TitleEn} ({x.InstalledVersion} -> {x.LatestVersion})")
                 .ToList();
             if (coreUpdates.Count > 0)

@@ -60,12 +60,22 @@ object CoreNativeManager {
      * @return Version string of the V2Ray core
      */
     fun getLibVersion(): String {
-        return try {
+        val raw = try {
             Libv2ray.checkVersionX()
         } catch (e: Exception) {
             LogUtil.e(AppConfig.TAG, "Failed to check V2Ray version", e)
-            "Unknown"
+            ""
         }
+        return sanitizeLibVersion(raw)
+    }
+
+    internal fun sanitizeLibVersion(raw: String?): String {
+        val trimmed = raw?.trim().orEmpty()
+        if (trimmed.isBlank() || trimmed.equals("Unknown", ignoreCase = true)) {
+            return com.v2ray.ang.BuildConfig.VERSION_NAME
+        }
+        val digits = Regex("\\d+").findAll(trimmed).mapNotNull { it.value.toIntOrNull() }.toList()
+        return if (digits.isNotEmpty() && digits.any { it > 0 }) trimmed else com.v2ray.ang.BuildConfig.VERSION_NAME
     }
 
     /**

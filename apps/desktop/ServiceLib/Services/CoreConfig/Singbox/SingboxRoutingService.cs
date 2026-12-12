@@ -73,12 +73,13 @@ public partial class CoreConfigSingboxService
                 // the tunnel is unreliable on many networks and a broken QUIC session
                 // surfaces as ERR_QUIC_PROTOCOL_ERROR in the browser. Reject it so
                 // clients fall back to TCP/TLS, which the tunnel carries reliably.
-                _coreConfig.route.rules.Add(new()
+                _managedUdp443Rule = new Rule4Sbox
                 {
                     port = [443],
                     network = ["udp"],
                     action = "reject",
-                });
+                };
+                _coreConfig.route.rules.Add(_managedUdp443Rule);
 
                 var lstDirectExe = BuildRoutingDirectExe();
                 if (lstDirectExe.Count > 0)
@@ -277,17 +278,24 @@ public partial class CoreConfigSingboxService
                 _coreConfig.route.rules.Add(resolveRule);
             }
 
-            manager.Materialize(DesktopConnectionModule.Tracking, modules.Tracking &&
-                    ManagedConnectionAdBlock.HasRemaining(filterExceptions, tracking: true), () => new Rule4Sbox()
+            var hasTrackingDomains = modules.Tracking && ManagedConnectionAdBlock.HasRemaining(filterExceptions, tracking: true);
+            if (DesktopModuleManager.FromGeneration(context).Evaluate(DesktopConnectionModule.Tracking) ==
+                DesktopModuleCompatibility.Supported)
+                _trackingConfiguration = !modules.Tracking ? DesktopManagedFilterConfiguration.NotRequested :
+                    !hasTrackingDomains ? DesktopManagedFilterConfiguration.AllFamiliesExcepted : DesktopManagedFilterConfiguration.Unknown;
+            manager.Materialize(DesktopConnectionModule.Tracking, hasTrackingDomains, () => _managedTrackingRule = new Rule4Sbox()
                 {
                     domain_regex = ManagedConnectionAdBlock.SingboxTrackingDomains(filterExceptions),
                     action = "reject",
                 }, _coreConfig.route.rules);
+            if (!modules.Udp443 && !context.IsTunEnabled && DesktopModuleManager.FromGeneration(context).Evaluate(DesktopConnectionModule.Udp443) ==
+                DesktopModuleCompatibility.Supported)
+                _udp443Configuration = DesktopManagedFilterConfiguration.NotRequested;
             manager.Materialize(DesktopConnectionModule.Udp443, modules.Udp443 && !_coreConfig.route.rules.Any(rule =>
                 rule.network is ["udp"] && rule.port is [443] && rule.action == "reject" &&
                 rule.inbound is not { Count: > 0 } && rule.domain is not { Count: > 0 } &&
                 rule.domain_suffix is not { Count: > 0 } && rule.domain_regex is not { Count: > 0 }),
-                () => new Rule4Sbox { network = ["udp"], port = [443], action = "reject" }, _coreConfig.route.rules);
+                () => _managedUdp443Rule = new Rule4Sbox { network = ["udp"], port = [443], action = "reject" }, _coreConfig.route.rules);
 
             var isManagedFox = DesktopModuleManager.IsManagedFox(context.Node);
             if (isManagedFox && domainFilterMode != "only")
@@ -327,8 +335,12 @@ public partial class CoreConfigSingboxService
                     }
                 }
             }
-            manager.Materialize(DesktopConnectionModule.Advertising, modules.Advertising &&
-                    ManagedConnectionAdBlock.HasRemaining(filterExceptions, tracking: false), () => new Rule4Sbox()
+            var hasAdvertisingDomains = modules.Advertising && ManagedConnectionAdBlock.HasRemaining(filterExceptions, tracking: false);
+            if (DesktopModuleManager.FromGeneration(context).Evaluate(DesktopConnectionModule.Advertising) ==
+                DesktopModuleCompatibility.Supported)
+                _advertisingConfiguration = !modules.Advertising ? DesktopManagedFilterConfiguration.NotRequested :
+                    !hasAdvertisingDomains ? DesktopManagedFilterConfiguration.AllFamiliesExcepted : DesktopManagedFilterConfiguration.Unknown;
+            manager.Materialize(DesktopConnectionModule.Advertising, hasAdvertisingDomains, () => _managedAdvertisingRule = new Rule4Sbox()
                 {
                     domain_regex = ManagedConnectionAdBlock.SingboxDomains(filterExceptions),
                     action = "reject",

@@ -95,6 +95,37 @@ object CoreConfigManager {
             if (takesExitNodeName(dependency, configContext.resolvedOutbounds)) return exitNodeNameFailure(context, guid)
             val v2rayConfig = buildUnifiedConfig(configContext)
             if (lacksMainOutbound(v2rayConfig)) return mainOutboundFailure(context, guid)
+            val geoIpPresent = runCatching {
+                java.io.File(Utils.userAssetPath(context), AppConfig.GEOIP_DAT).let { it.isFile && it.length() > 1024L }
+            }.getOrDefault(false)
+            val extraModules = ConnectionAdBlock.ExtraValues(
+                threatProtection = MmkvManager.decodeSettingsBool(ConnectionAdBlock.THREAT_SETTING, false),
+                ipv6Guard = MmkvManager.decodeSettingsBool(ConnectionAdBlock.IPV6_GUARD_SETTING, false),
+                iranRouting = MmkvManager.decodeSettingsBool(ConnectionAdBlock.IRAN_ROUTING_SETTING, false),
+                lanAccess = MmkvManager.decodeSettingsBool(ConnectionAdBlock.LAN_ACCESS_SETTING, false),
+                includeGeoIpIr = geoIpPresent,
+            )
+            if ((launch.modules?.values?.let { it.ads || it.trackers || it.udp443 } == true ||
+                    extraModules.threatProtection || extraModules.ipv6Guard) &&
+                v2rayConfig.outbounds.none { it.tag == AppConfig.TAG_BLOCKED }
+            ) {
+                v2rayConfig.outbounds.add(
+                    com.v2ray.ang.dto.V2rayConfig.OutboundBean(
+                        protocol = "blackhole",
+                        tag = AppConfig.TAG_BLOCKED,
+                    )
+                )
+            }
+            if ((extraModules.iranRouting || extraModules.lanAccess) &&
+                v2rayConfig.outbounds.none { it.tag == AppConfig.TAG_DIRECT }
+            ) {
+                v2rayConfig.outbounds.add(
+                    com.v2ray.ang.dto.V2rayConfig.OutboundBean(
+                        protocol = AppConfig.PROTOCOL_FREEDOM,
+                        tag = AppConfig.TAG_DIRECT,
+                    )
+                )
+            }
             val hasBlockRoute = ownsBlackhole(v2rayConfig)
             val runtimeScope = moduleRuntimeScope(AndroidManagedModules.PathKind.GeneratedXray, hasBlockRoute,
                 actualMode = smartMode).copy(diagnosticPathAvailable = smartMode != null &&
@@ -124,12 +155,7 @@ object CoreConfigManager {
             ConnectionAdBlock.applyExtraModulesToGeneratedXray(
                 v2rayConfig,
                 runtimeScope,
-                ConnectionAdBlock.ExtraValues(
-                    threatProtection = MmkvManager.decodeSettingsBool(ConnectionAdBlock.THREAT_SETTING, false),
-                    ipv6Guard = MmkvManager.decodeSettingsBool(ConnectionAdBlock.IPV6_GUARD_SETTING, false),
-                    iranRouting = MmkvManager.decodeSettingsBool(ConnectionAdBlock.IRAN_ROUTING_SETTING, false),
-                    lanAccess = MmkvManager.decodeSettingsBool(ConnectionAdBlock.LAN_ACCESS_SETTING, false),
-                ),
+                extraModules,
             )
             unbuiltRoutingTarget(v2rayConfig)?.let { return routingTargetFailure(context, guid, it) }
             unbuiltGroupFallback(v2rayConfig)?.let { return groupFallbackFailure(context, guid, it) }
@@ -301,6 +327,9 @@ object CoreConfigManager {
             val snapshot = checkNotNull(modules)
             val applied = AndroidModuleRuntimePolicy.managedFoxCopy(scope, snapshot, json, AppConfig.TAG_BLOCKED)
             if (applied != null) json = applied.config
+            val geoIpPresent = runCatching {
+                java.io.File(Utils.userAssetPath(context), AppConfig.GEOIP_DAT).let { it.isFile && it.length() > 1024L }
+            }.getOrDefault(false)
             ConnectionAdBlock.applyExtraModulesToManagedBridge(
                 json,
                 scope,
@@ -309,6 +338,7 @@ object CoreConfigManager {
                     ipv6Guard = MmkvManager.decodeSettingsBool(ConnectionAdBlock.IPV6_GUARD_SETTING, false),
                     iranRouting = MmkvManager.decodeSettingsBool(ConnectionAdBlock.IRAN_ROUTING_SETTING, false),
                     lanAccess = MmkvManager.decodeSettingsBool(ConnectionAdBlock.LAN_ACCESS_SETTING, false),
+                    includeGeoIpIr = geoIpPresent,
                 ),
             )
             if (actualMode != null) result.moduleRuntimeEvidence =

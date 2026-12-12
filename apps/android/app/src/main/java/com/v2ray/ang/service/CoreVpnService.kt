@@ -274,7 +274,8 @@ class CoreVpnService : VpnService(), ServiceControl {
             .maxByOrNull { (_, caps) -> if (caps.hasCapability(android.net.NetworkCapabilities.NET_CAPABILITY_VALIDATED)) 1 else 0 }?.first
         if (carrier != null) builder.setUnderlyingNetworks(arrayOf(carrier))
         val vpnConfig = SettingsManager.getCurrentVpnInterfaceAddressConfig()
-        val bypassLan = SettingsManager.routingRulesetsBypassLan()
+        val bypassLan = SettingsManager.routingRulesetsBypassLan() ||
+            MmkvManager.decodeSettingsBool(com.v2ray.ang.core.ConnectionAdBlock.LAN_ACCESS_SETTING, false)
 
         // Configure IPv4 settings
         val fox = com.v2ray.ang.core.FoxAccounts.resolveProfile(this, MmkvManager.getSelectServer()?.let { MmkvManager.decodeServerConfig(it) }) != null

@@ -33,6 +33,7 @@ import com.v2ray.ang.core.AndroidSmartRoutePolicy
 import com.v2ray.ang.core.AndroidSmartRuntime514
 import com.v2ray.ang.core.AndroidSmartEnginePlanner.Profile
 import com.v2ray.ang.core.ConnectionAdBlock
+import com.v2ray.ang.core.LauncherManager
 import com.v2ray.ang.core.ModulePreferenceRecord
 import com.v2ray.ang.enums.EConfigType
 import com.v2ray.ang.handler.MmkvManager
@@ -132,6 +133,7 @@ class ModulesActivity : BaseComponentActivity() {
                     }
                     smartUndo = updated
                     smartMessage = if (updated != null) R.string.smart_apply_saved else R.string.smart_apply_stale
+                    if (updated != null) LauncherManager.restartService(this@ModulesActivity)
                     refreshSmart()
                 } finally {
                     saving = false
@@ -151,6 +153,7 @@ class ModulesActivity : BaseComponentActivity() {
                     }
                     if (removed) smartUndo = null
                     smartMessage = if (removed) R.string.smart_route_removal_done else R.string.smart_apply_stale
+                    if (removed) LauncherManager.restartService(this@ModulesActivity)
                     refreshSmart()
                 } finally {
                     saving = false
@@ -169,6 +172,7 @@ class ModulesActivity : BaseComponentActivity() {
                     }
                     smartUndo = null
                     smartMessage = if (restored) R.string.smart_apply_undone else R.string.smart_apply_stale
+                    if (restored) LauncherManager.restartService(this@ModulesActivity)
                     refreshSmart()
                 } finally {
                     saving = false
@@ -199,6 +203,9 @@ class ModulesActivity : BaseComponentActivity() {
                     undo = updated?.takeIf { it != expected }?.let { expected to it }
                     snapshot = updated ?: withContext(Dispatchers.IO) { MmkvManager.readModulePreferences(300) }
                     smartUndo = null
+                    if (updated != null && row.module != Module.PostConnectCheck) {
+                        LauncherManager.restartService(this@ModulesActivity)
+                    }
                     refreshSmart()
                 } finally {
                     saving = false
@@ -217,6 +224,7 @@ class ModulesActivity : BaseComponentActivity() {
                     saveFailed = restored == null
                     snapshot = restored ?: withContext(Dispatchers.IO) { MmkvManager.readModulePreferences(300) }
                     smartUndo = null
+                    if (restored != null) LauncherManager.restartService(this@ModulesActivity)
                     refreshSmart()
                 } finally {
                     saving = false
@@ -405,6 +413,7 @@ class ModulesActivity : BaseComponentActivity() {
                             ExtraModuleSwitchCard(row, extraStates[row.key] == true, !saving) { enabled ->
                                 MmkvManager.encodeSettings(row.key, enabled)
                                 extraStates = extraStates + (row.key to enabled)
+                                LauncherManager.restartService(this@ModulesActivity)
                             }
                         }
                     }
@@ -418,6 +427,7 @@ class ModulesActivity : BaseComponentActivity() {
                         ExtraModuleSwitchCard(row, extraStates[row.key] == true, !saving) { enabled ->
                             MmkvManager.encodeSettings(row.key, enabled)
                             extraStates = extraStates + (row.key to enabled)
+                            LauncherManager.restartService(this@ModulesActivity)
                         }
                     }
                 }
@@ -621,12 +631,12 @@ private fun ExtraModuleSwitchCard(row: ExtraModuleRow, checked: Boolean, enabled
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Icon(painterResource(row.icon), contentDescription = null, modifier = Modifier.size(20.dp))
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                 Text(stringResource(row.title), style = MaterialTheme.typography.titleMedium)
                 Text(stringResource(row.summary), style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2)
+                    color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Text(savedLabel + " · " + stringResource(R.string.module_manager_next_connection),
-                    style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             Switch(checked = checked, onCheckedChange = null, enabled = enabled, colors = appSwitchColors(SwitchDefaults.colors()))
         }

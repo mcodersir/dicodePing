@@ -181,7 +181,7 @@
     <value>Keamanan</value>
   </data>
   <data name="LvPort" xml:space="preserve">
-    <value>Port</value>
+    <value>Nomor Port</value>
   </data>
   <data name="LvServiceType" xml:space="preserve">
     <value>Tipe</value>
@@ -202,7 +202,7 @@
     <value>Total lalu lintas unggah</value>
   </data>
   <data name="LvTransportProtocol" xml:space="preserve">
-    <value>Transport</value>
+    <value>Protokol Transpor</value>
   </data>
   <data name="MsgDownloadV2rayCoreSuccessfully" xml:space="preserve">
     <value>Core berhasil diunduh</value>
@@ -562,7 +562,7 @@
     <value>Urutan</value>
   </data>
   <data name="LvUserAgent" xml:space="preserve">
-    <value>User Agent</value>
+    <value>Agen Pengguna</value>
   </data>
   <data name="TbCancel" xml:space="preserve">
     <value>Batal</value>
@@ -571,7 +571,7 @@
     <value>Konfirmasi</value>
   </data>
   <data name="GbTransport" xml:space="preserve">
-    <value>Transport</value>
+    <value>Transpor</value>
   </data>
   <data name="TbAddress" xml:space="preserve">
     <value>Alamat</value>
@@ -583,10 +583,10 @@
     <value>ALPN</value>
   </data>
   <data name="TbAlterId" xml:space="preserve">
-    <value>Alter ID</value>
+    <value>ID Alter</value>
   </data>
   <data name="TbCipherSuites" xml:space="preserve">
-    <value>Cipher Suites</value>
+    <value>Suite Sandi</value>
   </data>
   <data name="TbDialMode" xml:space="preserve">
     <value>dialMode</value>
@@ -607,10 +607,10 @@
     <value>Protokol transport (network)</value>
   </data>
   <data name="TbPath" xml:space="preserve">
-    <value>Path</value>
+    <value>Jalur (Path)</value>
   </data>
   <data name="TbPort" xml:space="preserve">
-    <value>Port</value>
+    <value>Nomor Port</value>
   </data>
   <data name="TbRemarks" xml:space="preserve">
     <value>Alias (keterangan)</value>
@@ -622,7 +622,7 @@
     <value>SNI</value>
   </data>
   <data name="TbStreamSecurity" xml:space="preserve">
-    <value>TLS</value>
+    <value>Keamanan TLS</value>
   </data>
   <data name="TipNetwork" xml:space="preserve">
     <value>*Nilai default raw</value>
@@ -631,7 +631,7 @@
     <value>Tipe Core</value>
   </data>
   <data name="TbFlow5" xml:space="preserve">
-    <value>Flow</value>
+    <value>Aliran (Flow)</value>
   </data>
   <data name="TbGUID" xml:space="preserve">
     <value>Buat</value>
@@ -736,7 +736,7 @@
     <value>Aktifkan Sniffing</value>
   </data>
   <data name="TbSettingsSocksPort" xml:space="preserve">
-    <value>Mixed Port</value>
+    <value>Port Campuran</value>
   </data>
   <data name="TbSettingsStartBoot" xml:space="preserve">
     <value>Jalankan saat boot</value>
@@ -775,7 +775,7 @@
     <value>Jangan ubah proxy sistem</value>
   </data>
   <data name="TbReset" xml:space="preserve">
-    <value>Reset</value>
+    <value>Atur Ulang</value>
   </data>
   <data name="TbSetSystemProxy" xml:space="preserve">
     <value>Atur proxy sistem</value>
@@ -979,10 +979,10 @@
     <value>Geser naik/turun</value>
   </data>
   <data name="TbPublicKey" xml:space="preserve">
-    <value>Public Key</value>
+    <value>Kunci Publik</value>
   </data>
   <data name="TbShortId" xml:space="preserve">
-    <value>Short Id</value>
+    <value>ID Pendek</value>
   </data>
   <data name="TbSpiderX" xml:space="preserve">
     <value>Spider X</value>
@@ -1048,7 +1048,7 @@
     <value>IP atau IP CIDR</value>
   </data>
   <data name="TbRoutingRuleDomain" xml:space="preserve">
-    <value>Domain</value>
+    <value>Nama Domain</value>
   </data>
   <data name="menuAddHysteria2Server" xml:space="preserve">
     <value>Tambah [Hysteria2]</value>
@@ -1075,13 +1075,13 @@
     <value>Pastikan keterangan konfigurasi ada dan unik.</value>
   </data>
   <data name="TbSettingsTunAutoRoute" xml:space="preserve">
-    <value>Auto Route</value>
+    <value>Rute Otomatis</value>
   </data>
   <data name="TbSettingsTunStrictRoute" xml:space="preserve">
-    <value>Strict Route</value>
+    <value>Rute Ketat</value>
   </data>
   <data name="TbSettingsTunStack" xml:space="preserve">
-    <value>Stack</value>
+    <value>Tumpukan (Stack)</value>
   </data>
   <data name="TbMtu" xml:space="preserve">
     <value>MTU</value>
@@ -1093,10 +1093,10 @@
     <value>Tambah [WireGuard]</value>
   </data>
   <data name="TbPrivateKey" xml:space="preserve">
-    <value>Private Key</value>
+    <value>Kunci Privat</value>
   </data>
   <data name="TbReserved" xml:space="preserve">
-    <value>Reserved</value>
+    <value>Dicadangkan</value>
   </data>
   <data name="TbLocalAddress" xml:space="preserve">
     <value>Alamat (IPv4, IPv6)</value>
@@ -1117,7 +1117,7 @@
     <value>Menghentikan pengujian...</value>
   </data>
   <data name="TransportRequestHostTip5" xml:space="preserve">
-    <value>gRPC Authority</value>
+    <value>Otoritas gRPC</value>
   </data>
   <data name="menuAddHttpServer" xml:space="preserve">
     <value>Tambah [HTTP]</value>
@@ -1150,7 +1150,7 @@
     <value>Maks jumlah split (0 = unlimited, 0-10000). Hanya Xray-core. Kosong = default.</value>
   </data>
   <data name="TbSettingsFragmentFallbackDelay" xml:space="preserve">
-    <value>Fallback Delay</value>
+    <value>Tunda Fallback</value>
   </data>
   <data name="TbSettingsFragmentFallbackDelayTip" xml:space="preserve">
     <value>Delay fallback untuk TLS fragment. Hanya sing-box. Kosong = default.</value>
@@ -1174,10 +1174,10 @@
     <value>Pengurutan</value>
   </data>
   <data name="TbSortingChain" xml:space="preserve">
-    <value>Chain</value>
+    <value>Rantai</value>
   </data>
   <data name="TbSortingDefault" xml:space="preserve">
-    <value>Default</value>
+    <value>Bawaan</value>
   </data>
   <data name="TbSortingDelay" xml:space="preserve">
     <value>Latensi</value>
@@ -1189,7 +1189,7 @@
     <value>Lalu lintas unduh</value>
   </data>
   <data name="TbSortingHost" xml:space="preserve">
-    <value>Host</value>
+    <value>Nama Host</value>
   </data>
   <data name="TbSortingName" xml:space="preserve">
     <value>Nama</value>
@@ -1228,7 +1228,7 @@
     <value>Langsung</value>
   </data>
   <data name="menuModeGlobal" xml:space="preserve">
-    <value>Global</value>
+    <value>Global (Semua Lalu Lintas)</value>
   </data>
   <data name="menuModeNothing" xml:space="preserve">
     <value>Jangan ubah</value>
@@ -1291,7 +1291,7 @@
     <value>Lokal</value>
   </data>
   <data name="menuRemoteBackupAndRestore" xml:space="preserve">
-    <value>Remote (WebDAV)</value>
+    <value>Jarak Jauh (WebDAV)</value>
   </data>
   <data name="LvWebDavUrl" xml:space="preserve">
     <value>URL WebDAV</value>
@@ -1333,7 +1333,7 @@
     <value>Pengaturan preset regional</value>
   </data>
   <data name="menuRegionalPresetsDefault" xml:space="preserve">
-    <value>Default</value>
+    <value>Bawaan</value>
   </data>
   <data name="menuRegionalPresetsRussia" xml:space="preserve">
     <value>Rusia</value>
@@ -1516,16 +1516,16 @@
     <value>Pilih profil</value>
   </data>
   <data name="TbFakeIPTips" xml:space="preserve">
-    <value>Applies globally by default, and built-in FakeIP filtering is only built into sing-box.</value>
+    <value>Berlaku secara global secara default, dan penyaringan FakeIP bawaan hanya tersedia di sing-box.</value>
   </data>
   <data name="PleaseAddAtLeastOneServer" xml:space="preserve">
     <value>Silakan tambahkan setidaknya satu konfigurasi.</value>
   </data>
   <data name="TbConfigTypePolicyGroup" xml:space="preserve">
-    <value>Policy Group</value>
+    <value>Grup Kebijakan</value>
   </data>
   <data name="TbConfigTypeProxyChain" xml:space="preserve">
-    <value>Proxy Chain</value>
+    <value>Rantai Proksi</value>
   </data>
   <data name="TbLeastPing" xml:space="preserve">
     <value>Latensi terendah</value>
@@ -1534,7 +1534,7 @@
     <value>Acak</value>
   </data>
   <data name="TbRoundRobin" xml:space="preserve">
-    <value>Round Robin</value>
+    <value>Bergiliran (Round Robin)</value>
   </data>
   <data name="TbLeastLoad" xml:space="preserve">
     <value>Paling stabil</value>
@@ -1585,7 +1585,7 @@
     <value>Tipe aturan</value>
   </data>
   <data name="TbBootstrapDNS" xml:space="preserve">
-    <value>Bootstrap DNS</value>
+    <value>DNS Bootstrap</value>
   </data>
   <data name="TbBootstrapDNSTips" xml:space="preserve">
     <value>Untuk me-resolve domain server DNS, diperlukan alamat IP.</value>
@@ -1597,7 +1597,7 @@
     <value>Tambahkan otomatis konfigurasi yang difilter dari grup langganan</value>
   </data>
   <data name="TbCertPinning" xml:space="preserve">
-    <value>Certificate Pinning</value>
+    <value>Penyematan Sertifikat</value>
   </data>
   <data name="TbCertPinningTips" xml:space="preserve">
     <value>Sertifikat yang dipin (isi salah satu)
@@ -1636,7 +1636,7 @@ Tindakan "Ambil sertifikat" mungkin gagal jika sertifikat self-signed digunakan 
     <value>EchConfigList</value>
   </data>
   <data name="TbVerifyPeerCertByName" xml:space="preserve">
-    <value>Verifikasi sertifikat peer berdasarkan nama</value>
+    <value>Verifikasi Sertifikat Peer berdasarkan Nama</value>
   </data>
   <data name="TbFullCertTips" xml:space="preserve">
     <value>Sertifikat lengkap (rantai), format PEM</value>
@@ -1726,16 +1726,16 @@ Tindakan "Ambil sertifikat" mungkin gagal jika sertifikat self-signed digunakan 
     <value>Tempel</value>
   </data>
   <data name="menuEditFormat" xml:space="preserve">
-    <value>Format</value>
+    <value>Format JSON</value>
   </data>
   <data name="TbUot" xml:space="preserve">
-    <value>UDP over TCP</value>
+    <value>UDP melalui TCP</value>
   </data>
   <data name="menuAddNaiveServer" xml:space="preserve">
     <value>Tambah [NaïveProxy]</value>
   </data>
   <data name="TbInsecureConcurrency" xml:space="preserve">
-    <value>Insecure Concurrency</value>
+    <value>Konkurensi Tidak Aman</value>
   </data>
   <data name="TbUsername" xml:space="preserve">
     <value>Nama pengguna</value>
@@ -1744,16 +1744,16 @@ Tindakan "Ambil sertifikat" mungkin gagal jika sertifikat self-signed digunakan 
     <value>Kebijakan routing ICMP</value>
   </data>
   <data name="TbLegacyProtect" xml:space="preserve">
-    <value>Legacy TUN Protect</value>
+    <value>Perlindungan TUN Lama</value>
   </data>
   <data name="TbCamouflageDomain" xml:space="preserve">
     <value>Domain kamuflase</value>
   </data>
   <data name="TbHost" xml:space="preserve">
-    <value>Host</value>
+    <value>Nama Host</value>
   </data>
   <data name="TransportExtra" xml:space="preserve">
-    <value>XHTTP Extra</value>
+    <value>Ekstra XHTTP</value>
   </data>
   <data name="menuUdpTestServer" xml:space="preserve">
     <value>Uji latensi UDP konfigurasi</value>
@@ -1768,7 +1768,7 @@ Tindakan "Ambil sertifikat" mungkin gagal jika sertifikat self-signed digunakan 
     <value>Untuk lingkungan multi-antarmuka, masukkan alamat IPv4 mesin lokal.</value>
   </data>
   <data name="TbSettingsBindInterface" xml:space="preserve">
-    <value>Bind Interface</value>
+    <value>Ikat Antarmuka</value>
   </data>
   <data name="TbSettingsBindInterfaceTip" xml:space="preserve">
     <value>Untuk lingkungan multi-antarmuka, masukkan nama antarmuka yang akan diikat. Hanya berlaku di Windows atau mode TUN.</value>
@@ -1795,13 +1795,13 @@ Tindakan "Ambil sertifikat" mungkin gagal jika sertifikat self-signed digunakan 
     <value>Pembaruan baru</value>
   </data>
   <data name="MsgAllowInsecureDeprecated" xml:space="preserve">
-    <value>Peringatan: Xray akan menonaktifkan allowInsecure (lewati verifikasi sertifikat) pada Agustus 2026. Silakan beralih ke pinnedPeerCertSha256 (sidik jari sertifikat tetap) sesegera mungkin. allowInsecure tidak dapat digunakan setelah masa berlakunya berakhir.</value>
+    <value>Node saat ini menggunakan koneksi tanpa enkripsi, sehingga komunikasi Anda dapat dipantau langsung oleh perantara jaringan. Demi keamanan, node jenis ini tidak dapat terhubung melalui Xray-core versi 26.2.6 atau lebih baru. Jika ini node buatan sendiri, aktifkan TLS atau enkripsi aman lainnya, atau sematkan sertifikat dengan pinSHA256. Jika dari penyedia layanan, hubungi penyedia untuk pembaruan atau beralih ke penyedia yang mengutamakan keamanan. Info lebih lanjut: https://github.com/mcodersir/dicodePing.</value>
   </data>
   <data name="TbRouteExcludeAddress" xml:space="preserve">
-    <value>Alamat pengecualian rute</value>
+    <value>Alamat Pengecualian Rute</value>
   </data>
   <data name="TbRouteExcludeAddressTip" xml:space="preserve">
-    <value>Pisahkan dengan koma (,).</value>
+    <value>Gunakan koma (,) untuk memisahkan.</value>
   </data>
   <data name="MsgTunRouteExcludeInvalidAddress" xml:space="preserve">
     <value>Alamat tidak valid dalam daftar pengecualian rute TUN: {0}</value>
@@ -1810,10 +1810,10 @@ Tindakan "Ambil sertifikat" mungkin gagal jika sertifikat self-signed digunakan 
     <value>Konflik antara {0} dan {1}</value>
   </data>
   <data name="TbEnableFinalFragment" xml:space="preserve">
-    <value>Aktifkan Final Fragment</value>
+    <value>Aktifkan Fragmen Akhir</value>
   </data>
   <data name="TbEnableFinalFragmentTip" xml:space="preserve">
-    <value>Memecah bagian akhir paket menjadi fragmen yang lebih kecil. Hal ini dapat memengaruhi throughput dan latensi.</value>
+    <value>Memecah bagian akhir paket menjadi fragmen yang lebih kecil. Ini dapat memengaruhi throughput dan latensi.</value>
   </data>
   <data name="TbEchOutbound" xml:space="preserve">
     <value>EchOutbound</value>
@@ -1827,28 +1827,758 @@ Tindakan "Ambil sertifikat" mungkin gagal jika sertifikat self-signed digunakan 
   <data name="MsgEchOutboundTagConflict" xml:space="preserve">
     <value>Tag "{0}" pada EchOutbound sudah digunakan oleh outbound lain</value>
   </data>
-<data name="DicodeAutoPrepare" xml:space="preserve"><value>Automatically test and sort the enabled default subscription</value></data>
-<data name="DicodePreparing" xml:space="preserve"><value>Preparing your fastest routes</value></data>
-<data name="DicodePreparationHint" xml:space="preserve"><value>Real latency and location checks run before Home opens. You can skip; completed results are kept.</value></data>
-<data name="DicodeSkipPreparation" xml:space="preserve"><value>Skip and open Home</value></data>
-<data name="DicodeNoReachable" xml:space="preserve"><value>No reachable server was measured. Refresh or test again.</value></data>
-<data name="DicodeEntryTitle" xml:space="preserve"><value>Entry hop</value></data>
-<data name="DicodeEntryEnable" xml:space="preserve"><value>Enable entry hop</value></data>
-<data name="DicodeEntryExternal" xml:space="preserve"><value>Existing local SOCKS proxy</value></data>
-<data name="DicodeEntryProfile" xml:space="preserve"><value>Selected profile</value></data>
-<data name="DicodeEntrySubscription" xml:space="preserve"><value>Selected subscription</value></data>
-<data name="DicodeEntryAll" xml:space="preserve"><value>All profiles</value></data>
-<data name="DicodeEntryFirst" xml:space="preserve"><value>First reachable transport</value></data>
-<data name="DicodeEntryBest" xml:space="preserve"><value>Best available transport</value></data>
-<data name="DicodeEntryRescan" xml:space="preserve"><value>Rescan transports</value></data>
-<data name="DicodeEntryReady" xml:space="preserve"><value>Real traffic verified</value></data>
-<data name="DicodeEntryPort" xml:space="preserve"><value>Local SOCKS port</value></data>
-<data name="DicodeEntryHint" xml:space="preserve"><value>Aether/Psiphon is the first hop before your selected route. HTTP/3, HTTP/2 and WireGuard are tested through SOCKS with time limits. The winner is saved per network. Tor needs a locally installed Tor client. UDP support depends on the helper. Logs are in Reports.</value></data>
-<data name="DicodeEntryFailed" xml:space="preserve"><value>Entry hop failed. See Reports; no direct fallback is used.</value></data>
-<data name="DicodeEntryPortBusy" xml:space="preserve"><value>Choose an available local port between 1024 and 65535.</value></data>
-<data name="DicodeEntryCustomUnsupported" xml:space="preserve"><value>For custom JSON, configure the local SOCKS entry hop explicitly.</value></data>
-<data name="DicodeSniPreset" xml:space="preserve"><value>SNI-block preset for imported TLS profiles (opt-in)</value></data>
-<data name="DicodeDiscoverMask" xml:space="preserve"><value>Find a working FinalMask</value></data>
-<data name="DicodeDiscoverFailed" xml:space="preserve"><value>No tested preset worked; original settings kept.</value></data>
-<data name="DicodeEntryFailureThreshold" xml:space="preserve"><value>Rescan after this many consecutive failures</value></data>
+<data name="DicodeAutoPrepare" xml:space="preserve"><value>Otomatis uji dan urutkan langganan default yang diaktifkan</value></data>
+<data name="DicodePreparing" xml:space="preserve"><value>Menyiapkan rute tercepat Anda</value></data>
+<data name="DicodePreparationHint" xml:space="preserve"><value>Pemeriksaan latensi nyata dan lokasi berjalan sebelum Beranda dibuka. Anda dapat melewati; hasil yang selesai tetap disimpan.</value></data>
+<data name="DicodeSkipPreparation" xml:space="preserve"><value>Lewati dan buka Beranda</value></data>
+<data name="DicodeNoReachable" xml:space="preserve"><value>Tidak ada server yang dapat dijangkau. Muat ulang atau uji lagi.</value></data>
+<data name="DicodeEntryTitle" xml:space="preserve"><value>Hop masuk</value></data>
+<data name="DicodeEntryEnable" xml:space="preserve"><value>Aktifkan hop masuk</value></data>
+<data name="DicodeEntryExternal" xml:space="preserve"><value>Proksi SOCKS lokal yang ada</value></data>
+<data name="DicodeEntryProfile" xml:space="preserve"><value>Profil terpilih</value></data>
+<data name="DicodeEntrySubscription" xml:space="preserve"><value>Langganan terpilih</value></data>
+<data name="DicodeEntryAll" xml:space="preserve"><value>Semua profil</value></data>
+<data name="DicodeEntryFirst" xml:space="preserve"><value>Transpor pertama yang terjangkau</value></data>
+<data name="DicodeEntryBest" xml:space="preserve"><value>Transpor terbaik yang tersedia</value></data>
+<data name="DicodeEntryRescan" xml:space="preserve"><value>Pindai ulang transpor</value></data>
+<data name="DicodeEntryReady" xml:space="preserve"><value>Lalu lintas nyata terverifikasi</value></data>
+<data name="DicodeEntryPort" xml:space="preserve"><value>Port SOCKS lokal</value></data>
+<data name="DicodeEntryHint" xml:space="preserve"><value>Aether/Psiphon menjadi hop pertama sebelum rute pilihan Anda. HTTP/3, HTTP/2, dan WireGuard diuji melalui SOCKS dengan batas waktu. Pemenangnya disimpan per jaringan. Tor memerlukan klien Tor yang terpasang secara lokal. Dukungan UDP bergantung pada pembantu. Log ada di Laporan.</value></data>
+<data name="DicodeEntryFailed" xml:space="preserve"><value>Hop masuk gagal. Lihat Laporan; tidak ada fallback langsung yang digunakan.</value></data>
+<data name="DicodeEntryPortBusy" xml:space="preserve"><value>Pilih port lokal yang tersedia antara 1024 dan 65535.</value></data>
+<data name="DicodeEntryCustomUnsupported" xml:space="preserve"><value>Untuk JSON kustom, konfigurasikan hop masuk SOCKS lokal secara eksplisit.</value></data>
+<data name="DicodeSniPreset" xml:space="preserve"><value>Preset blokir-SNI untuk profil TLS yang diimpor (opsional)</value></data>
+<data name="DicodeDiscoverMask" xml:space="preserve"><value>Temukan FinalMask yang berfungsi</value></data>
+<data name="DicodeDiscoverFailed" xml:space="preserve"><value>Tidak ada preset yang berhasil; pengaturan asli dipertahankan.</value></data>
+<data name="DicodeEntryFailureThreshold" xml:space="preserve"><value>Pindai ulang setelah kegagalan beruntun sebanyak ini</value></data>
+  <data name="TbHttpOutboundHeaders" xml:space="preserve">
+    <value>Header HTTP</value>
+  </data>
+  <data name="TipHttpOutboundHeaders" xml:space="preserve">
+    <value>Header permintaan keluar HTTP kustom dalam format objek JSON dengan nilai string atau array string.</value>
+  </data>
+  <data name="menuProxiesDelaytest" xml:space="preserve">
+    <value>Uji Latensi</value>
+  </data>
+  <data name="TbSettingsWindowsProxyRestoreWarning" xml:space="preserve">
+    <value>Mengatur proksi sistem atau menggunakan PAC akan mengubah pengaturan proksi Windows. Memutus koneksi atau menutup DicodePing dapat menghapus pengaturan tersebut alih-alih memulihkan pengaturan sebelumnya. Di PC kantor atau sekolah, pilih "Jangan ubah proksi sistem" sebelum menghubungkan, atau tanyakan kepada administrator Anda.</value>
+  </data>
+  <data name="TbEnabletDnsViaProxy" xml:space="preserve">
+    <value>DNS melalui Jembatan</value>
+  </data>
+  <data name="MsgInsecureConfiguration" xml:space="preserve">
+    <value>Konfigurasi tidak aman terdeteksi: AllowInsecure aktif tetapi sertifikat tidak disediakan. Hal ini dapat menyebabkan serangan MITM.</value>
+  </data>
+  <data name="TbHy2RealmUrl" xml:space="preserve">
+    <value>URL Realm</value>
+  </data>
+  <data name="InvalidHy2RealmUrl" xml:space="preserve">
+    <value>URL Realm tidak valid.</value>
+  </data>
+  <data name="InvalidHttpOutboundHeaders" xml:space="preserve">
+    <value>Masukkan JSON header permintaan HTTP yang valid.</value>
+  </data>
+  <data name="TbHy2RealmUrlTip" xml:space="preserve">
+    <value>Format: realm://&lt;token&gt;@&lt;rendezvous-host&gt;[:port]/&lt;realm-name&gt;?stun=&lt;stun-host&gt;[:port]</value>
+  </data>
+  <data name="TbGeckoPacketSize" xml:space="preserve">
+    <value>Ukuran Paket Gecko (min/maks)</value>
+  </data>
+  <data name="TbLegacyProtectTip" xml:space="preserve">
+    <value>Jika diaktifkan, gunakan TUN sing-box; jika tidak, gunakan TUN xray.</value>
+  </data>
+  <data name="TbRootCertificateProvider" xml:space="preserve">
+    <value>Penyedia Sertifikat Root</value>
+  </data>
+  <data name="TbRootCertificateProviderTip" xml:space="preserve">
+    <value>Hanya berlaku untuk unduhan dan permintaan jaringan antarmuka DicodePing. Tidak memengaruhi validasi sertifikat oleh core.</value>
+  </data>
+  <data name="TbProxyDialResolveStrategy" xml:space="preserve">
+    <value>Strategi Resolusi Dial Proksi</value>
+  </data>
+  <data name="TbProxyDialResolveStrategyTip" xml:space="preserve">
+    <value>Tidak disarankan; dapat menyebabkan loop perutean.</value>
+  </data>
+  <data name="TbEnableHappyEyeballs" xml:space="preserve">
+    <value>Aktifkan Happy Eyeballs</value>
+  </data>
+  <data name="TbEnableHappyEyeballsTip" xml:space="preserve">
+    <value>Memerlukan Strategi UseIP. Saat diaktifkan, mencoba koneksi IPv4 dan IPv6 secara bersamaan dan otomatis memilih jalur tercepat yang tersedia.</value>
+  </data>
+  <data name="TbIpv6Address" xml:space="preserve">
+    <value>Alamat IPv6</value>
+  </data>
+  <data name="TbIpv4Address" xml:space="preserve">
+    <value>Alamat IPv4</value>
+  </data>
+  <data name="menuAddCustomOutboundServer" xml:space="preserve">
+    <value>Tambahkan outbound kustom</value>
+  </data>
+  <data name="MsgCustomOutboundFileNotFound" xml:space="preserve">
+    <value>File outbound kustom {0} tidak ditemukan: {1}</value>
+  </data>
+  <data name="TbCustomOutboundTip" xml:space="preserve">
+    <value>Hanya satu outbound/endpoint yang didukung untuk xray/sing-box</value>
+  </data>
+  <data name="LvCustomCoreType" xml:space="preserve">
+    <value>Core konfigurasi kustom</value>
+  </data>
+  <data name="DicodeHome" xml:space="preserve">
+    <value>Beranda</value>
+  </data>
+  <data name="DicodeProfiles" xml:space="preserve">
+    <value>Profil</value>
+  </data>
+  <data name="DicodeProxies" xml:space="preserve">
+    <value>Proksi</value>
+  </data>
+  <data name="DicodeSettings" xml:space="preserve">
+    <value>Pengaturan</value>
+  </data>
+  <data name="DicodeReports" xml:space="preserve">
+    <value>Laporan</value>
+  </data>
+  <data name="DicodeAbout" xml:space="preserve">
+    <value>Tentang</value>
+  </data>
+  <data name="DicodeServerPool" xml:space="preserve">
+    <value>Pool server</value>
+  </data>
+  <data name="DicodeDomainFilter" xml:space="preserve">
+    <value>Filter domain</value>
+  </data>
+  <data name="DicodeCheckUpdates" xml:space="preserve">
+    <value>Perbarui DicodePing dan core</value>
+  </data>
+  <data name="DicodeAppSubtitle" xml:space="preserve">
+    <value>Koneksi cerdas. Dalam kendali Anda.</value>
+  </data>
+  <data name="DicodeHomeTitle" xml:space="preserve">
+    <value>Pusat koneksi</value>
+  </data>
+  <data name="DicodeHomeSubtitle" xml:space="preserve">
+    <value>Pilih rute, uji, lalu hubungkan dengan satu kontrol yang tenang.</value>
+  </data>
+  <data name="DicodeProfilesTitle" xml:space="preserve">
+    <value>Profil</value>
+  </data>
+  <data name="DicodeProfilesSubtitle" xml:space="preserve">
+    <value>Kelola koneksi dalam satu daftar. Setiap pengujian memiliki hasil dan progresnya sendiri.</value>
+  </data>
+  <data name="DicodeProxiesTitle" xml:space="preserve">
+    <value>Proksi</value>
+  </data>
+  <data name="DicodeProxiesSubtitle" xml:space="preserve">
+    <value>Grup dan rute keluar yang dapat dipilih berada di halamannya sendiri.</value>
+  </data>
+  <data name="DicodeSettingsTitle" xml:space="preserve">
+    <value>Pengaturan</value>
+  </data>
+  <data name="DicodeSettingsSubtitle" xml:space="preserve">
+    <value>Atur perutean, DNS, filter domain, pembaruan, dan cadangan dari satu tempat.</value>
+  </data>
+  <data name="DicodeAboutTitle" xml:space="preserve">
+    <value>Tentang DicodePing</value>
+  </data>
+  <data name="DicodeAboutText" xml:space="preserve">
+    <value>DicodePing adalah klien TUN untuk mengelola profil, memeriksa rute, dan terhubung melalui antarmuka multibahasa yang nyaman.</value>
+  </data>
+  <data name="DicodeQuickActions" xml:space="preserve">
+    <value>Tindakan cepat</value>
+  </data>
+  <data name="DicodeAddProfile" xml:space="preserve">
+    <value>Tambah profil</value>
+  </data>
+  <data name="DicodeRefresh" xml:space="preserve">
+    <value>Segarkan</value>
+  </data>
+  <data name="DicodeSmartConnect" xml:space="preserve">
+    <value>Koneksi cerdas</value>
+  </data>
+  <data name="DicodeBest" xml:space="preserve">
+    <value>Terbaik</value>
+  </data>
+  <data name="DicodeLocationTestAll" xml:space="preserve">
+    <value>Uji semua lokasi server</value>
+  </data>
+  <data name="DicodeSecurityTestAll" xml:space="preserve">
+    <value>Uji keamanan semua server</value>
+  </data>
+  <data name="DicodeSanctionsTestAll" xml:space="preserve">
+    <value>Uji akses pembatasan semua server</value>
+  </data>
+  <data name="DicodeSecurityBeta" xml:space="preserve">
+    <value>Keamanan</value>
+  </data>
+  <data name="DicodeSanctionsBeta" xml:space="preserve">
+    <value>Pembatasan</value>
+  </data>
+  <data name="DicodeJoinTelegramPrompt" xml:space="preserve">
+    <value>Bergabung ke saluran resmi DicodePing?
+https://t.me/dicodeping</value>
+  </data>
+  <data name="DicodeDomainFilterDesc" xml:space="preserve">
+    <value>Pilih apakah TUN hanya menyertakan domain yang tercantum atau melewatinya secara langsung.</value>
+  </data>
+  <data name="DicodeDomainFilterOnly" xml:space="preserve">
+    <value>Rutekan hanya domain ini melalui TUN</value>
+  </data>
+  <data name="DicodeDomainFilterBypass" xml:space="preserve">
+    <value>Lewati TUN untuk domain ini</value>
+  </data>
+  <data name="DicodeDomainFilterWatermark" xml:space="preserve">
+    <value>example.com — satu domain per baris</value>
+  </data>
+  <data name="DicodeCancel" xml:space="preserve">
+    <value>Batal</value>
+  </data>
+  <data name="DicodeSaveApply" xml:space="preserve">
+    <value>Simpan dan terapkan</value>
+  </data>
+  <data name="DicodeLocationPanelTitle" xml:space="preserve">
+    <value>Lokasi server — jalankan uji lokasi dari tombol bola dunia.</value>
+  </data>
+  <data name="DicodeEventLog" xml:space="preserve">
+    <value>Peristiwa DicodePing</value>
+  </data>
+  <data name="DicodeTunConnect" xml:space="preserve">
+    <value>Hubungkan TUN</value>
+  </data>
+  <data name="DicodeTunConnected" xml:space="preserve">
+    <value>Terhubung; klik untuk memutus</value>
+  </data>
+  <data name="DicodeTunDisconnected" xml:space="preserve">
+    <value>TUN terputus</value>
+  </data>
+  <data name="DicodeTunConnectedNotice" xml:space="preserve">
+    <value>Koneksi TUN terhubung</value>
+  </data>
+  <data name="DicodeTunFailedNotice" xml:space="preserve">
+    <value>Koneksi TUN gagal; periksa log untuk detail</value>
+  </data>
+  <data name="DicodeConnectingSelected" xml:space="preserve">
+    <value>Menghubungkan ke rute terpilih...</value>
+  </data>
+  <data name="DicodeSmartTesting" xml:space="preserve">
+    <value>Menguji rute nyata untuk koneksi cerdas...</value>
+  </data>
+  <data name="DicodeBestRouteConnecting" xml:space="preserve">
+    <value>Rute terbaik dipilih; menghubungkan...</value>
+  </data>
+  <data name="DicodeTestAlreadyRunning" xml:space="preserve">
+    <value>Pengujian sedang berjalan; coba lagi setelah selesai</value>
+  </data>
+  <data name="DicodeSecurityHighRiskInsecure" xml:space="preserve">
+    <value>Risiko tinggi · verifikasi sertifikat dinonaktifkan</value>
+  </data>
+  <data name="DicodeSecuritySecure" xml:space="preserve">
+    <value>Terenkripsi {0}</value>
+  </data>
+  <data name="DicodeSecurityHighRiskPlain" xml:space="preserve">
+    <value>Risiko tinggi · tanpa enkripsi</value>
+  </data>
+  <data name="DicodeSecurityMediumNoTls" xml:space="preserve">
+    <value>Sedang · tanpa TLS</value>
+  </data>
+  <data name="DicodeSecurityDone" xml:space="preserve">
+    <value>Uji keamanan selesai untuk semua konfigurasi server</value>
+  </data>
+  <data name="DicodeChecking" xml:space="preserve">
+    <value>Memeriksa...</value>
+  </data>
+  <data name="DicodeRoute" xml:space="preserve">
+    <value>Rute</value>
+  </data>
+  <data name="DicodeTraffic" xml:space="preserve">
+    <value>Lalu lintas</value>
+  </data>
+  <data name="DicodeTrafficTotal" xml:space="preserve">
+    <value>Total</value>
+  </data>
+  <data name="DicodePingLabel" xml:space="preserve">
+    <value>Ping</value>
+  </data>
+  <data name="DicodePingFailed" xml:space="preserve">
+    <value>Ping: gagal</value>
+  </data>
+  <data name="DicodeNoLocation" xml:space="preserve">
+    <value>Tanpa lokasi</value>
+  </data>
+  <data name="DicodeSanctionsAccessible" xml:space="preserve">
+    <value>Dapat diakses · {0}/{1}</value>
+  </data>
+  <data name="DicodeSanctionsRestricted" xml:space="preserve">
+    <value>Terbatas · {0}/{1}</value>
+  </data>
+  <data name="DicodeDomainList" xml:space="preserve">
+    <value>Daftar domain</value>
+  </data>
+  <data name="DicodeDomainFilterOff" xml:space="preserve">
+    <value>Mati</value>
+  </data>
+  <data name="DicodeDomainFilterBypassMode" xml:space="preserve">
+    <value>Lewati langsung domain yang tercantum</value>
+  </data>
+  <data name="DicodeDomainFilterOnlyMode" xml:space="preserve">
+    <value>Gunakan VPN hanya untuk domain yang tercantum</value>
+  </data>
+  <data name="DicodeGeoFileReady" xml:space="preserve">
+    <value>GeoFile siap mengunduh data resmi terbaru</value>
+  </data>
+  <data name="DicodePoolReady" xml:space="preserve">
+    <value>Siap mengumpulkan</value>
+  </data>
+  <data name="DicodePoolPipeline" xml:space="preserve">
+    <value>Rute aktif -&gt; cadangan langganan default -&gt; saluran -&gt; uji -&gt; simpan</value>
+  </data>
+  <data name="DicodePoolRequirement" xml:space="preserve">
+    <value>Setiap respons harus valid dan tidak lebih lambat dari 900 md.</value>
+  </data>
+  <data name="DicodePoolFollowLog" xml:space="preserve">
+    <value>Ikuti log</value>
+  </data>
+  <data name="DicodePoolStart" xml:space="preserve">
+    <value>Mulai pengumpulan</value>
+  </data>
+  <data name="DicodePoolStop" xml:space="preserve">
+    <value>Hentikan</value>
+  </data>
+  <data name="DicodePoolCopyLog" xml:space="preserve">
+    <value>Salin log</value>
+  </data>
+  <data name="DicodePoolClearLog" xml:space="preserve">
+    <value>Bersihkan log</value>
+  </data>
+  <data name="DicodePoolTarget" xml:space="preserve">
+    <value>Target server berhasil</value>
+  </data>
+  <data name="DicodePoolRounds" xml:space="preserve">
+    <value>Putaran uji per server</value>
+  </data>
+  <data name="DicodePoolLiveLog" xml:space="preserve">
+    <value>Log langsung</value>
+  </data>
+  <data name="DicodePoolSavedServers" xml:space="preserve">
+    <value>Server tersimpan</value>
+  </data>
+  <data name="DicodePoolRunning" xml:space="preserve">
+    <value>Berjalan...</value>
+  </data>
+  <data name="DicodePoolStopSaving" xml:space="preserve">
+    <value>Menghentikan dengan aman; server berhasil yang selesai akan disimpan...</value>
+  </data>
+  <data name="DicodePoolStopping" xml:space="preserve">
+    <value>Menghentikan pengumpulan...</value>
+  </data>
+  <data name="DicodePoolNewRun" xml:space="preserve">
+    <value>Eksekusi baru · {0} · target {1} server · {2} putaran</value>
+  </data>
+  <data name="DicodePoolStopped" xml:space="preserve">
+    <value>Dihentikan</value>
+  </data>
+  <data name="DicodePoolStoppedKeepPrev" xml:space="preserve">
+    <value>Operasi dihentikan sebelum hasil berhasil selesai; pool sebelumnya dipertahankan.</value>
+  </data>
+  <data name="DicodePoolRunAgain" xml:space="preserve">
+    <value>Jalankan lagi</value>
+  </data>
+  <data name="DicodePoolError" xml:space="preserve">
+    <value>Kesalahan</value>
+  </data>
+  <data name="DicodePoolCountsCollecting" xml:space="preserve">
+    <value>{0}/{1} · kandidat: {2} · galat: {3}</value>
+  </data>
+  <data name="DicodePoolCountsTest" xml:space="preserve">
+    <value>{0}/{1} · lulus: {2} · gagal: {3}</value>
+  </data>
+  <data name="DicodePoolStageActiveRoute" xml:space="preserve">
+    <value>Rute aktif</value>
+  </data>
+  <data name="DicodePoolStagePool" xml:space="preserve">
+    <value>Pool</value>
+  </data>
+  <data name="DicodePoolStageDefaultSub" xml:space="preserve">
+    <value>Langganan bawaan</value>
+  </data>
+  <data name="DicodePoolStageConnection" xml:space="preserve">
+    <value>Koneksi</value>
+  </data>
+  <data name="DicodePoolStageChannels" xml:space="preserve">
+    <value>Saluran</value>
+  </data>
+  <data name="DicodePoolStageCollecting" xml:space="preserve">
+    <value>Mengumpulkan</value>
+  </data>
+  <data name="DicodePoolStageTest" xml:space="preserve">
+    <value>Uji</value>
+  </data>
+  <data name="DicodePoolStageSave" xml:space="preserve">
+    <value>Simpan</value>
+  </data>
+  <data name="DicodePoolStageStopped" xml:space="preserve">
+    <value>Dihentikan</value>
+  </data>
+  <data name="DicodePoolStageDone" xml:space="preserve">
+    <value>Selesai</value>
+  </data>
+  <data name="DicodePoolActiveConnection" xml:space="preserve">
+    <value>Koneksi DicodePing aktif</value>
+  </data>
+  <data name="DicodePoolDirectRoute" xml:space="preserve">
+    <value>Rute sistem langsung atau VPN lain</value>
+  </data>
+  <data name="DicodePoolFallbackRoute" xml:space="preserve">
+    <value>Rute cadangan langganan bawaan</value>
+  </data>
+  <data name="DicodePoolNoPublicPage" xml:space="preserve">
+    <value>Halaman pesan publik tidak diterima</value>
+  </data>
+  <data name="DicodePoolSubCreateFailed" xml:space="preserve">
+    <value>Gagal membuat langganan Pool Server.</value>
+  </data>
+  <data name="DicodePoolCheckingRoute" xml:space="preserve">
+    <value>Memeriksa {0} tanpa mengubah koneksi saat ini...</value>
+  </data>
+  <data name="DicodePoolChannelListUnavailable" xml:space="preserve">
+    <value>Daftar saluran tidak tersedia</value>
+  </data>
+  <data name="DicodePoolTelegramUnavailable" xml:space="preserve">
+    <value>Pratinjau Telegram tidak tersedia</value>
+  </data>
+  <data name="DicodePoolRouteUsable" xml:space="preserve">
+    <value>{0} dapat digunakan; koneksi pengguna tidak akan diubah.</value>
+  </data>
+  <data name="DicodePoolRouteNotUsable" xml:space="preserve">
+    <value>{0} tidak dapat digunakan untuk sumber GitHub maupun Telegram.</value>
+  </data>
+  <data name="DicodePoolAnotherRunning" xml:space="preserve">
+    <value>Pengumpulan lain sedang berjalan.</value>
+  </data>
+  <data name="DicodePoolSubReady" xml:space="preserve">
+    <value>Langganan independen {0} siap.</value>
+  </data>
+  <data name="DicodePoolNoTelegramRoute" xml:space="preserve">
+    <value>Tidak ada rute aktif untuk Telegram yang ditemukan; menguji langganan bawaan...</value>
+  </data>
+  <data name="DicodePoolSubNoResults" xml:space="preserve">
+    <value>Pembaruan langganan tidak menghasilkan apa pun; menguji cache yang ada.</value>
+  </data>
+  <data name="DicodePoolSubUnavailable" xml:space="preserve">
+    <value>Pembaruan langganan tidak tersedia ({0}); menguji cache yang ada.</value>
+  </data>
+  <data name="DicodePoolNoHealthyConfig" xml:space="preserve">
+    <value>Tidak ditemukan rute aktif atau konfigurasi sehat di cache langganan bawaan; coba lagi.</value>
+  </data>
+  <data name="DicodePoolFallbackStarting" xml:space="preserve">
+    <value>Memulai koneksi cadangan ke rute langganan bawaan terbaik · {0} md</value>
+  </data>
+  <data name="DicodePoolFallbackStillBlocked" xml:space="preserve">
+    <value>Cadangan terhubung, tetapi GitHub dan Telegram masih tidak dapat dijangkau melaluinya.</value>
+  </data>
+  <data name="DicodePoolChannelsReady" xml:space="preserve">
+    <value>{0} saluran dari {1} siap.</value>
+  </data>
+  <data name="DicodePoolUniqueConfigs" xml:space="preserve">
+    <value>Konfigurasi unik: {0}</value>
+  </data>
+  <data name="DicodePoolNoConfigs" xml:space="preserve">
+    <value>Tidak ada konfigurasi proksi yang diekstrak dari pesan yang terjangkau; pengujian tidak dimulai. Periksa detail saluran di log; pool sebelumnya dipertahankan.</value>
+  </data>
+  <data name="DicodePoolTestStart" xml:space="preserve">
+    <value>{0} konfigurasi dapat diuji · target {1} server berhasil · {2} putaran uji nyata bersamaan</value>
+  </data>
+  <data name="DicodePoolNoQualified" xml:space="preserve">
+    <value>Tidak ada konfigurasi yang memenuhi syarat; pool sebelumnya dipertahankan.</value>
+  </data>
+  <data name="DicodePoolSavingStopped" xml:space="preserve">
+    <value>Dihentikan; menyimpan {0} server berhasil yang selesai...</value>
+  </data>
+  <data name="DicodePoolSaving" xml:space="preserve">
+    <value>Menyimpan {0} konfigurasi terverifikasi...</value>
+  </data>
+  <data name="DicodePoolStoppedSaved" xml:space="preserve">
+    <value>Pengujian dihentikan atas permintaan dan {0} server berhasil disimpan ke pool.</value>
+  </data>
+  <data name="DicodePoolSaved" xml:space="preserve">
+    <value>{0} konfigurasi sehat disimpan ke pool.</value>
+  </data>
+  <data name="DicodePoolCoreNotReady" xml:space="preserve">
+    <value>Core batch ini belum siap; mengisolasi konfigurasi yang tidak kompatibel...</value>
+  </data>
+  <data name="DicodePoolIncompatibleRejected" xml:space="preserve">
+    <value>Konfigurasi yang tidak kompatibel dengan core ditolak; server lain akan tetap diuji.</value>
+  </data>
+  <data name="DicodePoolCoreExited" xml:space="preserve">
+    <value>Core konfigurasi keluar sebelum pengujian, sehingga server ditolak.</value>
+  </data>
+  <data name="DicodePoolTestPortNotReady" xml:space="preserve">
+    <value>Server {0} · port core uji belum siap</value>
+  </data>
+  <data name="DicodePoolServerRound" xml:space="preserve">
+    <value>Server {0} · putaran {1}/{2}: {3}</value>
+  </data>
+  <data name="DicodePoolFailed" xml:space="preserve">
+    <value>gagal</value>
+  </data>
+  <data name="DicodePoolServerResponses" xml:space="preserve">
+    <value>Server {0} · respons: {1} · {2}</value>
+  </data>
+  <data name="DicodePoolAccepted" xml:space="preserve">
+    <value>diterima</value>
+  </data>
+  <data name="DicodePoolRejected" xml:space="preserve">
+    <value>ditolak</value>
+  </data>
+  <data name="DicodePoolRealTestPassed" xml:space="preserve">
+    <value>Uji rute nyata · lulus {0}/{1}</value>
+  </data>
+  <data name="DicodePoolRealTest" xml:space="preserve">
+    <value>Uji rute nyata</value>
+  </data>
+  <data name="DicodePoolLocalPortNotReady" xml:space="preserve">
+    <value>Port core lokal belum siap; periksa log koneksi.</value>
+  </data>
+  <data name="DicodePoolTimeout" xml:space="preserve">
+    <value>Batas waktu respons habis</value>
+  </data>
+  <data name="DicodePoolNetworkError" xml:space="preserve">
+    <value>Kesalahan jaringan, DNS, atau TLS</value>
+  </data>
+  <data name="DicodePoolInvalidList" xml:space="preserve">
+    <value>Daftar tidak valid</value>
+  </data>
+  <data name="DicodePoolChannelsReceived" xml:space="preserve">
+    <value>Menerima {0} saluran.</value>
+  </data>
+  <data name="DicodePoolFetchAttempt" xml:space="preserve">
+    <value>Ambil dari {0} · percobaan {1}/2: {2}</value>
+  </data>
+  <data name="DicodePoolPortReadyFetchFail" xml:space="preserve">
+    <value>Port koneksi siap, tetapi gagal mengambil daftar saluran dari GitHub. Coba lagi; ini bukan berarti VPN terputus.</value>
+  </data>
+  <data name="DicodeReportsTitle" xml:space="preserve">
+    <value>Laporan</value>
+  </data>
+  <data name="DicodeReportsSubtitle" xml:space="preserve">
+    <value>Peristiwa aplikasi langsung, log koneksi, dan diagnostik.</value>
+  </data>
+  <data name="DicodeSanctionsServices" xml:space="preserve">
+    <value>Layanan pemeriksaan pembatasan</value>
+  </data>
+  <data name="DicodeSanctionsServicesDesc" xml:space="preserve">
+    <value>Kelola layanan yang diperiksa oleh uji jangkauan pembatasan. Layanan ketat menentukan hasil akhir; layanan yang tidak dicentang dilewati.</value>
+  </data>
+  <data name="DicodeSanctionsAddService" xml:space="preserve">
+    <value>Tambah layanan</value>
+  </data>
+  <data name="DicodeSanctionsResetDefaults" xml:space="preserve">
+    <value>Pulihkan bawaan</value>
+  </data>
+  <data name="DicodeSanctionsEnableAll" xml:space="preserve">
+    <value>Aktifkan semua</value>
+  </data>
+  <data name="DicodeSanctionsSearch" xml:space="preserve">
+    <value>Cari layanan...</value>
+  </data>
+  <data name="DicodeSettingsTabGeneral" xml:space="preserve">
+    <value>Umum</value>
+  </data>
+  <data name="DicodeSettingsTabSanctions" xml:space="preserve">
+    <value>Pemeriksaan pembatasan</value>
+  </data>
+  <data name="DicodeJoinTelegram" xml:space="preserve">
+    <value>Gabung saluran Telegram</value>
+  </data>
+  <data name="menuCheckAndUpdate" xml:space="preserve">
+    <value>Periksa dan Perbarui</value>
+  </data>
+  <data name="TbSettingsEnableUpdateViaProxy" xml:space="preserve">
+    <value>Perbarui melalui proksi</value>
+  </data>
+  <data name="TbSettingsMux4RayConcurrency" xml:space="preserve">
+    <value>Konkurensi Mux Xray</value>
+  </data>
+  <data name="TbSettingsMux4RayXudpConcurrency" xml:space="preserve">
+    <value>Konkurensi Mux XUDP Xray</value>
+  </data>
+  <data name="TbSettingsMux4RayXudpProxyUDP443" xml:space="preserve">
+    <value>Proksi Mux XUDP Xray UDP443</value>
+  </data>
+  <data name="menuRegionalPresetsChina" xml:space="preserve">
+    <value>Tiongkok</value>
+  </data>
+  <data name="TbXrayOnly" xml:space="preserve">
+    <value>Hanya Xray</value>
+  </data>
+  <data name="TbBlockAAAAQueries" xml:space="preserve">
+    <value>Blokir Kueri AAAA</value>
+  </data>
+  <data name="TbBlockAAAAQueriesTips" xml:space="preserve">
+    <value>Blokir kueri IPv6 saat diaktifkan</value>
+  </data>
+  <data name="TbDNS" xml:space="preserve">
+    <value>DNS (Sistem Nama Domain)</value>
+  </data>
+  <data name="TbSettingsMux4Ray" xml:space="preserve">
+    <value>Pengaturan Mux Xray</value>
+  </data>
+  <data name="LvRequestHeaders" xml:space="preserve">
+    <value>Header HTTP (JSON)</value>
+  </data>
+  <data name="SubRequestHeadersTips" xml:space="preserve">
+    <value>Opsional. Contoh: {"X-hwid": "my_device"}. Nilai ini menggantikan header default untuk semua URL di grup ini, termasuk layanan konversi langganan.</value>
+  </data>
+  <data name="SubRequestHeadersInvalid" xml:space="preserve">
+    <value>Header HTTP tidak valid. Gunakan objek JSON dengan nama header unik dan nilai string. Nama dan nilai header tidak boleh mengandung baris baru.</value>
+  </data>
+  <data name="TbSortingProcess" xml:space="preserve">
+    <value>Proses</value>
+  </data>
+  <data name="menuAddMasqueServer" xml:space="preserve">
+    <value>Tambah [MASQUE]</value>
+  </data>
+  <data name="DicodeProbeLatency" xml:space="preserve">
+    <value>Ping</value>
+  </data>
+  <data name="DicodeProbeSpeed" xml:space="preserve">
+    <value>Kecepatan</value>
+  </data>
+  <data name="DicodeProbeLocation" xml:space="preserve">
+    <value>Lokasi</value>
+  </data>
+  <data name="DicodeProbeSecurity" xml:space="preserve">
+    <value>Keamanan</value>
+  </data>
+  <data name="DicodeProbeSanctions" xml:space="preserve">
+    <value>Akses</value>
+  </data>
+  <data name="DicodeSortLatency" xml:space="preserve">
+    <value>Tercepat dulu</value>
+  </data>
+  <data name="DicodeSortSpeed" xml:space="preserve">
+    <value>Kecepatan tertinggi</value>
+  </data>
+  <data name="DicodeListHint" xml:space="preserve">
+    <value>Pilih profil untuk mengelolanya · klik dua kali untuk terhubung</value>
+  </data>
+  <data name="DicodeActiveProfile" xml:space="preserve">
+    <value>Aktif</value>
+  </data>
+  <data name="DicodeEmptyProfilesTitle" xml:space="preserve">
+    <value>Koneksi Anda dimulai di sini</value>
+  </data>
+  <data name="DicodeEmptyProfilesHint" xml:space="preserve">
+    <value>Perbarui langganan atau impor konfigurasi dari papan klip menggunakan Ctrl+V.</value>
+  </data>
+  <data name="DicodeProfilesCount" xml:space="preserve">
+    <value>profil</value>
+  </data>
+  <data name="DicodeStopDiagnostics" xml:space="preserve">
+    <value>Hentikan pengujian · Esc</value>
+  </data>
+  <data name="DicodeMetricLatency" xml:space="preserve">
+    <value>Latensi · md</value>
+  </data>
+  <data name="DicodeMetricSpeed" xml:space="preserve">
+    <value>Kecepatan · MB/s</value>
+  </data>
+  <data name="DicodeRefreshRunning" xml:space="preserve">
+    <value>Menyegarkan langganan…</value>
+  </data>
+  <data name="DicodeRefreshFinished" xml:space="preserve">
+    <value>Penyegaran selesai</value>
+  </data>
+  <data name="DicodeRefreshFailed" xml:space="preserve">
+    <value>Penyegaran gagal; lihat Laporan</value>
+  </data>
+  <data name="DicodeProbeRunning" xml:space="preserve">
+    <value>Berjalan</value>
+  </data>
+  <data name="DicodeProbeStopping" xml:space="preserve">
+    <value>Menghentikan…</value>
+  </data>
+  <data name="DicodeTestScope" xml:space="preserve">
+    <value>Diagnostik berjalan pada langganan yang terlihat. Hasil muncul secara bertahap.</value>
+  </data>
+  <data name="DicodeSources" xml:space="preserve">
+    <value>Langganan</value>
+  </data>
+  <data name="DicodeHomeHint" xml:space="preserve">
+    <value>Pilih rute dari Profil, atau hubungkan ke rute terbaik yang teruji.</value>
+  </data>
+  <data name="DicodeUploadLabel" xml:space="preserve">
+    <value>Unggah ↑</value>
+  </data>
+  <data name="DicodeDownloadLabel" xml:space="preserve">
+    <value>Unduh ↓</value>
+  </data>
+  <data name="DicodeFoxTitle" xml:space="preserve">
+    <value>Fox · Firefox VPN</value>
+  </data>
+  <data name="DicodeTrafficVerificationFailed" xml:space="preserve">
+    <value>Core berjalan, tetapi verifikasi lalu lintas melalui rute ini gagal. Periksa URL uji dan pengaturan perutean.</value>
+  </data>
+  <data name="DicodeTunUnverified" xml:space="preserve">
+    <value>Terowongan aktif · Internet belum terverifikasi</value>
+  </data>
+  <data name="DicodeLocalSocksMissing" xml:space="preserve">
+    <value>Upstream SOCKS lokal {0}:{1} tidak berjalan. Pilih profil akun Fox terkelola atau jalankan proksi eksternal terlebih dahulu.</value>
+  </data>
+  <data name="DicodeQuickConnect" xml:space="preserve">
+    <value>Koneksi cepat</value>
+  </data>
+  <data name="DicodeBestConnect" xml:space="preserve">
+    <value>Hubungkan ke yang terbaik</value>
+  </data>
+  <data name="DicodePrimaryEmpty" xml:space="preserve">
+    <value>Dicode Config Checker tidak mengembalikan konfigurasi apa pun. Pilih langganan lain secara terpisah jika perlu.</value>
+  </data>
+  <data name="DicodeOpenConfigStructureCheck" xml:space="preserve">
+    <value>Buka pemeriksaan struktur JSON</value>
+  </data>
+  <data name="DicodeExportConnectionReport" xml:space="preserve">
+    <value>Simpan laporan koneksi pribadi</value>
+  </data>
+  <data name="DicodeExportConnectionReportHint" xml:space="preserve">
+    <value>Hanya menyimpan hasil pemeriksaan koneksi terbaru. Tanpa log mentah, alamat, atau detail akun.</value>
+  </data>
+  <data name="DicodeExportSupportLogs" xml:space="preserve">
+    <value>Ekspor log dukungan lengkap</value>
+  </data>
+  <data name="DicodeExportSupportLogsHint" xml:space="preserve">
+    <value>Menyertakan log aplikasi dan informasi sistem. Tinjau sebelum membagikan.</value>
+  </data>
+  <data name="DicodeExportConnectionReportSaved" xml:space="preserve">
+    <value>Laporan koneksi tersimpan.</value>
+  </data>
+  <data name="DicodeExportConnectionReportFailed" xml:space="preserve">
+    <value>Tidak dapat menyimpan laporan koneksi.</value>
+  </data>
+  <data name="DicodeExportDiagnostics" xml:space="preserve">
+    <value>Ekspor ZIP diagnostik</value>
+  </data>
+  <data name="DicodeRemovedCore" xml:space="preserve">
+    <value>Konfigurasi kustom ini memerlukan mesin yang telah dihapus. Impor konfigurasi Xray atau tautan berbagi protokol.</value>
+  </data>
+  <data name="DicodeInterfaceStyle" xml:space="preserve">
+    <value>Gaya antarmuka</value>
+  </data>
+  <data name="DicodeGlassPromptTitle" xml:space="preserve">
+    <value>Coba Liquid Glass (beta)?</value>
+  </data>
+  <data name="DicodeGlassPromptBody" xml:space="preserve">
+    <value>Coba panel kaca dan latar belakang yang menyesuaikan mode terang dan gelap. Anda dapat mengganti gaya kapan saja di Pengaturan.</value>
+  </data>
+  <data name="DicodeGlassTry" xml:space="preserve">
+    <value>Coba Liquid Glass (beta)</value>
+  </data>
+  <data name="DicodeStyleClassic" xml:space="preserve">
+    <value>Klasik</value>
+  </data>
+  <data name="DicodeStyleGlass" xml:space="preserve">
+    <value>Kaca Cair (beta)</value>
+  </data>
+  <data name="DicodeAppearanceSaveFailed" xml:space="preserve">
+    <value>Tidak dapat menyimpan gaya antarmuka.</value>
+  </data>
 </root>

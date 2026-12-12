@@ -77,7 +77,7 @@ internal object OptionalCoreSplitCatalogReader {
             }
         }.getOrNull() ?: return missing
         val versionCode = PackageInfoCompat.getLongVersionCode(app)
-        if (catalog.version != app.versionName || catalog.versionCode != versionCode) return missing
+        if (!versionsMatch(catalog.version, app.versionName) || catalog.versionCode != versionCode) return missing
         val signers = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
             app.signingInfo?.apkContentsSigners.orEmpty()
         } else {
@@ -105,11 +105,12 @@ internal object OptionalCoreSplitCatalogReader {
         val code = json.longExact("versionCode")
         require(code in 1..Int.MAX_VALUE)
         val tag = json.textExact("releaseTag")
+        val stable5191 = version == "5.1.91" && code == 55_109_100L && tag == "v5.1.91"
         val stable519 = version == "5.1.9" && code == 55_100_900L && tag == "v5.1.9"
         val stable515 = version == "5.1.5" && code == 55_100_500L && tag == "v5.1.5"
         val stable514 = version == "5.1.4" && code == 55_100_400L && tag == "v5.1.4"
         val matchingRc = Regex("v" + Regex.escape(version) + """-rc\.[1-9][0-9]{0,5}""").matches(tag)
-        require(stable519 || stable515 || stable514 || matchingRc)
+        require(stable5191 || stable519 || stable515 || stable514 || matchingRc)
         val entries = json.getJSONArray("cores")
         require(entries.length() in 1..OptionalCoreSplit.AETHER.supportedAbis.size)
         val seen = mutableSetOf<String>()
@@ -135,6 +136,15 @@ internal object OptionalCoreSplitCatalogReader {
         }
         OptionalSplitCatalog(app, code, version, artifacts)
     }.getOrNull()
+
+    internal fun normalizeVersion(raw: String?): String =
+        raw?.trim().orEmpty().removePrefix("v").removePrefix("V").substringBefore('-')
+
+    internal fun versionsMatch(catalogVersion: String?, appVersion: String?): Boolean {
+        val left = normalizeVersion(catalogVersion)
+        val right = normalizeVersion(appVersion)
+        return left.isNotEmpty() && left == right
+    }
 
     private fun JSONObject.textExact(key: String) = get(key) as String
     private fun JSONObject.longExact(key: String): Long = when (val value = get(key)) {

@@ -1,11 +1,35 @@
 package com.v2ray.ang.ui.settings
 
+import android.app.AppOpsManager
+import android.content.Context
+import android.location.Location
+import android.location.LocationManager
+import android.location.provider.ProviderProperties
+import android.os.Build
+import android.os.Process
+import android.os.SystemClock
 import com.v2ray.ang.core.AndroidModuleCatalogPolicy514
+import com.v2ray.ang.handler.MmkvManager
+import com.v2ray.ang.handler.SpeedtestManager
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /** An explicitly user-entered test point. Nothing here reads location or writes it to storage. */
 @ConsistentCopyVisibility
 internal data class MockGpsPoint private constructor(val latitude: Double, val longitude: Double) {
     companion object {
+        fun create(latitude: Double, longitude: Double): MockGpsPoint? =
+            if (latitude in -90.0..90.0 && longitude in -180.0..180.0) MockGpsPoint(latitude, longitude) else null
+
         fun parse(latitude: String, longitude: String): MockGpsPoint? {
             val lat = parseDecimal(latitude) ?: return null
             val lon = parseDecimal(longitude) ?: return null
@@ -118,5 +142,278 @@ internal class MockGpsSession(
         } catch (_: RuntimeException) {
             Result.CleanupRequired
         }
+    }
+}
+
+internal enum class MockGpsMode(val prefValue: String) {
+    CUSTOM("custom"),
+    EXIT_IP("exit_ip");
+
+    companion object {
+        fun fromStored(value: String?): MockGpsMode =
+            entries.firstOrNull { it.prefValue == value } ?: CUSTOM
+    }
+}
+
+internal data class MockGpsLiveState(
+    val enabled: Boolean = false,
+    val active: Boolean = false,
+    val mode: MockGpsMode = MockGpsMode.CUSTOM,
+    val point: MockGpsPoint? = null,
+    val label: String = "",
+    val result: MockGpsSession.Result? = null,
+    val syncingExitIp: Boolean = false,
+    val exitIpSyncFailed: Boolean = false,
+)
+
+internal object MockGpsController {
+    const val PREF_ENABLED = "pref_mock_gps_enabled"
+    const val PREF_MODE = "pref_mock_gps_mode"
+    const val PREF_LAT = "pref_mock_gps_lat"
+    const val PREF_LON = "pref_mock_gps_lon"
+    const val PREF_LABEL = "pref_mock_gps_label"
+
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    private var loopJob: Job? = null
+    private var syncJob: Job? = null
+    private var testProviderInstalled = false
+
+    private val _state = MutableStateFlow(MockGpsLiveState())
+    val state: StateFlow<MockGpsLiveState> = _state.asStateFlow()
+
+    fun currentPoint(): MockGpsPoint? = _state.value.takeIf { it.enabled }?.point
+
+    fun restoreFromPreferences(context: Context) {
+        val enabled = runCatching { MmkvManager.decodeSettingsBool(PREF_ENABLED, false) }.getOrDefault(false)
+        val mode = MockGpsMode.fromStored(runCatching { MmkvManager.decodeSettingsString(PREF_MODE) }.getOrNull())
+        val lat = runCatching { MmkvManager.decodeSettingsString(PREF_LAT) }.getOrNull().orEmpty()
+        val lon = runCatching { MmkvManager.decodeSettingsString(PREF_LON) }.getOrNull().orEmpty()
+        val label = runCatching { MmkvManager.decodeSettingsString(PREF_LABEL) }.getOrNull().orEmpty()
+        val savedPoint = MockGpsPoint.parse(lat, lon)
+        _state.value = MockGpsLiveState(
+            enabled = enabled,
+            active = enabled && savedPoint != null,
+            mode = mode,
+            point = savedPoint,
+            label = label,
+        )
+        if (enabled) {
+            if (mode == MockGpsMode.EXIT_IP) {
+                syncWithExitIp(context)
+            } else if (savedPoint != null) {
+                startLoop(context.applicationContext, savedPoint)
+            }
+        }
+    }
+
+    fun startCustom(context: Context, point: MockGpsPoint, label: String = "") {
+        val app = context.applicationContext
+        syncJob?.cancel()
+        runCatching {
+            MmkvManager.encodeSettings(PREF_ENABLED, true)
+            MmkvManager.encodeSettings(PREF_MODE, MockGpsMode.CUSTOM.prefValue)
+            MmkvManager.encodeSettings(PREF_LAT, GpsLabProjection.input(point.latitude))
+            MmkvManager.encodeSettings(PREF_LON, GpsLabProjection.input(point.longitude))
+            MmkvManager.encodeSettings(PREF_LABEL, label)
+        }
+        _state.value = MockGpsLiveState(
+            enabled = true,
+            active = true,
+            mode = MockGpsMode.CUSTOM,
+            point = point,
+            label = label,
+            result = MockGpsSession.Result.Started,
+        )
+        startLoop(app, point)
+    }
+
+    fun startExitIpSync(context: Context) {
+        val app = context.applicationContext
+        runCatching {
+            MmkvManager.encodeSettings(PREF_ENABLED, true)
+            MmkvManager.encodeSettings(PREF_MODE, MockGpsMode.EXIT_IP.prefValue)
+        }
+        val previous = _state.value
+        _state.value = previous.copy(
+            enabled = true,
+            mode = MockGpsMode.EXIT_IP,
+            syncingExitIp = true,
+            exitIpSyncFailed = false,
+        )
+        syncWithExitIp(app)
+    }
+
+    fun onVpnConnected(context: Context) {
+        val enabled = runCatching { MmkvManager.decodeSettingsBool(PREF_ENABLED, false) }.getOrDefault(false)
+        if (!enabled) return
+        val mode = MockGpsMode.fromStored(runCatching { MmkvManager.decodeSettingsString(PREF_MODE) }.getOrNull())
+        if (mode == MockGpsMode.EXIT_IP) {
+            syncWithExitIp(context.applicationContext)
+        } else {
+            val lat = runCatching { MmkvManager.decodeSettingsString(PREF_LAT) }.getOrNull().orEmpty()
+            val lon = runCatching { MmkvManager.decodeSettingsString(PREF_LON) }.getOrNull().orEmpty()
+            MockGpsPoint.parse(lat, lon)?.let { startLoop(context.applicationContext, it) }
+        }
+    }
+
+    fun syncWithExitIp(context: Context) {
+        val app = context.applicationContext
+        syncJob?.cancel()
+        syncJob = scope.launch {
+            _state.value = _state.value.copy(syncingExitIp = true, exitIpSyncFailed = false)
+            val resolved = withContext(Dispatchers.IO) {
+                runCatching { SpeedtestManager.getRemoteIPInfo() }.getOrNull()
+            }
+            val coords = resolveCoordinatesFromEndpoint(resolved)
+            if (coords == null) {
+                _state.value = _state.value.copy(
+                    syncingExitIp = false,
+                    exitIpSyncFailed = true,
+                )
+                return@launch
+            }
+            val (point, label) = coords
+            runCatching {
+                MmkvManager.encodeSettings(PREF_LAT, GpsLabProjection.input(point.latitude))
+                MmkvManager.encodeSettings(PREF_LON, GpsLabProjection.input(point.longitude))
+                MmkvManager.encodeSettings(PREF_LABEL, label)
+            }
+            _state.value = _state.value.copy(
+                enabled = true,
+                active = true,
+                mode = MockGpsMode.EXIT_IP,
+                point = point,
+                label = label,
+                syncingExitIp = false,
+                exitIpSyncFailed = false,
+                result = MockGpsSession.Result.Started,
+            )
+            startLoop(app, point)
+        }
+    }
+
+    internal fun resolveCoordinatesFromEndpoint(info: SpeedtestManager.RemoteEndpointInfo?): Pair<MockGpsPoint, String>? {
+        if (info == null) return null
+        val lat = info.latitude
+        val lon = info.longitude
+        val point = if (lat != null && lon != null) {
+            MockGpsPoint.create(lat, lon)
+        } else {
+            GpsLocationPresets.findByCountryCode(info.country)?.let { (cLat, cLon) ->
+                MockGpsPoint.create(cLat, cLon)
+            }
+        } ?: return null
+        val label = listOfNotNull(
+            info.city?.takeIf { it.isNotBlank() },
+            info.country?.takeIf { it.isNotBlank() },
+        ).joinToString(", ")
+        return point to label
+    }
+
+    fun stop(context: Context? = null) {
+        syncJob?.cancel()
+        loopJob?.cancel()
+        loopJob = null
+        runCatching { MmkvManager.encodeSettings(PREF_ENABLED, false) }
+        context?.applicationContext?.let(::removeTestProviders)
+        _state.value = _state.value.copy(
+            enabled = false,
+            active = false,
+            syncingExitIp = false,
+            result = MockGpsSession.Result.Stopped,
+        )
+    }
+
+    @Suppress("DEPRECATION")
+    fun isMockAppSelected(context: Context): Boolean = try {
+        val appOps = context.getSystemService(Context.APP_OPS_SERVICE) as? AppOpsManager
+            ?: return false
+        val mode = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            appOps.unsafeCheckOpNoThrow(AppOpsManager.OPSTR_MOCK_LOCATION, Process.myUid(), context.packageName)
+        } else {
+            appOps.checkOpNoThrow(AppOpsManager.OPSTR_MOCK_LOCATION, Process.myUid(), context.packageName)
+        }
+        mode == AppOpsManager.MODE_ALLOWED
+    } catch (_: Throwable) {
+        false
+    }
+
+    private fun startLoop(app: Context, point: MockGpsPoint) {
+        loopJob?.cancel()
+        loopJob = scope.launch {
+            while (isActive && _state.value.enabled) {
+                val activePoint = _state.value.point ?: point
+                val outcome = pushLocation(app, activePoint)
+                _state.value = _state.value.copy(
+                    active = true,
+                    result = outcome,
+                )
+                delay(1_000L)
+            }
+        }
+    }
+
+    @Suppress("DEPRECATION")
+    private fun pushLocation(context: Context, point: MockGpsPoint): MockGpsSession.Result {
+        val manager = context.getSystemService(LocationManager::class.java)
+            ?: return MockGpsSession.Result.Unavailable
+        return try {
+            if (!testProviderInstalled) {
+                installProvider(manager, LocationManager.GPS_PROVIDER)
+                runCatching { installProvider(manager, LocationManager.NETWORK_PROVIDER) }
+                testProviderInstalled = true
+            }
+            publishToProvider(manager, LocationManager.GPS_PROVIDER, point)
+            runCatching { publishToProvider(manager, LocationManager.NETWORK_PROVIDER, point) }
+            MockGpsSession.Result.Started
+        } catch (_: SecurityException) {
+            testProviderInstalled = false
+            // Keep WebView geolocation spoofing active even before Developer Options selection,
+            // while clearly reporting SelectApp so the user can tap the guided Developer Options button.
+            MockGpsSession.Result.SelectApp
+        } catch (_: RuntimeException) {
+            testProviderInstalled = false
+            MockGpsSession.Result.Unavailable
+        }
+    }
+
+    @Suppress("DEPRECATION")
+    private fun installProvider(manager: LocationManager, provider: String) {
+        runCatching { manager.removeTestProvider(provider) }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            manager.addTestProvider(
+                provider,
+                ProviderProperties.Builder()
+                    .setHasSatelliteRequirement(provider == LocationManager.GPS_PROVIDER)
+                    .setPowerUsage(ProviderProperties.POWER_USAGE_LOW)
+                    .setAccuracy(ProviderProperties.ACCURACY_FINE)
+                    .build(),
+            )
+        } else {
+            manager.addTestProvider(
+                provider, false, provider == LocationManager.GPS_PROVIDER, false, false, false, false, false,
+                ProviderProperties.POWER_USAGE_LOW, ProviderProperties.ACCURACY_FINE,
+            )
+        }
+        manager.setTestProviderEnabled(provider, true)
+    }
+
+    private fun publishToProvider(manager: LocationManager, provider: String, point: MockGpsPoint) {
+        manager.setTestProviderEnabled(provider, true)
+        val location = Location(provider).apply {
+            latitude = point.latitude
+            longitude = point.longitude
+            accuracy = 8f
+            time = System.currentTimeMillis()
+            elapsedRealtimeNanos = SystemClock.elapsedRealtimeNanos()
+        }
+        manager.setTestProviderLocation(provider, location)
+    }
+
+    private fun removeTestProviders(context: Context) {
+        val manager = context.getSystemService(LocationManager::class.java) ?: return
+        runCatching { manager.removeTestProvider(LocationManager.GPS_PROVIDER) }
+        runCatching { manager.removeTestProvider(LocationManager.NETWORK_PROVIDER) }
+        testProviderInstalled = false
     }
 }

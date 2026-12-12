@@ -1,12 +1,12 @@
 <resources xmlns:tools="http://schemas.android.com/tools" tools:locale="en">
     <string name="connection_modules_title">Modules</string>
-    <string name="connection_modules_intro">Choose what you want to use before connecting. Reconnect after changing the ad filter.</string>
-    <string name="connection_modules_ad_block_title">Block common ad domains</string>
-    <string name="connection_modules_ad_block_summary">Blocks selected ad network domains on app-managed Xray and Fox routes after reconnecting. Domain filtering does not reliably remove YouTube video ads; video delivery domains and custom JSON are left unchanged.</string>
-    <string name="connection_modules_mock_summary">Run an Android test location for 1, 5 or 15 minutes while this dialog is open. You can start while disconnected.</string>
-    <string name="connection_modules_save_failed">The setting could not be saved. Try again.</string>
-    <string name="connection_modules_trackers_title">Block selected trackers</string>
-    <string name="connection_modules_trackers_summary">Blocks a small list of third-party analytics domains on managed Xray and Fox routes after reconnect. Does not cover every tracker or alter custom JSON.</string>
-    <string name="connection_modules_udp443_title">Block UDP 443</string>
-    <string name="connection_modules_udp443_summary">Troubleshoot HTTP/3 by blocking UDP on port 443 on managed Xray and Fox routes after reconnect. May affect apps that require this port; custom JSON is unchanged.</string>
+    <string name="connection_modules_intro">Turn tools on or off anytime. Changes apply right away and reload active connections automatically.</string>
+    <string name="connection_modules_ad_block_title">Ad blocker</string>
+    <string name="connection_modules_ad_block_summary">Blocks common banners and pop-up ad servers for faster browsing and lower data use. Turn on to cut distracting ads across websites and apps.</string>
+    <string name="connection_modules_mock_summary">Match your phone GPS location to your VPN exit IP or pick any city. Useful when apps or websites check both your IP and GPS.</string>
+    <string name="connection_modules_save_failed">Could not save this setting. Please try again.</string>
+    <string name="connection_modules_trackers_title">Tracker protection</string>
+    <string name="connection_modules_trackers_summary">Stops analytics and telemetry trackers from following your activity across apps and websites. Turn on for stronger everyday privacy.</string>
+    <string name="connection_modules_udp443_title">Force TCP / Stability mode (Block QUIC)</string>
+    <string name="connection_modules_udp443_summary">Blocks UDP port 443 so browsers and apps use reliable HTTPS over TCP instead. Turn on if pages stall, images fail to load, or your network throttles UDP.</string>
 </resources>

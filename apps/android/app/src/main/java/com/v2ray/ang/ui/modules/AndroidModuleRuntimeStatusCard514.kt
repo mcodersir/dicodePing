@@ -34,6 +34,8 @@ import androidx.lifecycle.repeatOnLifecycle
 import com.v2ray.ang.AppConfig
 import com.v2ray.ang.R
 import com.v2ray.ang.core.AndroidModuleStatus514
+import com.v2ray.ang.core.ConnectionAdBlock
+import com.v2ray.ang.handler.MmkvManager
 import com.v2ray.ang.helper.MessageHelper
 import com.v2ray.ang.ui.compose.LocalGlassAppearance
 import com.v2ray.ang.ui.compose.glassPanel
@@ -146,6 +148,19 @@ internal fun AndroidModuleRuntimeStatusCard514() {
                     val state = androidModuleRuntimeCopy514(row.reason, row.moduleId).resource
                     Text(stringResource(R.string.module_runtime_status_row, stringResource(label), stringResource(state)),
                         Modifier.testTag("module-runtime-${row.moduleId}"), style = MaterialTheme.typography.bodyMedium)
+                }
+                listOf(
+                    ConnectionAdBlock.THREAT_SETTING to R.string.connection_modules_threat_title,
+                    ConnectionAdBlock.IPV6_GUARD_SETTING to R.string.connection_modules_ipv6_guard_title,
+                    ConnectionAdBlock.IRAN_ROUTING_SETTING to R.string.connection_modules_iran_routing_title,
+                    ConnectionAdBlock.LAN_ACCESS_SETTING to R.string.connection_modules_lan_access_title,
+                ).forEach { (prefKey, titleRes) ->
+                    val active = MmkvManager.decodeSettingsBool(prefKey, false)
+                    val stateRes = if (active) R.string.module_runtime_active else R.string.module_runtime_disabled
+                    Text(
+                        stringResource(R.string.module_runtime_status_row, stringResource(titleRes), stringResource(stateRes)),
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
                 }
                 if (live.recentChecks.isNotEmpty()) {
                     Text(stringResource(R.string.module_runtime_recent_checks),

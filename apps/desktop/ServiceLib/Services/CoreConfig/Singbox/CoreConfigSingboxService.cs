@@ -7,12 +7,20 @@ public partial class CoreConfigSingboxService(CoreConfigContext context)
     private readonly ProfileItem _node = context.Node;
 
     private SingboxConfig _coreConfig = new();
+    private Rule4Sbox? _managedAdvertisingRule;
+    private Rule4Sbox? _managedTrackingRule;
+    private Rule4Sbox? _managedUdp443Rule;
+    private DesktopManagedFilterConfiguration _advertisingConfiguration;
+    private DesktopManagedFilterConfiguration _trackingConfiguration;
+    private DesktopManagedFilterConfiguration _udp443Configuration;
 
     #region public gen function
 
     public RetResult GenerateClientConfigContent()
     {
         var ret = new RetResult();
+        _managedAdvertisingRule = _managedTrackingRule = _managedUdp443Rule = null;
+        _advertisingConfiguration = _trackingConfiguration = _udp443Configuration = DesktopManagedFilterConfiguration.Unknown;
         try
         {
             if (_node == null
@@ -61,6 +69,13 @@ public partial class CoreConfigSingboxService(CoreConfigContext context)
             ret.Success = true;
 
             ret.Data = ApplyFinalConfigModifiers();
+            if (context.RunCoreType == ECoreType.sing_box && context.FullConfigTemplate is not { Enabled: true })
+            {
+                ret.ManagedFilterStartup = new(
+                    ObserveSingbox(_managedAdvertisingRule, _advertisingConfiguration),
+                    ObserveSingbox(_managedTrackingRule, _trackingConfiguration),
+                    ObserveSingboxUdp443());
+            }
             return ret;
         }
         catch (Exception ex)
@@ -70,6 +85,16 @@ public partial class CoreConfigSingboxService(CoreConfigContext context)
             return ret;
         }
     }
+
+    private DesktopManagedFilterConfiguration ObserveSingbox(Rule4Sbox? rule, DesktopManagedFilterConfiguration fallback) =>
+        rule is { action: "reject", domain_regex.Count: > 0 } &&
+        _coreConfig.route.rules.Any(candidate => ReferenceEquals(candidate, rule))
+            ? DesktopManagedFilterConfiguration.RuleIncluded : fallback;
+
+    private DesktopManagedFilterConfiguration ObserveSingboxUdp443() =>
+        _managedUdp443Rule is { action: "reject", network: ["udp"], port: [443] } rule &&
+        _coreConfig.route.rules.Any(candidate => ReferenceEquals(candidate, rule))
+            ? DesktopManagedFilterConfiguration.RuleIncluded : _udp443Configuration;
 
     public RetResult GenerateClientSpeedtestConfig(List<ServerTestItem> selecteds)
     {

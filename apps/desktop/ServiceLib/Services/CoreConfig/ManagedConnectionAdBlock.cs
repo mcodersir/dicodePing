@@ -67,6 +67,14 @@ internal static class ManagedConnectionAdBlock
     public static List<string> SingboxThreatDomains() =>
         ThreatDomains.Select(domain => $@"(?i)(^|\.){Regex.Escape(domain)}\.?$").ToList();
 
+    public static List<string> ClashDomains(int exceptions = 0) =>
+        Remaining(exceptions, tracking: false).ToList();
+
+    public static List<string> ClashTrackingDomains(int exceptions = 0) =>
+        Remaining(exceptions, tracking: true).ToList();
+
+    public static IReadOnlyList<string> ClashThreatDomains() => ThreatDomains;
+
     public static List<string> LocalPrivateCidrs() =>
     [
         "127.0.0.0/8", "10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16",

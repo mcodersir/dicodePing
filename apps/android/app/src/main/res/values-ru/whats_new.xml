@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="whats_new_title">Что нового в %1$s</string>
+    <string name="whats_new_intro">Версия 5.1.91 повышает стабильность обновлений, масштабирование интерфейса и защиту приватности:</string>
+    <string name="whats_new_section_features">Новые возможности</string>
+    <string name="whats_new_section_fixes">Исправления ошибок</string>
+    <string name="whats_new_feature_font_scale">Добавлена живая настройка размера шрифта во внешнем виде без перезапуска приложения</string>
+    <string name="whats_new_feature_gps_spoof">Добавлена постоянная подмена GPS с автосинхронизацией по выходному IP и поддержкой WebView</string>
+    <string name="whats_new_feature_modules_live">Все модули защиты и маршрутизации применяются мгновенно и перезагружают активное соединение</string>
+    <string name="whats_new_feature_masque_sni">SNI по умолчанию для Fox MASQUE-H2 обновлён на chatgpt.com с резервом и приоритетом IPv6</string>
+    <string name="whats_new_fix_updater_fallback">Исправлено обновление приложения и ядер с резервом через прокси и автопродолжением установки</string>
+    <string name="whats_new_fix_high_font_layout">Улучшена вёрстка на узких экранах и при крупном шрифте — заголовки и имена больше не обрезаются</string>
+    <string name="whats_new_fix_core_versions">Отфильтрованы некорректные версии ядра 0.0.0 и расширен список доверенных доменов GitHub</string>
+    <string name="whats_new_fix_bidi_counters">Счётчики скорости и трафика изолированы в LTR для корректного отображения в RTL-языках</string>
+    <string name="whats_new_dismiss">Понятно</string>
+</resources>

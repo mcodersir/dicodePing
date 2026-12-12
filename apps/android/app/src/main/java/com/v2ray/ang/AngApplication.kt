@@ -132,5 +132,14 @@ class AngApplication : Application() {
 
         // Initialize theme state from MMKV
         ThemeManager.refresh()
+
+        val currentProc = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.P) {
+            Application.getProcessName()
+        } else {
+            packageName
+        }
+        if (!currentProc.endsWith(":bg")) {
+            com.v2ray.ang.ui.settings.MockGpsController.restoreFromPreferences(this)
+        }
     }
 }

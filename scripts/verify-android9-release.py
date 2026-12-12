@@ -14,7 +14,7 @@ from verify_elf_alignment import verify_elf
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 CERT = "0a483317ee0bd0e2aea48d2be72c30f206d3cceb3f178ea18ca22a17d6cdfcc0"
-RELEASE_CODES = {"5.1.3": "55100300", "5.1.4": "55100400", "5.1.5": "55100500", "5.1.9": "55100900"}
+RELEASE_CODES = {"5.1.3": "55100300", "5.1.4": "55100400", "5.1.5": "55100500", "5.1.9": "55100900", "5.1.91": "55109100"}
 DEFAULT_VERSION = "5.1.3"  # Preserve the historical preflight invocation.
 SUPPORTED_ABIS = ("arm64-v8a", "armeabi-v7a")
 ABI = "arm64-v8a"

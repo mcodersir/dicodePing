@@ -1,12 +1,12 @@
 <resources>
     <string name="connection_modules_title">الوحدات</string>
-    <string name="connection_modules_intro">اختر ما تريد استخدامه قبل الاتصال. أعد الاتصال بعد تغيير حجب الإعلانات.</string>
-    <string name="connection_modules_ad_block_title">حجب نطاقات الإعلانات الشائعة</string>
-    <string name="connection_modules_ad_block_summary">يحجب قائمة قصيرة من نطاقات الإعلانات في Xray وFox المدمجين. لا يغيّر ملفات التكوين المستوردة ولا يحجب جميع الإعلانات.</string>
-    <string name="connection_modules_mock_summary">شغّل موقع اختبار Android لمدة دقيقة واحدة أو 5 أو 15 دقيقة ما دامت النافذة مفتوحة. يمكنك البدء دون اتصال.</string>
+    <string name="connection_modules_intro">فعّل الأدوات أو أوقفها في أي وقت. تُطبّق التغييرات فورًا وتُعيد تحميل الاتصال النشط تلقائيًا.</string>
+    <string name="connection_modules_ad_block_title">مانع الإعلانات</string>
+    <string name="connection_modules_ad_block_summary">يحجب الإعلانات والنوافذ المنبثقة الشائعة لتصفح أسرع واستهلاك بيانات أقل. فعّله لتقليل الإعلانات المزعجة في المواقع والتطبيقات.</string>
+    <string name="connection_modules_mock_summary">طابِق موقع GPS لهاتفك مع موقع عنوان IP للخادم أو اختر أي مدينة. مفيد عندما تتحقق التطبيقات والمواقع من الموقع الجغرافي وعنوان IP معًا.</string>
     <string name="connection_modules_save_failed">تعذّر حفظ الإعداد. حاول مرة أخرى.</string>
-    <string name="connection_modules_trackers_title">حظر أدوات التتبع المحددة</string>
-    <string name="connection_modules_trackers_summary">يحظر بعض نطاقات التحليلات الخارجية على مسارات Xray وروباه المُدارة بعد إعادة الاتصال. لا يغطي كل نطاقات التتبع ولا يغيّر JSON المخصص.</string>
-    <string name="connection_modules_udp443_title">حظر UDP على المنفذ 443</string>
-    <string name="connection_modules_udp443_summary">لاستكشاف أخطاء HTTP/3، يحظر UDP على المنفذ 443 بعد إعادة الاتصال على المسارات المُدارة. قد يؤثر على التطبيقات التي تعتمد على هذا المنفذ، ولا يغيّر JSON المخصص.</string>
+    <string name="connection_modules_trackers_title">الحماية من المتتبعات</string>
+    <string name="connection_modules_trackers_summary">يمنع خدمات التحليل والتتبع من مراقبة نشاطك عبر التطبيقات والمواقع. فعّله لخصوصية يومية أقوى.</string>
+    <string name="connection_modules_udp443_title">وضع الاستقرار (حجب QUIC / UDP 443)</string>
+    <string name="connection_modules_udp443_summary">يحجب منفذ UDP 443 لتستخدم المتصفحات اتصال TCP الأكثر استقرارًا. فعّله إذا كانت الصفحات تتوقف أو يبطئ مزود الشبكة حركة UDP.</string>
 </resources>

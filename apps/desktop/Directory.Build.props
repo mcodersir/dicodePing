@@ -1,9 +1,10 @@
 <Project>
 
     <PropertyGroup>
-    <Version>5.1.9</Version>
-    <FileVersion>5.1.9.0</FileVersion>
-    <InformationalVersion>5.1.9</InformationalVersion>
+        <Version>5.1.91</Version>
+        <FileVersion>5.1.91.0</FileVersion>
+        <AssemblyVersion>5.1.91.0</AssemblyVersion>
+        <InformationalVersion>5.1.91</InformationalVersion>
     </PropertyGroup>
 
     <PropertyGroup>

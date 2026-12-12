@@ -47,8 +47,8 @@ class TrafficReportActivity : HelperBaseComponentActivity() {
                             Text(name, style = MaterialTheme.typography.titleMedium)
                             CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
                                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                                    Text("↑ ${traffic.upload.toTrafficString()}", color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                    Text("↓ ${traffic.download.toTrafficString()}", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    Text("\u2066↑ ${traffic.upload.toTrafficString()}\u2069", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    Text("\u2066↓ ${traffic.download.toTrafficString()}\u2069", color = MaterialTheme.colorScheme.onSurfaceVariant)
                                 }
                             }
                         }

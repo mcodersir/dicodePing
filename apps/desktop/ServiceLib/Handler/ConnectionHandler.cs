@@ -58,12 +58,15 @@ public static class ConnectionHandler
         using var client = new HttpClient(handler) { Timeout = TimeSpan.FromSeconds(timeout) };
         client.DefaultRequestHeaders.UserAgent.ParseAdd("DicodePing/4.0 sanctions-probe");
 
+        using var timeoutCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        timeoutCts.CancelAfter(TimeSpan.FromSeconds(timeout + 2));
+
         async Task<(string Name, bool Ok)> Probe(SanctionServiceItem service)
         {
             try
             {
                 using var request = new HttpRequestMessage(HttpMethod.Get, service.Url);
-                using var response = await client.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, cancellationToken);
+                using var response = await client.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, timeoutCts.Token);
                 var ok = (int)response.StatusCode is >= 200 and < 500
                     && response.StatusCode != HttpStatusCode.Forbidden
                     && response.StatusCode != HttpStatusCode.UnavailableForLegalReasons;

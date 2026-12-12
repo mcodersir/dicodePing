@@ -49,9 +49,22 @@ public static class FoxUi
         var maximum = QuotaNumber(account, "quota_max"); var remaining = QuotaNumber(account, "quota_remaining");
         var allowance = FoxQuota.From(maximum, remaining);
         var text = account.Info["quota_unlimited"] is JsonValue unlimited && unlimited.TryGetValue<bool>(out var value) && value ? T("نامحدود", "Unlimited") : allowance is not { } quota ? string.Empty
-            : T($"مصرف‌شده: {quota.Used / 1e9:0.##} GB · باقی‌مانده: {quota.Remaining / 1e9:0.##} از {quota.Maximum / 1e9:0.##} GB", $"Used: {quota.Used / 1e9:0.##} GB · Remaining: {quota.Remaining / 1e9:0.##} of {quota.Maximum / 1e9:0.##} GB");
+            : T($"مصرف‌شده: \u2066{quota.Used / 1e9:0.##} GB\u2069 · باقی‌مانده: \u2066{quota.Remaining / 1e9:0.##} GB\u2069 از \u2066{quota.Maximum / 1e9:0.##} GB\u2069",
+                $"Used: \u2066{quota.Used / 1e9:0.##} GB\u2069 · Remaining: \u2066{quota.Remaining / 1e9:0.##}\u2069 of \u2066{quota.Maximum / 1e9:0.##} GB\u2069");
         if (text.Length != 0 && QuotaNumber(account, "quota_reset") is > 0 and <= 253402300799L and var reset) text += " · " + T("بازنشانی: ", "Reset: ") + FoxDates.Format(DateTimeOffset.FromUnixTimeSeconds(reset).ToLocalTime());
         return text;
+    }
+
+    internal static void BindFlowDirection(Window window)
+    {
+        if (Application.Current is { } app)
+        {
+            window.Bind(Visual.FlowDirectionProperty, app.GetResourceObservable("DicodeLoc.FlowDirection"));
+        }
+        else
+        {
+            window.FlowDirection = T("fa", "en") == "fa" ? FlowDirection.RightToLeft : FlowDirection.LeftToRight;
+        }
     }
 }
 public sealed class FoxWindow : Window

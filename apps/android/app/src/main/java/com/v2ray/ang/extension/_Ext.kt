@@ -17,14 +17,16 @@ const val DIVISOR = 1024.0
  *
  * @return The speed string.
  */
-fun Long.toSpeedString(): String = this.toTrafficString() + "/s"
+fun Long.toSpeedString(): String = "\u2066${formatTrafficValue()}/s\u2069"
 
 /**
  * Converts a Long value to a traffic string.
  *
  * @return The traffic string.
  */
-fun Long.toTrafficString(): String {
+fun Long.toTrafficString(): String = "\u2066${formatTrafficValue()}\u2069"
+
+private fun Long.formatTrafficValue(): String {
     val units = arrayOf("B", "KB", "MB", "GB", "TB", "PB")
     var size = this.toDouble()
     var unitIndex = 0

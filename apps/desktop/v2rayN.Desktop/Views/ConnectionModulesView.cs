@@ -28,7 +28,7 @@ internal sealed partial class ConnectionModulesView : UserControl
     private readonly TextBlock _active = new() { TextWrapping = TextWrapping.Wrap };
     private readonly TextBlock _automaticCheck = new()
     {
-        Name = "modulesAutomaticCheckStatus", TextWrapping = TextWrapping.Wrap, FontSize = 12,
+        Name = "modulesAutomaticCheckStatus", TextWrapping = TextWrapping.Wrap, Classes = { "DicodeCaption" },
     };
     private readonly TextBlock _routeHistoryTitle = new()
     {
@@ -36,7 +36,7 @@ internal sealed partial class ConnectionModulesView : UserControl
     };
     private readonly TextBlock _routeHistoryDescription = new()
     {
-        Name = "modulesRouteHistoryDescription", TextWrapping = TextWrapping.Wrap, FontSize = 12,
+        Name = "modulesRouteHistoryDescription", TextWrapping = TextWrapping.Wrap, Classes = { "DicodeCaption" },
     };
     private readonly Button _clearRouteHistory = new() { Name = "modulesClearRouteHistory", IsEnabled = false };
     private readonly StackPanel _routeHistory = new() { Name = "modulesRouteHistory", Spacing = 5 };
@@ -79,7 +79,7 @@ internal sealed partial class ConnectionModulesView : UserControl
             [DesktopConnectionModule.RouteCheck] = _routeCheck, [DesktopConnectionModule.Udp443] = _udp443,
         };
         _extraToggles = [_threatProtection, _ipv6Guard, _iranRouting, _lanAccess];
-        _extraBadges = Enumerable.Range(0, 4).Select(_ => new TextBlock { TextWrapping = TextWrapping.Wrap, FontSize = 11.5, Opacity = 0.78 }).ToArray();
+        _extraBadges = Enumerable.Range(0, 4).Select(_ => new TextBlock { TextWrapping = TextWrapping.Wrap, Classes = { "DicodeCaption" }, Opacity = 0.82 }).ToArray();
         var title = Text("ماژول‌ها", "Modules", 22);
         title.FontWeight = FontWeight.SemiBold;
         var locationLab = new Button
@@ -107,7 +107,7 @@ internal sealed partial class ConnectionModulesView : UserControl
         filters.ItemsSource = new[] { FoxUi.T("همه وضعیت‌ها", "All statuses"), FoxUi.T("سازگار با مسیر انتخابی", "Compatible with route"), FoxUi.T("فعال‌شده‌ها", "Enabled only") };
         filters.SelectedIndex = 0;
         var categoryFilter = "all";
-        var categoryChips = new WrapPanel { Orientation = Avalonia.Layout.Orientation.Horizontal };
+        var categoryChips = new WrapPanel { Orientation = Avalonia.Layout.Orientation.Horizontal, ItemSpacing = 6, LineSpacing = 6 };
         var chipDefinitions = new (string Key, string Fa, string En)[]
         {
             ("all", "همه", "All"),
@@ -137,7 +137,7 @@ internal sealed partial class ConnectionModulesView : UserControl
             ItemsSource = smartProfiles.Select(profile => profile.Name).ToArray(),
             SelectedIndex = smartProfiles.Length - 1,
         };
-        var smartSummary = new TextBlock { Name = "modulesSmartSummary", TextWrapping = TextWrapping.Wrap, FontSize = 13 };
+        var smartSummary = new TextBlock { Name = "modulesSmartSummary", TextWrapping = TextWrapping.Wrap };
         var smartRows = new StackPanel { Name = "modulesSmartRows", Spacing = 6 };
         var smartApply = new Button
         {
@@ -175,47 +175,47 @@ internal sealed partial class ConnectionModulesView : UserControl
         var privacy = new[]
         {
             Make(DesktopConnectionModule.Advertising, "⊘", "مسدودسازی تبلیغات", "Block ads",
-                "بستن دامنه‌های تبلیغاتی شناخته‌شده.",
-                "Blocks selected ad domains."),
+                "تبلیغات آزاردهندهٔ داخل سایت‌ها و برنامه‌ها را بدون نیاز به افزونهٔ مرورگر حذف می‌کند.",
+                "Removes banner and pop-up ads in websites and apps automatically."),
             Make(DesktopConnectionModule.Tracking, "◇", "ضدردیابی", "Anti-tracking",
-                "بستن ردیاب‌های آماری و تحلیلی.",
-                "Blocks selected analytics trackers."),
+                "جلوی ردیاب‌های تبلیغاتی و اسکریپت‌های جمع‌آوری اطلاعات شما را می‌گیرد.",
+                "Stops analytics and tracking scripts from following your activity."),
         };
         var extraPrivacy = new[]
         {
             MakeExtra(0, _threatProtection, "◈", "محافظت تهدیدات", "Threat protection",
-                "مسدودسازی دامنه‌های مخرب و ماینینگ.",
-                "Blocks known cryptominer and malware domains.",
+                "سایت‌های کلاهبرداری، بدافزار و ماینینگ مخرب را قبل از باز شدن مسدود می‌کند.",
+                "Blocks phishing, malware, and cryptominer domains before they load.",
                 () => _config.GuiItem.BlockThreatDomains, value => _config.GuiItem.BlockThreatDomains = value),
             MakeExtra(1, _ipv6Guard, "⛨", "محافظت نشت IPv6", "IPv6 leak guard",
-                "بستن ترافیک خروجی IPv6 برای جلوگیری از نشت.",
-                "Blocks IPv6 ::/0 egress on managed routes.",
+                "در اینترنت‌هایی که IPv6 ناپایدار دارند، از لو رفتن آدرس واقعی شما جلوگیری می‌کند.",
+                "Prevents your real IPv6 address from leaking outside the encrypted tunnel.",
                 () => _config.GuiItem.ProtectIpv6Leak, value => _config.GuiItem.ProtectIpv6Leak = value),
         };
         var route = new[]
         {
             Make(DesktopConnectionModule.RouteCheck, "◎", "پینگ و لوکیشن خودکار", "Auto ping & location",
-                "دریافت پینگ و کشور خروجی پس از اتصال.",
-                "Checks ping and exit location right after connecting."),
+                "بلافاصله پس از اتصال، سرعت پاسخ (پینگ) و کشور IP شما را نمایش می‌دهد.",
+                "Shows connection latency and active exit country right after connecting."),
             Make(DesktopConnectionModule.Udp443, "⇥", "مسدودسازی UDP/443", "Block UDP 443",
-                "غیرفعال‌سازی QUIC برای پایداری بهتر.",
-                "Disables QUIC UDP/443 on proxy routes."),
+                "اگر صفحات وب با VPN دیر باز می‌شوند، این گزینه سرعت و پایداری مرورگرها را بهتر می‌کند.",
+                "Improves web loading speed and stability by switching browser QUIC traffic to reliable TCP."),
         };
         var extraRoute = new[]
         {
             MakeExtra(2, _iranRouting, "⊕", "مسیریابی هوشمند ایران", "Iran smart routing",
-                "عبور مستقیم دامنه‌های ‎.ir‎ بدون قطع VPN.",
-                "Routes .ir domains directly.",
+                "بانک‌ها و سایت‌های ‎.ir‎ بدون نیاز به قطع VPN، مستقیم و با سرعت کامل باز می‌شوند.",
+                "Opens local .ir websites and banks directly at full speed without disconnecting VPN.",
                 () => _config.GuiItem.EnableIranSmartRouting, value => _config.GuiItem.EnableIranSmartRouting = value),
             MakeExtra(3, _lanAccess, "⊞", "شبکه محلی (LAN)", "Local network (LAN)",
-                "دسترسی مستقیم به روتر و شبکه داخلی.",
-                "Keeps private LAN direct.",
+                "دسترسی به مودم، پرینتر و دستگاه‌های شبکهٔ خانگی هنگام روشن بودن VPN حفظ می‌شود.",
+                "Keeps access to your router, printer, and home network devices while connected.",
                 () => _config.GuiItem.AllowLocalNetworkAccess, value => _config.GuiItem.AllowLocalNetworkAccess = value),
         };
         var systemProxyBadge = new TextBlock { Name = "modulesSystemProxyBadge", TextWrapping = TextWrapping.Wrap, FontSize = 11.5, Opacity = 0.78 };
         var systemProxyCard = Card("⇄", "پروکسی سیستم (به‌جای TUN)", "System proxy (without TUN)",
-            "خاموش‌کردن TUN و استفاده از پروکسی سیستم بدون دسترسی ادمین.",
-            "Turns off TUN and uses OS proxy without root/admin.",
+            "اگر بدون دسترسی ادمین/روت هستید، TUN را خاموش کرده و فقط پروکسی سیستم را فعال می‌کند.",
+            "Turns off TUN and uses system proxy so everything works without administrator/root rights.",
             _systemProxy);
         ((StackPanel)systemProxyCard.Child!).Children.Add(systemProxyBadge);
         void UpdateSystemProxyBadge()
@@ -238,8 +238,8 @@ internal sealed partial class ConnectionModulesView : UserControl
                 await new EntryHopWindow(main.ViewModel!).ShowDialog(owner);
         };
         var warpEntryCard = Card("☁", "ورودی WARP / MASQUE", "WARP / MASQUE entry",
-            "حالت‌های MASQUE H3/H2، اسکن، پنهان‌کاری و زنجیرهٔ سایفون CDN.",
-            "MASQUE H3/H2, scan, obfuscation & Psiphon CDN fronting.",
+            "برای شرایط سخت اینترنت: اتصال از مسیر Cloudflare MASQUE H3/H2، اسکن آی‌پی تمیز و زنجیرهٔ سایفون.",
+            "For strict networks: connects via Cloudflare MASQUE H3/H2, clean-IP scan, and Psiphon CDN chain.",
             warpEntryButton);
         var quickCheckButton = new Button
         {
@@ -253,11 +253,116 @@ internal sealed partial class ConnectionModulesView : UserControl
                 await StatusBarViewModel.Instance.TestServerAvailability();
         };
         var quickCheckCard = Card("↻", "سنجش دستی سلامت اتصال", "Active connection probe",
-            "پینگ و لوکیشن سرور متصل فعلی را الان آزمایش می‌کند.",
-            "Tests current connected server ping and location on demand.", quickCheckButton);
-        var lab = Card("⌖", "آزمایشگاه موقعیت GPS", "GPS location lab",
-            "تست مختصات دلخواه در صفحهٔ آزمایش داخلی.",
-            "Test custom coordinates in the local fixture.", locationLab);
+            "با یک کلیک، سلامت، پینگ لحظه‌ای و کشور فعلی اتصال را دوباره بررسی می‌کند.",
+            "Tests your live connection latency and exit country right now with one click.", quickCheckButton);
+        var lab = Card("⌖", "آزمایشگاه تست GPS (محیط تست)", "GPS Test Sandbox",
+            "یک صفحهٔ آزمایش داخلی برای تست و بررسی نمایش مختصات دلخواه قبل از استفاده.",
+            "An internal sandbox page to test custom coordinates without touching real settings.", locationLab);
+        var gpsToggle = new ToggleSwitch { Name = "modulesGpsSpoofingToggle" };
+        var gpsMode = new ComboBox
+        {
+            Name = "modulesGpsSpoofingMode",
+            HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Stretch,
+            ItemsSource = new[]
+            {
+                FoxUi.T("تطبیق خودکار با موقعیت IP خروج", "Sync with Exit IP Location"),
+                FoxUi.T("شهر دلخواه / نقشهٔ آفلاین", "Custom City / Offline Map Picker"),
+            },
+            SelectedIndex = string.Equals(_config.GuiItem.GpsSpoofingMode, "custom", StringComparison.OrdinalIgnoreCase) ? 1 : 0,
+        };
+        var gpsCoordsText = new TextBlock { Name = "modulesGpsCoords", TextWrapping = TextWrapping.Wrap, Classes = { "DicodeCaption" } };
+        var gpsSyncBtn = new Button { Name = "modulesGpsSyncIp", Content = FoxUi.T("همگام‌سازی با IP خروج", "Sync Exit IP") };
+        var gpsPickBtn = new Button { Name = "modulesGpsPickCustom", Content = FoxUi.T("انتخاب شهر / نقشه", "Pick city / map") };
+        var gpsVerifyBtn = new Button { Name = "modulesGpsQuickVerify", Content = FoxUi.T("بررسی سریع GPS", "Quick verify") };
+        var gpsActions = new WrapPanel { ItemSpacing = 6, LineSpacing = 6, Children = { gpsSyncBtn, gpsPickBtn, gpsVerifyBtn } };
+        var gpsBody = new StackPanel { Spacing = 8, Children = { gpsToggle, gpsMode, gpsCoordsText, gpsActions } };
+        var gpsSpoofingCard = Card("⌖", "تغییر موقعیت GPS مرورگرها", "Browser GPS Spoofing",
+            "مختصات مکانی مرورگر داخلی و کروم/اج (با پورت دیباگ CDP) را با کشور IP یا شهر دلخواه هماهنگ می‌کند (مخصوص سایت‌های حساس به لوکیشن).",
+            "Overrides geolocation in the built-in browser and Chromium/Edge (CDP) to match your exit IP or a chosen city.",
+            gpsBody);
+
+        void RenderGpsSpoofing()
+        {
+            _syncing = true;
+            try
+            {
+                gpsToggle.IsChecked = _config.GuiItem.GpsSpoofingEnabled;
+                gpsMode.SelectedIndex = string.Equals(_config.GuiItem.GpsSpoofingMode, "custom", StringComparison.OrdinalIgnoreCase) ? 1 : 0;
+            }
+            finally { _syncing = false; }
+            var coords = DesktopGpsSpoofingService.GetEffectiveCoordinates(_config);
+            var statusLabel = _config.GuiItem.GpsSpoofingEnabled
+                ? FoxUi.T("فعال", "Active")
+                : FoxUi.T("غیرفعال", "Off");
+            var modeLabel = coords.Source == "custom"
+                ? FoxUi.T("شهر سفارشی", "Custom")
+                : FoxUi.T("IP خروج", "Exit IP");
+            gpsCoordsText.Text = FoxUi.T(
+                $"وضعیت: {statusLabel} ({modeLabel}) · {coords.Label} · \u2066{coords.Latitude:0.####}, {coords.Longitude:0.####}\u2069",
+                $"Status: {statusLabel} ({modeLabel}) · {coords.Label} · {coords.Latitude:0.####}, {coords.Longitude:0.####}");
+            gpsSyncBtn.IsEnabled = CoreManager.Instance.IsRunning;
+        }
+
+        gpsToggle.IsCheckedChanged += async (_, _) =>
+        {
+            if (_syncing) return;
+            var next = gpsToggle.IsChecked == true;
+            _config.GuiItem.GpsSpoofingEnabled = next;
+            await ConfigHandler.SaveConfig(_config);
+            if (next && string.Equals(_config.GuiItem.GpsSpoofingMode, "exit-ip", StringComparison.OrdinalIgnoreCase) && CoreManager.Instance.IsRunning)
+                await DesktopGpsSpoofingService.SyncWithExitIpAsync(_config);
+            else
+                await DesktopGpsSpoofingService.TryApplyCdpGeolocationOverrideAsync(_config);
+            RenderGpsSpoofing();
+        };
+        gpsMode.SelectionChanged += async (_, _) =>
+        {
+            if (_syncing) return;
+            var mode = gpsMode.SelectedIndex == 1 ? "custom" : "exit-ip";
+            if (string.Equals(_config.GuiItem.GpsSpoofingMode, mode, StringComparison.OrdinalIgnoreCase)) return;
+            _config.GuiItem.GpsSpoofingMode = mode;
+            await ConfigHandler.SaveConfig(_config);
+            if (_config.GuiItem.GpsSpoofingEnabled && mode == "exit-ip" && CoreManager.Instance.IsRunning)
+                await DesktopGpsSpoofingService.SyncWithExitIpAsync(_config);
+            else if (_config.GuiItem.GpsSpoofingEnabled)
+                await DesktopGpsSpoofingService.TryApplyCdpGeolocationOverrideAsync(_config);
+            RenderGpsSpoofing();
+        };
+        gpsSyncBtn.Click += async (_, _) =>
+        {
+            gpsSyncBtn.IsEnabled = false;
+            try
+            {
+                var synced = await DesktopGpsSpoofingService.SyncWithExitIpAsync(_config);
+                if (synced is null)
+                {
+                    gpsCoordsText.Text = FoxUi.T("ابتدا اتصال فعال برقرار کنید یا از حالت شهر سفارشی استفاده کنید.",
+                        "Connect first to resolve Exit IP, or switch to Custom City mode.");
+                    return;
+                }
+                RenderGpsSpoofing();
+            }
+            finally { gpsSyncBtn.IsEnabled = CoreManager.Instance.IsRunning; }
+        };
+        gpsPickBtn.Click += async (_, _) =>
+        {
+            if (TopLevel.GetTopLevel(this) is Window owner)
+                await _modules.OpenLocalLabAsync(submit => new LocationSimulationWindow(submit, autoPreviewActive: false).ShowDialog(owner));
+            RenderGpsSpoofing();
+        };
+        gpsVerifyBtn.Click += async (_, _) =>
+        {
+            if (TopLevel.GetTopLevel(this) is Window owner)
+                await _modules.OpenLocalLabAsync(submit => new LocationSimulationWindow(submit, autoPreviewActive: true).ShowDialog(owner));
+            RenderGpsSpoofing();
+        };
+        Action onGpsUpdated = () => Avalonia.Threading.Dispatcher.UIThread.Post(RenderGpsSpoofing);
+        AttachedToVisualTree += (_, _) =>
+        {
+            DesktopGpsSpoofingService.SpoofingUpdated += onGpsUpdated;
+            RenderGpsSpoofing();
+        };
+        DetachedFromVisualTree += (_, _) => DesktopGpsSpoofingService.SpoofingUpdated -= onGpsUpdated;
         var reportButton = new Button
         {
             Name = "modulesConnectionReport",
@@ -304,6 +409,7 @@ internal sealed partial class ConnectionModulesView : UserControl
         stack.Children.Add(primaryLifecycle);
         stack.Children.Add(report);
         stack.Children.Add(structure);
+        stack.Children.Add(gpsSpoofingCard);
         stack.Children.Add(lab);
         stack.Children.Add(empty);
         stack.Children.Add(_error);
@@ -319,8 +425,18 @@ internal sealed partial class ConnectionModulesView : UserControl
             {
                 var selected = string.Equals(key, categoryFilter, StringComparison.Ordinal);
                 button.FontWeight = selected ? FontWeight.SemiBold : FontWeight.Normal;
-                button.Opacity = selected ? 1.0 : 0.72;
+                button.Opacity = selected ? 1.0 : 0.78;
                 button.BorderThickness = new Thickness(selected ? 1.5 : 1);
+                if (selected)
+                {
+                    button.Bind(Button.BackgroundProperty, button.GetResourceObservable("DicodeSelection"));
+                    button.Bind(Button.BorderBrushProperty, button.GetResourceObservable("DicodeAccentOutline"));
+                }
+                else
+                {
+                    button.Bind(Button.BackgroundProperty, button.GetResourceObservable("DicodeSurfaceElevated"));
+                    button.Bind(Button.BorderBrushProperty, button.GetResourceObservable("DicodeBorder"));
+                }
             }
         }
         foreach (var (key, fa, en) in chipDefinitions)
@@ -329,8 +445,8 @@ internal sealed partial class ConnectionModulesView : UserControl
             {
                 Name = $"modulesCat_{key}",
                 Content = FoxUi.T(fa, en),
-                Margin = new Thickness(0, 0, 6, 4),
-                Padding = new Thickness(10, 5),
+                Padding = new Thickness(12, 6),
+                MinHeight = 34,
                 CornerRadius = new CornerRadius(12),
             };
             chip.Click += (_, _) =>
@@ -424,15 +540,18 @@ internal sealed partial class ConnectionModulesView : UserControl
             smartHeading.IsVisible = smartCard.IsVisible || recovery?.IsVisible == true;
             quickCheckCard.IsVisible = InCat("tools") && filters.SelectedIndex != 2 &&
                 (query.Length == 0 || SearchKey("سنجش فوری سلامت پینگ لوکیشن active probe health ping location").Contains(query, StringComparison.OrdinalIgnoreCase));
+            gpsSpoofingCard.IsVisible = InCat("tools") &&
+                (filters.SelectedIndex != 2 || _config.GuiItem.GpsSpoofingEnabled) &&
+                (query.Length == 0 || SearchKey("تغییر موقعیت جعل gps spoof geolocation exit ip map نقشه").Contains(query, StringComparison.OrdinalIgnoreCase));
             lab.IsVisible = InCat("tools") && filters.SelectedIndex == 0 &&
-                (query.Length == 0 || "آزمایشگاه موقعیت GPS Location lab".Contains(query, StringComparison.OrdinalIgnoreCase));
+                (query.Length == 0 || SearchKey("آزمایشگاه تست GPS Test Sandbox Location lab").Contains(query, StringComparison.OrdinalIgnoreCase));
             primaryLifecycle.IsVisible = InCat("tools") && filters.SelectedIndex != 2 &&
                 (query.Length == 0 || SearchKey("وضعیت محلی هسته عیب یابی core health local lifecycle troubleshoot").Contains(query, StringComparison.OrdinalIgnoreCase));
             report.IsVisible = InCat("tools") && filters.SelectedIndex != 2 &&
                 (query.Length == 0 || SearchKey("گزارش اتصال عیب یابی connection diagnostics report").Contains(query, StringComparison.OrdinalIgnoreCase));
             structure.IsVisible = InCat("tools") && filters.SelectedIndex != 2 &&
                 (query.Length == 0 || SearchKey("بررسی ساختار کانفیگ JSON configuration structure check").Contains(query, StringComparison.OrdinalIgnoreCase));
-            toolsHeading.IsVisible = quickCheckCard.IsVisible || lab.IsVisible || primaryLifecycle.IsVisible || report.IsVisible || structure.IsVisible;
+            toolsHeading.IsVisible = quickCheckCard.IsVisible || gpsSpoofingCard.IsVisible || lab.IsVisible || primaryLifecycle.IsVisible || report.IsVisible || structure.IsVisible;
             empty.IsVisible = !privacyHeading.IsVisible && !routeHeading.IsVisible && !coreUpdatesHeading.IsVisible && !smartHeading.IsVisible && !toolsHeading.IsVisible;
         }
 
@@ -447,7 +566,9 @@ internal sealed partial class ConnectionModulesView : UserControl
                 if (_syncing) return;
                 var next = toggle.IsChecked == true;
                 if (getter() == next) return;
-                if (next && CurrentCapability.Evaluate(DesktopConnectionModule.Advertising) != DesktopModuleCompatibility.Supported)
+                if (CurrentCapability.Unknown)
+                    await RefreshCapability();
+                if (next && !DesktopModuleCapability.AllowsPreference(CurrentCapability.Evaluate(DesktopConnectionModule.Advertising)))
                 {
                     _syncing = true;
                     toggle.IsChecked = false;
@@ -457,6 +578,8 @@ internal sealed partial class ConnectionModulesView : UserControl
                 setter(next);
                 await ConfigHandler.SaveConfig(_config);
                 refreshUi?.Invoke();
+                if (CoreManager.Instance.IsRunning)
+                    StatusBarViewModel.Instance.ReloadRequested.Publish();
             };
             return (card, SearchKey($"{fa} {en} {faInfo} {enInfo}"), getter);
         }
@@ -464,7 +587,7 @@ internal sealed partial class ConnectionModulesView : UserControl
         (DesktopConnectionModule Id, Border Card, string Search) Make(DesktopConnectionModule id, string icon,
             string fa, string en, string faInfo, string enInfo)
         {
-            var badge = new TextBlock { Name = $"modulesStatus{id}", TextWrapping = TextWrapping.Wrap, FontSize = 12 };
+            var badge = new TextBlock { Name = $"modulesStatus{id}", TextWrapping = TextWrapping.Wrap, Classes = { "DicodeCaption" } };
             _badges[id] = badge;
             var card = Card(icon, fa, en, faInfo, enInfo, _switches[id]);
             var content = (StackPanel)card.Child!;
@@ -884,7 +1007,12 @@ internal sealed partial class ConnectionModulesView : UserControl
                 var commit = await ConfigHandler.CommitDesktopModulePreferences(_config, expected, proposed,
                     capability, !enabled ? null : SameSelection, confirmBeforeCommit: !enabled ? null : IsStillQualified);
                 _error.IsVisible = commit is null;
-                if (commit is not null) _undo = (commit, expected.Values);
+                if (commit is not null)
+                {
+                    _undo = (commit, expected.Values);
+                    if (CoreManager.Instance.IsRunning && module != DesktopConnectionModule.RouteCheck)
+                        StatusBarViewModel.Instance.ReloadRequested.Publish();
+                }
             }
         }
         finally

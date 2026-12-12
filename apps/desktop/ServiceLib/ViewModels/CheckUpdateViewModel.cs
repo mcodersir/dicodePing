@@ -549,9 +549,12 @@ public partial class CheckUpdateViewModel : MyReactiveObject
             _guidedPackageFile = destination;
             GuidedAppStep = 4;
             GuidedAppPercent = 100;
-            GuidedAppSummary = T(
-                "بسته دریافت و با SHA-256 راستی‌آزمایی شد. آمادهٔ نصب و راه‌اندازی مجدد است.",
-                "Package downloaded and SHA-256 verified. Ready to install and restart.");
+            var hasSha = !string.IsNullOrWhiteSpace(_guidedRelease.ExpectedSha256);
+            GuidedAppSummary = hasSha
+                ? T("بسته دریافت و با SHA-256 راستی‌آزمایی شد. آمادهٔ نصب و راه‌اندازی مجدد است.",
+                    "Package downloaded and SHA-256 verified. Ready to install and restart.")
+                : T("بسته دریافت و ساختار آن راستی‌آزمایی شد. آمادهٔ نصب و راه‌اندازی مجدد است.",
+                    "Package downloaded and archive verified. Ready to install and restart.");
             GuidedAppProgressText = T("راستی‌آزمایی کامل شد.", "Verification complete.");
         }
         catch (Exception ex)

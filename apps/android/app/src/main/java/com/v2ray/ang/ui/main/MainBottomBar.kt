@@ -17,7 +17,7 @@ import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.selection.SelectionContainer
@@ -121,7 +121,7 @@ internal fun MainBottomBar(
             contentAlignment = Alignment.CenterStart,
         ) {
             val stacked = trafficText.isNotEmpty() &&
-                (maxWidth < 320.dp || LocalDensity.current.fontScale >= 1.30f)
+                (maxWidth < 360.dp || LocalDensity.current.fontScale >= 1.20f)
             if (stacked) {
                 Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -154,10 +154,10 @@ private fun StatusSummary(status: String, countryCode: String?, latencyText: Str
                     FoxFlag(countryCode, width = 17.dp, height = 12.dp, announce = false)
                     // An exact, font-scaled slot keeps the flag/code pair predictable
                     // in RTL and avoids measuring the code against the full row width.
-                    val codeWidth = 28.dp * LocalDensity.current.fontScale.coerceIn(1f, 3f)
+                    val codeWidth = (28.dp * LocalDensity.current.fontScale.coerceIn(1f, 2.5f))
                     Text(
                         text = countryCode,
-                        modifier = Modifier.width(codeWidth),
+                        modifier = Modifier.widthIn(min = 28.dp, max = 72.dp).size(width = codeWidth.coerceAtMost(72.dp), height = 18.dp),
                         style = MaterialTheme.typography.labelSmall.copy(textDirection = TextDirection.Ltr),
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         textAlign = TextAlign.Center,

@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="whats_new_title">Có gì mới trong %1$s</string>
+    <string name="whats_new_intro">Phiên bản 5.1.91 cải thiện độ tin cậy cập nhật, hiển thị chữ lớn và bảo vệ quyền riêng tư:</string>
+    <string name="whats_new_section_features">Tính năng mới</string>
+    <string name="whats_new_section_fixes">Sửa lỗi</string>
+    <string name="whats_new_feature_font_scale">Thêm tùy chỉnh cỡ chữ trực tiếp trong Giao diện không cần khởi động lại ứng dụng</string>
+    <string name="whats_new_feature_gps_spoof">Thêm giả lập GPS liên tục với đồng bộ IP đầu ra và hỗ trợ WebView tích hợp</string>
+    <string name="whats_new_feature_modules_live">Mọi mô-đun bảo vệ và định tuyến có hiệu lực ngay lập tức và tự tải lại kết nối đang chạy</string>
+    <string name="whats_new_feature_masque_sni">Cập nhật SNI mặc định Fox MASQUE-H2 sang chatgpt.com kèm dự phòng và ưu tiên IPv6</string>
+    <string name="whats_new_fix_updater_fallback">Sửa trình cập nhật ứng dụng và lõi với dự phòng qua proxy và tự động tiếp tục cài đặt</string>
+    <string name="whats_new_fix_high_font_layout">Cải thiện bố cục trên màn hình hẹp và cỡ chữ lớn để tên máy chủ và tiêu đề không bị cắt</string>
+    <string name="whats_new_fix_core_versions">Lọc bỏ phiên bản lõi 0.0.0 không hợp lệ và mở rộng máy chủ tải xuống GitHub tin cậy</string>
+    <string name="whats_new_fix_bidi_counters">Cách ly hướng LTR cho bộ đếm tốc độ và lưu lượng trong ngôn ngữ RTL</string>
+    <string name="whats_new_dismiss">Đã hiểu</string>
+</resources>

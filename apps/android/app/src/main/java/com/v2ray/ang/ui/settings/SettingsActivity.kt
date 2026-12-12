@@ -374,6 +374,27 @@ fun SettingsScreen(
                                 ThemeManager.setThemeMode(it)
                             }
                         )
+                        val fontScaleValue = MmkvManager.appFontScale.collectAsState().value
+                        val fontScaleValues = listOf("0.85", "1.0", "1.15", "1.3", "1.45")
+                        val fontScaleEntries = listOf(
+                            stringResource(R.string.font_scale_small),
+                            stringResource(R.string.font_scale_normal),
+                            stringResource(R.string.font_scale_large),
+                            stringResource(R.string.font_scale_xlarge),
+                            stringResource(R.string.font_scale_xxlarge),
+                        )
+                        val selectedFontKey = fontScaleValues.minByOrNull {
+                            kotlin.math.abs(it.toFloat() - fontScaleValue)
+                        } ?: "1.0"
+                        SettingsListItem(
+                            title = stringResource(R.string.title_pref_app_font_scale),
+                            entries = fontScaleEntries,
+                            values = fontScaleValues,
+                            selectedValue = selectedFontKey,
+                            onSelected = {
+                                it.toFloatOrNull()?.let(MmkvManager::setAppFontScale)
+                            }
+                        )
                     }
 
                     CollapsiblePreferenceGroupHeader(

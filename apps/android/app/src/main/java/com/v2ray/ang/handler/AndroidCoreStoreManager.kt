@@ -112,6 +112,8 @@ internal object AndroidCoreStorePolicy {
         "github.com",
         "objects.githubusercontent.com",
         "release-assets.githubusercontent.com",
+        "github-releases.githubusercontent.com",
+        "media.githubusercontent.com",
         "raw.githubusercontent.com",
     )
     private val SHA256_HEX_REGEX = Regex("^[0-9a-fA-F]{64}$")
@@ -196,6 +198,13 @@ internal object AndroidCoreStorePolicy {
         GeoReleaseInfo(tagName = tagName, assets = ordered, checksumAssetUrl = checksumAssetUrl)
     }.getOrNull()
 
+    fun isValidNonZeroVersion(version: String?): Boolean {
+        val trimmed = version?.trim().orEmpty()
+        if (trimmed.isBlank()) return false
+        val digits = Regex("\\d+").findAll(trimmed).mapNotNull { it.value.toIntOrNull() }.toList()
+        return digits.isNotEmpty() && digits.any { it > 0 }
+    }
+
     fun parseAppReleasesJson(json: String, includePreRelease: Boolean): AppReleaseManifestInfo? = runCatching {
         val array = JsonParser.parseString(json).asJsonArray
         var best: AppReleaseManifestInfo? = null
@@ -208,7 +217,7 @@ internal object AndroidCoreStorePolicy {
             if (!includePreRelease && prerelease) continue
             val tag = obj.get("tag_name")?.takeIf { !it.isJsonNull }?.asString?.trim().orEmpty()
             val version = tag.removePrefix("v").removePrefix("V")
-            if (version.isBlank()) continue
+            if (!isValidNonZeroVersion(version)) continue
             val current = best
             if (current == null || ReleaseCompatibility.compareVersions(version, current.version) > 0) {
                 best = AppReleaseManifestInfo(version = version, tagName = tag, isPreRelease = prerelease)
@@ -216,6 +225,30 @@ internal object AndroidCoreStorePolicy {
         }
         best
     }.getOrNull()
+
+    fun summarizeUpdates(
+        items: List<CoreStoreItem>,
+    ): CoreUpdateSummary? {
+        val geo = items.firstOrNull { it.id == "geo" }
+        val geoNeedsUpdate = geo != null &&
+            (geo.state == CoreStoreState.UPDATE_AVAILABLE || geo.state == CoreStoreState.NOT_INSTALLED) &&
+            !geo.latestVersion.isNullOrBlank()
+        val splitAvailable = items.any { it.state == CoreStoreState.SPLIT_AVAILABLE }
+        val appUpdateVersion = items
+            .firstOrNull { it.kind == CoreStoreItemKind.BUNDLED_CORE && it.state == CoreStoreState.UPDATE_AVAILABLE }
+            ?.latestVersion
+            ?.takeIf { isValidNonZeroVersion(it) }
+        // GeoIP/GeoSite auto-updates silently in background and must not trigger the user modal.
+        val count = (if (splitAvailable) 1 else 0) + (if (appUpdateVersion != null) 1 else 0)
+        if (count == 0) return null
+        return CoreUpdateSummary(
+            geoHasUpdate = geoNeedsUpdate,
+            geoTag = geo?.latestVersion,
+            appUpdateVersion = appUpdateVersion,
+            splitAvailable = splitAvailable,
+            updatableCount = count,
+        )
+    }
 
     fun evaluateGeoState(
         installedFilesPresent: Boolean,
@@ -238,8 +271,8 @@ internal object AndroidCoreStorePolicy {
         latestAppVersion: String?,
     ): CoreStoreState {
         if (!binaryPresent) return CoreStoreState.REQUIRES_FULL_APK
-        if (!latestAppVersion.isNullOrBlank() &&
-            ReleaseCompatibility.compareVersions(latestAppVersion, installedAppVersion) > 0
+        if (isValidNonZeroVersion(latestAppVersion) &&
+            ReleaseCompatibility.compareVersions(latestAppVersion!!, installedAppVersion) > 0
         ) {
             return CoreStoreState.UPDATE_AVAILABLE
         }
@@ -254,8 +287,8 @@ internal object AndroidCoreStorePolicy {
     ): CoreStoreState {
         if (splitOffer == OptionalCoreOffer.AVAILABLE) return CoreStoreState.SPLIT_AVAILABLE
         if (binaryPresent || splitOffer == OptionalCoreOffer.INSTALLED) {
-            return if (!latestAppVersion.isNullOrBlank() &&
-                ReleaseCompatibility.compareVersions(latestAppVersion, installedAppVersion) > 0
+            return if (isValidNonZeroVersion(latestAppVersion) &&
+                ReleaseCompatibility.compareVersions(latestAppVersion!!, installedAppVersion) > 0
             ) {
                 CoreStoreState.UPDATE_AVAILABLE
             } else {
@@ -304,27 +337,53 @@ internal object AndroidCoreStorePolicy {
         return true
     }
 
-    fun atomicReplaceFile(stagedFile: File, targetFile: File): Boolean {
-        targetFile.parentFile?.mkdirs()
+    fun atomicReplaceFile(stagedFile: File, targetFile: File, executable: Boolean = false): Boolean {
+        val parent = targetFile.parentFile ?: return false
+        parent.mkdirs()
+        val backupFile = File(parent, ".${targetFile.name}.${UUID.randomUUID()}.bak")
+        val hadOriginal = targetFile.exists()
         return try {
+            if (hadOriginal) {
+                moveReplacing(targetFile, backupFile)
+            }
+            moveReplacing(stagedFile, targetFile)
+            targetFile.setReadable(true, false)
+            if (executable) {
+                targetFile.setExecutable(true, false)
+            }
+            if (backupFile.exists()) {
+                backupFile.delete()
+            }
+            true
+        } catch (_: Exception) {
+            if (!targetFile.exists() && backupFile.exists()) {
+                runCatching { moveReplacing(backupFile, targetFile) }
+            }
+            false
+        } finally {
+            if (targetFile.exists() && backupFile.exists()) {
+                backupFile.delete()
+            }
+        }
+    }
+
+    private fun moveReplacing(source: File, target: File) {
+        try {
             Files.move(
-                stagedFile.toPath(),
-                targetFile.toPath(),
+                source.toPath(),
+                target.toPath(),
                 StandardCopyOption.REPLACE_EXISTING,
                 StandardCopyOption.ATOMIC_MOVE,
             )
-            true
         } catch (_: AtomicMoveNotSupportedException) {
-            try {
-                Files.move(stagedFile.toPath(), targetFile.toPath(), StandardCopyOption.REPLACE_EXISTING)
-                true
-            } catch (_: IOException) {
-                if (targetFile.exists()) targetFile.delete()
-                stagedFile.renameTo(targetFile)
-            }
+            Files.move(source.toPath(), target.toPath(), StandardCopyOption.REPLACE_EXISTING)
         } catch (_: IOException) {
-            if (targetFile.exists()) targetFile.delete()
-            stagedFile.renameTo(targetFile)
+            if (!source.renameTo(target)) {
+                source.inputStream().use { input ->
+                    target.outputStream().use { output -> input.copyTo(output) }
+                }
+                source.delete()
+            }
         }
     }
 }
@@ -332,6 +391,9 @@ internal object AndroidCoreStorePolicy {
 object AndroidCoreStoreManager {
     const val PREF_GEO_RULES_VERSION = "pref_core_store_geo_version"
     const val PREF_GEO_RULES_UPDATED_AT = "pref_core_store_geo_updated_at"
+    private const val PREF_GEO_RULES_CHECKED_AT = "pref_core_store_geo_checked_at"
+    private const val GEO_AUTO_UPDATE_CHECK_INTERVAL_MS = 6L * 60L * 60L * 1000L
+    private const val GEO_AUTO_UPDATE_INTERVAL_MS = 24L * 60L * 60L * 1000L
 
     private const val ID_GEO = "geo"
     private const val ID_XRAY = "xray"
@@ -356,12 +418,13 @@ object AndroidCoreStoreManager {
             }
 
             val geoRelease = if (checkRemote) fetchLatestGeoRelease() else null
-            val includePreRelease = MmkvManager.decodeSettingsBool(AppConfig.PREF_CHECK_UPDATE_PRE_RELEASE, true)
+            val includePreRelease = MmkvManager.decodeSettingsBool(AppConfig.PREF_CHECK_UPDATE_PRE_RELEASE, false)
             val appRelease = if (checkRemote) fetchLatestAppRelease(includePreRelease) else null
-            val remoteAppVersion = appRelease?.version
+            val remoteAppVersion = appRelease?.version?.takeIf { AndroidCoreStorePolicy.isValidNonZeroVersion(it) }
 
             val xrayRawVersion = runCatching { CoreNativeManager.getLibVersion() }.getOrDefault("Unknown")
-            val xrayPresent = xrayRawVersion.isNotBlank() && xrayRawVersion != "Unknown"
+            val xrayPresent = xrayRawVersion.isNotBlank() && xrayRawVersion != "Unknown" &&
+                AndroidCoreStorePolicy.isValidNonZeroVersion(xrayRawVersion)
             val xrayDisplayVersion = if (xrayPresent) xrayRawVersion else BuildConfig.VERSION_NAME
 
             val singBoxPresent = hasExecutable(nativeDir, "libsingbox.so")
@@ -473,28 +536,39 @@ object AndroidCoreStoreManager {
         withContext(Dispatchers.IO) {
             runCatching {
                 val items = inspectCatalog(context, checkRemote = true)
-                val geo = items.firstOrNull { it.id == ID_GEO }
-                val geoNeedsUpdate = geo != null &&
-                    (geo.state == CoreStoreState.UPDATE_AVAILABLE || geo.state == CoreStoreState.NOT_INSTALLED) &&
-                    !geo.latestVersion.isNullOrBlank()
-                val splitAvailable = items.any { it.state == CoreStoreState.SPLIT_AVAILABLE }
-                val appUpdateVersion = items
-                    .firstOrNull { it.kind == CoreStoreItemKind.BUNDLED_CORE && it.state == CoreStoreState.UPDATE_AVAILABLE }
-                    ?.latestVersion
-                val count = (if (geoNeedsUpdate) 1 else 0) + (if (splitAvailable) 1 else 0)
-                if (count == 0) {
-                    null
-                } else {
-                    CoreUpdateSummary(
-                        geoHasUpdate = geoNeedsUpdate,
-                        geoTag = geo?.latestVersion,
-                        appUpdateVersion = appUpdateVersion,
-                        splitAvailable = splitAvailable,
-                        updatableCount = count,
-                    )
-                }
+                AndroidCoreStorePolicy.summarizeUpdates(items)
             }.getOrNull()
         }
+
+    suspend fun autoUpdateGeoRulesIfNeeded(context: Context): Boolean = withContext(Dispatchers.IO) {
+        if (!MmkvManager.decodeSettingsBool(AppConfig.PREF_AUTO_UPDATE_GEO, true)) {
+            return@withContext false
+        }
+        val app = context.applicationContext
+        val assetDir = File(Utils.userAssetPath(app))
+        val geoIpFile = File(assetDir, AppConfig.GEOIP_DAT)
+        val geoSiteFile = File(assetDir, AppConfig.GEOSITE_DAT)
+        val filesPresent = geoIpFile.isFile && geoIpFile.length() > AndroidCoreStorePolicy.MIN_GEO_BYTES &&
+            geoSiteFile.isFile && geoSiteFile.length() > AndroidCoreStorePolicy.MIN_GEO_BYTES
+
+        val now = System.currentTimeMillis()
+        val lastUpdated = MmkvManager.decodeSettingsLong(PREF_GEO_RULES_UPDATED_AT, 0L)
+        val lastChecked = MmkvManager.decodeSettingsLong(PREF_GEO_RULES_CHECKED_AT, 0L)
+        if (filesPresent && (now - lastUpdated) < GEO_AUTO_UPDATE_INTERVAL_MS) {
+            return@withContext false
+        }
+        if (filesPresent && (now - lastChecked) < GEO_AUTO_UPDATE_CHECK_INTERVAL_MS) {
+            return@withContext false
+        }
+        MmkvManager.encodeSettings(PREF_GEO_RULES_CHECKED_AT, now)
+
+        val geoItem = inspectCatalog(app, checkRemote = true).firstOrNull { it.id == ID_GEO }
+            ?: return@withContext false
+        if (geoItem.state != CoreStoreState.UPDATE_AVAILABLE && geoItem.state != CoreStoreState.NOT_INSTALLED) {
+            return@withContext false
+        }
+        installOrUpdateGeoRules(app, geoItem) { _, _, _ -> }.isSuccess
+    }
 
     suspend fun installOrUpdateGeoRules(
         context: Context,
@@ -620,6 +694,7 @@ object AndroidCoreStoreManager {
         if (streamDownload(url, targetFile, expectedSize, httpPort = 0, null, null, onProgress)) {
             return true
         }
+        if (targetFile.exists()) targetFile.delete()
         val httpPort = SettingsManager.getHttpPort()
         if (httpPort <= 0) return false
         return streamDownload(

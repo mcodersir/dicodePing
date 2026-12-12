@@ -21,7 +21,30 @@ import com.v2ray.ang.handler.MmkvManager
 import com.v2ray.ang.ui.compose.GlassAlertDialog
 import com.v2ray.ang.ui.compose.ToastType
 
-internal const val WHATS_NEW_VERSION = "5.1.9"
+internal const val WHATS_NEW_VERSION = "5.1.91"
+
+internal data class WhatsNewSection(val titleRes: Int, val items: List<Int>)
+
+internal val whatsNewSections = listOf(
+    WhatsNewSection(
+        titleRes = R.string.whats_new_section_features,
+        items = listOf(
+            R.string.whats_new_feature_font_scale,
+            R.string.whats_new_feature_gps_spoof,
+            R.string.whats_new_feature_modules_live,
+            R.string.whats_new_feature_masque_sni,
+        ),
+    ),
+    WhatsNewSection(
+        titleRes = R.string.whats_new_section_fixes,
+        items = listOf(
+            R.string.whats_new_fix_updater_fallback,
+            R.string.whats_new_fix_high_font_layout,
+            R.string.whats_new_fix_core_versions,
+            R.string.whats_new_fix_bidi_counters,
+        ),
+    ),
+)
 
 internal fun shouldShowWhatsNew(): Boolean =
     MmkvManager.decodeSettingsString(AppConfig.PREF_WHATS_NEW_LAST_SEEN_VERSION) != WHATS_NEW_VERSION
@@ -32,12 +55,6 @@ internal fun markWhatsNewSeen() {
 
 @Composable
 internal fun WhatsNewDialog(onDismiss: () -> Unit) {
-    val highlights = listOf(
-        R.string.whats_new_item_android_compat,
-        R.string.whats_new_item_fox_controls,
-        R.string.whats_new_item_warp_upgrade,
-        R.string.whats_new_item_usque_rules,
-    )
     GlassAlertDialog(
         onDismissRequest = onDismiss,
         kind = ToastType.INFO,
@@ -47,29 +64,38 @@ internal fun WhatsNewDialog(onDismiss: () -> Unit) {
                 modifier = Modifier
                     .fillMaxWidth()
                     .verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 Text(
                     text = stringResource(R.string.whats_new_intro),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                highlights.forEach { itemRes ->
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalAlignment = Alignment.Top,
-                    ) {
+                whatsNewSections.forEach { section ->
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Text(
-                            text = "•",
-                            style = MaterialTheme.typography.bodyMedium,
+                            text = stringResource(section.titleRes),
+                            style = MaterialTheme.typography.titleSmall,
                             color = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.padding(top = 1.dp),
                         )
-                        Text(
-                            text = stringResource(itemRes),
-                            style = MaterialTheme.typography.bodyMedium,
-                        )
+                        section.items.forEach { itemRes ->
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                verticalAlignment = Alignment.Top,
+                            ) {
+                                Text(
+                                    text = "•",
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.padding(top = 1.dp),
+                                )
+                                Text(
+                                    text = stringResource(itemRes),
+                                    style = MaterialTheme.typography.bodyMedium,
+                                )
+                            }
+                        }
                     }
                 }
             }

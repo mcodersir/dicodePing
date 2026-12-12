@@ -2,14 +2,14 @@
     <string name="module_manager_search">جست‌وجوی ماژول‌ها</string>
     <string name="module_manager_clear">پاک‌کردن</string>
     <string name="module_manager_live_title">وضعیت اتصال</string>
-    <string name="module_manager_live_unknown">کلیدها تنظیم ذخیره‌شده را نشان می‌دهند؛ فعال بودن ماژول‌ها در اتصال فعلی از این صفحه قابل تأیید نیست.</string>
+    <string name="module_manager_live_unknown">هنوز متصل نیستید. کلیدهای زیر تنظیمات ذخیره‌شدهٔ شما را نشان می‌دهند.</string>
     <string name="module_manager_profile_unknown">سازگاری کانفیگ انتخاب‌شده مشخص نیست.</string>
     <string name="module_manager_no_profile">برای دیدن سازگاری، یک پروفایل انتخاب کن. همچنان می‌توانی تنظیم‌ها را ذخیره کنی.</string>
     <string name="module_manager_raw_readonly">فیلترهای ترافیک، JSON واردشده را دست‌کاری نمی‌کنند. تنظیم‌ها برای اتصال‌های سازگار دیگر ذخیره می‌شوند.</string>
-    <string name="module_manager_managed_unknown">کانفیگ این پروفایل را برنامه مدیریت می‌کند. پشتیبانی از مسیریابی و DNS هنگام اتصال بررسی می‌شود.</string>
+    <string name="module_manager_managed_unknown">آماده: ماژول‌های روشن به‌طور خودکار هنگام اتصال اعمال می‌شوند و در صورت متصل بودن، فوراً دوباره بارگذاری می‌شوند.</string>
     <string name="module_manager_chain_unknown">زنجیره همان‌طور که ذخیره شده می‌ماند. فیلترهای ترافیک فقط روی مسیری اعمال می‌شوند که برنامه برای زنجیره بسازد و از آن‌ها پشتیبانی کند.</string>
     <string name="module_manager_root_legacy">حالت روت رفتار قبلی ماژول‌ها را حفظ می‌کند. اعمال آن‌ها روی مسیر انتخاب‌شده از اینجا تأیید نمی‌شود.</string>
-    <string name="module_manager_next_connection">برای اتصال سازگار بعدی</string>
+    <string name="module_manager_next_connection">در صورت اتصال، بلافاصله اعمال می‌شود</string>
     <string name="module_manager_next_ready">برای نوبت بعدیِ آماده‌شدن اتصالِ واجد شرایط</string>
     <string name="module_manager_saved_on">ذخیره‌شده: روشن</string>
     <string name="module_manager_saved_off">ذخیره‌شده: خاموش</string>

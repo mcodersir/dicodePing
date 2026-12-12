@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -28,21 +29,33 @@ import androidx.compose.ui.unit.dp
 import androidx.core.content.FileProvider
 import androidx.core.content.pm.PackageInfoCompat
 import androidx.core.net.toUri
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import com.v2ray.ang.AppConfig
 import com.v2ray.ang.BuildConfig
 import com.v2ray.ang.R
 import com.v2ray.ang.extension.toastError
 import com.v2ray.ang.handler.ReleaseCompatibility
+import com.v2ray.ang.handler.SettingsManager
 import com.v2ray.ang.ui.compose.AppLoadingPlaceholder
 import com.v2ray.ang.ui.compose.SettingsMenuItem
 import java.io.File
 import java.io.IOException
+import java.net.InetSocketAddress
+import java.net.Proxy
 import java.security.MessageDigest
 import java.util.UUID
+import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import okhttp3.Credentials
+import okhttp3.OkHttpClient
+import okhttp3.Request
 
 private const val ApkMime = "application/vnd.android.package-archive"
 private const val MaxApkBytes = 768L * 1024 * 1024
@@ -86,16 +99,72 @@ internal fun AndroidUpgradePanel(
         )
     }
     var progress by remember(transfer?.id) { mutableStateOf(UpgradeProgress()) }
+    var fallbackApk by remember(transfer?.id) { mutableStateOf<File?>(null) }
+    var fallbackRunning by remember(transfer?.id) { mutableStateOf(false) }
     var opening by remember { mutableStateOf(false) }
     var rejected by remember(transfer?.id) { mutableStateOf(false) }
     var permissionPending by remember(transfer?.id) { mutableStateOf(false) }
     var installerOpened by remember(transfer?.id) { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
+    val lifecycleOwner = LocalLifecycleOwner.current
+
+    fun launchInstaller(currentTransfer: UpgradeTransfer, stagedFallback: File?) {
+        if (opening) return
+        opening = true
+        scope.launch {
+            try {
+                when (openVerifiedUpgrade(context, downloadManager, currentTransfer, stagedFallback)) {
+                    OpenOutcome.Rejected -> rejected = true
+                    OpenOutcome.Permission -> permissionPending = true
+                    OpenOutcome.Installer -> {
+                        permissionPending = false
+                        installerOpened = true
+                    }
+                }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: RuntimeException) {
+                context.toastError(R.string.dicode_upgrade_installer_failed)
+            } finally {
+                opening = false
+            }
+        }
+    }
+
+    fun startOkHttpFallback(target: UpgradeTransfer) {
+        if (fallbackRunning) return
+        fallbackRunning = true
+        progress = UpgradeProgress(DownloadManager.STATUS_RUNNING, 0f)
+        scope.launch {
+            try {
+                val downloaded = withContext(Dispatchers.IO) {
+                    downloadUpgradeWithProxyFallback(context, target) { fraction ->
+                        progress = UpgradeProgress(DownloadManager.STATUS_RUNNING, fraction)
+                    }
+                }
+                if (downloaded != null) {
+                    fallbackApk = downloaded
+                    progress = UpgradeProgress(DownloadManager.STATUS_SUCCESSFUL, 1f)
+                } else {
+                    progress = UpgradeProgress(DownloadManager.STATUS_FAILED, null)
+                }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                progress = UpgradeProgress(DownloadManager.STATUS_FAILED, null)
+            } finally {
+                fallbackRunning = false
+            }
+        }
+    }
+
     fun queue(next: AndroidUpgradeRequest) {
         if (!AndroidUpgradePolicy.officialAsset(next.url, next.version, BuildConfig.TV_BUILD)) {
             context.toastError(R.string.dicode_upgrade_rejected)
             return
         }
+        fallbackApk?.delete()
+        fallbackApk = null
         try {
             val fileName = "update-${UUID.randomUUID()}.apk"
             val id = downloadManager.enqueue(DownloadManager.Request(next.url.toUri())
@@ -103,11 +172,14 @@ internal fun AndroidUpgradePanel(
                 .setMimeType(ApkMime)
                 .setDestinationInExternalFilesDir(context, Environment.DIRECTORY_DOWNLOADS, fileName)
                 .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE))
-            transfer?.let { runCatching { downloadManager.remove(it.id) } }
+            transfer?.let { if (it.id >= 0) runCatching { downloadManager.remove(it.id) } }
             preferences.edit().putLong("id", id).putString("version", next.version).putString("url", next.url).apply()
             transfer = UpgradeTransfer(id, next)
         } catch (_: RuntimeException) {
-            context.toastError(R.string.dicode_upgrade_download_failed)
+            val fallbackId = System.currentTimeMillis()
+            val fallbackTransfer = UpgradeTransfer(fallbackId, next)
+            transfer = fallbackTransfer
+            startOkHttpFallback(fallbackTransfer)
         }
     }
 
@@ -116,8 +188,10 @@ internal fun AndroidUpgradePanel(
     }
     LaunchedEffect(transfer?.id) {
         val current = transfer ?: return@LaunchedEffect
+        if (fallbackApk != null || fallbackRunning) return@LaunchedEffect
+        var dmResult: UpgradeProgress
         while (true) {
-            progress = withContext(Dispatchers.IO) {
+            dmResult = withContext(Dispatchers.IO) {
                 try {
                     downloadManager.query(DownloadManager.Query().setFilterById(current.id))?.use { cursor ->
                         if (!cursor.moveToFirst()) return@use null
@@ -130,7 +204,12 @@ internal fun AndroidUpgradePanel(
                     UpgradeProgress(DownloadManager.STATUS_FAILED)
                 }
             }
-            if (progress.status == DownloadManager.STATUS_FAILED || progress.status == DownloadManager.STATUS_SUCCESSFUL) break
+            if (dmResult.status == DownloadManager.STATUS_FAILED) {
+                startOkHttpFallback(current)
+                break
+            }
+            progress = dmResult
+            if (dmResult.status == DownloadManager.STATUS_SUCCESSFUL) break
             delay(700)
         }
     }
@@ -140,9 +219,25 @@ internal fun AndroidUpgradePanel(
         LaunchedEffect(Unit) { onStepChanged(AndroidUpgradeStep.IDLE) }
         return
     }
-    val failed = progress.status == DownloadManager.STATUS_FAILED || rejected
+    val failed = (progress.status == DownloadManager.STATUS_FAILED && !fallbackRunning) || rejected
     val ready = progress.status == DownloadManager.STATUS_SUCCESSFUL && !failed
     val downloading = !ready && !failed
+
+    DisposableEffect(lifecycleOwner, current.id, permissionPending, ready, opening, installerOpened, fallbackApk) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME &&
+                permissionPending &&
+                ready &&
+                !opening &&
+                !installerOpened &&
+                (Build.VERSION.SDK_INT < Build.VERSION_CODES.O || context.packageManager.canRequestPackageInstalls())
+            ) {
+                launchInstaller(current, fallbackApk)
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
     LaunchedEffect(failed, ready, opening, permissionPending, installerOpened) {
         val nextStep = when {
             failed -> AndroidUpgradeStep.FAILED
@@ -177,25 +272,7 @@ internal fun AndroidUpgradePanel(
                     installerOpened = false
                     queue(current.request)
                 } else if (ready && !opening) {
-                    opening = true
-                    scope.launch {
-                        try {
-                            when (openVerifiedUpgrade(context, downloadManager, current)) {
-                                OpenOutcome.Rejected -> rejected = true
-                                OpenOutcome.Permission -> permissionPending = true
-                                OpenOutcome.Installer -> {
-                                    permissionPending = false
-                                    installerOpened = true
-                                }
-                            }
-                        } catch (cancelled: CancellationException) {
-                            throw cancelled
-                        } catch (_: RuntimeException) {
-                            context.toastError(R.string.dicode_upgrade_installer_failed)
-                        } finally {
-                            opening = false
-                        }
-                    }
+                    launchInstaller(current, fallbackApk)
                 }
             },
         )
@@ -208,11 +285,22 @@ internal fun AndroidUpgradePanel(
     }
 }
 
-private suspend fun openVerifiedUpgrade(context: Context, manager: DownloadManager, transfer: UpgradeTransfer): OpenOutcome {
+private suspend fun openVerifiedUpgrade(
+    context: Context,
+    manager: DownloadManager,
+    transfer: UpgradeTransfer,
+    fallbackApk: File?,
+): OpenOutcome {
     val pm = context.packageManager
     // Allowing this app to request installation is a separate, explicit Android
     // setting. We never install automatically or bypass the confirmation screen.
-    val file = withContext(Dispatchers.IO) { stageVerifiedArchive(context, manager, transfer) } ?: return OpenOutcome.Rejected
+    val file = withContext(Dispatchers.IO) {
+        if (fallbackApk != null && fallbackApk.isFile) {
+            verifyArchiveFile(context, fallbackApk, transfer)
+        } else {
+            stageVerifiedArchive(context, manager, transfer)
+        }
+    } ?: return OpenOutcome.Rejected
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && !pm.canRequestPackageInstalls()) {
         context.startActivity(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, "package:${context.packageName}".toUri()))
         return OpenOutcome.Permission
@@ -223,27 +311,110 @@ private suspend fun openVerifiedUpgrade(context: Context, manager: DownloadManag
     return OpenOutcome.Installer
 }
 
-@Suppress("DEPRECATION")
-private fun stageVerifiedArchive(context: Context, manager: DownloadManager, transfer: UpgradeTransfer): File? {
-    val pm = context.packageManager
+private suspend fun downloadUpgradeWithProxyFallback(
+    context: Context,
+    transfer: UpgradeTransfer,
+    onProgress: (Float?) -> Unit,
+): File? {
     val directory = File(context.cacheDir, "verified-app-upgrades")
     if (!directory.exists() && !directory.mkdirs()) return null
-    val file = File(directory, "upgrade-${transfer.id}.apk")
-    var verified = false
-    return try {
-        ParcelFileDescriptor.AutoCloseInputStream(manager.openDownloadedFile(transfer.id)).use { input ->
-            file.outputStream().use { output ->
-                val buffer = ByteArray(64 * 1024)
-                var size = 0L
-                while (true) {
-                    val count = input.read(buffer)
-                    if (count < 0) break
-                    size += count
-                    if (size > MaxApkBytes) throw IOException("Update package too large")
-                    output.write(buffer, 0, count)
-                }
+    val staged = File(directory, "upgrade-okhttp-${transfer.id}.apk")
+    val attempts = buildList {
+        add(null)
+        val httpPort = SettingsManager.getHttpPort()
+        if (httpPort > 0) add(Proxy(Proxy.Type.HTTP, InetSocketAddress(AppConfig.LOOPBACK, httpPort)))
+        val socksPort = SettingsManager.getSocksPort()
+        if (socksPort > 0) add(Proxy(Proxy.Type.SOCKS, InetSocketAddress(AppConfig.LOOPBACK, socksPort)))
+    }
+    for (proxy in attempts) {
+        if (staged.exists()) staged.delete()
+        val ok = streamUpgradeApk(transfer.request.url, staged, proxy, onProgress)
+        if (ok) {
+            val verified = verifyArchiveFile(context, staged, transfer)
+            if (verified != null) return verified
+        }
+    }
+    staged.delete()
+    return null
+}
+
+private suspend fun streamUpgradeApk(
+    url: String,
+    target: File,
+    proxy: Proxy?,
+    onProgress: (Float?) -> Unit,
+): Boolean {
+    val coroutine = kotlinx.coroutines.currentCoroutineContext()
+    val builder = OkHttpClient.Builder()
+        .connectTimeout(15_000, TimeUnit.MILLISECONDS)
+        .readTimeout(45_000, TimeUnit.MILLISECONDS)
+        .followRedirects(true)
+        .followSslRedirects(true)
+    if (proxy != null) {
+        builder.proxy(proxy)
+        val user = SettingsManager.getSocksUsername()
+        val pass = SettingsManager.getSocksPassword()
+        if (proxy.type() == Proxy.Type.HTTP && !user.isNullOrBlank() && !pass.isNullOrBlank()) {
+            builder.proxyAuthenticator { _, response ->
+                if (response.request.header("Proxy-Authorization") != null) null
+                else response.request.newBuilder()
+                    .header("Proxy-Authorization", Credentials.basic(user, pass))
+                    .build()
             }
         }
+    }
+    val request = Request.Builder()
+        .url(url)
+        .get()
+        .header("User-Agent", "DicodePing/${BuildConfig.VERSION_NAME}")
+        .header("Accept-Encoding", "identity")
+        .build()
+    return try {
+        builder.build().newCall(request).execute().use { response ->
+            if (!response.isSuccessful) return false
+            val body = response.body
+            val total = body.contentLength()
+            if (total > MaxApkBytes) return false
+            val digest = MessageDigest.getInstance("SHA-256")
+            var copied = 0L
+            var lastPct = -1
+            val buf = ByteArray(64 * 1024)
+            body.byteStream().use { input ->
+                target.outputStream().use { output ->
+                    while (true) {
+                        coroutine.ensureActive()
+                        val n = input.read(buf)
+                        if (n < 0) break
+                        if (n == 0) continue
+                        copied += n
+                        if (copied > MaxApkBytes) throw IOException("Update package too large")
+                        digest.update(buf, 0, n)
+                        output.write(buf, 0, n)
+                        if (total > 0L) {
+                            val pct = ((copied * 100L) / total).toInt().coerceIn(0, 100)
+                            if (pct != lastPct) {
+                                lastPct = pct
+                                withContext(Dispatchers.Main.immediate) { onProgress(pct / 100f) }
+                            }
+                        }
+                    }
+                }
+            }
+            copied > 0L && digest.digest().size == 32
+        }
+    } catch (cancelled: CancellationException) {
+        throw cancelled
+    } catch (_: Exception) {
+        false
+    }
+}
+
+@Suppress("DEPRECATION")
+private fun verifyArchiveFile(context: Context, file: File, transfer: UpgradeTransfer): File? {
+    val pm = context.packageManager
+    var verified = false
+    return try {
+        if (!file.isFile || file.length() !in 1..MaxApkBytes) return null
         val signingFlags = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
             PackageManager.GET_SIGNING_CERTIFICATES
         } else {
@@ -257,14 +428,43 @@ private fun stageVerifiedArchive(context: Context, manager: DownloadManager, tra
             transfer.request.version, archive.versionName, installed.signerDigests(), archive.signerDigests()
         )
         if (verified) file else null
-    } catch (_: IOException) {
-        null
     } catch (_: PackageManager.NameNotFoundException) {
         null
     } catch (_: RuntimeException) {
         null
     } finally {
         if (!verified) file.delete()
+    }
+}
+
+@Suppress("DEPRECATION")
+private fun stageVerifiedArchive(context: Context, manager: DownloadManager, transfer: UpgradeTransfer): File? {
+    val directory = File(context.cacheDir, "verified-app-upgrades")
+    if (!directory.exists() && !directory.mkdirs()) return null
+    val file = File(directory, "upgrade-${transfer.id}.apk")
+    return try {
+        ParcelFileDescriptor.AutoCloseInputStream(manager.openDownloadedFile(transfer.id)).use { input ->
+            file.outputStream().use { output ->
+                val buffer = ByteArray(64 * 1024)
+                var size = 0L
+                val digest = MessageDigest.getInstance("SHA-256")
+                while (true) {
+                    val count = input.read(buffer)
+                    if (count < 0) break
+                    size += count
+                    if (size > MaxApkBytes) throw IOException("Update package too large")
+                    digest.update(buffer, 0, count)
+                    output.write(buffer, 0, count)
+                }
+            }
+        }
+        verifyArchiveFile(context, file, transfer)
+    } catch (_: IOException) {
+        file.delete()
+        null
+    } catch (_: RuntimeException) {
+        file.delete()
+        null
     }
 }
 

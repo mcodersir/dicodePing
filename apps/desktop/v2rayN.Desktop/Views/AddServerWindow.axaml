@@ -9,13 +9,20 @@
     xmlns:views="clr-namespace:v2rayN.Desktop.Views"
     xmlns:vms="clr-namespace:ServiceLib.ViewModels;assembly=ServiceLib"
     Title="{DynamicResource DicodeLoc.menuServers}"
-    Width="900"
+    Width="820"
     Height="600"
+    MinWidth="460"
+    MinHeight="420"
     x:DataType="vms:AddServerViewModel"
     Design.DataContext="{x:Static dd:DesignData.AddServer}"
     ShowInTaskbar="False"
     WindowStartupLocation="CenterScreen"
     mc:Ignorable="d">
+    <Window.Styles>
+        <Style Selector="TextBlock">
+            <Setter Property="TextWrapping" Value="Wrap" />
+        </Style>
+    </Window.Styles>
     <DockPanel Margin="{StaticResource Margin8}">
         <StackPanel
             Margin="{StaticResource Margin4}"
@@ -34,12 +41,12 @@
                 Content="{DynamicResource DicodeLoc.TbCancel}"
                 IsCancel="True" />
         </StackPanel>
-        <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto">
+        <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
             <Grid RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto">
 
                 <Grid
                     Grid.Row="0"
-                    ColumnDefinitions="300,Auto,Auto"
+                    ColumnDefinitions="210,*,Auto"
                     RowDefinitions="Auto,Auto,Auto,Auto">
 
                     <TextBlock
@@ -52,8 +59,7 @@
                         Grid.Column="2"
                         Orientation="Horizontal">
                         <ComboBox
-                            x:Name="cmbCoreType"
-                            Width="200"
+                            x:Name="cmbCoreType" HorizontalAlignment="Stretch" MaxWidth="280"
                             Margin="{StaticResource Margin4}"
                             ToolTip.Tip="{DynamicResource DicodeLoc.TbCoreType}" />
                     </StackPanel>
@@ -67,8 +73,7 @@
                     <TextBox
                         x:Name="txtRemarks"
                         Grid.Row="1"
-                        Grid.Column="1"
-                        Width="400"
+                        Grid.Column="1" HorizontalAlignment="Stretch" MinWidth="160"
                         Margin="{StaticResource Margin4}" />
 
                     <TextBlock
@@ -80,8 +85,7 @@
                     <TextBox
                         x:Name="txtAddress"
                         Grid.Row="2"
-                        Grid.Column="1"
-                        Width="400"
+                        Grid.Column="1" HorizontalAlignment="Stretch" MinWidth="160"
                         Margin="{StaticResource Margin4}" />
 
                     <TextBlock
@@ -93,10 +97,9 @@
                     <TextBox
                         x:Name="txtPort"
                         Grid.Row="3"
-                        Grid.Column="1"
-                        Width="200"
+                        Grid.Column="1" MaxWidth="280"
                         Margin="{StaticResource Margin4}"
-                        HorizontalAlignment="Left" />
+                        HorizontalAlignment="Stretch" />
                 </Grid>
 
                 <Separator Grid.Row="1" Margin="{StaticResource MarginTb8}" />
@@ -104,7 +107,7 @@
                 <Grid
                     x:Name="gridVMess"
                     Grid.Row="2"
-                    ColumnDefinitions="300,Auto,Auto"
+                    ColumnDefinitions="210,*,Auto"
                     IsVisible="False"
                     RowDefinitions="Auto,Auto,Auto,Auto,Auto">
 
@@ -117,8 +120,7 @@
                     <TextBox
                         x:Name="txtId"
                         Grid.Row="1"
-                        Grid.Column="1"
-                        Width="400"
+                        Grid.Column="1" HorizontalAlignment="Stretch" MinWidth="160"
                         Margin="{StaticResource Margin4}" />
                     <Button
                         x:Name="btnGUID"
@@ -136,10 +138,9 @@
                     <TextBox
                         x:Name="txtAlterId"
                         Grid.Row="2"
-                        Grid.Column="1"
-                        Width="200"
+                        Grid.Column="1" MaxWidth="280"
                         Margin="{StaticResource Margin4}"
-                        HorizontalAlignment="Left" />
+                        HorizontalAlignment="Stretch" />
 
                     <TextBlock
                         Grid.Row="3"
@@ -150,8 +151,7 @@
                     <ComboBox
                         x:Name="cmbSecurity"
                         Grid.Row="3"
-                        Grid.Column="1"
-                        Width="200"
+                        Grid.Column="1" HorizontalAlignment="Stretch" MaxWidth="280"
                         Margin="{StaticResource Margin4}" />
 
                     <TextBlock
@@ -165,12 +165,12 @@
                         Grid.Row="4"
                         Grid.Column="1"
                         Margin="{StaticResource Margin4}"
-                        HorizontalAlignment="Left" />
+                        HorizontalAlignment="Stretch" />
                 </Grid>
                 <Grid
                     x:Name="gridSs"
                     Grid.Row="2"
-                    ColumnDefinitions="300,Auto"
+                    ColumnDefinitions="210,*"
                     IsVisible="False"
                     RowDefinitions="Auto,Auto,Auto,Auto,Auto">
 
@@ -183,8 +183,7 @@
                     <TextBox
                         x:Name="txtId3"
                         Grid.Row="1"
-                        Grid.Column="1"
-                        Width="400"
+                        Grid.Column="1" HorizontalAlignment="Stretch" MinWidth="160"
                         Margin="{StaticResource Margin4}" />
 
                     <TextBlock
@@ -211,7 +210,7 @@
                         Grid.Row="3"
                         Grid.Column="1"
                         Margin="{StaticResource Margin4}"
-                        HorizontalAlignment="Left" />
+                        HorizontalAlignment="Stretch" />
 
                     <TextBlock
                         Grid.Row="4"
@@ -224,12 +223,12 @@
                         Grid.Row="4"
                         Grid.Column="1"
                         Margin="{StaticResource Margin4}"
-                        HorizontalAlignment="Left" />
+                        HorizontalAlignment="Stretch" />
                 </Grid>
                 <Grid
                     x:Name="gridSocks"
                     Grid.Row="2"
-                    ColumnDefinitions="300,Auto"
+                    ColumnDefinitions="210,*"
                     IsVisible="False"
                     RowDefinitions="Auto,Auto,Auto,Auto">
 
@@ -242,8 +241,7 @@
                     <TextBox
                         x:Name="txtSecurity4"
                         Grid.Row="1"
-                        Grid.Column="1"
-                        Width="400"
+                        Grid.Column="1" HorizontalAlignment="Stretch" MinWidth="160"
                         Margin="{StaticResource Margin4}" />
 
                     <TextBlock
@@ -255,8 +253,7 @@
                     <TextBox
                         x:Name="txtId4"
                         Grid.Row="2"
-                        Grid.Column="1"
-                        Width="400"
+                        Grid.Column="1" HorizontalAlignment="Stretch" MinWidth="160"
                         Margin="{StaticResource Margin4}" />
 
                     <TextBlock
@@ -271,8 +268,7 @@
                     <views:JsonEditor
                         x:Name="txtHttpHeadersJson"
                         Grid.Row="3"
-                        Grid.Column="1"
-                        Width="400"
+                        Grid.Column="1" MinWidth="160"
                         MinHeight="100"
                         Margin="{StaticResource Margin4}"
                         HorizontalAlignment="Stretch"
@@ -283,7 +279,7 @@
                 <Grid
                     x:Name="gridVLESS"
                     Grid.Row="2"
-                    ColumnDefinitions="300,Auto,Auto"
+                    ColumnDefinitions="210,*,Auto"
                     IsVisible="False"
                     RowDefinitions="Auto,Auto,Auto,Auto,Auto">
 
@@ -296,8 +292,7 @@
                     <TextBox
                         x:Name="txtId5"
                         Grid.Row="1"
-                        Grid.Column="1"
-                        Width="400"
+                        Grid.Column="1" HorizontalAlignment="Stretch" MinWidth="160"
                         Margin="{StaticResource Margin4}" />
                     <Button
                         x:Name="btnGUID5"
@@ -315,8 +310,7 @@
                     <ComboBox
                         x:Name="cmbFlow5"
                         Grid.Row="2"
-                        Grid.Column="1"
-                        Width="200"
+                        Grid.Column="1" HorizontalAlignment="Stretch" MaxWidth="280"
                         Margin="{StaticResource Margin4}" />
 
                     <TextBlock
@@ -328,10 +322,9 @@
                     <TextBox
                         x:Name="txtSecurity5"
                         Grid.Row="3"
-                        Grid.Column="1"
-                        Width="400"
+                        Grid.Column="1" MinWidth="160"
                         Margin="{StaticResource Margin4}"
-                        HorizontalAlignment="Left" />
+                        HorizontalAlignment="Stretch" />
 
                     <TextBlock
                         Grid.Row="4"
@@ -344,12 +337,12 @@
                         Grid.Row="4"
                         Grid.Column="1"
                         Margin="{StaticResource Margin4}"
-                        HorizontalAlignment="Left" />
+                        HorizontalAlignment="Stretch" />
                 </Grid>
                 <Grid
                     x:Name="gridTrojan"
                     Grid.Row="2"
-                    ColumnDefinitions="300,Auto"
+                    ColumnDefinitions="210,*"
                     IsVisible="False"
                     RowDefinitions="Auto,Auto,Auto,Auto,Auto">
 
@@ -362,8 +355,7 @@
                     <TextBox
                         x:Name="txtId6"
                         Grid.Row="1"
-                        Grid.Column="1"
-                        Width="400"
+                        Grid.Column="1" HorizontalAlignment="Stretch" MinWidth="160"
                         Margin="{StaticResource Margin4}" />
 
                     <TextBlock
@@ -375,8 +367,7 @@
                     <ComboBox
                         x:Name="cmbFlow6"
                         Grid.Row="2"
-                        Grid.Column="1"
-                        Width="200"
+                        Grid.Column="1" HorizontalAlignment="Stretch" MaxWidth="280"
                         Margin="{StaticResource Margin4}" />
 
                     <TextBlock
@@ -390,12 +381,12 @@
                         Grid.Row="4"
                         Grid.Column="1"
                         Margin="{StaticResource Margin4}"
-                        HorizontalAlignment="Left" />
+                        HorizontalAlignment="Stretch" />
                 </Grid>
                 <Grid
                     x:Name="gridHysteria2"
                     Grid.Row="2"
-                    ColumnDefinitions="300,Auto,Auto"
+                    ColumnDefinitions="210,*,Auto"
                     IsVisible="False"
                     RowDefinitions="Auto,Auto,Auto,Auto,Auto">
 
@@ -408,14 +399,13 @@
                     <TextBox
                         x:Name="txtId7"
                         Grid.Row="1"
-                        Grid.Column="1"
-                        Width="400"
+                        Grid.Column="1" HorizontalAlignment="Stretch" MinWidth="160"
                         Margin="{StaticResource Margin4}" />
                     <Button
                         Grid.Row="1"
                         Grid.Column="2"
                         Margin="{StaticResource MarginLr4}"
-                        HorizontalAlignment="Left"
+                        HorizontalAlignment="Stretch"
                         VerticalAlignment="Center"
                         Classes="IconButton">
                         <Button.Content>
@@ -433,8 +423,7 @@
                                         VerticalAlignment="Center"
                                         Text="{DynamicResource DicodeLoc.TbPath7}" />
                                     <TextBox
-                                        x:Name="txtPath7"
-                                        Width="400"
+                                        x:Name="txtPath7" HorizontalAlignment="Stretch" MinWidth="160"
                                         Margin="{StaticResource Margin4}" />
                                     <TextBlock
                                         Margin="{StaticResource Margin4}"
@@ -457,11 +446,9 @@
                                         VerticalAlignment="Center"
                                         Text="{DynamicResource DicodeLoc.TbHy2RealmUrl}" />
                                     <TextBox
-                                        x:Name="txtHy2RealmUrl"
-                                        Width="400"
+                                        x:Name="txtHy2RealmUrl" HorizontalAlignment="Stretch" MinWidth="160"
                                         Margin="{StaticResource Margin4}" />
-                                    <TextBlock
-                                        Width="400"
+                                    <TextBlock HorizontalAlignment="Stretch" MinWidth="160"
                                         Margin="{StaticResource Margin4}"
                                         VerticalAlignment="Center"
                                         Text="{DynamicResource DicodeLoc.TbHy2RealmUrlTip}"
@@ -480,14 +467,12 @@
                     <TextBox
                         x:Name="txtPorts7"
                         Grid.Row="2"
-                        Grid.Column="1"
-                        Width="400"
+                        Grid.Column="1" HorizontalAlignment="Stretch" MinWidth="160"
                         Margin="{StaticResource Margin4}"
                         PlaceholderText="1000-2000,3000,4000" />
                     <TextBlock
                         Grid.Row="2"
-                        Grid.Column="2"
-                        Width="200"
+                        Grid.Column="2" HorizontalAlignment="Stretch" MaxWidth="280"
                         Margin="{StaticResource Margin4}"
                         VerticalAlignment="Center"
                         Text="{DynamicResource DicodeLoc.TbPorts7Tips}"
@@ -502,10 +487,9 @@
                     <TextBox
                         x:Name="txtHopInt7"
                         Grid.Row="3"
-                        Grid.Column="1"
-                        Width="200"
+                        Grid.Column="1" MaxWidth="280"
                         Margin="{StaticResource Margin4}"
-                        HorizontalAlignment="Left" />
+                        HorizontalAlignment="Stretch" />
 
                     <TextBlock
                         Grid.Row="4"
@@ -532,7 +516,7 @@
                 <Grid
                     x:Name="gridTuic"
                     Grid.Row="2"
-                    ColumnDefinitions="300,Auto"
+                    ColumnDefinitions="210,*"
                     IsVisible="False"
                     RowDefinitions="Auto,Auto,Auto,Auto">
 
@@ -545,8 +529,7 @@
                     <TextBox
                         x:Name="txtId8"
                         Grid.Row="1"
-                        Grid.Column="1"
-                        Width="400"
+                        Grid.Column="1" HorizontalAlignment="Stretch" MinWidth="160"
                         Margin="{StaticResource Margin4}" />
 
                     <TextBlock
@@ -558,8 +541,7 @@
                     <TextBox
                         x:Name="txtSecurity8"
                         Grid.Row="2"
-                        Grid.Column="1"
-                        Width="400"
+                        Grid.Column="1" HorizontalAlignment="Stretch" MinWidth="160"
                         Margin="{StaticResource Margin4}" />
 
                     <TextBlock
@@ -571,14 +553,13 @@
                     <ComboBox
                         x:Name="cmbCongestionControl8"
                         Grid.Row="3"
-                        Grid.Column="1"
-                        Width="200"
+                        Grid.Column="1" HorizontalAlignment="Stretch" MaxWidth="280"
                         Margin="{StaticResource Margin4}" />
                 </Grid>
                 <Grid
                     x:Name="gridWireguard"
                     Grid.Row="2"
-                    ColumnDefinitions="300,Auto"
+                    ColumnDefinitions="210,*"
                     IsVisible="False"
                     RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto">
 
@@ -591,8 +572,7 @@
                     <TextBox
                         x:Name="txtId9"
                         Grid.Row="1"
-                        Grid.Column="1"
-                        Width="400"
+                        Grid.Column="1" HorizontalAlignment="Stretch" MinWidth="160"
                         Margin="{StaticResource Margin4}" />
 
                     <TextBlock
@@ -604,10 +584,9 @@
                     <TextBox
                         x:Name="txtPublicKey9"
                         Grid.Row="2"
-                        Grid.Column="1"
-                        Width="400"
+                        Grid.Column="1" MinWidth="160"
                         Margin="{StaticResource Margin4}"
-                        HorizontalAlignment="Left" />
+                        HorizontalAlignment="Stretch" />
 
                     <TextBlock
                         Grid.Row="3"
@@ -618,10 +597,9 @@
                     <TextBox
                         x:Name="txtPreSharedKey9"
                         Grid.Row="3"
-                        Grid.Column="1"
-                        Width="400"
+                        Grid.Column="1" MinWidth="160"
                         Margin="{StaticResource Margin4}"
-                        HorizontalAlignment="Left" />
+                        HorizontalAlignment="Stretch" />
 
                     <TextBlock
                         Grid.Row="4"
@@ -632,8 +610,7 @@
                     <TextBox
                         x:Name="txtPath9"
                         Grid.Row="4"
-                        Grid.Column="1"
-                        Width="400"
+                        Grid.Column="1" HorizontalAlignment="Stretch" MinWidth="160"
                         Margin="{StaticResource Margin4}"
                         PlaceholderText="0, 0, 0" />
 
@@ -646,8 +623,7 @@
                     <TextBox
                         x:Name="txtRequestHost9"
                         Grid.Row="5"
-                        Grid.Column="1"
-                        Width="400"
+                        Grid.Column="1" HorizontalAlignment="Stretch" MinWidth="160"
                         Margin="{StaticResource Margin4}"
                         PlaceholderText="Ipv4,Ipv6" />
 
@@ -660,16 +636,15 @@
                     <TextBox
                         x:Name="txtShortId9"
                         Grid.Row="6"
-                        Grid.Column="1"
-                        Width="200"
+                        Grid.Column="1" MaxWidth="280"
                         Margin="{StaticResource Margin4}"
-                        HorizontalAlignment="Left"
+                        HorizontalAlignment="Stretch"
                         PlaceholderText="1280" />
                 </Grid>
                 <Grid
                     x:Name="gridAnytls"
                     Grid.Row="2"
-                    ColumnDefinitions="300,Auto"
+                    ColumnDefinitions="210,*"
                     IsVisible="False"
                     RowDefinitions="Auto,Auto,Auto">
 
@@ -682,14 +657,13 @@
                     <TextBox
                         x:Name="txtId11"
                         Grid.Row="1"
-                        Grid.Column="1"
-                        Width="400"
+                        Grid.Column="1" HorizontalAlignment="Stretch" MinWidth="160"
                         Margin="{StaticResource Margin4}" />
                 </Grid>
                 <Grid
                     x:Name="gridNaive"
                     Grid.Row="2"
-                    ColumnDefinitions="300,Auto"
+                    ColumnDefinitions="210,*"
                     IsVisible="False"
                     RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto">
                     <TextBlock
@@ -701,8 +675,7 @@
                     <TextBox
                         x:Name="txtId12"
                         Grid.Row="1"
-                        Grid.Column="1"
-                        Width="400"
+                        Grid.Column="1" HorizontalAlignment="Stretch" MinWidth="160"
                         Margin="{StaticResource Margin4}" />
 
                     <TextBlock
@@ -714,8 +687,7 @@
                     <TextBox
                         x:Name="txtSecurity12"
                         Grid.Row="2"
-                        Grid.Column="1"
-                        Width="400"
+                        Grid.Column="1" HorizontalAlignment="Stretch" MinWidth="160"
                         Margin="{StaticResource Margin4}" />
 
                     <TextBlock
@@ -732,10 +704,9 @@
                         <ToggleSwitch
                             x:Name="togNaiveQuic12"
                             Margin="{StaticResource Margin4}"
-                            HorizontalAlignment="Left" />
+                            HorizontalAlignment="Stretch" />
                         <ComboBox
-                            x:Name="cmbCongestionControl12"
-                            Width="200"
+                            x:Name="cmbCongestionControl12" HorizontalAlignment="Stretch" MaxWidth="280"
                             Margin="{StaticResource Margin4}"
                             PlaceholderText="{DynamicResource DicodeLoc.TbHeaderType8}" />
                     </StackPanel>
@@ -749,10 +720,9 @@
                     <TextBox
                         x:Name="txtInsecureConcurrency12"
                         Grid.Row="4"
-                        Grid.Column="1"
-                        Width="200"
+                        Grid.Column="1" MaxWidth="280"
                         Margin="{StaticResource Margin4}"
-                        HorizontalAlignment="Left" />
+                        HorizontalAlignment="Stretch" />
 
                     <TextBlock
                         Grid.Row="5"
@@ -765,7 +735,7 @@
                         Grid.Row="5"
                         Grid.Column="1"
                         Margin="{StaticResource Margin4}"
-                        HorizontalAlignment="Left" />
+                        HorizontalAlignment="Stretch" />
                 </Grid>
 
                 <Separator
@@ -783,7 +753,7 @@
                         Margin="{StaticResource Margin4}"
                         Text="{DynamicResource DicodeLoc.GbTransport}" />
 
-                    <Grid Grid.Row="1" ColumnDefinitions="300,Auto,Auto">
+                    <Grid Grid.Row="1" ColumnDefinitions="210,*,Auto">
                         <TextBlock
                             Grid.Column="0"
                             Margin="{StaticResource Margin4}"
@@ -791,8 +761,7 @@
                             Text="{DynamicResource DicodeLoc.TbNetwork}" />
                         <ComboBox
                             x:Name="cmbNetwork"
-                            Grid.Column="1"
-                            Width="200"
+                            Grid.Column="1" HorizontalAlignment="Stretch" MaxWidth="280"
                             Margin="{StaticResource Margin4}" />
                         <TextBlock
                             Grid.Column="2"
@@ -806,7 +775,7 @@
                             x:Name="gridTransportRaw"
                             IsVisible="False"
                             RowDefinitions="Auto,Auto">
-                            <Grid Grid.Row="0" ColumnDefinitions="300,Auto">
+                            <Grid Grid.Row="0" ColumnDefinitions="210,*">
                                 <TextBlock
                                     Grid.Row="0"
                                     Grid.Column="0"
@@ -816,15 +785,14 @@
                                 <ComboBox
                                     x:Name="cmbHeaderTypeRaw"
                                     Grid.Row="0"
-                                    Grid.Column="1"
-                                    Width="200"
+                                    Grid.Column="1" HorizontalAlignment="Stretch" MaxWidth="280"
                                     Margin="{StaticResource Margin4}" />
                             </Grid>
 
                             <Grid
                                 x:Name="gridTransportRawHttp"
                                 Grid.Row="1"
-                                ColumnDefinitions="300,Auto"
+                                ColumnDefinitions="210,*"
                                 IsVisible="False"
                                 RowDefinitions="Auto,Auto">
                                 <TextBlock
@@ -836,8 +804,7 @@
                                 <TextBox
                                     x:Name="txtRequestHostRaw"
                                     Grid.Row="0"
-                                    Grid.Column="1"
-                                    Width="400"
+                                    Grid.Column="1" HorizontalAlignment="Stretch" MinWidth="160"
                                     Margin="{StaticResource Margin4}" />
                                 <TextBlock
                                     Grid.Row="1"
@@ -848,15 +815,14 @@
                                 <TextBox
                                     x:Name="txtPathRaw"
                                     Grid.Row="1"
-                                    Grid.Column="1"
-                                    Width="400"
+                                    Grid.Column="1" HorizontalAlignment="Stretch" MinWidth="160"
                                     Margin="{StaticResource Margin4}" />
                             </Grid>
                         </Grid>
 
                         <Grid
                             x:Name="gridTransportXhttp"
-                            ColumnDefinitions="300,Auto"
+                            ColumnDefinitions="210,*"
                             IsVisible="False"
                             RowDefinitions="Auto,Auto,Auto,Auto">
                             <TextBlock
@@ -868,8 +834,7 @@
                             <ComboBox
                                 x:Name="cmbHeaderTypeXhttp"
                                 Grid.Row="0"
-                                Grid.Column="1"
-                                Width="200"
+                                Grid.Column="1" HorizontalAlignment="Stretch" MaxWidth="280"
                                 Margin="{StaticResource Margin4}" />
                             <TextBlock
                                 Grid.Row="1"
@@ -880,8 +845,7 @@
                             <TextBox
                                 x:Name="txtRequestHostXhttp"
                                 Grid.Row="1"
-                                Grid.Column="1"
-                                Width="400"
+                                Grid.Column="1" HorizontalAlignment="Stretch" MinWidth="160"
                                 Margin="{StaticResource Margin4}" />
                             <TextBlock
                                 Grid.Row="2"
@@ -892,8 +856,7 @@
                             <TextBox
                                 x:Name="txtPathXhttp"
                                 Grid.Row="2"
-                                Grid.Column="1"
-                                Width="400"
+                                Grid.Column="1" HorizontalAlignment="Stretch" MinWidth="160"
                                 Margin="{StaticResource Margin4}" />
                             <TextBlock
                                 Grid.Row="3"
@@ -915,7 +878,7 @@
 
                         <Grid
                             x:Name="gridTransportKcp"
-                            ColumnDefinitions="300,Auto"
+                            ColumnDefinitions="210,*"
                             IsVisible="False"
                             RowDefinitions="Auto,Auto,Auto">
                             <TextBlock
@@ -927,10 +890,9 @@
                             <ComboBox
                                 x:Name="cmbHeaderTypeKcp"
                                 Grid.Row="0"
-                                Grid.Column="1"
-                                Width="200"
+                                Grid.Column="1" MaxWidth="280"
                                 Margin="{StaticResource Margin4}"
-                                HorizontalAlignment="Left" />
+                                HorizontalAlignment="Stretch" />
                             <TextBlock
                                 Grid.Row="1"
                                 Grid.Column="0"
@@ -940,10 +902,9 @@
                             <TextBox
                                 x:Name="txtKcpMtu"
                                 Grid.Row="1"
-                                Grid.Column="1"
-                                Width="200"
+                                Grid.Column="1" MaxWidth="280"
                                 Margin="{StaticResource Margin4}"
-                                HorizontalAlignment="Left" />
+                                HorizontalAlignment="Stretch" />
                             <TextBlock
                                 Grid.Row="2"
                                 Grid.Column="0"
@@ -953,15 +914,14 @@
                             <TextBox
                                 x:Name="txtKcpSeed"
                                 Grid.Row="2"
-                                Grid.Column="1"
-                                Width="400"
+                                Grid.Column="1" MinWidth="160"
                                 Margin="{StaticResource Margin4}"
-                                HorizontalAlignment="Left" />
+                                HorizontalAlignment="Stretch" />
                         </Grid>
 
                         <Grid
                             x:Name="gridTransportGrpc"
-                            ColumnDefinitions="300,Auto"
+                            ColumnDefinitions="210,*"
                             IsVisible="False"
                             RowDefinitions="Auto,Auto,Auto">
                             <TextBlock
@@ -973,8 +933,7 @@
                             <ComboBox
                                 x:Name="cmbHeaderTypeGrpc"
                                 Grid.Row="0"
-                                Grid.Column="1"
-                                Width="200"
+                                Grid.Column="1" HorizontalAlignment="Stretch" MaxWidth="280"
                                 Margin="{StaticResource Margin4}" />
                             <TextBlock
                                 Grid.Row="1"
@@ -985,8 +944,7 @@
                             <TextBox
                                 x:Name="txtRequestHostGrpc"
                                 Grid.Row="1"
-                                Grid.Column="1"
-                                Width="400"
+                                Grid.Column="1" HorizontalAlignment="Stretch" MinWidth="160"
                                 Margin="{StaticResource Margin4}" />
                             <TextBlock
                                 Grid.Row="2"
@@ -997,14 +955,13 @@
                             <TextBox
                                 x:Name="txtPathGrpc"
                                 Grid.Row="2"
-                                Grid.Column="1"
-                                Width="400"
+                                Grid.Column="1" HorizontalAlignment="Stretch" MinWidth="160"
                                 Margin="{StaticResource Margin4}" />
                         </Grid>
 
                         <Grid
                             x:Name="gridTransportWs"
-                            ColumnDefinitions="300,Auto"
+                            ColumnDefinitions="210,*"
                             IsVisible="False"
                             RowDefinitions="Auto,Auto">
                             <TextBlock
@@ -1016,8 +973,7 @@
                             <TextBox
                                 x:Name="txtRequestHostWs"
                                 Grid.Row="0"
-                                Grid.Column="1"
-                                Width="400"
+                                Grid.Column="1" HorizontalAlignment="Stretch" MinWidth="160"
                                 Margin="{StaticResource Margin4}" />
                             <TextBlock
                                 Grid.Row="1"
@@ -1028,14 +984,13 @@
                             <TextBox
                                 x:Name="txtPathWs"
                                 Grid.Row="1"
-                                Grid.Column="1"
-                                Width="400"
+                                Grid.Column="1" HorizontalAlignment="Stretch" MinWidth="160"
                                 Margin="{StaticResource Margin4}" />
                         </Grid>
 
                         <Grid
                             x:Name="gridTransportHttpupgrade"
-                            ColumnDefinitions="300,Auto"
+                            ColumnDefinitions="210,*"
                             IsVisible="False"
                             RowDefinitions="Auto,Auto">
                             <TextBlock
@@ -1047,8 +1002,7 @@
                             <TextBox
                                 x:Name="txtRequestHostHttpupgrade"
                                 Grid.Row="0"
-                                Grid.Column="1"
-                                Width="400"
+                                Grid.Column="1" HorizontalAlignment="Stretch" MinWidth="160"
                                 Margin="{StaticResource Margin4}" />
                             <TextBlock
                                 Grid.Row="1"
@@ -1059,8 +1013,7 @@
                             <TextBox
                                 x:Name="txtPathHttpupgrade"
                                 Grid.Row="1"
-                                Grid.Column="1"
-                                Width="400"
+                                Grid.Column="1" HorizontalAlignment="Stretch" MinWidth="160"
                                 Margin="{StaticResource Margin4}" />
                         </Grid>
                     </Grid>
@@ -1069,7 +1022,7 @@
                 <Grid
                     x:Name="gridFinalmask"
                     Grid.Row="5"
-                    ColumnDefinitions="300,Auto">
+                    ColumnDefinitions="210,*">
                     <TextBlock
                         Grid.Row="0"
                         Grid.Column="0"
@@ -1080,7 +1033,7 @@
                         Grid.Row="0"
                         Grid.Column="1"
                         Margin="{StaticResource MarginLr4}"
-                        HorizontalAlignment="Left"
+                        HorizontalAlignment="Stretch"
                         VerticalAlignment="Center"
                         Classes="IconButton">
                         <Button.Content>
@@ -1094,8 +1047,7 @@
                             <Flyout>
                                 <StackPanel>
                                     <views:JsonEditor
-                                        x:Name="txtFinalmask"
-                                        Width="400"
+                                        x:Name="txtFinalmask" MinWidth="160"
                                         MinHeight="100"
                                         Margin="{StaticResource Margin4}"
                                         HorizontalAlignment="Stretch"
@@ -1111,7 +1063,7 @@
                 <Grid
                     x:Name="gridTls"
                     Grid.Row="7"
-                    ColumnDefinitions="300,Auto"
+                    ColumnDefinitions="210,*"
                     RowDefinitions="Auto,Auto,Auto,Auto,Auto">
 
                     <TextBlock
@@ -1123,14 +1075,13 @@
                     <ComboBox
                         x:Name="cmbStreamSecurity"
                         Grid.Row="0"
-                        Grid.Column="1"
-                        Width="200"
+                        Grid.Column="1" HorizontalAlignment="Stretch" MaxWidth="280"
                         Margin="{StaticResource Margin4}" />
                 </Grid>
                 <Grid
                     x:Name="gridTlsMore"
                     Grid.Row="8"
-                    ColumnDefinitions="300,Auto"
+                    ColumnDefinitions="210,*"
                     IsVisible="False"
                     RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto">
 
@@ -1143,10 +1094,9 @@
                     <TextBox
                         x:Name="txtSNI"
                         Grid.Row="1"
-                        Grid.Column="1"
-                        Width="400"
+                        Grid.Column="1" MinWidth="160"
                         Margin="{StaticResource Margin4}"
-                        HorizontalAlignment="Left" />
+                        HorizontalAlignment="Stretch" />
 
                     <TextBlock
                         Grid.Row="2"
@@ -1157,8 +1107,7 @@
                     <ComboBox
                         x:Name="cmbFingerprint"
                         Grid.Row="2"
-                        Grid.Column="1"
-                        Width="200"
+                        Grid.Column="1" HorizontalAlignment="Stretch" MaxWidth="280"
                         Margin="{StaticResource Margin4}" />
 
                     <TextBlock
@@ -1170,8 +1119,7 @@
                     <ComboBox
                         x:Name="cmbAlpn"
                         Grid.Row="3"
-                        Grid.Column="1"
-                        Width="200"
+                        Grid.Column="1" HorizontalAlignment="Stretch" MaxWidth="280"
                         Margin="{StaticResource Margin4}" />
 
                     <TextBlock
@@ -1185,7 +1133,7 @@
                         Grid.Row="4"
                         Grid.Column="1"
                         Margin="{StaticResource Margin4}"
-                        HorizontalAlignment="Left" />
+                        HorizontalAlignment="Stretch" />
 
                     <TextBlock
                         Grid.Row="5"
@@ -1196,10 +1144,9 @@
                     <TextBox
                         x:Name="txtEchConfigList"
                         Grid.Row="5"
-                        Grid.Column="1"
-                        Width="400"
+                        Grid.Column="1" MinWidth="160"
                         Margin="{StaticResource Margin4}"
-                        HorizontalAlignment="Left" />
+                        HorizontalAlignment="Stretch" />
 
                     <TextBlock
                         Grid.Row="6"
@@ -1210,10 +1157,9 @@
                     <TextBox
                         x:Name="txtVerifyPeerCertByName"
                         Grid.Row="6"
-                        Grid.Column="1"
-                        Width="400"
+                        Grid.Column="1" MinWidth="160"
                         Margin="{StaticResource Margin4}"
-                        HorizontalAlignment="Left" />
+                        HorizontalAlignment="Stretch" />
 
                     <TextBlock
                         Grid.Row="7"
@@ -1232,7 +1178,7 @@
                             VerticalAlignment="Center" />
                         <Button
                             Margin="{StaticResource MarginLr4}"
-                            HorizontalAlignment="Left"
+                            HorizontalAlignment="Stretch"
                             VerticalAlignment="Center"
                             Classes="IconButton">
                             <Button.Content>
@@ -1245,13 +1191,12 @@
                             <Button.Flyout>
                                 <Flyout>
                                     <StackPanel>
-                                        <TextBlock
-                                            Width="400"
+                                        <TextBlock HorizontalAlignment="Stretch" MinWidth="160"
                                             Margin="{StaticResource Margin4}"
                                             VerticalAlignment="Center"
                                             Text="{DynamicResource DicodeLoc.TbCertPinningTips}"
                                             TextWrapping="Wrap" />
-                                        <StackPanel HorizontalAlignment="Left" Orientation="Horizontal">
+                                        <StackPanel HorizontalAlignment="Stretch" Orientation="Horizontal">
                                             <Button
                                                 x:Name="btnFetchCert"
                                                 Margin="{StaticResource Margin4}"
@@ -1261,26 +1206,22 @@
                                                 Margin="{StaticResource Margin4}"
                                                 Content="{DynamicResource DicodeLoc.TbFetchCertChain}" />
                                         </StackPanel>
-                                        <TextBlock
-                                            Width="400"
+                                        <TextBlock HorizontalAlignment="Stretch" MinWidth="160"
                                             Margin="{StaticResource Margin4}"
                                             VerticalAlignment="Center"
                                             Text="{DynamicResource DicodeLoc.TbCertSha256Tips}"
                                             TextWrapping="Wrap" />
                                         <TextBox
-                                            x:Name="txtCertSha256Pinning"
-                                            Width="400"
+                                            x:Name="txtCertSha256Pinning" MinWidth="160"
                                             Margin="{StaticResource Margin4}"
-                                            HorizontalAlignment="Left" />
-                                        <TextBlock
-                                            Width="400"
+                                            HorizontalAlignment="Stretch" />
+                                        <TextBlock HorizontalAlignment="Stretch" MinWidth="160"
                                             Margin="{StaticResource Margin4}"
                                             VerticalAlignment="Center"
                                             Text="{DynamicResource DicodeLoc.TbFullCertTips}"
                                             TextWrapping="Wrap" />
                                         <TextBox
-                                            x:Name="txtCert"
-                                            Width="400"
+                                            x:Name="txtCert" HorizontalAlignment="Stretch" MinWidth="160"
                                             Margin="{StaticResource Margin4}"
                                             AcceptsReturn="True"
                                             Classes="TextArea"
@@ -1294,7 +1235,7 @@
                 <Grid
                     x:Name="gridRealityMore"
                     Grid.Row="8"
-                    ColumnDefinitions="300,Auto"
+                    ColumnDefinitions="210,*"
                     IsVisible="False"
                     RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto">
 
@@ -1307,10 +1248,9 @@
                     <TextBox
                         x:Name="txtSNI2"
                         Grid.Row="0"
-                        Grid.Column="1"
-                        Width="400"
+                        Grid.Column="1" MinWidth="160"
                         Margin="{StaticResource Margin4}"
-                        HorizontalAlignment="Left" />
+                        HorizontalAlignment="Stretch" />
 
                     <TextBlock
                         Grid.Row="1"
@@ -1321,8 +1261,7 @@
                     <ComboBox
                         x:Name="cmbFingerprint2"
                         Grid.Row="1"
-                        Grid.Column="1"
-                        Width="200"
+                        Grid.Column="1" HorizontalAlignment="Stretch" MaxWidth="280"
                         Margin="{StaticResource Margin4}" />
 
                     <TextBlock
@@ -1334,10 +1273,9 @@
                     <TextBox
                         x:Name="txtPublicKey"
                         Grid.Row="2"
-                        Grid.Column="1"
-                        Width="400"
+                        Grid.Column="1" MinWidth="160"
                         Margin="{StaticResource Margin4}"
-                        HorizontalAlignment="Left" />
+                        HorizontalAlignment="Stretch" />
 
                     <TextBlock
                         Grid.Row="3"
@@ -1348,10 +1286,9 @@
                     <TextBox
                         x:Name="txtShortId"
                         Grid.Row="3"
-                        Grid.Column="1"
-                        Width="200"
+                        Grid.Column="1" MaxWidth="280"
                         Margin="{StaticResource Margin4}"
-                        HorizontalAlignment="Left" />
+                        HorizontalAlignment="Stretch" />
 
                     <TextBlock
                         Grid.Row="4"
@@ -1362,10 +1299,9 @@
                     <TextBox
                         x:Name="txtSpiderX"
                         Grid.Row="4"
-                        Grid.Column="1"
-                        Width="400"
+                        Grid.Column="1" MinWidth="160"
                         Margin="{StaticResource Margin4}"
-                        HorizontalAlignment="Left" />
+                        HorizontalAlignment="Stretch" />
 
                     <TextBlock
                         Grid.Row="5"
@@ -1376,10 +1312,9 @@
                     <TextBox
                         x:Name="txtMldsa65Verify"
                         Grid.Row="5"
-                        Grid.Column="1"
-                        Width="400"
+                        Grid.Column="1" MinWidth="160"
                         Margin="{StaticResource Margin4}"
-                        HorizontalAlignment="Left" />
+                        HorizontalAlignment="Stretch" />
                 </Grid>
                 <Separator Grid.Row="9" Margin="{StaticResource MarginTb8}" />
             </Grid>

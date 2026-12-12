@@ -2,14 +2,14 @@
     <string name="module_manager_search">Search modules</string>
     <string name="module_manager_clear">Clear</string>
     <string name="module_manager_live_title">Connection status</string>
-    <string name="module_manager_live_unknown">The switches show saved preferences, not what is verified on the current connection.</string>
+    <string name="module_manager_live_unknown">Not connected yet. Switches below show your saved module settings.</string>
     <string name="module_manager_profile_unknown">Compatibility of the selected configuration is unknown.</string>
     <string name="module_manager_no_profile">Choose a profile to see a compatibility note. You can still save preferences.</string>
     <string name="module_manager_raw_readonly">Imported JSON is read-only for traffic filters. These settings apply to other compatible connections; they never rewrite the import.</string>
-    <string name="module_manager_managed_unknown">The selected profile uses an app-managed configuration. Routing and DNS support are checked when it connects.</string>
+    <string name="module_manager_managed_unknown">Ready: enabled modules apply automatically on connect and reload right away if already connected.</string>
     <string name="module_manager_chain_unknown">The chain stays as saved. Traffic filters only apply if its app-managed runtime route supports them.</string>
     <string name="module_manager_root_legacy">Root mode keeps its existing module behavior. Application to the configured route is not verified here.</string>
-    <string name="module_manager_next_connection">For the next compatible connection</string>
+    <string name="module_manager_next_connection">Applies immediately when connected</string>
     <string name="module_manager_next_ready">For the next eligible connection-ready event</string>
     <string name="module_manager_saved_on">Saved: on</string>
     <string name="module_manager_saved_off">Saved: off</string>

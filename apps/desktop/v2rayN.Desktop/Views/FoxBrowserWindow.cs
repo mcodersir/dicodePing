@@ -64,8 +64,17 @@ public sealed class FoxBrowserWindow : Window
                 web.InstanceConfiguration.ControllerOptions.IsPasswordAutosaveEnabled = false;
                 web.InstanceConfiguration.ControllerOptions.IsGeneralAutofillEnabled = false;
                 web.InstanceConfiguration.ControllerOptions.RedactNavigationDetails = true;
-                web.InstanceConfiguration.EnvironmentOptions.UserDataFolder = Path.Combine(FoxAccounts.Folder, "Browser");
+                var foxBrowserDataDir = Path.Combine(FoxAccounts.Folder, "Browser");
+                Directory.CreateDirectory(foxBrowserDataDir);
+                web.InstanceConfiguration.EnvironmentOptions.UserDataFolder = foxBrowserDataDir;
                 ConfigureSignInProxy(web, proxy.Address);
+                if (AppManager.Instance.Config?.GuiItem is { GpsSpoofingEnabled: true } gui)
+                {
+                    var coords = DesktopGpsSpoofingService.GetEffectiveCoordinates(AppManager.Instance.Config);
+                    web.InstanceConfiguration.DocumentStartScripts.Add(new NativeWebViewDocumentStartScript(
+                        DesktopGpsSpoofingService.BuildGeolocationOverrideScript(coords.Latitude, coords.Longitude, coords.AccuracyMeters),
+                        NativeWebViewScriptFrameScope.MainFrame));
+                }
                 web.InstanceConfiguration.DocumentStartScripts.Add(new NativeWebViewDocumentStartScript(FoxBrowserProtocol.Script(nonce), NativeWebViewScriptFrameScope.MainFrame));
                 web.NavigationStarted += (_, e) => { if (!FoxBrowserProtocol.IsAllowedNavigation(e.Uri?.ToString())) e.Cancel = true; };
                 web.NavigationCompleted += (_, e) => {

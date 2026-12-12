@@ -181,7 +181,7 @@
     <value>Təhlükəsizlik</value>
   </data>
   <data name="LvPort" xml:space="preserve">
-    <value>Port</value>
+    <value>Port nömrəsi</value>
   </data>
   <data name="LvServiceType" xml:space="preserve">
     <value>Növ</value>
@@ -586,7 +586,7 @@
     <value>Alternativ identifikator</value>
   </data>
   <data name="TbCipherSuites" xml:space="preserve">
-    <value>Cipher Suites</value>
+    <value>Şifrə dəstləri</value>
   </data>
   <data name="TbDialMode" xml:space="preserve">
     <value>dialMode</value>
@@ -610,7 +610,7 @@
     <value>Yol</value>
   </data>
   <data name="TbPort" xml:space="preserve">
-    <value>Port</value>
+    <value>Port nömrəsi</value>
   </data>
   <data name="TbRemarks" xml:space="preserve">
     <value>Ləqəb (qeydlər)</value>
@@ -1081,7 +1081,7 @@
     <value>HTTP başlıqları</value>
   </data>
   <data name="TipHttpOutboundHeaders" xml:space="preserve">
-    <value>Çıxan HTTP sorğularının xüsusi başlıqları, dəyərləri sətir və ya sətir massivi olan JSON obyekti şəklində.</value>
+    <value>Xüsusi HTTP çıxış sorğu başlıqlarını sətir və ya sətir massivi dəyərləri olan JSON obyekti kimi daxil edin.</value>
   </data>
   <data name="LvPrevProfile" xml:space="preserve">
     <value>Əvvəlki proksinin qeydləri</value>
@@ -1207,7 +1207,7 @@
     <value>Endirmə trafiki</value>
   </data>
   <data name="TbSortingHost" xml:space="preserve">
-    <value>Host</value>
+    <value>Host ünvanı</value>
   </data>
   <data name="TbSortingName" xml:space="preserve">
     <value>Ad</value>
@@ -1771,7 +1771,7 @@ Təyin edildikdə sertifikat sabitlənəcək və "Təhlükəsiz olmayan əlaqəy
     <value>Maskalama domeni</value>
   </data>
   <data name="TbHost" xml:space="preserve">
-    <value>Host</value>
+    <value>Host ünvanı</value>
   </data>
   <data name="TransportExtra" xml:space="preserve">
     <value>XHTTP əlavə parametrləri</value>
@@ -1816,67 +1816,67 @@ Təyin edildikdə sertifikat sabitlənəcək və "Təhlükəsiz olmayan əlaqəy
     <value>Yeni yeniləmə</value>
   </data>
   <data name="MsgAllowInsecureDeprecated" xml:space="preserve">
-    <value>Cari düyün şifrələnməmiş əlaqədən istifadə edir. Bu, rabitənizin avtoritar hökumətlərin nəzarətində olan şəbəkə vasitəçiləri tərəfindən birbaşa izlənə biləcəyi deməkdir. Təhlükəsizlik səbəbilə bu növ düyünlər Xray-core 26.2.6 və daha yeni versiyalar vasitəsilə qoşula bilmir. Düyünü özünüz qurmusunuzsa, TLS və ya başqa təhlükəsiz şifrələməni aktiv edin, yaxud pinSHA256 vasitəsilə sertifikatı sabitləyin. Düyün proksi xidməti provayderinə məxsusdursa, texniki yeniləmə üçün xidmət provayderinizlə əlaqə saxlayın. Provayder əməkdaşlıqdan imtina edərsə, istifadəçi təhlükəsizliyinə üstünlük verən xidmət provayderinə keçmək tövsiyə olunur. Ətraflı məlumat üçün https://github.com/mcodersir/dicodePing səhifəsinə baxın.</value>
+    <value>Cari qovşaq şifrələnməmiş bağlantıdan istifadə edir və trafikinizi şəbəkə vasitəçiləri birbaşa izləyə bilər. Təhlükəsizlik səbəbindən bu tip qovşaqlar Xray-core 26.2.6 və daha yuxarı versiyalarla qoşula bilməz. Öz qovşağınızdırsa, TLS və ya digər təhlükəsiz şifrələməni aktivləşdirin, yaxud pinSHA256 ilə sertifikatı bərkidin. Provayder qovşağıdırsa, yeniləmə üçün provayderə müraciət edin. Ətraflı məlumat: https://github.com/mcodersir/dicodePing.</value>
   </data>
   <data name="TbRouteExcludeAddress" xml:space="preserve">
-    <value>Marşrutlaşdırmadan istisna edilən ünvan</value>
+    <value>Marşrutdan çıxarılan ünvanlar</value>
   </data>
   <data name="TbRouteExcludeAddressTip" xml:space="preserve">
     <value>Ayırmaq üçün vergüldən (,) istifadə edin.</value>
   </data>
   <data name="MsgTunRouteExcludeInvalidAddress" xml:space="preserve">
-    <value>TUN marşrutlaşdırma istisnaları siyahısında yanlış ünvan: {0}</value>
+    <value>TUN marşrut istisnaları siyahısında yanlış ünvan: {0}</value>
   </data>
   <data name="MsgOptionsConflict" xml:space="preserve">
-    <value>{0} və {1} arasında ziddiyyət var</value>
+    <value>{0} və {1} arasında ziddiyyət</value>
   </data>
   <data name="TbEnableFinalFragment" xml:space="preserve">
-    <value>Son hissənin fraqmentləşdirilməsini aktiv et</value>
+    <value>Son fraqmentasiyanı aktivləşdir</value>
   </data>
   <data name="TbEnableFinalFragmentTip" xml:space="preserve">
-    <value>Paketlərin son hissəsini daha kiçik fraqmentlərə bölür. Bu, ötürmə qabiliyyətinə və gecikməyə təsir edə bilər.</value>
+    <value>Paketlərin sonunu daha kiçik fraqmentlərə bölür. Bu, ötürmə qabiliyyətinə və gecikməyə təsir edə bilər.</value>
   </data>
   <data name="TbEnabletDnsViaProxy" xml:space="preserve">
-    <value>Körpü vasitəsilə DNS</value>
+    <value>Körpü üzərindən DNS</value>
   </data>
   <data name="MsgInsecureConfiguration" xml:space="preserve">
-    <value>Təhlükəsiz olmayan konfiqurasiya aşkarlandı: AllowInsecure aktivdir, lakin sertifikat verilməyib. Bu, araya girən vasitəçi (MITM) hücumlarına səbəb ola bilər.</value>
+    <value>Təhlükəsiz olmayan konfiqurasiya aşkarlandı: AllowInsecure aktivdir, lakin sertifikat göstərilməyib. Bu, MITM hücumlarına səbəb ola bilər.</value>
   </data>
   <data name="TbHy2RealmUrl" xml:space="preserve">
-    <value>Realm URL-i</value>
+    <value>Realm URL ünvanı</value>
   </data>
   <data name="InvalidHy2RealmUrl" xml:space="preserve">
-    <value>Realm URL-i yanlışdır.</value>
+    <value>Yanlış Realm URL ünvanı.</value>
   </data>
   <data name="InvalidHttpOutboundHeaders" xml:space="preserve">
-    <value>HTTP sorğu başlıqlarını düzgün JSON formatında daxil edin.</value>
+    <value>Zəhmət olmasa etibarlı HTTP sorğu başlıqları JSON-u daxil edin.</value>
   </data>
   <data name="TbHy2RealmUrlTip" xml:space="preserve">
-    <value>Format: realm://&lt;token&gt;@&lt;rendezvous-host&gt;[:port]/&lt;realm-name&gt;?stun=&lt;stun-host&gt;[:port]</value>
+    <value>Biçim: realm://&lt;token&gt;@&lt;rendezvous-host&gt;[:port]/&lt;realm-name&gt;?stun=&lt;stun-host&gt;[:port]</value>
   </data>
   <data name="TbGeckoPacketSize" xml:space="preserve">
     <value>Gecko paket ölçüsü (min/maks)</value>
   </data>
   <data name="TbLegacyProtectTip" xml:space="preserve">
-    <value>Aktiv olduqda sing-box TUN, əks halda xray TUN istifadə edilir.</value>
+    <value>Aktivdirsə sing-box TUN, əks halda xray TUN istifadə olunur.</value>
   </data>
   <data name="TbRootCertificateProvider" xml:space="preserve">
     <value>Kök sertifikat təminatçısı</value>
   </data>
   <data name="TbRootCertificateProviderTip" xml:space="preserve">
-    <value>Yalnız DicodePing qrafik interfeysinin endirmələrinə və şəbəkə sorğularına tətbiq edilir. Nüvənin sertifikat yoxlamasına təsir etmir.</value>
+    <value>Yalnız DicodePing interfeysinin yükləmələrinə və şəbəkə sorğularına tətbiq olunur. Nüvənin sertifikat yoxlamasına təsir etmir.</value>
   </data>
   <data name="TbProxyDialResolveStrategy" xml:space="preserve">
-    <value>Proksiyə qoşularkən ünvanın həlli strategiyası</value>
+    <value>Proksi zəngi ad həlli strategiyası</value>
   </data>
   <data name="TbProxyDialResolveStrategyTip" xml:space="preserve">
-    <value>Tövsiyə edilmir; marşrutlaşdırma dövrlərinə səbəb ola bilər.</value>
+    <value>Tövsiyə olunmur; marşrut dövrələrinə səbəb ola bilər.</value>
   </data>
   <data name="TbEnableHappyEyeballs" xml:space="preserve">
-    <value>Happy Eyeballs funksiyasını aktiv et</value>
+    <value>Happy Eyeballs-ı aktivləşdir</value>
   </data>
   <data name="TbEnableHappyEyeballsTip" xml:space="preserve">
-    <value>UseIP strategiyası tələb olunur. Aktiv olduqda IPv4 və IPv6 əlaqələrini eyni vaxtda qurmağa cəhd edir və mövcud yollardan daha sürətlisini avtomatik seçir.</value>
+    <value>UseIP strategiyasını tələb edir. Aktiv olduqda IPv4 və IPv6 bağlantılarını eyni anda sınayır və daha sürətli mövcud yolu avtomatik seçir.</value>
   </data>
   <data name="TbIpv6Address" xml:space="preserve">
     <value>IPv6 ünvanı</value>
@@ -1885,16 +1885,16 @@ Təyin edildikdə sertifikat sabitlənəcək və "Təhlükəsiz olmayan əlaqəy
     <value>IPv4 ünvanı</value>
   </data>
   <data name="menuAddCustomOutboundServer" xml:space="preserve">
-    <value>Xüsusi çıxış əlavə et</value>
+    <value>Xüsusi çıxış (outbound) əlavə et</value>
   </data>
   <data name="MsgCustomOutboundFileNotFound" xml:space="preserve">
-    <value>Xüsusi çıxışın {0} faylı tapılmadı: {1}</value>
+    <value>Xüsusi çıxış {0} faylı tapılmadı: {1}</value>
   </data>
   <data name="TbCustomOutboundTip" xml:space="preserve">
-    <value>xray/sing-box üçün yalnız bir çıxış/son nöqtə dəstəklənir</value>
+    <value>xray/sing-box üçün yalnız tək outbound və ya endpoint dəstəklənir</value>
   </data>
   <data name="LvCustomCoreType" xml:space="preserve">
-    <value>Xüsusi konfiqurasiyanın nüvəsi</value>
+    <value>Xüsusi konfiqurasiya nüvəsi</value>
   </data>
   <data name="TbXrayOnly" xml:space="preserve">
     <value>Yalnız Xray</value>
@@ -1935,28 +1935,650 @@ Təyin edildikdə sertifikat sabitlənəcək və "Təhlükəsiz olmayan əlaqəy
   <data name="MsgEchOutboundTagConflict" xml:space="preserve">
     <value>EchOutbound-un "{0}" tag-ı artıq başqa outbound tərəfindən istifadə olunur</value>
   </data>
-<data name="DicodeAutoPrepare" xml:space="preserve"><value>Automatically test and sort the enabled default subscription</value></data>
-<data name="DicodePreparing" xml:space="preserve"><value>Preparing your fastest routes</value></data>
-<data name="DicodePreparationHint" xml:space="preserve"><value>Real latency and location checks run before Home opens. You can skip; completed results are kept.</value></data>
-<data name="DicodeSkipPreparation" xml:space="preserve"><value>Skip and open Home</value></data>
-<data name="DicodeNoReachable" xml:space="preserve"><value>No reachable server was measured. Refresh or test again.</value></data>
-<data name="DicodeEntryTitle" xml:space="preserve"><value>Entry hop</value></data>
-<data name="DicodeEntryEnable" xml:space="preserve"><value>Enable entry hop</value></data>
-<data name="DicodeEntryExternal" xml:space="preserve"><value>Existing local SOCKS proxy</value></data>
-<data name="DicodeEntryProfile" xml:space="preserve"><value>Selected profile</value></data>
-<data name="DicodeEntrySubscription" xml:space="preserve"><value>Selected subscription</value></data>
-<data name="DicodeEntryAll" xml:space="preserve"><value>All profiles</value></data>
-<data name="DicodeEntryFirst" xml:space="preserve"><value>First reachable transport</value></data>
-<data name="DicodeEntryBest" xml:space="preserve"><value>Best available transport</value></data>
-<data name="DicodeEntryRescan" xml:space="preserve"><value>Rescan transports</value></data>
-<data name="DicodeEntryReady" xml:space="preserve"><value>Real traffic verified</value></data>
-<data name="DicodeEntryPort" xml:space="preserve"><value>Local SOCKS port</value></data>
-<data name="DicodeEntryHint" xml:space="preserve"><value>Aether/Psiphon is the first hop before your selected route. HTTP/3, HTTP/2 and WireGuard are tested through SOCKS with time limits. The winner is saved per network. Tor needs a locally installed Tor client. UDP support depends on the helper. Logs are in Reports.</value></data>
-<data name="DicodeEntryFailed" xml:space="preserve"><value>Entry hop failed. See Reports; no direct fallback is used.</value></data>
-<data name="DicodeEntryPortBusy" xml:space="preserve"><value>Choose an available local port between 1024 and 65535.</value></data>
-<data name="DicodeEntryCustomUnsupported" xml:space="preserve"><value>For custom JSON, configure the local SOCKS entry hop explicitly.</value></data>
-<data name="DicodeSniPreset" xml:space="preserve"><value>SNI-block preset for imported TLS profiles (opt-in)</value></data>
-<data name="DicodeDiscoverMask" xml:space="preserve"><value>Find a working FinalMask</value></data>
-<data name="DicodeDiscoverFailed" xml:space="preserve"><value>No tested preset worked; original settings kept.</value></data>
-<data name="DicodeEntryFailureThreshold" xml:space="preserve"><value>Rescan after this many consecutive failures</value></data>
+<data name="DicodeAutoPrepare" xml:space="preserve"><value>Aktiv edilmiş standart abunəni avtomatik yoxla və sırala</value></data>
+<data name="DicodePreparing" xml:space="preserve"><value>Ən sürətli marşrutlarınız hazırlanır</value></data>
+<data name="DicodePreparationHint" xml:space="preserve"><value>Əsas səhifə açılmazdan əvvəl real gecikmə və məkan yoxlamaları aparılır. Ötürə bilərsiniz; tamamlanmış nəticələr saxlanılır.</value></data>
+<data name="DicodeSkipPreparation" xml:space="preserve"><value>Ötür və Əsas səhifəni aç</value></data>
+<data name="DicodeNoReachable" xml:space="preserve"><value>Əlçatan server ölçülmədi. Yeniləyin və ya yenidən yoxlayın.</value></data>
+<data name="DicodeEntryTitle" xml:space="preserve"><value>Giriş qovşağı</value></data>
+<data name="DicodeEntryEnable" xml:space="preserve"><value>Giriş qovşağını aktivləşdir</value></data>
+<data name="DicodeEntryExternal" xml:space="preserve"><value>Mövcud yerli SOCKS proksisi</value></data>
+<data name="DicodeEntryProfile" xml:space="preserve"><value>Seçilmiş profil</value></data>
+<data name="DicodeEntrySubscription" xml:space="preserve"><value>Seçilmiş abunə</value></data>
+<data name="DicodeEntryAll" xml:space="preserve"><value>Bütün profillər</value></data>
+<data name="DicodeEntryFirst" xml:space="preserve"><value>İlk əlçatan nəqliyyat</value></data>
+<data name="DicodeEntryBest" xml:space="preserve"><value>Ən yaxşı mövcud nəqliyyat</value></data>
+<data name="DicodeEntryRescan" xml:space="preserve"><value>Nəqliyyatları yenidən skan et</value></data>
+<data name="DicodeEntryReady" xml:space="preserve"><value>Real trafik təsdiqləndi</value></data>
+<data name="DicodeEntryPort" xml:space="preserve"><value>Yerli SOCKS portu</value></data>
+<data name="DicodeEntryHint" xml:space="preserve"><value>Aether/Psiphon seçilmiş marşrutunuzdan əvvəl ilk qovşaqdır. HTTP/3, HTTP/2 və WireGuard vaxt məhdudiyyəti ilə SOCKS üzərindən sınanır. Qalib hər şəbəkə üçün saxlanılır. Tor üçün yerli quraşdırılmış Tor klienti tələb olunur. UDP dəstəyi köməkçi moduldan asılıdır. Jurnallar Hesabatlar bölməsindədir.</value></data>
+<data name="DicodeEntryFailed" xml:space="preserve"><value>Giriş qovşağı uğursuz oldu. Hesabatlara baxın; birbaşa ehtiyat marşrut istifadə edilmir.</value></data>
+<data name="DicodeEntryPortBusy" xml:space="preserve"><value>1024 ilə 65535 arasında boş yerli port seçin.</value></data>
+<data name="DicodeEntryCustomUnsupported" xml:space="preserve"><value>Xüsusi JSON üçün yerli SOCKS giriş qovşağını açıq şəkildə konfiqurasiya edin.</value></data>
+<data name="DicodeSniPreset" xml:space="preserve"><value>İdxal edilən TLS profilləri üçün SNI-blok ön ayarı (istəyə bağlı)</value></data>
+<data name="DicodeDiscoverMask" xml:space="preserve"><value>İşləyən FinalMask tap</value></data>
+<data name="DicodeDiscoverFailed" xml:space="preserve"><value>Sınanan ön ayarların heç biri işləmədi; ilkin parametrlər saxlanıldı.</value></data>
+<data name="DicodeEntryFailureThreshold" xml:space="preserve"><value>Bu qədər ardıcıl xətadan sonra yenidən skan et</value></data>
+  <data name="menuProxiesDelaytest" xml:space="preserve">
+    <value>Gecikmə testi</value>
+  </data>
+  <data name="TbSettingsWindowsProxyRestoreWarning" xml:space="preserve">
+    <value>Sistem proksisini təyin etmək və ya PAC istifadə etmək Windows proksi parametrlərini dəyişir. Bağlantını kəsmək və ya DicodePing-i bağlamaq əvvəlki parametrləri bərpa etmək əvəzinə onları təmizləyə bilər. İş və ya məktəb kompüterində qoşulmazdan əvvəl «Sistem proksisini dəyişmə» seçimini edin və ya administratorunuzdan soruşun.</value>
+  </data>
+  <data name="DicodeHome" xml:space="preserve">
+    <value>Ana səhifə</value>
+  </data>
+  <data name="DicodeProfiles" xml:space="preserve">
+    <value>Profillər</value>
+  </data>
+  <data name="DicodeProxies" xml:space="preserve">
+    <value>Proksilər</value>
+  </data>
+  <data name="DicodeSettings" xml:space="preserve">
+    <value>Parametrlər</value>
+  </data>
+  <data name="DicodeReports" xml:space="preserve">
+    <value>Hesabatlar</value>
+  </data>
+  <data name="DicodeAbout" xml:space="preserve">
+    <value>Haqqında</value>
+  </data>
+  <data name="DicodeServerPool" xml:space="preserve">
+    <value>Server hovuzu</value>
+  </data>
+  <data name="DicodeDomainFilter" xml:space="preserve">
+    <value>Domen filtri</value>
+  </data>
+  <data name="DicodeCheckUpdates" xml:space="preserve">
+    <value>DicodePing və nüvələri yenilə</value>
+  </data>
+  <data name="DicodeAppSubtitle" xml:space="preserve">
+    <value>Ağıllı bağlantılar. Sizin nəzarətinizdə.</value>
+  </data>
+  <data name="DicodeHomeTitle" xml:space="preserve">
+    <value>Bağlantı mərkəzi</value>
+  </data>
+  <data name="DicodeHomeSubtitle" xml:space="preserve">
+    <value>Marşrut seçin, yoxlayın və sakit bir idarəetmə ilə qoşulun.</value>
+  </data>
+  <data name="DicodeProfilesTitle" xml:space="preserve">
+    <value>Profillər</value>
+  </data>
+  <data name="DicodeProfilesSubtitle" xml:space="preserve">
+    <value>Bağlantıları bir siyahıda idarə edin. Hər testin öz nəticəsi və gedişatı var.</value>
+  </data>
+  <data name="DicodeProxiesTitle" xml:space="preserve">
+    <value>Proksilər</value>
+  </data>
+  <data name="DicodeProxiesSubtitle" xml:space="preserve">
+    <value>Qruplar və seçilə bilən çıxış marşrutları öz səhifəsində yerləşir.</value>
+  </data>
+  <data name="DicodeSettingsTitle" xml:space="preserve">
+    <value>Parametrlər</value>
+  </data>
+  <data name="DicodeSettingsSubtitle" xml:space="preserve">
+    <value>Marşrutlaşdırma, DNS, domen filtrləri, yeniləmələr və ehtiyat nüsxələri bir yerdən tənzimləyin.</value>
+  </data>
+  <data name="DicodeAboutTitle" xml:space="preserve">
+    <value>DicodePing haqqında</value>
+  </data>
+  <data name="DicodeAboutText" xml:space="preserve">
+    <value>DicodePing profilləri idarə etmək, marşrutları yoxlamaq və rahat çoxdilli interfeys vasitəsilə qoşulmaq üçün TUN klientidir.</value>
+  </data>
+  <data name="DicodeQuickActions" xml:space="preserve">
+    <value>Sürətli əməliyyatlar</value>
+  </data>
+  <data name="DicodeAddProfile" xml:space="preserve">
+    <value>Profil əlavə et</value>
+  </data>
+  <data name="DicodeRefresh" xml:space="preserve">
+    <value>Yenilə</value>
+  </data>
+  <data name="DicodeSmartConnect" xml:space="preserve">
+    <value>Ağıllı bağlantı</value>
+  </data>
+  <data name="DicodeBest" xml:space="preserve">
+    <value>Ən yaxşı</value>
+  </data>
+  <data name="DicodeLocationTestAll" xml:space="preserve">
+    <value>Bütün server məkanlarını yoxla</value>
+  </data>
+  <data name="DicodeSecurityTestAll" xml:space="preserve">
+    <value>Bütün server təhlükəsizliyini yoxla</value>
+  </data>
+  <data name="DicodeSanctionsTestAll" xml:space="preserve">
+    <value>Bütün serverlərdə məhdudiyyət girişini yoxla</value>
+  </data>
+  <data name="DicodeSecurityBeta" xml:space="preserve">
+    <value>Təhlükəsizlik</value>
+  </data>
+  <data name="DicodeSanctionsBeta" xml:space="preserve">
+    <value>Məhdudiyyətlər</value>
+  </data>
+  <data name="DicodeJoinTelegramPrompt" xml:space="preserve">
+    <value>Rəsmi DicodePing kanalına qoşulmaq istəyirsiniz?
+https://t.me/dicodeping</value>
+  </data>
+  <data name="DicodeDomainFilterDesc" xml:space="preserve">
+    <value>TUN-un yalnız sadalanan domenlərə tətbiq ediləcəyini, yoxsa onları birbaşa ötürəcəyini seçin.</value>
+  </data>
+  <data name="DicodeDomainFilterOnly" xml:space="preserve">
+    <value>Yalnız bu domenləri TUN üzərindən yönləndir</value>
+  </data>
+  <data name="DicodeDomainFilterBypass" xml:space="preserve">
+    <value>Bu domenlər üçün TUN-u ötür</value>
+  </data>
+  <data name="DicodeDomainFilterWatermark" xml:space="preserve">
+    <value>example.com — hər sətirdə bir domen</value>
+  </data>
+  <data name="DicodeCancel" xml:space="preserve">
+    <value>Ləğv et</value>
+  </data>
+  <data name="DicodeSaveApply" xml:space="preserve">
+    <value>Yadda saxla və tətbiq et</value>
+  </data>
+  <data name="DicodeLocationPanelTitle" xml:space="preserve">
+    <value>Server məkanları — məkan testini qlobus düyməsindən başladın.</value>
+  </data>
+  <data name="DicodeEventLog" xml:space="preserve">
+    <value>DicodePing hadisələri</value>
+  </data>
+  <data name="DicodeTunConnect" xml:space="preserve">
+    <value>TUN-u qoş</value>
+  </data>
+  <data name="DicodeTunConnected" xml:space="preserve">
+    <value>Qoşulub; ayırmaq üçün klikləyin</value>
+  </data>
+  <data name="DicodeTunDisconnected" xml:space="preserve">
+    <value>TUN ayrıldı</value>
+  </data>
+  <data name="DicodeTunConnectedNotice" xml:space="preserve">
+    <value>TUN bağlantısı quruldu</value>
+  </data>
+  <data name="DicodeTunFailedNotice" xml:space="preserve">
+    <value>TUN bağlantısı uğursuz oldu; təfərrüatlar üçün jurnala baxın</value>
+  </data>
+  <data name="DicodeConnectingSelected" xml:space="preserve">
+    <value>Seçilmiş marşruta qoşulur...</value>
+  </data>
+  <data name="DicodeSmartTesting" xml:space="preserve">
+    <value>Ağıllı bağlantı üçün real marşrutlar yoxlanılır...</value>
+  </data>
+  <data name="DicodeBestRouteConnecting" xml:space="preserve">
+    <value>Ən yaxşı marşrut seçildi; qoşulur...</value>
+  </data>
+  <data name="DicodeTestAlreadyRunning" xml:space="preserve">
+    <value>Test artıq işləyir; bitdikdən sonra yenidən cəhd edin</value>
+  </data>
+  <data name="DicodeSecurityHighRiskInsecure" xml:space="preserve">
+    <value>Yüksək risk · sertifikat yoxlaması söndürülüb</value>
+  </data>
+  <data name="DicodeSecuritySecure" xml:space="preserve">
+    <value>Şifrələnib {0}</value>
+  </data>
+  <data name="DicodeSecurityHighRiskPlain" xml:space="preserve">
+    <value>Yüksək risk · şifrələmə yoxdur</value>
+  </data>
+  <data name="DicodeSecurityMediumNoTls" xml:space="preserve">
+    <value>Orta risk · TLS yoxdur</value>
+  </data>
+  <data name="DicodeSecurityDone" xml:space="preserve">
+    <value>Bütün server konfiqurasiyaları üçün təhlükəsizlik testi tamamlandı</value>
+  </data>
+  <data name="DicodeChecking" xml:space="preserve">
+    <value>Yoxlanılır...</value>
+  </data>
+  <data name="DicodeRoute" xml:space="preserve">
+    <value>Marşrut</value>
+  </data>
+  <data name="DicodeTraffic" xml:space="preserve">
+    <value>Trafik</value>
+  </data>
+  <data name="DicodeTrafficTotal" xml:space="preserve">
+    <value>Cəmi</value>
+  </data>
+  <data name="DicodePingLabel" xml:space="preserve">
+    <value>Pinq</value>
+  </data>
+  <data name="DicodePingFailed" xml:space="preserve">
+    <value>Pinq: uğursuz</value>
+  </data>
+  <data name="DicodeNoLocation" xml:space="preserve">
+    <value>Məkan yoxdur</value>
+  </data>
+  <data name="DicodeSanctionsAccessible" xml:space="preserve">
+    <value>Əlçatan · {0}/{1}</value>
+  </data>
+  <data name="DicodeSanctionsRestricted" xml:space="preserve">
+    <value>Məhdud · {0}/{1}</value>
+  </data>
+  <data name="DicodeDomainList" xml:space="preserve">
+    <value>Domen siyahısı</value>
+  </data>
+  <data name="DicodeDomainFilterOff" xml:space="preserve">
+    <value>Söndürülüb</value>
+  </data>
+  <data name="DicodeDomainFilterBypassMode" xml:space="preserve">
+    <value>Sadalanan domenləri birbaşa ötür</value>
+  </data>
+  <data name="DicodeDomainFilterOnlyMode" xml:space="preserve">
+    <value>VPN-i yalnız sadalanan domenlər üçün istifadə et</value>
+  </data>
+  <data name="DicodeGeoFileReady" xml:space="preserve">
+    <value>GeoFile ən son rəsmi məlumatları yükləməyə hazırdır</value>
+  </data>
+  <data name="DicodePoolReady" xml:space="preserve">
+    <value>Toplamağa hazırdır</value>
+  </data>
+  <data name="DicodePoolPipeline" xml:space="preserve">
+    <value>Aktiv marşrut -&gt; standart abunə ehtiyatı -&gt; kanallar -&gt; test -&gt; yadda saxla</value>
+  </data>
+  <data name="DicodePoolRequirement" xml:space="preserve">
+    <value>Hər cavab etibarlı olmalı və 900 ms-dən yavaş olmamalıdır.</value>
+  </data>
+  <data name="DicodePoolFollowLog" xml:space="preserve">
+    <value>Jurnalı izlə</value>
+  </data>
+  <data name="DicodePoolStart" xml:space="preserve">
+    <value>Toplamanı başlat</value>
+  </data>
+  <data name="DicodePoolStop" xml:space="preserve">
+    <value>Dayandır</value>
+  </data>
+  <data name="DicodePoolCopyLog" xml:space="preserve">
+    <value>Jurnalı kopyala</value>
+  </data>
+  <data name="DicodePoolClearLog" xml:space="preserve">
+    <value>Jurnalı təmizlə</value>
+  </data>
+  <data name="DicodePoolTarget" xml:space="preserve">
+    <value>Hədəf uğurlu serverlər</value>
+  </data>
+  <data name="DicodePoolRounds" xml:space="preserve">
+    <value>Hər server üçün test raundları</value>
+  </data>
+  <data name="DicodePoolLiveLog" xml:space="preserve">
+    <value>Canlı jurnal</value>
+  </data>
+  <data name="DicodePoolSavedServers" xml:space="preserve">
+    <value>Saxlanmış serverlər</value>
+  </data>
+  <data name="DicodePoolRunning" xml:space="preserve">
+    <value>İşləyir...</value>
+  </data>
+  <data name="DicodePoolStopSaving" xml:space="preserve">
+    <value>Səliqəli dayandırılır; tamamlanmış uğurlu serverlər saxlanılacaq...</value>
+  </data>
+  <data name="DicodePoolStopping" xml:space="preserve">
+    <value>Toplama dayandırılır...</value>
+  </data>
+  <data name="DicodePoolNewRun" xml:space="preserve">
+    <value>Yeni icra · {0} · hədəf {1} server · {2} raund</value>
+  </data>
+  <data name="DicodePoolStopped" xml:space="preserve">
+    <value>Dayandırıldı</value>
+  </data>
+  <data name="DicodePoolStoppedKeepPrev" xml:space="preserve">
+    <value>Əməliyyat uğurlu nəticə tamamlanmazdan əvvəl dayandırıldı; əvvəlki hovuz saxlanıldı.</value>
+  </data>
+  <data name="DicodePoolRunAgain" xml:space="preserve">
+    <value>Yenidən başlat</value>
+  </data>
+  <data name="DicodePoolError" xml:space="preserve">
+    <value>Xəta</value>
+  </data>
+  <data name="DicodePoolCountsCollecting" xml:space="preserve">
+    <value>{0}/{1} · namizədlər: {2} · xətalar: {3}</value>
+  </data>
+  <data name="DicodePoolCountsTest" xml:space="preserve">
+    <value>{0}/{1} · keçdi: {2} · uğursuz: {3}</value>
+  </data>
+  <data name="DicodePoolStageActiveRoute" xml:space="preserve">
+    <value>Aktiv marşrut</value>
+  </data>
+  <data name="DicodePoolStagePool" xml:space="preserve">
+    <value>Hovuz</value>
+  </data>
+  <data name="DicodePoolStageDefaultSub" xml:space="preserve">
+    <value>Standart abunə</value>
+  </data>
+  <data name="DicodePoolStageConnection" xml:space="preserve">
+    <value>Bağlantı</value>
+  </data>
+  <data name="DicodePoolStageChannels" xml:space="preserve">
+    <value>Kanallar</value>
+  </data>
+  <data name="DicodePoolStageCollecting" xml:space="preserve">
+    <value>Toplanır</value>
+  </data>
+  <data name="DicodePoolStageTest" xml:space="preserve">
+    <value>Sınaq</value>
+  </data>
+  <data name="DicodePoolStageSave" xml:space="preserve">
+    <value>Yadda saxla</value>
+  </data>
+  <data name="DicodePoolStageStopped" xml:space="preserve">
+    <value>Dayandırıldı</value>
+  </data>
+  <data name="DicodePoolStageDone" xml:space="preserve">
+    <value>Hazırdır</value>
+  </data>
+  <data name="DicodePoolActiveConnection" xml:space="preserve">
+    <value>Aktiv DicodePing bağlantısı</value>
+  </data>
+  <data name="DicodePoolDirectRoute" xml:space="preserve">
+    <value>Birbaşa sistem marşrutu və ya başqa VPN</value>
+  </data>
+  <data name="DicodePoolFallbackRoute" xml:space="preserve">
+    <value>Standart abunə ehtiyat marşrutu</value>
+  </data>
+  <data name="DicodePoolNoPublicPage" xml:space="preserve">
+    <value>İctimai mesaj səhifəsi alınmadı</value>
+  </data>
+  <data name="DicodePoolSubCreateFailed" xml:space="preserve">
+    <value>Server hovuzu abunəsi yaradıla bilmədi.</value>
+  </data>
+  <data name="DicodePoolCheckingRoute" xml:space="preserve">
+    <value>Cari bağlantı dəyişdirilmədən {0} yoxlanılır...</value>
+  </data>
+  <data name="DicodePoolChannelListUnavailable" xml:space="preserve">
+    <value>Kanal siyahısı əlçatan deyil</value>
+  </data>
+  <data name="DicodePoolTelegramUnavailable" xml:space="preserve">
+    <value>Telegram önizləməsi əlçatan deyil</value>
+  </data>
+  <data name="DicodePoolRouteUsable" xml:space="preserve">
+    <value>{0} yararlıdır; istifadəçi bağlantısı dəyişdirilməyəcək.</value>
+  </data>
+  <data name="DicodePoolRouteNotUsable" xml:space="preserve">
+    <value>{0} həm GitHub, həm də Telegram mənbələri üçün yararlı olmadı.</value>
+  </data>
+  <data name="DicodePoolAnotherRunning" xml:space="preserve">
+    <value>Başqa bir toplama artıq icra olunur.</value>
+  </data>
+  <data name="DicodePoolSubReady" xml:space="preserve">
+    <value>Müstəqil abunə {0} hazırdır.</value>
+  </data>
+  <data name="DicodePoolNoTelegramRoute" xml:space="preserve">
+    <value>Telegram üçün aktiv marşrut tapılmadı; standart abunə yoxlanılır...</value>
+  </data>
+  <data name="DicodePoolSubNoResults" xml:space="preserve">
+    <value>Abunə yeniləməsi nəticə qaytarmadı; mövcud keş yoxlanılır.</value>
+  </data>
+  <data name="DicodePoolSubUnavailable" xml:space="preserve">
+    <value>Abunə yeniləməsi əlçatan deyildi ({0}); mövcud keş yoxlanılır.</value>
+  </data>
+  <data name="DicodePoolNoHealthyConfig" xml:space="preserve">
+    <value>Standart abunə keşində aktiv marşrut və ya sağlam konfiqurasiya tapılmadı; yenidən cəhd edin.</value>
+  </data>
+  <data name="DicodePoolFallbackStarting" xml:space="preserve">
+    <value>Ən yaxşı standart abunə marşrutuna ehtiyat bağlantı başladılır · {0} ms</value>
+  </data>
+  <data name="DicodePoolFallbackStillBlocked" xml:space="preserve">
+    <value>Ehtiyat bağlantı quruldu, lakin GitHub və Telegram hələ də onun vasitəsilə əlçatan deyil.</value>
+  </data>
+  <data name="DicodePoolChannelsReady" xml:space="preserve">
+    <value>{1} mənbəyindən {0} kanal hazırdır.</value>
+  </data>
+  <data name="DicodePoolUniqueConfigs" xml:space="preserve">
+    <value>Unikal konfiqurasiyalar: {0}</value>
+  </data>
+  <data name="DicodePoolNoConfigs" xml:space="preserve">
+    <value>Əlçatan mesajlardan heç bir proksi konfiqurasiyası çıxarılmadı; test başlamadı. Jurnalda kanal təfərrüatlarına baxın; əvvəlki hovuz saxlanıldı.</value>
+  </data>
+  <data name="DicodePoolTestStart" xml:space="preserve">
+    <value>{0} yoxlanıla bilən konfiqurasiya · hədəf {1} uğurlu server · {2} paralel real test raundu</value>
+  </data>
+  <data name="DicodePoolNoQualified" xml:space="preserve">
+    <value>Uyğun konfiqurasiya tapılmadı; əvvəlki hovuz saxlanıldı.</value>
+  </data>
+  <data name="DicodePoolSavingStopped" xml:space="preserve">
+    <value>Dayandırıldı; {0} tamamlanmış uğurlu server saxlanılır...</value>
+  </data>
+  <data name="DicodePoolSaving" xml:space="preserve">
+    <value>{0} təsdiqlənmiş konfiqurasiya saxlanılır...</value>
+  </data>
+  <data name="DicodePoolStoppedSaved" xml:space="preserve">
+    <value>Test sorğu ilə dayandırıldı və {0} uğurlu server hovuza saxlanıldı.</value>
+  </data>
+  <data name="DicodePoolSaved" xml:space="preserve">
+    <value>{0} sağlam konfiqurasiya hovuza saxlanıldı.</value>
+  </data>
+  <data name="DicodePoolCoreNotReady" xml:space="preserve">
+    <value>Bu dəst nüvəsi hazır olmadı; uyğunsuz konfiqurasiya təcrid edilir...</value>
+  </data>
+  <data name="DicodePoolIncompatibleRejected" xml:space="preserve">
+    <value>Nüvə ilə uyğunsuz konfiqurasiya rədd edildi; digər serverlər testə davam edəcək.</value>
+  </data>
+  <data name="DicodePoolCoreExited" xml:space="preserve">
+    <value>Konfiqurasiya nüvəsi testdən əvvəl dayandı, buna görə server rədd edildi.</value>
+  </data>
+  <data name="DicodePoolTestPortNotReady" xml:space="preserve">
+    <value>Server {0} · test nüvəsi portu hazır deyildi</value>
+  </data>
+  <data name="DicodePoolServerRound" xml:space="preserve">
+    <value>Server {0} · raund {1}/{2}: {3}</value>
+  </data>
+  <data name="DicodePoolFailed" xml:space="preserve">
+    <value>uğursuz</value>
+  </data>
+  <data name="DicodePoolServerResponses" xml:space="preserve">
+    <value>Server {0} · cavablar: {1} · {2}</value>
+  </data>
+  <data name="DicodePoolAccepted" xml:space="preserve">
+    <value>qəbul edildi</value>
+  </data>
+  <data name="DicodePoolRejected" xml:space="preserve">
+    <value>rədd edildi</value>
+  </data>
+  <data name="DicodePoolRealTestPassed" xml:space="preserve">
+    <value>Real marşrut testi · keçdi {0}/{1}</value>
+  </data>
+  <data name="DicodePoolRealTest" xml:space="preserve">
+    <value>Real marşrut testi</value>
+  </data>
+  <data name="DicodePoolLocalPortNotReady" xml:space="preserve">
+    <value>Yerli nüvə portu hazır deyildi; bağlantı jurnalını yoxlayın.</value>
+  </data>
+  <data name="DicodePoolTimeout" xml:space="preserve">
+    <value>Cavab gözləmə müddəti bitdi</value>
+  </data>
+  <data name="DicodePoolNetworkError" xml:space="preserve">
+    <value>Şəbəkə, DNS və ya TLS xətası</value>
+  </data>
+  <data name="DicodePoolInvalidList" xml:space="preserve">
+    <value>Yanlış siyahı</value>
+  </data>
+  <data name="DicodePoolChannelsReceived" xml:space="preserve">
+    <value>{0} kanal alındı.</value>
+  </data>
+  <data name="DicodePoolFetchAttempt" xml:space="preserve">
+    <value>{0} mənbəyindən yükləmə · cəhd {1}/2: {2}</value>
+  </data>
+  <data name="DicodePoolPortReadyFetchFail" xml:space="preserve">
+    <value>Bağlantı portu hazırdır, lakin GitHub-dan kanal siyahısı alına bilmədi. Yenidən cəhd edin; bu, VPN-in kəsildiyi demək deyil.</value>
+  </data>
+  <data name="DicodeReportsTitle" xml:space="preserve">
+    <value>Hesabatlar</value>
+  </data>
+  <data name="DicodeReportsSubtitle" xml:space="preserve">
+    <value>Canlı tətbiq hadisələri, bağlantı jurnalı və diaqnostika.</value>
+  </data>
+  <data name="DicodeSanctionsServices" xml:space="preserve">
+    <value>Məhdudiyyət yoxlama xidmətləri</value>
+  </data>
+  <data name="DicodeSanctionsServicesDesc" xml:space="preserve">
+    <value>Məhdudiyyət əlçatanlıq testi ilə yoxlanılan xidmətləri idarə edin. Ciddi xidmətlər yekun qərarı müəyyən edir; işarələnməmiş xidmətlər ötürülür.</value>
+  </data>
+  <data name="DicodeSanctionsAddService" xml:space="preserve">
+    <value>Xidmət əlavə et</value>
+  </data>
+  <data name="DicodeSanctionsResetDefaults" xml:space="preserve">
+    <value>Standartları bərpa et</value>
+  </data>
+  <data name="DicodeSanctionsEnableAll" xml:space="preserve">
+    <value>Hamısını aktiv et</value>
+  </data>
+  <data name="DicodeSanctionsSearch" xml:space="preserve">
+    <value>Xidmətləri axtar...</value>
+  </data>
+  <data name="DicodeSettingsTabGeneral" xml:space="preserve">
+    <value>Ümumi</value>
+  </data>
+  <data name="DicodeSettingsTabSanctions" xml:space="preserve">
+    <value>Məhdudiyyət yoxlaması</value>
+  </data>
+  <data name="DicodeJoinTelegram" xml:space="preserve">
+    <value>Telegram kanalına qoşul</value>
+  </data>
+  <data name="menuCheckAndUpdate" xml:space="preserve">
+    <value>Yoxla və yenilə</value>
+  </data>
+  <data name="menuAddMasqueServer" xml:space="preserve">
+    <value>[MASQUE] əlavə et</value>
+  </data>
+  <data name="DicodeProbeLatency" xml:space="preserve">
+    <value>Pinq</value>
+  </data>
+  <data name="DicodeProbeSpeed" xml:space="preserve">
+    <value>Sürət</value>
+  </data>
+  <data name="DicodeProbeLocation" xml:space="preserve">
+    <value>Məkan</value>
+  </data>
+  <data name="DicodeProbeSecurity" xml:space="preserve">
+    <value>Təhlükəsizlik</value>
+  </data>
+  <data name="DicodeProbeSanctions" xml:space="preserve">
+    <value>Giriş</value>
+  </data>
+  <data name="DicodeSortLatency" xml:space="preserve">
+    <value>Ən sürətli əvvəl</value>
+  </data>
+  <data name="DicodeSortSpeed" xml:space="preserve">
+    <value>Ən yüksək sürət</value>
+  </data>
+  <data name="DicodeListHint" xml:space="preserve">
+    <value>İdarə etmək üçün profilləri seçin · qoşulmaq üçün iki dəfə klikləyin</value>
+  </data>
+  <data name="DicodeActiveProfile" xml:space="preserve">
+    <value>Aktiv</value>
+  </data>
+  <data name="DicodeEmptyProfilesTitle" xml:space="preserve">
+    <value>Bağlantılarınız buradan başlayır</value>
+  </data>
+  <data name="DicodeEmptyProfilesHint" xml:space="preserve">
+    <value>Abunəni yeniləyin və ya Ctrl+V ilə mübadilə buferindən konfiqurasiya idxal edin.</value>
+  </data>
+  <data name="DicodeProfilesCount" xml:space="preserve">
+    <value>profil</value>
+  </data>
+  <data name="DicodeStopDiagnostics" xml:space="preserve">
+    <value>Testləri dayandır · Esc</value>
+  </data>
+  <data name="DicodeMetricLatency" xml:space="preserve">
+    <value>Gecikmə · ms</value>
+  </data>
+  <data name="DicodeMetricSpeed" xml:space="preserve">
+    <value>Sürət · MB/s</value>
+  </data>
+  <data name="DicodeRefreshRunning" xml:space="preserve">
+    <value>Abunələr yenilənir…</value>
+  </data>
+  <data name="DicodeRefreshFinished" xml:space="preserve">
+    <value>Yeniləmə tamamlandı</value>
+  </data>
+  <data name="DicodeRefreshFailed" xml:space="preserve">
+    <value>Yeniləmə uğursuz oldu; Hesabatlara baxın</value>
+  </data>
+  <data name="DicodeProbeRunning" xml:space="preserve">
+    <value>İşləyir</value>
+  </data>
+  <data name="DicodeProbeStopping" xml:space="preserve">
+    <value>Dayandırılır…</value>
+  </data>
+  <data name="DicodeTestScope" xml:space="preserve">
+    <value>Diaqnostika görünən abunə üzərində işləyir. Nəticələr mərhələli şəkildə gəlir.</value>
+  </data>
+  <data name="DicodeSources" xml:space="preserve">
+    <value>Abunə</value>
+  </data>
+  <data name="DicodeHomeHint" xml:space="preserve">
+    <value>Profillərdən marşrut seçin və ya sınanmış ən yaxşı marşruta qoşulun.</value>
+  </data>
+  <data name="DicodeUploadLabel" xml:space="preserve">
+    <value>Yükləmə ↑</value>
+  </data>
+  <data name="DicodeDownloadLabel" xml:space="preserve">
+    <value>Endirmə ↓</value>
+  </data>
+  <data name="DicodeFoxTitle" xml:space="preserve">
+    <value>Fox · Firefox VPN</value>
+  </data>
+  <data name="DicodeTrafficVerificationFailed" xml:space="preserve">
+    <value>Nüvə işə düşdü, lakin bu marşrut üzərindən trafik yoxlaması uğursuz oldu. Test URL-ni və marşrutlaşdırma parametrlərini yoxlayın.</value>
+  </data>
+  <data name="DicodeTunUnverified" xml:space="preserve">
+    <value>Tunel aktivdir · İnternet təsdiqlənməyib</value>
+  </data>
+  <data name="DicodeLocalSocksMissing" xml:space="preserve">
+    <value>Yerli SOCKS çıxışı {0}:{1} işləmir. İdarə olunan Fox hesab profilini seçin və ya əvvəlcə xarici proksini işə salın.</value>
+  </data>
+  <data name="DicodeQuickConnect" xml:space="preserve">
+    <value>Sürətli qoşulma</value>
+  </data>
+  <data name="DicodeBestConnect" xml:space="preserve">
+    <value>Ən yaxşıya qoşul</value>
+  </data>
+  <data name="DicodePrimaryEmpty" xml:space="preserve">
+    <value>Dicode Config Checker heç bir konfiqurasiya qaytarmadı. Lazım gələrsə başqa abunəni ayrıca seçin.</value>
+  </data>
+  <data name="DicodeOpenConfigStructureCheck" xml:space="preserve">
+    <value>JSON struktur yoxlamasını aç</value>
+  </data>
+  <data name="DicodeExportConnectionReport" xml:space="preserve">
+    <value>Məxfi bağlantı hesabatını saxla</value>
+  </data>
+  <data name="DicodeExportConnectionReportHint" xml:space="preserve">
+    <value>Yalnız son bağlantı yoxlama nəticələrini saxlayır. Xam jurnallar, ünvanlar və hesab məlumatları yoxdur.</value>
+  </data>
+  <data name="DicodeExportSupportLogs" xml:space="preserve">
+    <value>Tam dəstək jurnallarını ixrac et</value>
+  </data>
+  <data name="DicodeExportSupportLogsHint" xml:space="preserve">
+    <value>Tətbiq jurnallarını və sistem məlumatlarını ehtiva edir. Paylaşmazdan əvvəl nəzərdən keçirin.</value>
+  </data>
+  <data name="DicodeExportConnectionReportSaved" xml:space="preserve">
+    <value>Bağlantı hesabatı saxlanıldı.</value>
+  </data>
+  <data name="DicodeExportConnectionReportFailed" xml:space="preserve">
+    <value>Bağlantı hesabatı saxlanıla bilmədi.</value>
+  </data>
+  <data name="DicodeExportDiagnostics" xml:space="preserve">
+    <value>Diaqnostika ZIP-ni ixrac et</value>
+  </data>
+  <data name="DicodeRemovedCore" xml:space="preserve">
+    <value>Bu xüsusi konfiqurasiya silinmiş mühərrik tələb edir. Xray konfiqurasiyası və ya protokol paylaşım linki idxal edin.</value>
+  </data>
+  <data name="DicodeInterfaceStyle" xml:space="preserve">
+    <value>İnterfeys üslubu</value>
+  </data>
+  <data name="DicodeGlassPromptTitle" xml:space="preserve">
+    <value>Maye Şüşəni (beta) sınamaq istəyirsiniz?</value>
+  </data>
+  <data name="DicodeGlassPromptBody" xml:space="preserve">
+    <value>İşıqlı və qaranlıq rejimlərə uyğunlaşan şüşə panelləri və fonu sınayın. Üslubu istənilən vaxt Parametrlərdən dəyişə bilərsiniz.</value>
+  </data>
+  <data name="DicodeGlassTry" xml:space="preserve">
+    <value>Maye Şüşəni sına (beta)</value>
+  </data>
+  <data name="DicodeStyleClassic" xml:space="preserve">
+    <value>Klassik</value>
+  </data>
+  <data name="DicodeStyleGlass" xml:space="preserve">
+    <value>Maye Şüşə (beta)</value>
+  </data>
+  <data name="DicodeAppearanceSaveFailed" xml:space="preserve">
+    <value>İnterfeys üslubu saxlanıla bilmədi.</value>
+  </data>
 </root>

@@ -619,7 +619,7 @@ public partial class ProfilesViewModel : MyReactiveObject
         var download = Math.Max(0, sub.DownloadBytes);
         var used = upload > long.MaxValue - download ? long.MaxValue : upload + download;
         var remaining = Math.Max(0, sub.TotalBytes - used);
-        return $"{Utils.HumanFy(used / 1024)} / {Utils.HumanFy(sub.TotalBytes / 1024)} · {Utils.HumanFy(remaining / 1024)} "
+        return $"\u2066{Utils.HumanFy(used / 1024)} / {Utils.HumanFy(sub.TotalBytes / 1024)}\u2069 · \u2066{Utils.HumanFy(remaining / 1024)}\u2069 "
             + ((ResUI.Culture ?? System.Globalization.CultureInfo.CurrentUICulture).TwoLetterISOLanguageName == "fa" ? "باقی‌مانده" : "remaining");
     }
 

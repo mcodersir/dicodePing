@@ -17,6 +17,9 @@ object SpeedtestManager {
     data class RemoteEndpointInfo(
         val country: String?,
         val ipAddress: String?,
+        val latitude: Double? = null,
+        val longitude: Double? = null,
+        val city: String? = null,
     )
 
     /**
@@ -96,7 +99,10 @@ object SpeedtestManager {
             ip.startsWith("198.18.") || ip.startsWith("198.19.")) return null
         val country = listOf(info.country_code, info.countryCode, info.location?.country_code, info.country)
             .firstOrNull { it?.matches(Regex("[a-zA-Z]{2}")) == true } ?: return null
-        return RemoteEndpointInfo(country.uppercase(java.util.Locale.ROOT), ip)
+        val lat = listOf(info.latitude, info.lat, info.location?.latitude).firstOrNull { it != null && it in -90.0..90.0 }
+        val lon = listOf(info.longitude, info.lon, info.location?.longitude).firstOrNull { it != null && it in -180.0..180.0 }
+        val city = listOf(info.city, info.location?.city).firstOrNull { !it.isNullOrBlank() }?.trim()
+        return RemoteEndpointInfo(country.uppercase(java.util.Locale.ROOT), ip, lat, lon, city)
     }
 
     /**

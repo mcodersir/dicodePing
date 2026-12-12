@@ -1,10 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="whats_new_title">تغییرات نسخهٔ %1$s</string>
-    <string name="whats_new_intro">در این نسخهٔ دیکد پینگ پایداری روی شبکه‌های ایران و سازگاری با اندروید ۷ تا ۹ ارتقا یافته است:</string>
-    <string name="whats_new_item_android_compat">پشتیبانی کامل از اندروید ۷ تا ۹ (رفع خطای نصب روی اندروید ۸ و بهینه‌سازی هسته‌ها)</string>
-    <string name="whats_new_item_fox_controls">کنترل مستقیم ویجت و کاشی روباه (Quick Settings) در پس‌زمینه بدون باز کردن برنامه + تغییر رنگ وضعیت</string>
-    <string name="whats_new_item_warp_upgrade">ارتقای هسته روباه و WARP برای مخابرات و ایرانسل (اسکن SNI/Endpoint، بهبود پینگ و اتصال پایدارتر)</string>
-    <string name="whats_new_item_usque_rules">افزوده شدن هسته Usque (MASQUE H3/H2) و پشتیبانی کامل از قوانین مسیریابی جدید ایران</string>
+    <string name="whats_new_title">تازه‌های نسخهٔ %1$s</string>
+    <string name="whats_new_intro">نسخهٔ ۵.۱.۹۱ پایداری به‌روزرسانی‌ها، خوانایی رابط کاربری و ابزارهای حریم خصوصی را ارتقا داده است:</string>
+    <string name="whats_new_section_features">قابلیت‌های جدید</string>
+    <string name="whats_new_section_fixes">رفع باگ‌ها</string>
+    <string name="whats_new_feature_font_scale">افزودن تنظیم اندازهٔ فونت زنده در بخش ظاهر بدون نیاز به راه‌اندازی مجدد برنامه</string>
+    <string name="whats_new_feature_gps_spoof">تغییر دائمی موقعیت GPS با همگام‌سازی خودکار با آی‌پی خروجی و پشتیبانی از مرورگر داخلی</string>
+    <string name="whats_new_feature_modules_live">اعمال فوری تمام ماژول‌های امنیتی و مسیریابی با بارگذاری مجدد خودکار اتصال فعال</string>
+    <string name="whats_new_feature_masque_sni">به‌روزرسانی SNI پیش‌فرض روباه (MASQUE-H2) به chatgpt.com همراه با جایگزین خودکار و ترجیح IPv6</string>
+    <string name="whats_new_fix_updater_fallback">رفع خطاهای به‌روزرسانی برنامه و هسته‌ها با دانلود از طریق پروکسی فعال و ادامهٔ خودکار نصب</string>
+    <string name="whats_new_fix_high_font_layout">بهبود چیدمان در صفحه‌های باریک و فونت‌های درشت برای جلوگیری از بریده شدن نام سرورها و عنوان‌ها</string>
+    <string name="whats_new_fix_core_versions">حذف نسخه‌های نامعتبر 0.0.0 در هسته‌ها و افزودن دامنه‌های معتبر جدید گیت‌هاب برای دانلود</string>
+    <string name="whats_new_fix_bidi_counters">جداسازی چپ‌به‌راست اعداد سرعت و ترافیک در زبان‌های راست‌به‌چپ برای جلوگیری از به‌هم‌ریختگی واحدها</string>
     <string name="whats_new_dismiss">متوجه شدم</string>
 </resources>

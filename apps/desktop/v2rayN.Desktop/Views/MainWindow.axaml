@@ -293,25 +293,27 @@
                                         <Button x:Name="settingsAdvancedMode" Click="OpenAdvancedSettings" />
                                     </WrapPanel>
                                 </Border>
-                                <StackPanel x:Name="settingsModeNav" IsVisible="False" Spacing="6">
-                                    <Button x:Name="settingsBack" Click="ShowSettingsMenu" />
-                                    <WrapPanel x:Name="simpleSettingsLinks" Orientation="Horizontal" ItemSpacing="6" LineSpacing="6">
-                                        <Button Tag="1" Click="OpenSettingsLink" Content="{DynamicResource DicodeLoc.DicodeInterfaceStyle}" />
-                                        <Button Tag="5" Click="OpenSettingsLink" Content="{DynamicResource DicodeLoc.DicodeCheckUpdates}" />
-                                        <Button Tag="6" Click="OpenSettingsLink" Content="{DynamicResource DicodeLoc.menuBackupAndRestore}" />
-                                    </WrapPanel>
-                                    <StackPanel x:Name="simpleAutoCheckSettings" Spacing="3">
-                                        <CheckBox x:Name="simpleAutoCheck" />
-                                        <TextBlock x:Name="simpleAutoCheckDetails" FontSize="12" TextWrapping="Wrap" />
+                                <Border x:Name="settingsModeNav" IsVisible="False" Padding="12" Classes="DicodeCard">
+                                    <StackPanel Spacing="10">
+                                        <Button x:Name="settingsBack" Click="ShowSettingsMenu" HorizontalAlignment="Left" />
+                                        <WrapPanel x:Name="simpleSettingsLinks" Orientation="Horizontal" ItemSpacing="8" LineSpacing="8">
+                                            <Button Tag="1" Click="OpenSettingsLink" Content="{DynamicResource DicodeLoc.DicodeInterfaceStyle}" />
+                                            <Button Tag="5" Click="OpenSettingsLink" Content="{DynamicResource DicodeLoc.DicodeCheckUpdates}" />
+                                            <Button Tag="6" Click="OpenSettingsLink" Content="{DynamicResource DicodeLoc.menuBackupAndRestore}" />
+                                        </WrapPanel>
+                                        <StackPanel x:Name="simpleAutoCheckSettings" Spacing="4">
+                                            <CheckBox x:Name="simpleAutoCheck" />
+                                            <TextBlock x:Name="simpleAutoCheckDetails" Opacity="0.78" TextWrapping="Wrap" />
+                                        </StackPanel>
+                                        <WrapPanel x:Name="advancedSettingsLinks" Orientation="Horizontal" ItemSpacing="8" LineSpacing="8">
+                                            <Button Tag="0" Click="OpenSettingsLink" Content="{DynamicResource DicodeLoc.menuOptionSetting}" />
+                                            <Button Tag="2" Click="OpenSettingsLink" Content="{DynamicResource DicodeLoc.menuRoutingSetting}" />
+                                            <Button Tag="3" Click="OpenSettingsLink" Content="{DynamicResource DicodeLoc.DicodeDomainFilter}" />
+                                            <Button Tag="4" Click="OpenSettingsLink" Content="{DynamicResource DicodeLoc.menuDNSSetting}" />
+                                            <Button Tag="7" Click="OpenSettingsLink" Content="{DynamicResource DicodeLoc.DicodeSettingsTabSanctions}" />
+                                        </WrapPanel>
                                     </StackPanel>
-                                    <WrapPanel x:Name="advancedSettingsLinks" Orientation="Horizontal" ItemSpacing="6" LineSpacing="6">
-                                        <Button Tag="0" Click="OpenSettingsLink" Content="{DynamicResource DicodeLoc.menuOptionSetting}" />
-                                        <Button Tag="2" Click="OpenSettingsLink" Content="{DynamicResource DicodeLoc.menuRoutingSetting}" />
-                                        <Button Tag="3" Click="OpenSettingsLink" Content="{DynamicResource DicodeLoc.DicodeDomainFilter}" />
-                                        <Button Tag="4" Click="OpenSettingsLink" Content="{DynamicResource DicodeLoc.menuDNSSetting}" />
-                                        <Button Tag="7" Click="OpenSettingsLink" Content="{DynamicResource DicodeLoc.DicodeSettingsTabSanctions}" />
-                                    </WrapPanel>
-                                </StackPanel>
+                                </Border>
                             </StackPanel>
                             <Grid x:Name="settingsTabs" Grid.Row="1" IsVisible="False">
                                 <views:OptionSettingView x:Name="embeddedOptionSetting" IsVisible="False" />
@@ -342,7 +344,7 @@
                         <Border Padding="24" Classes="DicodeCard" VerticalAlignment="Top">
                             <StackPanel Spacing="12">
                                 <TextBlock FontSize="26" FontWeight="SemiBold" Text="{DynamicResource DicodeLoc.DicodeAboutTitle}" />
-                                <TextBlock FontSize="14" Opacity="0.78" Text="{DynamicResource DicodeLoc.DicodeAboutText}" TextWrapping="Wrap" />
+                                <TextBlock Opacity="0.78" Text="{DynamicResource DicodeLoc.DicodeAboutText}" TextWrapping="Wrap" />
                                 <TextBlock x:Name="txtAboutVersion" Opacity="0.72" Text="" />
                                 <StackPanel Orientation="Horizontal" Spacing="10">
                                     <Button Click="OpenTelegramChannel" Classes="DicodeTelegramButton">

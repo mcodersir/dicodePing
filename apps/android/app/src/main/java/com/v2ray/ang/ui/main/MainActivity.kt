@@ -191,8 +191,9 @@ class MainActivity : HelperBaseComponentActivity() {
         LaunchedEffect(Unit) {
             if (coreUpdateCheckedThisSession.compareAndSet(false, true)) {
                 try {
-                    coreUpdateNotice.value = withContext(Dispatchers.IO) {
-                        AndroidCoreStoreManager.checkAvailableUpdates(this@MainActivity)
+                    withContext(Dispatchers.IO) {
+                        runCatching { AndroidCoreStoreManager.autoUpdateGeoRulesIfNeeded(this@MainActivity) }
+                        coreUpdateNotice.value = AndroidCoreStoreManager.checkAvailableUpdates(this@MainActivity)
                     }
                 } catch (cancelled: kotlinx.coroutines.CancellationException) {
                     throw cancelled
@@ -265,24 +266,40 @@ class MainActivity : HelperBaseComponentActivity() {
             )
         } else if (coreUpdateNotice.value != null) {
             val summary = coreUpdateNotice.value!!
-            val bodyText = if (summary.geoHasUpdate && !summary.geoTag.isNullOrBlank()) {
-                stringResource(R.string.core_store_modal_body_geo, summary.geoTag)
+            val isSplit = summary.splitAvailable
+            val titleText = if (isSplit) {
+                stringResource(R.string.core_store_modal_title)
             } else {
+                stringResource(R.string.dicode_update_available)
+            }
+            val bodyText = if (isSplit) {
                 stringResource(R.string.core_store_modal_body_split)
+            } else {
+                stringResource(R.string.dicode_update_version, summary.appUpdateVersion.orEmpty())
             }
             GlassAlertDialog(
                 onDismissRequest = { coreUpdateNotice.value = null },
                 kind = ToastType.INFO,
-                title = { Text(stringResource(R.string.core_store_modal_title)) },
+                title = { Text(titleText) },
                 text = { Text(bodyText) },
                 confirmButton = {
                     TextButton(onClick = {
                         coreUpdateNotice.value = null
-                        settingsActivityLauncher.launch(
-                            Intent(this, ModulesActivity::class.java)
-                                .putExtra(ModulesActivity.EXTRA_OPEN_CORE_UPDATES, true)
+                        if (isSplit) {
+                            settingsActivityLauncher.launch(
+                                Intent(this, ModulesActivity::class.java)
+                                    .putExtra(ModulesActivity.EXTRA_OPEN_CORE_UPDATES, true)
+                            )
+                        } else {
+                            startActivity(Intent(this, CheckUpdateActivity::class.java))
+                        }
+                    }) {
+                        Text(
+                            stringResource(
+                                if (isSplit) R.string.core_store_modal_open else R.string.dicode_update_open
+                            )
                         )
-                    }) { Text(stringResource(R.string.core_store_modal_open)) }
+                    }
                 },
                 dismissButton = {
                     TextButton(onClick = { coreUpdateNotice.value = null }) {

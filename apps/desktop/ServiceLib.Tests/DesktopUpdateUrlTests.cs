@@ -4,6 +4,7 @@ namespace ServiceLib.Tests;
 public class DesktopUpdateUrlTests
 {
     [Theory]
+    [InlineData("5.1.91")]
     [InlineData("5.1.9")]
     [InlineData("5.0.0")]
     [InlineData("4.9.991")]

@@ -4,7 +4,7 @@
     <string name="fab_auto_connect_best">اتصال به بهترین</string>
     <string name="fab_finding_best">یافتن بهترین…</string>
     <string name="fab_manual_connect">اتصال به کانفیگ انتخاب‌شده</string>
-    <string name="fab_location_beta">آزمایش لوکیشن (بتا)</string>
+    <string name="fab_location_beta">آزمایش لوکیشن</string>
     <string name="app_widget_name">تعویض</string>
     <string name="app_tile_name">تعویض</string>
     <string name="app_tile_first_use">برای اولین استفاده از این قابلیت، لطفاً ابتدا از داخل برنامه یک سرور اضافه کنید</string>
@@ -256,8 +256,8 @@
     <string name="domain_filter_only">ترافیک فقط از این دامنه‌ها رد شود</string>
     <string name="domain_filter_bypass">ترافیک از این دامنه‌ها رد نشود</string>
     <string name="save_and_apply">ذخیره و اعمال آنی</string>
-    <string name="security_test_beta">آزمایش امنیت (بتا)</string>
-    <string name="sanctions_test_beta">آزمایش تحریم (بتا)</string>
+    <string name="security_test_beta">آزمایش امنیت</string>
+    <string name="sanctions_test_beta">آزمایش تحریم</string>
     <string name="sanctions_accessible">قابل دسترسی · %1$d/%2$d</string>
     <string name="sanctions_blocked">محدود · %1$d/%2$d</string>
     <string name="title_pref_domain_filter_list">دامنه‌ها (با ویرگول یا خط جدید جدا کنید)</string>
@@ -846,7 +846,7 @@
     <string name="pool_ui_11">دنبال‌کردن</string>
     <string name="pool_ui_12">هنوز سروری ذخیره نشده است؛ جمع‌آوری را شروع کنید.</string>
     <string name="fox_recommended">پیشنهادی · مسیر خودکار Mozilla</string>
-    <string name="fox_subscription_usage">مصرف‌شده: %1$.2f GB · باقی‌مانده: %2$.2f GB</string>
+    <string name="fox_subscription_usage">مصرف‌شده: \u2066%1$.2f GB\u2069 · باقی‌مانده: \u2066%2$.2f GB\u2069</string>
     <string name="dicode_traffic_verification_failed">هسته اجرا شد، اما آزمون ترافیک موفق نبود. نشانی تست و تنظیمات مسیریابی را بررسی کنید.</string>
     <string name="connection_speed_test">تست دانلود و آپلود</string>
     <string name="connection_speed_result">دانلود: %1$s Mbps · آپلود: %2$s Mbps</string>
@@ -901,14 +901,14 @@
     <string name="module_cat_connection">اتصال</string>
     <string name="module_cat_smart">هوشمند</string>
     <string name="module_cat_diagnostics">ابزارها</string>
-    <string name="connection_modules_threat_title">محافظت تهدیدات</string>
-    <string name="connection_modules_threat_summary">مسدودسازی دامنه‌های مخرب و ماینینگ.</string>
-    <string name="connection_modules_ipv6_guard_title">محافظت نشت IPv6</string>
-    <string name="connection_modules_ipv6_guard_summary">بستن خروجی IPv6 برای جلوگیری از نشت.</string>
-    <string name="connection_modules_iran_routing_title">مسیریابی هوشمند ایران</string>
-    <string name="connection_modules_iran_routing_summary">عبور مستقیم دامنه‌های .ir و خدمات داخلی.</string>
-    <string name="connection_modules_lan_access_title">دسترسی شبکه محلی (LAN)</string>
-    <string name="connection_modules_lan_access_summary">دسترسی مستقیم به روتر و دستگاه‌های شبکه داخلی.</string>
+    <string name="connection_modules_threat_title">محافظت در برابر بدافزار و ماینرها</string>
+    <string name="connection_modules_threat_summary">سایت‌های مخرب و اسکریپت‌های استخراج ارز که گوشی را کند یا باتری را مصرف می‌کنند مسدود می‌کند. برای وب‌گردی روزمره توصیه می‌شود.</string>
+    <string name="connection_modules_ipv6_guard_title">جلوگیری از نشت IPv6</string>
+    <string name="connection_modules_ipv6_guard_summary">مانع دور زدن وی‌پی‌ان از طریق IPv6 روی شبکه‌های دوپشته‌ای می‌شود. برای حریم خصوصی سخت‌گیرانه‌تر در اینترنت‌های دارای IPv6 روشن کنید.</string>
+    <string name="connection_modules_iran_routing_title">دسترسی مستقیم به سایت‌ها و اپ‌های ایرانی</string>
+    <string name="connection_modules_iran_routing_summary">سایت‌های ‎.ir، بانک‌ها و سرویس‌های داخلی را بدون قطع کردن وی‌پی‌ان با سرعت مستقیم باز می‌کند.</string>
+    <string name="connection_modules_lan_access_title">دسترسی به شبکهٔ محلی (LAN)</string>
+    <string name="connection_modules_lan_access_summary">امکان اتصال به مودم، روتر، چاپگر و دستگاه‌های خانه یا محل کار را هنگام روشن بودن وی‌پی‌ان حفظ می‌کند.</string>
     <string name="module_cat_updates">به‌روزرسانی‌ها</string>
     <string name="core_store_title">دانلود و آپدیت هسته‌ها و قوانین</string>
     <string name="core_store_summary">بروزرسانی مستقیم قوانین مسیریابی ایران بدون نیاز به نصب مجدد و بررسی وضعیت هسته‌ها</string>
@@ -957,4 +957,10 @@
     <string name="core_store_modal_body_geo">نسخهٔ جدید قوانین مسیریابی ایران (%1$s) آمادهٔ نصب مستقیم بدون نیاز به نصب مجدد برنامه است.</string>
     <string name="core_store_modal_body_split">بروزرسانی جدید برای هسته‌های اختیاری در بخش ماژول‌ها در دسترس است.</string>
     <string name="core_store_modal_open">مشاهده در ماژول‌ها</string>
+    <string name="title_pref_app_font_scale">اندازهٔ فونت برنامه</string>
+    <string name="font_scale_small">کوچک</string>
+    <string name="font_scale_normal">پیش‌فرض</string>
+    <string name="font_scale_large">بزرگ</string>
+    <string name="font_scale_xlarge">خیلی بزرگ</string>
+    <string name="font_scale_xxlarge">حداکثر</string>
 </resources>

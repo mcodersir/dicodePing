@@ -41,6 +41,9 @@ class OptionalCoreSplitCatalogTest {
 
     @Test
     fun stableCatalogRequiresExact515AppIdentityAndBuildCode() {
+        val stable5191 = catalog.replace("v5.1.3-rc.1", "v5.1.91")
+            .replace("5.1.3", "5.1.91").replace("55100300", "55109100")
+        assertEquals("v5.1.91", OptionalCoreSplitCatalogReader.parse(stable5191)!!.artifacts.single().releaseTag)
         val stable519 = catalog.replace("v5.1.3-rc.1", "v5.1.9")
             .replace("5.1.3", "5.1.9").replace("55100300", "55100900")
         assertEquals("v5.1.9", OptionalCoreSplitCatalogReader.parse(stable519)!!.artifacts.single().releaseTag)
@@ -60,6 +63,8 @@ class OptionalCoreSplitCatalogTest {
         fun permits(url: String, initial: Boolean) = OptionalCoreSplitDelivery.permitted(URI(url), initial)
         assertTrue(permits("https://github.com/mcodersir/dicodePing/releases/download/v5.1.3-rc.1/a.apk", true))
         assertTrue(permits("https://release-assets.githubusercontent.com/release/a?token=fixture", false))
+        assertTrue(permits("https://github-releases.githubusercontent.com/release/a?token=fixture", false))
+        assertTrue(permits("https://media.githubusercontent.com/release/a?token=fixture", false))
         assertFalse(permits("http://release-assets.githubusercontent.com/release/a?token=fixture", false))
         assertFalse(permits("https://github.com/someone-else/dicodePing/releases/download/v5.1.3-rc.1/a.apk", true))
         assertFalse(permits("https://github.com:444/mcodersir/dicodePing/releases/download/v5.1.3-rc.1/a.apk", true))

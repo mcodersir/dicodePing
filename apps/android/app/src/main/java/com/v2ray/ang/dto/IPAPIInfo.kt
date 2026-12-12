@@ -9,9 +9,17 @@ data class IPAPIInfo(
     var country_name: String? = null,
     var country_code: String? = null,
     var countryCode: String? = null,
+    var city: String? = null,
+    var latitude: Double? = null,
+    var longitude: Double? = null,
+    var lat: Double? = null,
+    var lon: Double? = null,
     var location: LocationBean? = null
 ) {
     data class LocationBean(
-        var country_code: String? = null
+        var country_code: String? = null,
+        var city: String? = null,
+        var latitude: Double? = null,
+        var longitude: Double? = null
     )
 }

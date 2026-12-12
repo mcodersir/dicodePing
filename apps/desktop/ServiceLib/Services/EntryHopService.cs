@@ -46,7 +46,7 @@ public static class EntryHopService
             var item = config.EntryHopItem;
             if (item.Port is < 1024 or > 65535) throw new InvalidOperationException("Invalid local proxy port");
             var network = NetworkKey();
-            var key = $"{item.Kind}:{item.Port}:{item.TransportPreference}:{item.ScanMode}:{item.ObfuscationMode}:{item.PsiphonMode}:{item.MasqueSni}:{network}";
+            var key = $"{item.Kind}:{item.Port}:{item.TransportPreference}:{item.ScanMode}:{item.ObfuscationMode}:{item.PsiphonMode}:{item.MasqueSni}:{item.Ipv6Mode}:{network}";
             if (!rescan && key == _activeKey && _process is { HasExited: false }) return;
             await StopProcessAsync();
             if (item.Kind == "external")
@@ -66,34 +66,40 @@ public static class EntryHopService
             foreach (var candidate in candidates)
             {
                 if (overall.IsCancellationRequested) { token.ThrowIfCancellationRequested(); break; }
-                try
+                var sniList = GetCandidateSnis(item, candidate);
+                foreach (var sni in sniList)
                 {
-                    await StartAsync(item, candidate);
-                    using var timeout = CancellationTokenSource.CreateLinkedTokenSource(overall.Token);
-                    timeout.CancelAfter(TimeSpan.FromSeconds(40));
-                    long delay = -1;
-                    while (_process is { HasExited: false })
+                    if (overall.IsCancellationRequested) { token.ThrowIfCancellationRequested(); break; }
+                    try
                     {
-                        timeout.Token.ThrowIfCancellationRequested();
-                        try { delay = await ProbeAsync(item.Port, config.SpeedTestItem.SpeedPingTestUrl, timeout.Token); break; }
-                        catch (OperationCanceledException) when (timeout.IsCancellationRequested) { throw; }
-                        catch { await Task.Delay(700, timeout.Token); }
+                        await StartAsync(item, candidate, sni);
+                        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(overall.Token);
+                        timeout.CancelAfter(TimeSpan.FromSeconds(40));
+                        long delay = -1;
+                        while (_process is { HasExited: false })
+                        {
+                            timeout.Token.ThrowIfCancellationRequested();
+                            try { delay = await ProbeAsync(item.Port, config.SpeedTestItem.SpeedPingTestUrl, timeout.Token); break; }
+                            catch (OperationCanceledException) when (timeout.IsCancellationRequested) { throw; }
+                            catch { await Task.Delay(700, timeout.Token); }
+                        }
+                        if (delay < 0) throw new InvalidOperationException("Entry-hop process exited before readiness");
+                        successes.Add((candidate, delay));
+                        Logging.SaveLog($"Entry hop: {candidate} (sni={sni}) validated through SOCKS ({delay} ms)");
+                        if (item.Policy != "best") break;
                     }
-                    if (delay < 0) throw new InvalidOperationException("Entry-hop process exited before readiness");
-                    successes.Add((candidate, delay));
-                    Logging.SaveLog($"Entry hop: {candidate} validated through SOCKS ({delay} ms)");
-                    if (item.Policy != "best") break;
+                    catch (OperationCanceledException) when (overall.IsCancellationRequested) { token.ThrowIfCancellationRequested(); break; }
+                    catch (Exception ex) { Logging.SaveLog($"Entry hop: {candidate} (sni={sni}) failed", ex); }
+                    await StopProcessAsync();
                 }
-                catch (OperationCanceledException) when (overall.IsCancellationRequested) { token.ThrowIfCancellationRequested(); break; }
-                catch (Exception ex) { Logging.SaveLog($"Entry hop: {candidate} failed", ex); }
-                await StopProcessAsync();
+                if (successes.Count > 0 && item.Policy != "best") break;
             }
             if (successes.Count == 0) { item.ConsecutiveFailures++; throw new InvalidOperationException(ResUI.DicodeEntryFailed); }
             var winner = successes.OrderBy(x => x.Delay).First().Transport;
             if (_process is null || _process.HasExited || successes.Last().Transport != winner)
             {
                 await StopProcessAsync();
-                await StartAsync(item, winner);
+                await StartAsync(item, winner, GetCandidateSnis(item, winner).FirstOrDefault());
                 using var ready = CancellationTokenSource.CreateLinkedTokenSource(token);
                 ready.CancelAfter(TimeSpan.FromSeconds(40));
                 while (true)
@@ -124,11 +130,22 @@ public static class EntryHopService
         return Math.Max(1, watch.ElapsedMilliseconds);
     }
 
-    private static async Task StartAsync(EntryHopItem item, string transport)
+    private static IReadOnlyList<string> GetCandidateSnis(EntryHopItem item, string transport)
+    {
+        var primary = string.IsNullOrWhiteSpace(item.MasqueSni) ? "chatgpt.com" : item.MasqueSni.Trim();
+        var usesMasque = transport.StartsWith("masque", StringComparison.Ordinal) ||
+                         transport.Contains("-masque-", StringComparison.Ordinal) ||
+                         transport.StartsWith("mim-", StringComparison.Ordinal);
+        if (usesMasque && string.Equals(primary, "chatgpt.com", StringComparison.OrdinalIgnoreCase))
+            return [primary, "android.chat.openai.com"];
+        return [primary];
+    }
+
+    private static async Task StartAsync(EntryHopItem item, string transport, string? sniOverride = null)
     {
         if (item.Kind == "usque")
         {
-            await StartUsqueAsync(item, transport);
+            await StartUsqueAsync(item, transport, sniOverride);
             return;
         }
         var directory = Utils.GetBinPath("", "aether");
@@ -152,7 +169,9 @@ public static class EntryHopService
             args += $" --psiphon-mode {item.PsiphonMode}";
         if (transport.StartsWith("masque", StringComparison.Ordinal) || transport.Contains("-masque-", StringComparison.Ordinal) || transport.StartsWith("mim-", StringComparison.Ordinal))
         {
-            var sni = string.IsNullOrWhiteSpace(item.MasqueSni) ? "chatgpt.com" : item.MasqueSni.Trim();
+            var sni = string.IsNullOrWhiteSpace(sniOverride)
+                ? (string.IsNullOrWhiteSpace(item.MasqueSni) ? "chatgpt.com" : item.MasqueSni.Trim())
+                : sniOverride.Trim();
             args += $" --masque-sni {sni.AppendQuotes()}";
         }
         if (item.ScanMode is "fast" or "balanced" or "deep")
@@ -165,7 +184,13 @@ public static class EntryHopService
             args += " --ech --ech-dns udp://1.1.1.1 --ech-domain cloudflare-ech.com";
         var psiphon = Path.Combine(directory, "pt", Utils.GetExeName("psiphon-tunnel-core"));
         if (File.Exists(psiphon)) args += " --psiphon-bin " + psiphon.AppendQuotes();
-        args += " --turbo -4 --quick-reconnect";
+        var ipFlag = item.Ipv6Mode switch
+        {
+            "prefer" => " -6",
+            "ipv4" => " -4",
+            _ => ""
+        };
+        args += $" --turbo{ipFlag} --quick-reconnect";
         args += $" {listener} 127.0.0.1:{item.Port} --config {Utils.GetConfigPath("aether-identity.json").AppendQuotes()}";
         var environment = new Dictionary<string, string> {
             ["AETHER_MASQUE_HTTP2"] = transport.EndsWith("-h2", StringComparison.Ordinal) ? "1" : "0",
@@ -178,7 +203,7 @@ public static class EntryHopService
         await _process.StartAsync();
     }
 
-    private static async Task StartUsqueAsync(EntryHopItem item, string transport)
+    private static async Task StartUsqueAsync(EntryHopItem item, string transport, string? sniOverride = null)
     {
         var directory = Utils.GetBinPath("", "usque");
         var binary = Path.Combine(directory, Utils.GetExeName("usque"));
@@ -218,14 +243,17 @@ public static class EntryHopService
 
         var isL4 = transport.StartsWith("l4-", StringComparison.Ordinal);
         var args = $"-c {configPath.AppendQuotes()} {(isL4 ? "l4-socks" : "socks")} -b 127.0.0.1 -p {item.Port}";
+        if (item.Ipv6Mode == "prefer")
+            args += " --ipv6";
         if (!isL4)
         {
             args += " --always-reconnect";
             if (transport.EndsWith("-h2", StringComparison.Ordinal))
                 args += " --http2";
-            var sni = string.IsNullOrWhiteSpace(item.MasqueSni) ? "" : item.MasqueSni.Trim();
-            if (!string.IsNullOrEmpty(sni))
-                args += $" --sni-address {sni.AppendQuotes()}";
+            var sni = string.IsNullOrWhiteSpace(sniOverride)
+                ? (string.IsNullOrWhiteSpace(item.MasqueSni) ? "chatgpt.com" : item.MasqueSni.Trim())
+                : sniOverride.Trim();
+            args += $" --sni-address {sni.AppendQuotes()}";
         }
 
         _process = new ProcessService(binary, args, directory, true, false, environment,

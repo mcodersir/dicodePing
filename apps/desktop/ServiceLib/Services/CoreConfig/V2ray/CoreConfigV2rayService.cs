@@ -113,9 +113,7 @@ public partial class CoreConfigV2rayService(CoreConfigContext context)
             ret.Success = true;
             ret.Data = coreConfigContent;
             if (context.RunCoreType == ECoreType.Xray && !context.IsTunEnabled &&
-                !context.UseEntryHop && context.FullConfigTemplate is not { Enabled: true } &&
-                context.CustomOutboundMap.Count == 0 && context.CustomOutboundContent.Count == 0 &&
-                context.EchOutbounds.Count == 0)
+                context.FullConfigTemplate is not { Enabled: true })
             {
                 ret.ManagedFilterStartup = new(
                     Observe(_managedAdvertisingRule, _advertisingConfiguration),

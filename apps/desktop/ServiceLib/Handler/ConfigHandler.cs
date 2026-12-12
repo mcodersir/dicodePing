@@ -2358,7 +2358,7 @@ public static class ConfigHandler
         }
 
         var queryVars = Utils.ParseQueryString(uri.Query);
-        subItem.Remarks = queryVars["remarks"] ?? "import_sub";
+        subItem.Remarks = queryVars["remarks"] ?? (CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "fa" ? "اشتراک واردشده" : "Imported subscription");
 
         return await AddSubItem(config, subItem);
     }

@@ -110,7 +110,7 @@
             </StackPanel>
           </Button>
           <TextBlock Classes="GlassHomeStatus" Classes.Connected="{Binding IsConnected}" MaxWidth="148"
-              TextAlignment="Center" TextWrapping="Wrap" FontSize="12" Text="{Binding ConnectionStatusText}" />
+              TextAlignment="Center" TextWrapping="Wrap" Text="{Binding ConnectionStatusText}" />
           <Button
               x:Name="btnSmartConnection"
               Classes="HomeSmart"
@@ -129,7 +129,7 @@
         <StackPanel Classes="ConnectionDetails" Grid.Row="0" Grid.Column="1" VerticalAlignment="Center" Spacing="12">
           <Border Classes="HomeSection HomeRoute">
             <StackPanel Spacing="8">
-              <TextBlock Classes="HomeSectionLabel" FontSize="13" Opacity="0.68" Text="{DynamicResource DicodeLoc.DicodeRoute}" />
+              <TextBlock Classes="HomeSectionLabel" Opacity="0.68" Text="{DynamicResource DicodeLoc.DicodeRoute}" />
               <TextBlock x:Name="txtRunningServerDisplay" ToolTip.Tip="{Binding RunningServerDisplay}" FontSize="18" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
               <StackPanel Orientation="Horizontal" Spacing="14">
                 <TextBlock Text="{Binding PingDisplay}" Opacity="0.82" />
@@ -157,7 +157,7 @@
           <Border Classes="HomeSection">
             <StackPanel Classes="HomeTraffic" Spacing="4">
               <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
-                <TextBlock Grid.Column="0" Classes="HomeSectionLabel" VerticalAlignment="Center" FontSize="13" Opacity="0.82" Text="{DynamicResource DicodeLoc.DicodeTraffic}" />
+                <TextBlock Grid.Column="0" Classes="HomeSectionLabel" VerticalAlignment="Center" Opacity="0.82" Text="{DynamicResource DicodeLoc.DicodeTraffic}" />
                 <Button
                     x:Name="btnRefreshConnectionHealth"
                     Grid.Column="1"

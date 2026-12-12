@@ -21,6 +21,7 @@ internal object ConnectionAdBlock {
         val ipv6Guard: Boolean = false,
         val iranRouting: Boolean = false,
         val lanAccess: Boolean = false,
+        val includeGeoIpIr: Boolean = false,
     ) {
         val anyEnabled: Boolean get() = threatProtection || ipv6Guard || iranRouting || lanAccess
     }
@@ -121,24 +122,30 @@ internal object ConnectionAdBlock {
         extra: ExtraValues,
     ) {
         if (!extra.anyEnabled || scope.path != AndroidManagedModules.PathKind.GeneratedXray ||
-            !scope.blockRouteAvailable || scope.mode !in setOf(AndroidManagedModules.Mode.Vpn, AndroidManagedModules.Mode.ProxyOnly)
+            scope.mode !in setOf(AndroidManagedModules.Mode.Vpn, AndroidManagedModules.Mode.ProxyOnly)
         ) return
-        if (extra.threatProtection) {
+        if (scope.blockRouteAvailable && extra.threatProtection) {
             val domains = threatFamilies.map { "domain:$it" }
             config.dns?.let { dns -> dns.hosts = dns.hosts.orEmpty() + domains.associateWith { deny } }
             config.routing.rules.add(0, RulesBean(domain = domains, outboundTag = AppConfig.TAG_BLOCKED))
         }
         if (extra.iranRouting) {
+            if (extra.includeGeoIpIr) {
+                config.routing.rules.add(0, RulesBean(ip = listOf("geoip:ir"), outboundTag = AppConfig.TAG_DIRECT))
+            }
             config.routing.rules.add(0, RulesBean(domain = listOf("domain:ir"), outboundTag = AppConfig.TAG_DIRECT))
         }
         if (extra.lanAccess) {
             config.routing.rules.add(0, RulesBean(ip = localPrivateCidrs, outboundTag = AppConfig.TAG_DIRECT))
         }
-        if (extra.ipv6Guard && config.routing.rules.none {
-                it.outboundTag == AppConfig.TAG_BLOCKED && it.ip?.contains("::/0") == true
+        if (scope.blockRouteAvailable && extra.ipv6Guard) {
+            config.dns?.let { dns -> dns.queryStrategy = "UseIPv4" }
+            if (config.routing.rules.none {
+                    it.outboundTag == AppConfig.TAG_BLOCKED && it.ip?.contains("::/0") == true
+                }
+            ) {
+                config.routing.rules.add(RulesBean(ip = listOf("::/0"), outboundTag = AppConfig.TAG_BLOCKED))
             }
-        ) {
-            config.routing.rules.add(RulesBean(ip = listOf("::/0"), outboundTag = AppConfig.TAG_BLOCKED))
         }
     }
 
@@ -150,7 +157,7 @@ internal object ConnectionAdBlock {
         directTag: String = AppConfig.TAG_DIRECT,
     ) {
         if (!extra.anyEnabled || scope.path != AndroidManagedModules.PathKind.ManagedFoxBridge ||
-            !scope.blockRouteAvailable || scope.mode !in setOf(AndroidManagedModules.Mode.Vpn, AndroidManagedModules.Mode.ProxyOnly)
+            scope.mode !in setOf(AndroidManagedModules.Mode.Vpn, AndroidManagedModules.Mode.ProxyOnly)
         ) return
         val routing = json.getAsJsonObject("routing") ?: return
         val rules = routing.getAsJsonArray("rules") ?: return
@@ -168,8 +175,15 @@ internal object ConnectionAdBlock {
                 add("domain", JsonArray().apply { add("domain:ir") })
                 addProperty("outboundTag", directTag)
             })
+            if (extra.includeGeoIpIr) {
+                updated.add(JsonObject().apply {
+                    addProperty("type", "field")
+                    add("ip", JsonArray().apply { add("geoip:ir") })
+                    addProperty("outboundTag", directTag)
+                })
+            }
         }
-        if (extra.threatProtection) {
+        if (scope.blockRouteAvailable && extra.threatProtection) {
             val domains = threatFamilies.map { "domain:$it" }
             json.getAsJsonObject("dns")?.let { dns ->
                 val hosts = dns.getAsJsonObject("hosts") ?: JsonObject()
@@ -183,7 +197,8 @@ internal object ConnectionAdBlock {
             })
         }
         rules.forEach { updated.add(it) }
-        if (extra.ipv6Guard) {
+        if (scope.blockRouteAvailable && extra.ipv6Guard) {
+            json.getAsJsonObject("dns")?.addProperty("queryStrategy", "UseIPv4")
             updated.add(JsonObject().apply {
                 addProperty("type", "field")
                 add("ip", JsonArray().apply { add("::/0") })

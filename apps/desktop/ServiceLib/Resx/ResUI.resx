@@ -1880,19 +1880,19 @@ The "Get Certificate" action may fail if a self-signed certificate is used or if
     <value>Best</value>
   </data>
   <data name="DicodeLocationTestAll" xml:space="preserve">
-    <value>Test all server locations (beta)</value>
+    <value>Test all server locations</value>
   </data>
   <data name="DicodeSecurityTestAll" xml:space="preserve">
-    <value>Test all server security (beta)</value>
+    <value>Test all server security</value>
   </data>
   <data name="DicodeSanctionsTestAll" xml:space="preserve">
-    <value>Test all sanctions access (beta)</value>
+    <value>Test all sanctions access</value>
   </data>
   <data name="DicodeSecurityBeta" xml:space="preserve">
-    <value>Security (beta)</value>
+    <value>Security</value>
   </data>
   <data name="DicodeSanctionsBeta" xml:space="preserve">
-    <value>Sanctions (beta)</value>
+    <value>Sanctions</value>
   </data>
   <data name="DicodeJoinTelegramPrompt" xml:space="preserve">
     <value>Join the official DicodePing channel?
@@ -1917,7 +1917,7 @@ https://t.me/dicodeping</value>
     <value>Save and apply</value>
   </data>
   <data name="DicodeLocationPanelTitle" xml:space="preserve">
-    <value>Server locations (beta) — run the location test from the globe button.</value>
+    <value>Server locations — run the location test from the globe button.</value>
   </data>
   <data name="DicodeEventLog" xml:space="preserve">
     <value>DicodePing events</value>

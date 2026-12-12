@@ -159,7 +159,7 @@ public sealed class CoreInfoManager
                     CoreType = ECoreType.v2rayN,
                     Url = GetCoreUrl(ECoreType.v2rayN),
                     ReleaseApiUrl = urlN.Replace(Global.GithubUrl, Global.GithubApiUrl),
-                    PinnedVersion = "5.1.9",
+                    PinnedVersion = "5.1.91",
                     DownloadUrlWin64 = urlN + "/download/v{0}/DicodePing-{0}-windows-x64-portable.zip",
                     DownloadUrlWin32 = urlN + "/download/v{0}/DicodePing-{0}-windows-x86-portable.zip",
                     DownloadUrlLinux64 = urlN + "/download/v{0}/DicodePing-{0}-linux-x64-portable.zip",

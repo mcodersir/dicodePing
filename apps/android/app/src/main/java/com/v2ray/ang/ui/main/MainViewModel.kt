@@ -225,6 +225,7 @@ class MainViewModel(
             is MainServiceEvent.StateStartSuccess -> {
                 if (event.version.isNotEmpty() && !dataSource.isConnectionRequestCurrent(event.version)) return
                 toastSuccess(R.string.toast_services_success)
+                com.v2ray.ang.ui.settings.MockGpsController.onVpnConnected(getApplication())
                 val version = event.version
                 // An in-flight manual probe owns its result; a ready broadcast must not
                 // invalidate it just to make room for an automatic one.

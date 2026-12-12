@@ -1,10 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:tools="http://schemas.android.com/tools" tools:locale="en">
     <string name="whats_new_title">What\'s New in %1$s</string>
-    <string name="whats_new_intro">This DicodePing release improves stability on Iranian networks and restores full Android 7–9 support:</string>
-    <string name="whats_new_item_android_compat">Full Android 7–9 compatibility (fixed Android 8 installation issues and optimized cores)</string>
-    <string name="whats_new_item_fox_controls">Direct background control for the Fox widget and Quick Settings tile with live status colors without opening the app</string>
-    <string name="whats_new_item_warp_upgrade">Upgraded Fox and WARP cores for Mokhaberat and Irancell (SNI/Endpoint scan, lower ping, and steadier connections)</string>
-    <string name="whats_new_item_usque_rules">Added Usque (MASQUE H3/H2) core support and full support for the updated Iran routing rules</string>
+    <string name="whats_new_intro">Version 5.1.91 brings reliable updates, smoother scaling, and stronger privacy tools:</string>
+    <string name="whats_new_section_features">New Features</string>
+    <string name="whats_new_section_fixes">Bug Fixes</string>
+    <string name="whats_new_feature_font_scale">Added live Font Size scaling in Appearance settings without restarting the app</string>
+    <string name="whats_new_feature_gps_spoof">Added persistent GPS location spoofing with Exit-IP auto-sync and WebView location override</string>
+    <string name="whats_new_feature_modules_live">All protection and routing modules now take effect immediately and reload active connections</string>
+    <string name="whats_new_feature_masque_sni">Updated Fox MASQUE-H2 default SNI to chatgpt.com with automatic fallback and IPv6 preference</string>
+    <string name="whats_new_fix_updater_fallback">Fixed app and core updater reliability with active proxy fallback and automatic install resume</string>
+    <string name="whats_new_fix_high_font_layout">Improved responsiveness on narrow screens and large font sizes so titles and remarks never clip</string>
+    <string name="whats_new_fix_core_versions">Filtered invalid 0.0.0 core versions and expanded trusted GitHub download hosts</string>
+    <string name="whats_new_fix_bidi_counters">Isolated numeric speed and traffic counters in RTL languages to prevent scrambled units</string>
     <string name="whats_new_dismiss">Got it</string>
 </resources>

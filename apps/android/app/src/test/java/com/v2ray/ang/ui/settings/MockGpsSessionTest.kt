@@ -3,9 +3,11 @@ package com.v2ray.ang.ui.settings
 import com.google.gson.JsonParser
 import com.v2ray.ang.core.AndroidModuleCatalogPolicy514
 import com.v2ray.ang.core.ModuleCatalogData514
+import com.v2ray.ang.handler.SpeedtestManager
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 class MockGpsSessionTest {
@@ -152,5 +154,30 @@ class MockGpsSessionTest {
         assertEquals(MockGpsSession.Result.Stopped, session.stop())
         assertEquals(MockGpsSession.Result.Started, session.start(point))
         assertEquals(300L, session.remainingSeconds())
+    }
+
+    @Test
+    fun resolvesExitIpCoordinatesAndCountryFallbackAndBuildsWebViewScript() {
+        assertEquals(MockGpsMode.CUSTOM, MockGpsMode.fromStored(null))
+        assertEquals(MockGpsMode.EXIT_IP, MockGpsMode.fromStored("exit_ip"))
+
+        val exact = MockGpsController.resolveCoordinatesFromEndpoint(
+            SpeedtestManager.RemoteEndpointInfo("DE", "203.0.113.10", 52.52, 13.405, "Berlin")
+        )
+        assertNotNull(exact)
+        assertEquals(52.52, exact!!.first.latitude, 0.0001)
+        assertEquals(13.405, exact.first.longitude, 0.0001)
+        assertEquals("Berlin, DE", exact.second)
+
+        val fallback = MockGpsController.resolveCoordinatesFromEndpoint(
+            SpeedtestManager.RemoteEndpointInfo("NL", "203.0.113.20")
+        )
+        assertNotNull(fallback)
+        assertEquals("NL", fallback!!.second)
+
+        val script = MockGpsWebViewHook.buildGeolocationOverrideScript(exact.first)
+        assertTrue(script.contains("navigator"))
+        assertTrue(script.contains("52.52"))
+        assertTrue(script.contains("13.405"))
     }
 }

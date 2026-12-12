@@ -24,11 +24,23 @@ internal class UpgradeApp
             var existing = Process.GetProcessesByName(Utils.V2rayN);
             foreach (var pp in existing)
             {
-                var path = pp.MainModule?.FileName ?? "";
-                if (path.StartsWith(Utils.GetPath(Utils.V2rayN)))
+                try
                 {
-                    pp?.Kill();
-                    pp?.WaitForExit(1000);
+                    if (pp.Id == Environment.ProcessId) continue;
+                    string? path = null;
+                    try { path = pp.MainModule?.FileName; } catch { path = null; }
+                    if (string.IsNullOrWhiteSpace(path) || path.StartsWith(Utils.GetPath(Utils.V2rayN), StringComparison.OrdinalIgnoreCase))
+                    {
+                        pp.Kill();
+                        pp.WaitForExit(1500);
+                    }
+                }
+                catch
+                {
+                }
+                finally
+                {
+                    pp.Dispose();
                 }
             }
         }
@@ -57,6 +69,7 @@ internal class UpgradeApp
 
                     Directory.CreateDirectory(Path.GetDirectoryName(entryOutputPath)!);
                     if (!TryExtractToFile(entry, entryOutputPath)) throw new IOException("Could not replace " + entryOutputPath);
+                    EnsureExecutableOnUnix(entryOutputPath);
 
                     Console.WriteLine(entryOutputPath);
                 }
@@ -101,5 +114,27 @@ internal class UpgradeApp
             }
         }
         return false;
+    }
+
+    private static void EnsureExecutableOnUnix(string outputPath)
+    {
+        if (OperatingSystem.IsWindows())
+            return;
+        try
+        {
+            var ext = Path.GetExtension(outputPath);
+            var name = Path.GetFileName(outputPath);
+            if (name is "DicodePing" or "AmazTool" ||
+                (string.IsNullOrEmpty(ext) && outputPath.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}", StringComparison.Ordinal)))
+            {
+                File.SetUnixFileMode(outputPath,
+                    UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute |
+                    UnixFileMode.GroupRead | UnixFileMode.GroupExecute |
+                    UnixFileMode.OtherRead | UnixFileMode.OtherExecute);
+            }
+        }
+        catch
+        {
+        }
     }
 }

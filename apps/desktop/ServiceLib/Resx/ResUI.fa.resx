@@ -551,10 +551,10 @@
     <value>روش رمزگذاری (امنیتی)</value>
   </data>
   <data name="TbSNI" xml:space="preserve">
-    <value>SNI</value>
+    <value>نام سرور TLS (SNI)</value>
   </data>
   <data name="TbStreamSecurity" xml:space="preserve">
-    <value>TLS</value>
+    <value>امنیت انتقال (TLS)</value>
   </data>
   <data name="TipNetwork" xml:space="preserve">
     <value>*مقدار پیش فرض raw‏</value>
@@ -1004,7 +1004,7 @@
     <value>پشته شبکه</value>
   </data>
   <data name="TbMtu" xml:space="preserve">
-    <value>MTU</value>
+    <value>حداکثر اندازهٔ بسته (MTU)</value>
   </data>
   <data name="TbSettingsEnableIPv6Address" xml:space="preserve">
     <value>فعال سازی آدرس IPv6‏</value>
@@ -1028,7 +1028,7 @@
     <value>(دامنه یا IP یا نام پردازش) و پورت و پروتکل و برچسب ورودی ← برچسب خروجی</value>
   </data>
   <data name="TbAutoScrollToEnd" xml:space="preserve">
-    <value>خودکار ScrollToEnd‏</value>
+    <value>اسکرول خودکار به انتها</value>
   </data>
   <data name="TbSettingsSpeedPingTestUrl" xml:space="preserve">
     <value>آدرس اینترنتی تست پینگ سرعت</value>
@@ -1349,7 +1349,7 @@
     <value>رمز عبور نادرست است، دوباره تلاش کنید.</value>
   </data>
   <data name="TbMldsa65Verify" xml:space="preserve">
-    <value>Mldsa65Verify</value>
+    <value>تأیید ML-DSA-65</value>
   </data>
   <data name="menuAddAnytlsServer" xml:space="preserve">
     <value>افزودن پیکربندی AnyTLS</value>
@@ -1880,19 +1880,19 @@
     <value>بهترین</value>
   </data>
   <data name="DicodeLocationTestAll" xml:space="preserve">
-    <value>آزمایش لوکیشن همهٔ سرورها (بتا)</value>
+    <value>آزمایش لوکیشن همهٔ سرورها</value>
   </data>
   <data name="DicodeSecurityTestAll" xml:space="preserve">
-    <value>آزمایش امنیت همهٔ سرورها (بتا)</value>
+    <value>آزمایش امنیت همهٔ سرورها</value>
   </data>
   <data name="DicodeSanctionsTestAll" xml:space="preserve">
-    <value>آزمایش تحریم همهٔ سرورها (بتا)</value>
+    <value>آزمایش تحریم همهٔ سرورها</value>
   </data>
   <data name="DicodeSecurityBeta" xml:space="preserve">
-    <value>امنیت (بتا)</value>
+    <value>امنیت</value>
   </data>
   <data name="DicodeSanctionsBeta" xml:space="preserve">
-    <value>تحریم (بتا)</value>
+    <value>تحریم</value>
   </data>
   <data name="DicodeJoinTelegramPrompt" xml:space="preserve">
     <value>به کانال رسمی دیکد پینگ بپیوندید؟
@@ -1917,7 +1917,7 @@ https://t.me/dicodeping‏</value>
     <value>ذخیره و اعمال</value>
   </data>
   <data name="DicodeLocationPanelTitle" xml:space="preserve">
-    <value>لوکیشن سرورها (بتا) — آزمایش لوکیشن از آیکون کره‌زمین اجرا می‌شود.</value>
+    <value>لوکیشن سرورها — آزمایش لوکیشن از آیکون کره‌زمین اجرا می‌شود.</value>
   </data>
   <data name="DicodeEventLog" xml:space="preserve">
     <value>رویدادهای DicodePing‏</value>
@@ -2444,7 +2444,7 @@ https://t.me/dicodeping‏</value>
   <data name="DicodeExportConnectionReport" xml:space="preserve"><value>ذخیرهٔ گزارش اتصال بدون اطلاعات شخصی</value></data>
   <data name="DicodeExportConnectionReportHint" xml:space="preserve"><value>فقط نتیجهٔ بررسی‌های اخیر اتصال ذخیره می‌شود. لاگ خام، آدرس و اطلاعات حساب در گزارش نیست.</value></data>
   <data name="DicodeExportSupportLogs" xml:space="preserve"><value>خروجی کامل لاگ‌های پشتیبانی</value></data>
-  <data name="DicodeExportSupportLogsHint" xml:space="preserve"><value>شامل لاگ برنامه و اطلاعات سیستم است. پیش از اشتراک‌گذاری بررسی کن.</value></data>
+  <data name="DicodeExportSupportLogsHint" xml:space="preserve"><value>شامل لاگ برنامه و اطلاعات سیستم است. پیش از اشتراک‌گذاری بررسی کنید.</value></data>
   <data name="DicodeExportConnectionReportSaved" xml:space="preserve"><value>گزارش اتصال ذخیره شد.</value></data>
   <data name="DicodeExportConnectionReportFailed" xml:space="preserve"><value>ذخیرهٔ گزارش اتصال انجام نشد.</value></data>
   <data name="DicodeExportDiagnostics" xml:space="preserve"><value>دریافت ZIP گزارش خطا</value></data>

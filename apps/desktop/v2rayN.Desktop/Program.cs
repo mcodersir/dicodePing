@@ -14,6 +14,21 @@ internal class Program
     [STAThread]
     public static void Main(string[] args)
     {
+        if (OperatingSystem.IsWindows())
+        {
+            var webView2Dir = Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                "DicodePing",
+                "WebView2");
+            try
+            {
+                Directory.CreateDirectory(webView2Dir);
+                Environment.SetEnvironmentVariable("WEBVIEW2_USER_DATA_FOLDER", webView2Dir);
+            }
+            catch
+            {
+            }
+        }
         // Avalonia's embedded WebKitGTK host uses X11. Select the same GTK
         // backend before either toolkit initializes in a KDE Wayland session.
         if (OperatingSystem.IsLinux() && !string.IsNullOrEmpty(Environment.GetEnvironmentVariable("DISPLAY")))

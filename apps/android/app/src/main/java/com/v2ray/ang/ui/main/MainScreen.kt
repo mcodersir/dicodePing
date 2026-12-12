@@ -274,7 +274,7 @@ fun MainScreen(
                     compactStatus = compactStatus,
                     fullStatus = mainViewModel.formatStatus(uiState.status),
                     result = currentResult,
-                    trafficText = if (isRunning) "↑ ${uiState.trafficUplink.toTrafficString()}  ↓ ${uiState.trafficDownlink.toTrafficString()}" else "",
+                    trafficText = if (isRunning) "\u2066↑ ${uiState.trafficUplink.toTrafficString()}  ↓ ${uiState.trafficDownlink.toTrafficString()}\u2069" else "",
                     isRunning = isRunning,
                     isTesting = uiState.isTesting || uiState.status is MainStatus.Connecting,
                     onTest = { dispatchAction(MainAction.TestCurrentServer) },

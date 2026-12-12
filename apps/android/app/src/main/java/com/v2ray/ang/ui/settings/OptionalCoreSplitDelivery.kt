@@ -10,8 +10,12 @@ import android.content.pm.ApplicationInfo
 import android.content.pm.PackageInstaller
 import android.os.Build
 import androidx.core.content.ContextCompat
+import com.v2ray.ang.AppConfig
+import com.v2ray.ang.handler.SettingsManager
 import java.io.File
 import java.io.IOException
+import java.net.InetSocketAddress
+import java.net.Proxy
 import java.net.URI
 import java.security.MessageDigest
 import java.util.UUID
@@ -27,7 +31,12 @@ internal enum class OptionalCoreInstallOutcome { INSTALLED, DECLINED, FAILED }
 
 internal object OptionalCoreSplitDelivery {
     private const val REPO_ORIGIN = "https://github.com/mcodersir/dicodePing/releases/download/"
-    private val redirectHosts = setOf("release-assets.githubusercontent.com", "objects.githubusercontent.com")
+    private val redirectHosts = setOf(
+        "release-assets.githubusercontent.com",
+        "objects.githubusercontent.com",
+        "github-releases.githubusercontent.com",
+        "media.githubusercontent.com",
+    )
 
     suspend fun download(context: Context, artifact: OptionalSplitArtifact,
                          onProgress: (Float) -> Unit): File? {
@@ -53,7 +62,7 @@ internal object OptionalCoreSplitDelivery {
             val file = File.createTempFile("verified-", ".apk", root).also(setFile)
             val pin = artifact.pin
             val url = URI(REPO_ORIGIN + artifact.releaseTag + "/" + artifact.asset)
-            val conn = openApproved(url) { scope.ensureActive() }
+            val conn = openApprovedWithProxyFallback(url) { scope.ensureActive() }
             try {
                 val declared = conn.contentLengthLong
                 if (declared != -1L && declared != pin.bytes) return null
@@ -94,16 +103,48 @@ internal object OptionalCoreSplitDelivery {
         }
     }
 
-    private fun openApproved(initial: URI, checkActive: () -> Unit): HttpsURLConnection {
+    private fun openApprovedWithProxyFallback(initial: URI, checkActive: () -> Unit): HttpsURLConnection {
+        try {
+            return openApproved(initial, proxy = null, checkActive = checkActive)
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (directError: IOException) {
+            val httpPort = SettingsManager.getHttpPort()
+            if (httpPort > 0) {
+                val proxy = Proxy(Proxy.Type.HTTP, InetSocketAddress(AppConfig.LOOPBACK, httpPort))
+                return openApproved(initial, proxy = proxy, checkActive = checkActive)
+            }
+            val socksPort = SettingsManager.getSocksPort()
+            if (socksPort > 0) {
+                val proxy = Proxy(Proxy.Type.SOCKS, InetSocketAddress(AppConfig.LOOPBACK, socksPort))
+                return openApproved(initial, proxy = proxy, checkActive = checkActive)
+            }
+            throw directError
+        }
+    }
+
+    private fun openApproved(initial: URI, proxy: Proxy? = null, checkActive: () -> Unit): HttpsURLConnection {
         var current = initial
+        val proxyUser = SettingsManager.getSocksUsername()
+        val proxyPass = SettingsManager.getSocksPassword()
+        val proxyAuthHeader = if (proxy?.type() == Proxy.Type.HTTP && !proxyUser.isNullOrBlank() && !proxyPass.isNullOrBlank()) {
+            "Basic " + android.util.Base64.encodeToString(
+                "$proxyUser:$proxyPass".toByteArray(Charsets.UTF_8),
+                android.util.Base64.NO_WRAP,
+            )
+        } else {
+            null
+        }
         for (hop in 0..3) {
             checkActive()
             if (!permitted(current, hop == 0)) throw IOException("Unapproved download origin")
-            val conn = (current.toURL().openConnection() as HttpsURLConnection).apply {
+            val connection = if (proxy != null) current.toURL().openConnection(proxy) else current.toURL().openConnection()
+            val conn = (connection as HttpsURLConnection).apply {
                 instanceFollowRedirects = false
                 connectTimeout = 12_000
                 readTimeout = 8_000
                 setRequestProperty("Accept-Encoding", "identity")
+                if (proxyAuthHeader != null) setRequestProperty("Proxy-Authorization", proxyAuthHeader)
             }
             try {
                 when (conn.responseCode) {

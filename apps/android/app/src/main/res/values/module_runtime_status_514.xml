@@ -20,7 +20,7 @@
     <string name="module_runtime_waiting_next_connection">Saved change applies on the next compatible connection</string>
     <string name="module_runtime_check_cancelled">The check was cancelled</string>
     <string name="module_runtime_check_throttled">Not run: another check started too recently</string>
-    <string name="module_runtime_domain_rule_not_included">No domain-filter rule was added for this connection</string>
+    <string name="module_runtime_domain_rule_not_included">Skipped due to your domain exceptions</string>
     <string name="module_runtime_clear_history">Clear check history</string>
     <string name="module_runtime_clear_history_confirmation">Delete the optional connection check results stored by the running service?</string>
 </resources>

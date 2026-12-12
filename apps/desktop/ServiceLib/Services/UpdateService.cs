@@ -80,7 +80,8 @@ public class UpdateService(Config config, Func<bool, string, Task> updateFunc)
         };
 
         await UpdateFunc(false, string.Format(ResUI.MsgStartUpdating, type));
-        var result = await CheckUpdateAsync(downloadHandle, type, preRelease);
+        var checkPreRelease = CoreInfoManager.Instance.GetCheckPreRelease(type, preRelease);
+        var result = await CheckUpdateAsync(downloadHandle, type, checkPreRelease);
         if (result.Success)
         {
             await UpdateFunc(false, string.Format(ResUI.MsgParsingSuccessfully, type));
@@ -171,38 +172,59 @@ public class UpdateService(Config config, Func<bool, string, Task> updateFunc)
     {
         var coreInfo = CoreInfoManager.Instance.GetCoreInfo(type);
         var tagName = string.Empty;
-        if (preRelease)
-        {
-            var url = coreInfo?.ReleaseApiUrl;
-            var result = await downloadHandle.TryDownloadString(url, true, Global.AppName);
-            if (result.IsNullOrEmpty())
-            {
-                return new UpdateResult(false, "");
-            }
+        string? matchedAssetUrl = null;
+        var needApiFallback = preRelease;
 
-            var gitHubReleases = JsonUtils.Deserialize<List<GitHubRelease>>(result);
-            var gitHubRelease = gitHubReleases?
-                .Where(r => !r.Draft && (preRelease || !r.Prerelease))
-                .OrderByDescending(r => r.PublishedAt)
-                .FirstOrDefault();
-            tagName = gitHubRelease?.TagName;
-            //var body = gitHubRelease?.Body;
-        }
-        else
+        if (!preRelease && coreInfo?.Url is not null)
         {
             var url = $"{coreInfo.Url.TrimEnd('/')}/latest";
             var lastUrl = await downloadHandle.UrlRedirectAsync(url, true);
-            if (lastUrl == null)
+            if (lastUrl != null && lastUrl.Contains("/tag/", StringComparison.Ordinal))
             {
-                return new UpdateResult(false, "");
+                tagName = lastUrl.Split("/tag/").LastOrDefault() ?? string.Empty;
             }
-
-            tagName = lastUrl.Contains("/tag/", StringComparison.Ordinal)
-                ? lastUrl.Split("/tag/").LastOrDefault() : null;
+            else
+            {
+                needApiFallback = true;
+            }
         }
+
+        if (needApiFallback && !string.IsNullOrWhiteSpace(coreInfo?.ReleaseApiUrl))
+        {
+            var apiUrl = coreInfo.ReleaseApiUrl.TrimEnd('/');
+            var listUrl = apiUrl.EndsWith("/releases", StringComparison.Ordinal) ? $"{apiUrl}?per_page=10" : apiUrl;
+            var result = await downloadHandle.TryDownloadString(listUrl, true, Global.AppName);
+            if (result.IsNullOrEmpty())
+            {
+                result = await downloadHandle.TryDownloadString(listUrl, false, Global.AppName);
+            }
+            if (!result.IsNullOrEmpty())
+            {
+                var gitHubReleases = JsonUtils.Deserialize<List<GitHubRelease>>(result);
+                var gitHubRelease = gitHubReleases?
+                    .Where(r => !r.Draft && (preRelease || !r.Prerelease))
+                    .OrderByDescending(r => r.PublishedAt)
+                    .FirstOrDefault()
+                    ?? (!preRelease ? gitHubReleases?.Where(r => !r.Draft).OrderByDescending(r => r.PublishedAt).FirstOrDefault() : null);
+
+                tagName = gitHubRelease?.TagName ?? string.Empty;
+                if (gitHubRelease?.Assets is { Count: > 0 })
+                {
+                    var mapped = gitHubRelease.Assets
+                        .Where(a => !string.IsNullOrWhiteSpace(a.Name) && !string.IsNullOrWhiteSpace(a.BrowserDownloadUrl))
+                        .Select(a => new CoreStoreUpdateService.GitHubAssetMetadata(a.Name!, a.BrowserDownloadUrl!, null, a.Size))
+                        .ToList();
+                    matchedAssetUrl = CoreStoreUpdateService.MatchReleaseAsset(type, mapped, null)?.DownloadUrl;
+                }
+            }
+        }
+
         if (string.IsNullOrWhiteSpace(tagName))
             return new UpdateResult(false, "");
-        return new UpdateResult(true, new SemanticVersion(tagName));
+        var parsedTag = new SemanticVersion(tagName.Trim());
+        if (string.Equals(parsedTag.ToVersionString(), "0.0.0", StringComparison.Ordinal))
+            return new UpdateResult(false, "");
+        return new UpdateResult(true, parsedTag) { Url = matchedAssetUrl };
     }
 
     public async Task<SemanticVersion> GetCoreVersion(ECoreType type)
@@ -229,12 +251,12 @@ public class UpdateService(Config config, Func<bool, string, Task> updateFunc)
             var result = await Utils.GetCliWrapOutput(filePath, coreInfo.VersionArg);
             var echo = result ?? "";
             var parsed = CoreRuntimeVersion.Parse(type, echo);
-            if (parsed != new SemanticVersion(0, 0, 0))
+            if (!string.Equals(parsed.ToVersionString(), "0.0.0", StringComparison.Ordinal))
             {
                 return parsed;
             }
             var stored = ReadStoredRuntimeVersion(type);
-            if (stored != new SemanticVersion(0, 0, 0))
+            if (!string.Equals(stored.ToVersionString(), "0.0.0", StringComparison.Ordinal))
             {
                 return stored;
             }
@@ -274,11 +296,33 @@ public class UpdateService(Config config, Func<bool, string, Task> updateFunc)
         try
         {
             var version = result.Version ?? new SemanticVersion(0, 0, 0);
+            if (string.Equals(version.ToVersionString(), "0.0.0", StringComparison.Ordinal))
+            {
+                return new UpdateResult(false, string.Empty);
+            }
+
             var coreInfo = CoreInfoManager.Instance.GetCoreInfo(type);
             var coreUrl = await GetUrlFromCore(coreInfo) ?? string.Empty;
             SemanticVersion curVersion;
             string message;
             string? url;
+            var rawTag = version.ToString().Trim();
+            var plainVer = !string.IsNullOrWhiteSpace(rawTag) && !string.Equals(rawTag, "0.0.0", StringComparison.Ordinal)
+                ? rawTag.TrimStart('v', 'V')
+                : version.ToStandardVersionString();
+            var tagWithV = rawTag.StartsWith("v", StringComparison.OrdinalIgnoreCase)
+                ? "v" + rawTag[1..]
+                : "v" + plainVer;
+
+            static string DisplayVersion(SemanticVersion ver, string? pinned, bool withV)
+            {
+                if (!string.Equals(ver.ToVersionString(), "0.0.0", StringComparison.Ordinal))
+                    return ver.ToStandardVersionString(withV ? "v" : null);
+                if (!string.IsNullOrWhiteSpace(pinned))
+                    return withV && !pinned.StartsWith("v", StringComparison.OrdinalIgnoreCase) ? $"v{pinned}" : pinned;
+                return "—";
+            }
+
             switch (type)
             {
                 case ECoreType.v2fly:
@@ -286,56 +330,47 @@ public class UpdateService(Config config, Func<bool, string, Task> updateFunc)
                 case ECoreType.v2fly_v5:
                     {
                         curVersion = await GetCoreVersion(type);
-                        message = string.Format(ResUI.IsLatestCore, type, curVersion.ToVersionString("v"));
-                        url = string.Format(coreUrl, version.ToVersionString("v"));
+                        message = string.Format(ResUI.IsLatestCore, type, DisplayVersion(curVersion, coreInfo?.PinnedVersion, withV: true));
+                        url = result.Url?.ToString() ?? string.Format(coreUrl, tagWithV);
                         break;
                     }
                 case ECoreType.mihomo:
                     {
                         curVersion = await GetCoreVersion(type);
-                        message = string.Format(ResUI.IsLatestCore, type, curVersion);
-                        url = string.Format(coreUrl, version.ToVersionString("v"));
+                        message = string.Format(ResUI.IsLatestCore, type, DisplayVersion(curVersion, coreInfo?.PinnedVersion, withV: false));
+                        url = result.Url?.ToString() ?? string.Format(coreUrl, tagWithV);
                         break;
                     }
                 case ECoreType.sing_box:
                     {
                         curVersion = await GetCoreVersion(type);
-                        message = string.Format(ResUI.IsLatestCore, type, curVersion.ToVersionString("v"));
-                        url = string.Format(coreUrl, version.ToVersionString("v"), version);
+                        message = string.Format(ResUI.IsLatestCore, type, DisplayVersion(curVersion, coreInfo?.PinnedVersion, withV: true));
+                        url = result.Url?.ToString() ?? string.Format(coreUrl, tagWithV, plainVer);
                         break;
                     }
                 case ECoreType.usque:
                     {
                         curVersion = await GetCoreVersion(type);
-                        message = string.Format(ResUI.IsLatestCore, type, curVersion.ToVersionString("v"));
-                        url = string.Format(coreUrl, version.ToVersionString("v"), version);
+                        message = string.Format(ResUI.IsLatestCore, type, DisplayVersion(curVersion, coreInfo?.PinnedVersion, withV: true));
+                        url = result.Url?.ToString() ?? string.Format(coreUrl, tagWithV, plainVer);
                         break;
                     }
                 case ECoreType.aether:
                     {
                         curVersion = await GetCoreVersion(type);
-                        message = string.Format(ResUI.IsLatestCore, type, curVersion.ToVersionString("v"));
-                        url = string.Format(coreUrl, version.ToVersionString("v"));
+                        message = string.Format(ResUI.IsLatestCore, type, DisplayVersion(curVersion, coreInfo?.PinnedVersion, withV: true));
+                        url = result.Url?.ToString() ?? string.Format(coreUrl, tagWithV);
                         break;
                     }
                 case ECoreType.v2rayN:
                     {
                         curVersion = new SemanticVersion(Utils.GetVersionInfo());
                         message = string.Format(ResUI.IsLatestN, Global.AppName, curVersion);
-                        url = string.Format(coreUrl, version);
+                        url = result.Url?.ToString() ?? string.Format(coreUrl, plainVer);
                         break;
                     }
                 default:
                     throw new ArgumentException("Type");
-            }
-
-            if (version == new SemanticVersion(0, 0, 0))
-            {
-                // The remote tag could not be parsed into a comparable version
-                // (alpha/build metadata such as "v1.15.0-alpha.10"). Presenting
-                // that as an available update would only be noise, because the
-                // bundled runtimes already track the latest usable release.
-                return new UpdateResult(false, message);
             }
 
             if (type == ECoreType.v2rayN ? DicodeReleaseOrder.Compare(curVersion.ToString(), version.ToString()) >= 0 : curVersion >= version)

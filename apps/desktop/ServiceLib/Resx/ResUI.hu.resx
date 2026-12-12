@@ -181,7 +181,7 @@
     <value>Biztonság</value>
   </data>
   <data name="LvPort" xml:space="preserve">
-    <value>Port</value>
+    <value>Portszám</value>
   </data>
   <data name="LvServiceType" xml:space="preserve">
     <value>Típus</value>
@@ -217,7 +217,7 @@
     <value>Nincs érvényes előfizetés beállítva</value>
   </data>
   <data name="MsgParsingSuccessfully" xml:space="preserve">
-    <value>Resolved {0} successfully</value>
+    <value>{0} sikeresen feloldva</value>
   </data>
   <data name="MsgStartGettingSubscriptions" xml:space="preserve">
     <value>Előfizetések lekérdezése elindult</value>
@@ -349,7 +349,7 @@
     <value>*http host vesszővel elválasztva (,)</value>
   </data>
   <data name="TransportRequestHostTip2" xml:space="preserve">
-    <value>*ws/http upgrade/xhttp host</value>
+    <value>*ws/http upgrade/xhttp állomás</value>
   </data>
   <data name="TransportRequestHostTip3" xml:space="preserve">
     <value>*h2 host vesszővel elválasztva (,)</value>
@@ -373,7 +373,7 @@
     <value>TLS</value>
   </data>
   <data name="TransportPathTip5" xml:space="preserve">
-    <value>*kcp seed</value>
+    <value>*kcp seed érték</value>
   </data>
   <data name="RegisterGlobalHotkeyFailed" xml:space="preserve">
     <value>Globális gyorsbillentyű {0} regisztrációja sikertelen, ok: {1}</value>
@@ -562,7 +562,7 @@
     <value>Rendezés</value>
   </data>
   <data name="LvUserAgent" xml:space="preserve">
-    <value>User Agent</value>
+    <value>Felhasználói ügynök</value>
   </data>
   <data name="TbCancel" xml:space="preserve">
     <value>Mégsem</value>
@@ -583,10 +583,10 @@
     <value>ALPN</value>
   </data>
   <data name="TbAlterId" xml:space="preserve">
-    <value>Alter ID</value>
+    <value>Alter azonosító</value>
   </data>
   <data name="TbCipherSuites" xml:space="preserve">
-    <value>Cipher Suites</value>
+    <value>Titkosítási csomagok</value>
   </data>
   <data name="TbDialMode" xml:space="preserve">
     <value>dialMode</value>
@@ -610,7 +610,7 @@
     <value>Elérési út</value>
   </data>
   <data name="TbPort" xml:space="preserve">
-    <value>Port</value>
+    <value>Portszám</value>
   </data>
   <data name="TbRemarks" xml:space="preserve">
     <value>Alias (megjegyzések)</value>
@@ -631,7 +631,7 @@
     <value>Core Típus</value>
   </data>
   <data name="TbFlow5" xml:space="preserve">
-    <value>Flow</value>
+    <value>Adatfolyam (Flow)</value>
   </data>
   <data name="TbGUID" xml:space="preserve">
     <value>Generálás</value>
@@ -655,7 +655,7 @@
     <value>Titkosítás</value>
   </data>
   <data name="TbPreSocksPort" xml:space="preserve">
-    <value>Socks port</value>
+    <value>Socks-port</value>
   </data>
   <data name="TipPreSocksPort" xml:space="preserve">
     <value>* A beállítás után egy socks szolgáltatás indul az Xray/sing-box(Tun) segítségével, hogy olyan funkciókat biztosítson, mint a sebességkijelzés</value>
@@ -682,7 +682,7 @@
     <value>Core: alapbeállítások</value>
   </data>
   <data name="TbCustomDnsRay" xml:space="preserve">
-    <value>proxy Custom DNS</value>
+    <value>proxy egyéni DNS</value>
   </data>
   <data name="TbSettingsCoreKcp" xml:space="preserve">
     <value>Core: KCP beállítások</value>
@@ -952,7 +952,7 @@
     <value>User-Agent</value>
   </data>
   <data name="TbSettingsDefUserAgentTips" xml:space="preserve">
-    <value>This parameter is valid only for raw/http, ws, gRPC and xhttp</value>
+    <value>Ez a paraméter csak raw/http, ws, gRPC és xhttp esetén érvényes</value>
   </data>
   <data name="TbSettingsCurrentFontFamily" xml:space="preserve">
     <value>Betűtípus (újraindítást igényel)</value>
@@ -961,7 +961,7 @@
     <value>Másolja a TTF/TTC betűtípus fájlt a gui Fonts könyvtárba; Nyissa meg újra a beállítások ablakot</value>
   </data>
   <data name="TbSettingsSocksPortTip" xml:space="preserve">
-    <value>Pac port = +3; Xray API port = +4; mihomo API port = +5;</value>
+    <value>PAC-port = +3; Xray API-port = +4; mihomo API-port = +5;</value>
   </data>
   <data name="TbSettingsStartBootTip" xml:space="preserve">
     <value>Rendszergazdai jogosultságokkal állítsa be, indítás után szerezzen rendszergazdai jogosultságokat</value>
@@ -1027,7 +1027,7 @@
     <value>DNS beállítások</value>
   </data>
   <data name="TbCustomDnsSingbox" xml:space="preserve">
-    <value>sing-box Custom DNS</value>
+    <value>sing-box egyéni DNS</value>
   </data>
   <data name="TbDnsSingboxObjectDoc" xml:space="preserve">
     <value>Kérjük, töltse ki a DNS struktúrát, kattintson a dokumentum megtekintéséhez</value>
@@ -1042,7 +1042,7 @@
     <value>sing-box Mux protokoll</value>
   </data>
   <data name="TbRoutingRuleProcess" xml:space="preserve">
-    <value>Process (Linux/Windows)</value>
+    <value>Folyamat (Linux/Windows)</value>
   </data>
   <data name="TbRoutingRuleIP" xml:space="preserve">
     <value>IP vagy IP CIDR</value>
@@ -1117,7 +1117,7 @@
     <value>Teszt megszakítása...</value>
   </data>
   <data name="TransportRequestHostTip5" xml:space="preserve">
-    <value>gRPC Authority</value>
+    <value>gRPC Authority (hatóság)</value>
   </data>
   <data name="menuAddHttpServer" xml:space="preserve">
     <value>HTTP konfiguráció hozzáadása</value>
@@ -1189,7 +1189,7 @@
     <value>Letöltési forgalom</value>
   </data>
   <data name="TbSortingHost" xml:space="preserve">
-    <value>Host</value>
+    <value>Állomásnév</value>
   </data>
   <data name="TbSortingName" xml:space="preserve">
     <value>Név</value>
@@ -1294,7 +1294,7 @@
     <value>Távoli (WebDAV)</value>
   </data>
   <data name="LvWebDavUrl" xml:space="preserve">
-    <value>WebDAV URL</value>
+    <value>WebDAV URL-cím</value>
   </data>
   <data name="LvWebDavUserName" xml:space="preserve">
     <value>WebDAV felhasználónév</value>
@@ -1372,7 +1372,7 @@
     <value>xhttp mód</value>
   </data>
   <data name="TransportExtraTip" xml:space="preserve">
-    <value>Raw JSON, format: { XHTTP Object }</value>
+    <value>Nyers JSON, formátum: { XHTTP Object }</value>
   </data>
   <data name="TbSettingsHide2TrayWhenClose" xml:space="preserve">
     <value>Ablak bezárásakor a tálcára rejtés</value>
@@ -1435,112 +1435,112 @@
     <value>[Anytls] konfiguráció hozzáadása</value>
   </data>
   <data name="TbRemoteDNS" xml:space="preserve">
-    <value>Remote DNS</value>
+    <value>Távoli DNS</value>
   </data>
   <data name="TbDomesticDNS" xml:space="preserve">
-    <value>Domestic DNS</value>
+    <value>Belföldi DNS</value>
   </data>
   <data name="TbDirectResolveStrategy" xml:space="preserve">
-    <value>Direct Target Resolution Strategy</value>
+    <value>Közvetlen célfeloldási stratégia</value>
   </data>
   <data name="TbRemoteResolveStrategy" xml:space="preserve">
-    <value>Proxy Target Resolution Strategy</value>
+    <value>Proxy célfeloldási stratégia</value>
   </data>
   <data name="TbAddCommonDNSHosts" xml:space="preserve">
-    <value>Add Common DNS Hosts</value>
+    <value>Gyakori DNS-állomások hozzáadása</value>
   </data>
   <data name="TbFakeIP" xml:space="preserve">
     <value>FakeIP</value>
   </data>
   <data name="TbBlockSVCBHTTPSQueries" xml:space="preserve">
-    <value>Block SVCB and HTTPS Queries</value>
+    <value>SVCB és HTTPS lekérdezések blokkolása</value>
   </data>
   <data name="TbDNSHostsConfig" xml:space="preserve">
-    <value>DNS Hosts: ("domain1 ip1 ip2" per line)</value>
+    <value>DNS-állomások: (soronként "domain1 ip1 ip2")</value>
   </data>
   <data name="ThBasicDNSSettings" xml:space="preserve">
-    <value>Basic DNS Settings</value>
+    <value>Alapvető DNS-beállítások</value>
   </data>
   <data name="ThAdvancedDNSSettings" xml:space="preserve">
-    <value>Advanced DNS Settings</value>
+    <value>Speciális DNS-beállítások</value>
   </data>
   <data name="TbValidateDirectExpectedIPs" xml:space="preserve">
-    <value>Validate Regional Domain IPs</value>
+    <value>Regionális domain IP-k ellenőrzése</value>
   </data>
   <data name="TbValidateDirectExpectedIPsDesc" xml:space="preserve">
-    <value>When configured, validates IPs returned for regional domains (e.g., geosite:cn - geoip:cn), returning only expected IPs</value>
+    <value>Beállításkor ellenőrzi a regionális domainekhez (pl. geosite:cn - geoip:cn) visszaadott IP-címeket, és csak az elvártakat adja vissza</value>
   </data>
   <data name="TbCustomDNSEnable" xml:space="preserve">
-    <value>Enable Custom DNS</value>
+    <value>Egyéni DNS engedélyezése</value>
   </data>
   <data name="TbCustomDNSEnabledPageInvalid" xml:space="preserve">
-    <value>Custom DNS Enabled, This Page's Settings Invalid</value>
+    <value>Egyéni DNS engedélyezve, ezen oldal beállításai érvénytelenek</value>
   </data>
   <data name="TbBlockSVCBHTTPSQueriesTips" xml:space="preserve">
-    <value>Block ECH and HTTP/3 availability checks when enabled</value>
+    <value>Engedélyezve blokkolja az ECH és HTTP/3 elérhetőségi ellenőrzéseket</value>
   </data>
   <data name="FillCorrectConfigTemplateText" xml:space="preserve">
-    <value>Please fill in the correct config template</value>
+    <value>Adja meg a helyes konfigurációs sablont</value>
   </data>
   <data name="menuFullConfigTemplate" xml:space="preserve">
-    <value>Full Config Template Setting</value>
+    <value>Teljes konfigurációs sablon beállítása</value>
   </data>
   <data name="TbFullConfigTemplateEnable" xml:space="preserve">
-    <value>Enable Full Config Template</value>
+    <value>Teljes konfigurációs sablon engedélyezése</value>
   </data>
   <data name="TbRayFullConfigTemplate" xml:space="preserve">
-    <value>proxy Full Config Template</value>
+    <value>proxy teljes konfigurációs sablon</value>
   </data>
   <data name="TbRayFullConfigTemplateDesc" xml:space="preserve">
-    <value>Add Outbound Config Only, routing.balancers and routing.rules.outboundTag, Click to view the document</value>
+    <value>Csak az Outbound Config, a routing.balancers és a routing.rules.outboundTag hozzáadása; kattintson a dokumentációhoz</value>
   </data>
   <data name="TbAddProxyProtocolOutboundOnly" xml:space="preserve">
-    <value>Do Not Add Non-Proxy Protocol Outbound</value>
+    <value>Ne adjon hozzá nem proxy protokoll kimenetet</value>
   </data>
   <data name="TbSetUpstreamProxyDetour" xml:space="preserve">
-    <value>Set Upstream Proxy Tag</value>
+    <value>Felfelé irányuló proxy címke beállítása</value>
   </data>
   <data name="TbSBFullConfigTemplate" xml:space="preserve">
-    <value>sing-box Full Config Template</value>
+    <value>sing-box teljes konfigurációs sablon</value>
   </data>
   <data name="TbSBFullConfigTemplateDesc" xml:space="preserve">
-    <value>Add Outbound and Endpoint Config Only, Click to view the document</value>
+    <value>Csak az Outbound és Endpoint konfiguráció hozzáadása; kattintson a dokumentációhoz</value>
   </data>
   <data name="TbFullConfigTemplateDesc" xml:space="preserve">
-    <value>This feature is intended for advanced users and those with special requirements. Once enabled, it will ignore the Core's basic settings, DNS settings, and routing settings. You must ensure that the system proxy port, traffic statistics, and other related configurations are set correctly — everything will be configured by you.</value>
+    <value>Ez a funkció haladó felhasználóknak és speciális igényekhez készült. Engedélyezése figyelmen kívül hagyja a mag alap-, DNS- és útválasztási beállításait. Gondoskodnia kell a rendszerproxy port, a forgalmi statisztikák és más kapcsolódó beállítások helyes megadásáról — mindent Ön konfigurál.</value>
   </data>
   <data name="MsgStartParsingSubscription" xml:space="preserve">
-    <value>Start parsing and processing subscription content</value>
+    <value>Előfizetési tartalom elemzésének és feldolgozásának indítása</value>
   </data>
   <data name="TbSelectProfile" xml:space="preserve">
-    <value>Select Profile</value>
+    <value>Profil kiválasztása</value>
   </data>
   <data name="TbFakeIPTips" xml:space="preserve">
-    <value>Applies globally by default, and built-in FakeIP filtering is only built into sing-box.</value>
+    <value>Alapértelmezés szerint globálisan érvényes, és a beépített FakeIP-szűrés csak a sing-boxba van beépítve.</value>
   </data>
   <data name="PleaseAddAtLeastOneServer" xml:space="preserve">
-    <value>Please Add At Least One Configuration</value>
+    <value>Adjon hozzá legalább egy konfigurációt</value>
   </data>
   <data name="TbConfigTypePolicyGroup" xml:space="preserve">
-    <value>Policy Group</value>
+    <value>Házirendcsoport</value>
   </data>
   <data name="TbConfigTypeProxyChain" xml:space="preserve">
-    <value>Proxy Chain</value>
+    <value>Proxylánc</value>
   </data>
   <data name="TbLeastPing" xml:space="preserve">
-    <value>Lowest Latency</value>
+    <value>Legalacsonyabb késleltetés</value>
   </data>
   <data name="TbRandom" xml:space="preserve">
-    <value>Random</value>
+    <value>Véletlenszerű</value>
   </data>
   <data name="TbRoundRobin" xml:space="preserve">
-    <value>Round Robin</value>
+    <value>Körforgásos (Round Robin)</value>
   </data>
   <data name="TbLeastLoad" xml:space="preserve">
-    <value>Most Stable</value>
+    <value>Legstabilabb</value>
   </data>
   <data name="TbPolicyGroupType" xml:space="preserve">
-    <value>Policy Group Type</value>
+    <value>Házirendcsoport típusa</value>
   </data>
   <data name="menuAddPolicyGroupServer" xml:space="preserve">
     <value>Add Policy Group Configuration</value>
@@ -1555,163 +1555,163 @@
     <value>Remove Child Configuration</value>
   </data>
   <data name="menuServerList" xml:space="preserve">
-    <value>Configuration item 1, Auto add from subscription group</value>
+    <value>1. konfigurációs elem, automatikus hozzáadás előfizetési csoportból</value>
   </data>
   <data name="TbFallback" xml:space="preserve">
-    <value>Fallback</value>
+    <value>Tartalék (Fallback)</value>
   </data>
   <data name="MsgCoreNotSupportNetwork" xml:space="preserve">
-    <value>Core '{0}' does not support network type '{1}'</value>
+    <value>A(z) '{0}' mag nem támogatja a(z) '{1}' hálózattípust</value>
   </data>
   <data name="MsgCoreNotSupportProtocolTransport" xml:space="preserve">
-    <value>Core '{0}' does not support protocol '{1}' when using transport '{2}'</value>
+    <value>A(z) '{0}' mag nem támogatja a(z) '{1}' protokollt '{2}' átvitellel</value>
   </data>
   <data name="MsgCoreNotSupportProtocol" xml:space="preserve">
-    <value>Core '{0}' does not support protocol '{1}'</value>
+    <value>A(z) '{0}' mag nem támogatja a(z) '{1}' protokollt</value>
   </data>
   <data name="MsgInvalidProperty" xml:space="preserve">
-    <value>The {0} property is invalid, please check</value>
+    <value>A(z) {0} tulajdonság érvénytelen, ellenőrizze</value>
   </data>
   <data name="MsgNotSupportProtocol" xml:space="preserve">
-    <value>Not support protocol '{0}'</value>
+    <value>Nem támogatott protokoll: '{0}'</value>
   </data>
   <data name="TbSettingsHide2TrayWhenCloseTip" xml:space="preserve">
-    <value>If the system does not have a tray function, please do not enable it</value>
+    <value>Ha a rendszer nem rendelkezik tálcafunkcióval, ne engedélyezze</value>
   </data>
   <data name="TbRuleTypeTips" xml:space="preserve">
-    <value>You can set separate rules for Routing and DNS, or select "ALL" to apply to both</value>
+    <value>Külön szabályokat adhat meg az Útválasztáshoz és a DNS-hez, vagy válassza az "ALL" opciót mindkettőhöz</value>
   </data>
   <data name="TbRuleType" xml:space="preserve">
-    <value>Rule Type</value>
+    <value>Szabály típusa</value>
   </data>
   <data name="TbBootstrapDNS" xml:space="preserve">
-    <value>Bootstrap DNS</value>
+    <value>Bootstrap DNS-kiszolgáló</value>
   </data>
   <data name="TbBootstrapDNSTips" xml:space="preserve">
-    <value>Resolve DNS server domains, requires IP</value>
+    <value>DNS-szerver domainek feloldása, IP-címet igényel</value>
   </data>
   <data name="menuFastRealPing" xml:space="preserve">
-    <value>Test real delay</value>
+    <value>Valós késleltetés tesztelése</value>
   </data>
   <data name="TbPolicyGroupSubChildTip" xml:space="preserve">
-    <value>Auto add filtered configuration from subscription groups</value>
+    <value>Szűrt konfiguráció automatikus hozzáadása előfizetési csoportokból</value>
   </data>
   <data name="TbCertPinning" xml:space="preserve">
-    <value>Certificate Pinning</value>
+    <value>Tanúsítvány rögzítése</value>
   </data>
   <data name="TbCertPinningTips" xml:space="preserve">
-    <value>Pinned certificate (fill in either one)
-When specified, the certificate will be pinned, and "Allow Insecure" will be disabled.
+    <value>Rögzített tanúsítvány (töltse ki valamelyiket)
+Megadása esetén a tanúsítvány rögzítésre kerül, és az "Allow Insecure" letiltásra kerül.
 
-The "Get Certificate" action may fail if a self-signed certificate is used or if the system contains an untrusted or malicious CA.</value>
+A "Tanúsítvány lekérése" művelet meghiúsulhat önaláírt tanúsítvány vagy nem megbízható hitelesítésszolgáltató esetén.</value>
   </data>
   <data name="TbFetchCert" xml:space="preserve">
-    <value>Fetch Certificate</value>
+    <value>Tanúsítvány lekérése</value>
   </data>
   <data name="TbFetchCertChain" xml:space="preserve">
-    <value>Fetch Certificate Chain</value>
+    <value>Tanúsítványlánc lekérése</value>
   </data>
   <data name="ServerNameMustBeValidDomain" xml:space="preserve">
-    <value>Please set a valid domain</value>
+    <value>Adjon meg érvényes domaint</value>
   </data>
   <data name="CertNotSet" xml:space="preserve">
-    <value>Certificate not set</value>
+    <value>Tanúsítvány nincs beállítva</value>
   </data>
   <data name="CertSet" xml:space="preserve">
-    <value>Certificate set</value>
+    <value>Tanúsítvány beállítva</value>
   </data>
   <data name="TbSettingsCustomSystemProxyPacPath" xml:space="preserve">
-    <value>Custom PAC file path</value>
+    <value>Egyéni PAC-fájl útvonala</value>
   </data>
   <data name="TbSettingsCustomSystemProxyScriptPath" xml:space="preserve">
-    <value>Custom system proxy script file path</value>
+    <value>Egyéni rendszerproxy-szkript útvonala</value>
   </data>
   <data name="TbSettingsMacOSShowInDock" xml:space="preserve">
-    <value>macOS displays this in the Dock (requires restart)</value>
+    <value>Megjelenítés a macOS Dockon (újraindítást igényel)</value>
   </data>
   <data name="menuServerList2" xml:space="preserve">
-    <value>Configuration Item 2, Select and add from self-built</value>
+    <value>2. konfigurációs elem, kiválasztás és hozzáadás sajátból</value>
   </data>
   <data name="TbEchConfigList" xml:space="preserve">
     <value>EchConfigList</value>
   </data>
   <data name="TbFullCertTips" xml:space="preserve">
-    <value>Full certificate (chain), PEM format</value>
+    <value>Teljes tanúsítvány(lánc), PEM formátum</value>
   </data>
   <data name="TbCertSha256Tips" xml:space="preserve">
-    <value>Certificate fingerprint (SHA-256)</value>
+    <value>Tanúsítvány ujjlenyomat (SHA-256)</value>
   </data>
   <data name="TbServeStale" xml:space="preserve">
-    <value>Serve Stale</value>
+    <value>Elavult gyorsítótár kiszolgálása</value>
   </data>
   <data name="TbParallelQuery" xml:space="preserve">
-    <value>Parallel Query</value>
+    <value>Párhuzamos lekérdezés</value>
   </data>
   <data name="TbDomesticDNSTips" xml:space="preserve">
-    <value>By default, invoked only during routing for resolution</value>
+    <value>Alapértelmezés szerint csak az útválasztás során hívódik meg feloldásra</value>
   </data>
   <data name="TbRemoteDNSTips" xml:space="preserve">
-    <value>By default, invoked only during routing for resolution; ensure the remote server can reach this DNS</value>
+    <value>Alapértelmezés szerint csak az útválasztás során hívódik meg; győződjön meg róla, hogy a távoli szerver eléri ezt a DNS-t</value>
   </data>
   <data name="TbDirectResolveStrategyTips" xml:space="preserve">
-    <value>If unset or "AsIs", DNS resolution uses the system DNS; otherwise, the internal DNS module is used.</value>
+    <value>Ha nincs beállítva vagy "AsIs", a névfeloldás a rendszer DNS-ét használja; egyébként a belső DNS-modult.</value>
   </data>
   <data name="TbRemoteResolveStrategyTips" xml:space="preserve">
-    <value>If unset or "AsIs", DNS resolution is performed by the remote server's DNS; otherwise, the internal DNS module is used.</value>
+    <value>Ha nincs beállítva vagy "AsIs", a névfeloldást a távoli szerver DNS-e végzi; egyébként a belső DNS-modult.</value>
   </data>
   <data name="TbHopInt7" xml:space="preserve">
-    <value>Port hopping interval</value>
+    <value>Portugrási időköz</value>
   </data>
   <data name="menuServerListPreview" xml:space="preserve">
-    <value>Configuration item preview</value>
+    <value>Konfigurációs elem előnézete</value>
   </data>
   <data name="TbFinalmask" xml:space="preserve">
     <value>Finalmask</value>
   </data>
   <data name="MsgRoutingRuleOutboundNodeWarning" xml:space="preserve">
-    <value>Routing rule {0} outbound node {1} warning: {2}</value>
+    <value>{0} útválasztási szabály {1} kimeneti csomópont figyelmeztetés: {2}</value>
   </data>
   <data name="MsgRoutingRuleOutboundNodeError" xml:space="preserve">
-    <value>Routing rule {0} outbound node {1} error: {2}. Fallback to proxy node only.</value>
+    <value>{0} útválasztási szabály {1} kimeneti csomópont hiba: {2}. Visszaállás csak proxy csomópontra.</value>
   </data>
   <data name="MsgGroupCycleDependency" xml:space="preserve">
-    <value>Group {0} has a cycle dependency on child node {1}. Skipping this node.</value>
+    <value>A(z) {0} csoport körkörös függőségben van a(z) {1} gyermek csomóponttal. Csomópont kihagyása.</value>
   </data>
   <data name="MsgGroupChildNodeWarning" xml:space="preserve">
-    <value>Group {0} child node {1} warning: {2}</value>
+    <value>A(z) {0} csoport {1} gyermek csomópont figyelmeztetés: {2}</value>
   </data>
   <data name="MsgGroupChildNodeError" xml:space="preserve">
-    <value>Group {0} child node {1} error: {2}. Skipping this node.</value>
+    <value>A(z) {0} csoport {1} gyermek csomópont hiba: {2}. Csomópont kihagyása.</value>
   </data>
   <data name="MsgGroupChildGroupNodeWarning" xml:space="preserve">
-    <value>Group {0} child group node {1} warning: {2}</value>
+    <value>A(z) {0} csoport {1} gyermek csoportcsomópont figyelmeztetés: {2}</value>
   </data>
   <data name="MsgGroupChildGroupNodeError" xml:space="preserve">
-    <value>Group {0} child group node {1} error: {2}. Skipping this node.</value>
+    <value>A(z) {0} csoport {1} gyermek csoportcsomópont hiba: {2}. Csomópont kihagyása.</value>
   </data>
   <data name="MsgGroupNoValidChildNode" xml:space="preserve">
-    <value>Group {0} has no valid child node.</value>
+    <value>A(z) {0} csoportnak nincs érvényes gyermek csomópontja.</value>
   </data>
   <data name="MsgRoutingRuleEmptyOutboundTag" xml:space="preserve">
-    <value>Routing rule {0} has an empty outbound tag. Fallback to proxy node only.</value>
+    <value>A(z) {0} útválasztási szabály kimeneti címkéje üres. Visszaállás csak proxy csomópontra.</value>
   </data>
   <data name="MsgRoutingRuleOutboundNodeNotFound" xml:space="preserve">
-    <value>Routing rule {0} outbound node {1} not found. Fallback to proxy node only.</value>
+    <value>A(z) {0} útválasztási szabály {1} kimeneti csomópontja nem található. Visszaállás csak proxy csomópontra.</value>
   </data>
   <data name="MsgSubscriptionPrevProfileNotFound" xml:space="preserve">
-    <value>Subscription previous proxy {0} not found. Skipping.</value>
+    <value>Az előfizetés előző {0} proxyja nem található. Kihagyás.</value>
   </data>
   <data name="MsgSubscriptionNextProfileNotFound" xml:space="preserve">
-    <value>Subscription next proxy {0} not found. Skipping.</value>
+    <value>Az előfizetés következő {0} proxyja nem található. Kihagyás.</value>
   </data>
   <data name="menuGenGroupServer" xml:space="preserve">
-    <value>Generate Policy Group</value>
+    <value>Házirendcsoport létrehozása</value>
   </data>
   <data name="menuAllServers" xml:space="preserve">
-    <value>All configurations</value>
+    <value>Összes konfiguráció</value>
   </data>
   <data name="menuGenRegionGroup" xml:space="preserve">
-    <value>Group by Region</value>
+    <value>Csoportosítás régió szerint</value>
   </data>
   <data name="menuEditCopy" xml:space="preserve">
     <value>Másolás</value>
@@ -1720,52 +1720,52 @@ The "Get Certificate" action may fail if a self-signed certificate is used or if
     <value>Összes kijelölése</value>
   </data>
   <data name="menuEditPaste" xml:space="preserve">
-    <value>Paste</value>
+    <value>Beillesztés</value>
   </data>
   <data name="menuEditFormat" xml:space="preserve">
-    <value>Format</value>
+    <value>JSON formázása</value>
   </data>
   <data name="TbUot" xml:space="preserve">
-    <value>UDP over TCP</value>
+    <value>UDP TCP felett</value>
   </data>
   <data name="menuAddNaiveServer" xml:space="preserve">
     <value>[NaïveProxy] konfiguráció hozzáadása</value>
   </data>
   <data name="TbInsecureConcurrency" xml:space="preserve">
-    <value>Insecure Concurrency</value>
+    <value>Nem biztonságos egyidejűség</value>
   </data>
   <data name="TbUsername" xml:space="preserve">
-    <value>Username</value>
+    <value>Felhasználónév</value>
   </data>
   <data name="TbIcmpRoutingPolicy" xml:space="preserve">
-    <value>ICMP routing policy</value>
+    <value>ICMP útválasztási házirend</value>
   </data>
   <data name="TbLegacyProtect" xml:space="preserve">
-    <value>Legacy TUN Protect</value>
+    <value>Régi TUN-védelem</value>
   </data>
   <data name="TbCamouflageDomain" xml:space="preserve">
     <value>Álcázási tartomány</value>
   </data>
   <data name="TbHost" xml:space="preserve">
-    <value>Host</value>
+    <value>Állomás</value>
   </data>
   <data name="TransportExtra" xml:space="preserve">
-    <value>XHTTP Extra</value>
+    <value>XHTTP kiegészítő</value>
   </data>
   <data name="menuUdpTestServer" xml:space="preserve">
-    <value>Test Configurations UDP Delay</value>
+    <value>Konfigurációk UDP-késleltetésének tesztelése</value>
   </data>
   <data name="TbSettingsUdpTestUrl" xml:space="preserve">
-    <value>UDP Test Url</value>
+    <value>UDP-teszt URL</value>
   </data>
   <data name="TbSettingsSendThrough" xml:space="preserve">
-    <value>Local outbound address (SendThrough)</value>
+    <value>Helyi kimenő cím (SendThrough)</value>
   </data>
   <data name="TbSettingsSendThroughTip" xml:space="preserve">
-    <value>For multi-interface environments, enter the local machine's IPv4 address</value>
+    <value>Több hálózati csatolós környezetben adja meg a helyi gép IPv4-címét</value>
   </data>
   <data name="TbSettingsBindInterface" xml:space="preserve">
-    <value>Bind Interface</value>
+    <value>Hálózati csatoló kötése</value>
   </data>
   <data name="TbSettingsBindInterfaceTip" xml:space="preserve">
     <value>For multi-interface environments, enter the name of the interface to bind. Only effective on Windows systems or TUN mode</value>
@@ -1774,22 +1774,22 @@ The "Get Certificate" action may fail if a self-signed certificate is used or if
     <value>PreSharedKey</value>
   </data>
   <data name="menuExport2InnerUri" xml:space="preserve">
-    <value>Export DicodePing Internal Share Link to Clipboard</value>
+    <value>DicodePing belső megosztási hivatkozás másolása a vágólapra</value>
   </data>
   <data name="MsgCheckUpdateHasNewVersion" xml:space="preserve">
-    <value>{0} has a new version available: {1}</value>
+    <value>A(z) {0} új verziója elérhető: {1}</value>
   </data>
   <data name="menuCheckOnly" xml:space="preserve">
-    <value>Only Check</value>
+    <value>Csak ellenőrzés</value>
   </data>
   <data name="MsgNotSupport" xml:space="preserve">
-    <value>Not Support</value>
+    <value>Nem támogatott</value>
   </data>
   <data name="LvTestIpInfo" xml:space="preserve">
-    <value>IP Info</value>
+    <value>IP-információ</value>
   </data>
   <data name="menuNewUpdate" xml:space="preserve">
-    <value>New Update</value>
+    <value>Új frissítés</value>
   </data>
   <data name="TbEchOutbound" xml:space="preserve">
     <value>EchOutbound</value>
@@ -1803,28 +1803,782 @@ The "Get Certificate" action may fail if a self-signed certificate is used or if
   <data name="MsgEchOutboundTagConflict" xml:space="preserve">
     <value>Az EchOutbound "{0}" tag értékét már egy másik outbound használja</value>
   </data>
-<data name="DicodeAutoPrepare" xml:space="preserve"><value>Automatically test and sort the enabled default subscription</value></data>
-<data name="DicodePreparing" xml:space="preserve"><value>Preparing your fastest routes</value></data>
-<data name="DicodePreparationHint" xml:space="preserve"><value>Real latency and location checks run before Home opens. You can skip; completed results are kept.</value></data>
-<data name="DicodeSkipPreparation" xml:space="preserve"><value>Skip and open Home</value></data>
-<data name="DicodeNoReachable" xml:space="preserve"><value>No reachable server was measured. Refresh or test again.</value></data>
-<data name="DicodeEntryTitle" xml:space="preserve"><value>Entry hop</value></data>
-<data name="DicodeEntryEnable" xml:space="preserve"><value>Enable entry hop</value></data>
-<data name="DicodeEntryExternal" xml:space="preserve"><value>Existing local SOCKS proxy</value></data>
-<data name="DicodeEntryProfile" xml:space="preserve"><value>Selected profile</value></data>
-<data name="DicodeEntrySubscription" xml:space="preserve"><value>Selected subscription</value></data>
-<data name="DicodeEntryAll" xml:space="preserve"><value>All profiles</value></data>
-<data name="DicodeEntryFirst" xml:space="preserve"><value>First reachable transport</value></data>
-<data name="DicodeEntryBest" xml:space="preserve"><value>Best available transport</value></data>
-<data name="DicodeEntryRescan" xml:space="preserve"><value>Rescan transports</value></data>
-<data name="DicodeEntryReady" xml:space="preserve"><value>Real traffic verified</value></data>
-<data name="DicodeEntryPort" xml:space="preserve"><value>Local SOCKS port</value></data>
-<data name="DicodeEntryHint" xml:space="preserve"><value>Aether/Psiphon is the first hop before your selected route. HTTP/3, HTTP/2 and WireGuard are tested through SOCKS with time limits. The winner is saved per network. Tor needs a locally installed Tor client. UDP support depends on the helper. Logs are in Reports.</value></data>
-<data name="DicodeEntryFailed" xml:space="preserve"><value>Entry hop failed. See Reports; no direct fallback is used.</value></data>
-<data name="DicodeEntryPortBusy" xml:space="preserve"><value>Choose an available local port between 1024 and 65535.</value></data>
-<data name="DicodeEntryCustomUnsupported" xml:space="preserve"><value>For custom JSON, configure the local SOCKS entry hop explicitly.</value></data>
-<data name="DicodeSniPreset" xml:space="preserve"><value>SNI-block preset for imported TLS profiles (opt-in)</value></data>
-<data name="DicodeDiscoverMask" xml:space="preserve"><value>Find a working FinalMask</value></data>
-<data name="DicodeDiscoverFailed" xml:space="preserve"><value>No tested preset worked; original settings kept.</value></data>
-<data name="DicodeEntryFailureThreshold" xml:space="preserve"><value>Rescan after this many consecutive failures</value></data>
+<data name="DicodeAutoPrepare" xml:space="preserve"><value>Az engedélyezett alapértelmezett előfizetés automatikus tesztelése és rendezése</value></data>
+<data name="DicodePreparing" xml:space="preserve"><value>A leggyorsabb útvonalak előkészítése</value></data>
+<data name="DicodePreparationHint" xml:space="preserve"><value>A Főoldal megnyitása előtt valós késleltetési és helyellenőrzések futnak. Átugorhatja; a kész eredmények megmaradnak.</value></data>
+<data name="DicodeSkipPreparation" xml:space="preserve"><value>Átugrás és Főoldal megnyitása</value></data>
+<data name="DicodeNoReachable" xml:space="preserve"><value>Nem mérhető elérhető szerver. Frissítsen vagy teszteljen újra.</value></data>
+<data name="DicodeEntryTitle" xml:space="preserve"><value>Belépési ugrás</value></data>
+<data name="DicodeEntryEnable" xml:space="preserve"><value>Belépési ugrás engedélyezése</value></data>
+<data name="DicodeEntryExternal" xml:space="preserve"><value>Meglévő helyi SOCKS proxy</value></data>
+<data name="DicodeEntryProfile" xml:space="preserve"><value>Kiválasztott profil</value></data>
+<data name="DicodeEntrySubscription" xml:space="preserve"><value>Kiválasztott előfizetés</value></data>
+<data name="DicodeEntryAll" xml:space="preserve"><value>Összes profil</value></data>
+<data name="DicodeEntryFirst" xml:space="preserve"><value>Első elérhető átvitel</value></data>
+<data name="DicodeEntryBest" xml:space="preserve"><value>Legjobb elérhető átvitel</value></data>
+<data name="DicodeEntryRescan" xml:space="preserve"><value>Átvitelek újrakeresése</value></data>
+<data name="DicodeEntryReady" xml:space="preserve"><value>Valós forgalom igazolva</value></data>
+<data name="DicodeEntryPort" xml:space="preserve"><value>Helyi SOCKS port</value></data>
+<data name="DicodeEntryHint" xml:space="preserve"><value>Az Aether/Psiphon az első ugrás a kiválasztott útvonal előtt. A HTTP/3, HTTP/2 és WireGuard tesztelése SOCKS-on keresztül történik időkorláttal. A nyertes hálózatonként mentésre kerül. A Tor helyileg telepített Tor klienst igényel. Az UDP-támogatás a segédmodultól függ. A naplók a Jelentésekben találhatók.</value></data>
+<data name="DicodeEntryFailed" xml:space="preserve"><value>A belépési ugrás sikertelen. Lásd a Jelentéseket; közvetlen tartalék nem használatos.</value></data>
+<data name="DicodeEntryPortBusy" xml:space="preserve"><value>Válasszon egy szabad helyi portot 1024 és 65535 között.</value></data>
+<data name="DicodeEntryCustomUnsupported" xml:space="preserve"><value>Egyéni JSON esetén állítsa be kifejezetten a helyi SOCKS belépési ugrást.</value></data>
+<data name="DicodeSniPreset" xml:space="preserve"><value>SNI-blokkolás előbeállítás importált TLS-profilokhoz (választható)</value></data>
+<data name="DicodeDiscoverMask" xml:space="preserve"><value>Működő FinalMask keresése</value></data>
+<data name="DicodeDiscoverFailed" xml:space="preserve"><value>Egyik tesztelt előbeállítás sem működött; az eredeti beállítások megmaradtak.</value></data>
+<data name="DicodeEntryFailureThreshold" xml:space="preserve"><value>Újrakeresés ennyi egymást követő hiba után</value></data>
+  <data name="TbHttpOutboundHeaders" xml:space="preserve">
+    <value>HTTP-fejlécek</value>
+  </data>
+  <data name="TipHttpOutboundHeaders" xml:space="preserve">
+    <value>Egyéni kimenő HTTP-kérésfejlécek JSON-objektumként, szöveges vagy szövegtömb értékekkel.</value>
+  </data>
+  <data name="menuProxiesDelaytest" xml:space="preserve">
+    <value>Késleltetési teszt</value>
+  </data>
+  <data name="TbSettingsWindowsProxyRestoreWarning" xml:space="preserve">
+    <value>A rendszerproxy beállítása vagy a PAC használata módosítja a Windows proxybeállításait. A kapcsolat bontása vagy a DicodePing bezárása törölheti ezeket a beállításokat a korábbiak visszaállítása helyett. Munkahelyi vagy iskolai gépen csatlakozás előtt válassza a „Ne módosítsa a rendszerproxyt” lehetőséget, vagy kérdezze meg a rendszergazdát.</value>
+  </data>
+  <data name="TbVerifyPeerCertByName" xml:space="preserve">
+    <value>Partner tanúsítványának ellenőrzése név alapján</value>
+  </data>
+  <data name="MsgAllowInsecureDeprecated" xml:space="preserve">
+    <value>A jelenlegi csomópont titkosítatlan kapcsolatot használ, így kommunikációját hálózati közvetítők közvetlenül megfigyelhetik. Biztonsági okokból az ilyen csomópontok nem csatlakozhatnak az Xray-core 26.2.6 vagy újabb verziójával. Ha saját csomópont, engedélyezze a TLS-t vagy más biztonságos titkosítást, vagy rögzítse a tanúsítványt pinSHA256 segítségével. Ha szolgáltatói csomópont, kérjen frissítést vagy váltson biztonságot előtérbe helyező szolgáltatóra. További információ: https://github.com/mcodersir/dicodePing.</value>
+  </data>
+  <data name="TbRouteExcludeAddress" xml:space="preserve">
+    <value>Útválasztásból kizárt címek</value>
+  </data>
+  <data name="TbRouteExcludeAddressTip" xml:space="preserve">
+    <value>Válassza el vesszővel (,).</value>
+  </data>
+  <data name="MsgTunRouteExcludeInvalidAddress" xml:space="preserve">
+    <value>Érvénytelen cím a TUN útválasztásból kizárt listában: {0}</value>
+  </data>
+  <data name="MsgOptionsConflict" xml:space="preserve">
+    <value>Ütközés a(z) {0} és {1} között</value>
+  </data>
+  <data name="TbEnableFinalFragment" xml:space="preserve">
+    <value>Záró fragmentálás engedélyezése</value>
+  </data>
+  <data name="TbEnableFinalFragmentTip" xml:space="preserve">
+    <value>Kisebb darabokra bontja a csomagok végét. Ez befolyásolhatja az átviteli sebességet és a késleltetést.</value>
+  </data>
+  <data name="TbEnabletDnsViaProxy" xml:space="preserve">
+    <value>DNS hídon keresztül</value>
+  </data>
+  <data name="MsgInsecureConfiguration" xml:space="preserve">
+    <value>Nem biztonságos konfiguráció észlelve: az AllowInsecure engedélyezve van, de nincs megadva tanúsítvány. Ez MITM-támadáshoz vezethet.</value>
+  </data>
+  <data name="TbHy2RealmUrl" xml:space="preserve">
+    <value>Realm URL-cím</value>
+  </data>
+  <data name="InvalidHy2RealmUrl" xml:space="preserve">
+    <value>Érvénytelen Realm URL-cím.</value>
+  </data>
+  <data name="InvalidHttpOutboundHeaders" xml:space="preserve">
+    <value>Adjon meg érvényes HTTP-kérésfejléc JSON-t.</value>
+  </data>
+  <data name="TbHy2RealmUrlTip" xml:space="preserve">
+    <value>Formátum: realm://&lt;token&gt;@&lt;rendezvous-host&gt;[:port]/&lt;realm-name&gt;?stun=&lt;stun-host&gt;[:port]</value>
+  </data>
+  <data name="TbGeckoPacketSize" xml:space="preserve">
+    <value>Gecko csomagméret (min/max)</value>
+  </data>
+  <data name="TbLegacyProtectTip" xml:space="preserve">
+    <value>Ha engedélyezve van, a sing-box TUN-t használja; különben az xray TUN-t.</value>
+  </data>
+  <data name="TbRootCertificateProvider" xml:space="preserve">
+    <value>Gyökértanúsítvány-szolgáltató</value>
+  </data>
+  <data name="TbRootCertificateProviderTip" xml:space="preserve">
+    <value>Csak a DicodePing felületének letöltéseire és hálózati kéréseire vonatkozik. Nem érinti a mag tanúsítvány-ellenőrzését.</value>
+  </data>
+  <data name="TbProxyDialResolveStrategy" xml:space="preserve">
+    <value>Proxy tárcsázási névfeloldási stratégia</value>
+  </data>
+  <data name="TbProxyDialResolveStrategyTip" xml:space="preserve">
+    <value>Nem ajánlott; útválasztási hurkokat okozhat.</value>
+  </data>
+  <data name="TbEnableHappyEyeballs" xml:space="preserve">
+    <value>Happy Eyeballs engedélyezése</value>
+  </data>
+  <data name="TbEnableHappyEyeballsTip" xml:space="preserve">
+    <value>A UseIP stratégiát igényli. Engedélyezve egyszerre próbálkozik IPv4 és IPv6 kapcsolatokkal, és automatikusan a gyorsabb elérhető útvonalat választja.</value>
+  </data>
+  <data name="TbIpv6Address" xml:space="preserve">
+    <value>IPv6-cím</value>
+  </data>
+  <data name="TbIpv4Address" xml:space="preserve">
+    <value>IPv4-cím</value>
+  </data>
+  <data name="menuAddCustomOutboundServer" xml:space="preserve">
+    <value>Egyéni kimenet hozzáadása</value>
+  </data>
+  <data name="MsgCustomOutboundFileNotFound" xml:space="preserve">
+    <value>A(z) {0} egyéni kimeneti fájl nem található: {1}</value>
+  </data>
+  <data name="TbCustomOutboundTip" xml:space="preserve">
+    <value>xray/sing-box esetén csak egyetlen outbound vagy endpoint támogatott</value>
+  </data>
+  <data name="LvCustomCoreType" xml:space="preserve">
+    <value>Egyéni konfiguráció magja</value>
+  </data>
+  <data name="DicodeHome" xml:space="preserve">
+    <value>Főoldal</value>
+  </data>
+  <data name="DicodeProfiles" xml:space="preserve">
+    <value>Profilok</value>
+  </data>
+  <data name="DicodeProxies" xml:space="preserve">
+    <value>Proxyk</value>
+  </data>
+  <data name="DicodeSettings" xml:space="preserve">
+    <value>Beállítások</value>
+  </data>
+  <data name="DicodeReports" xml:space="preserve">
+    <value>Jelentések</value>
+  </data>
+  <data name="DicodeAbout" xml:space="preserve">
+    <value>Névjegy</value>
+  </data>
+  <data name="DicodeServerPool" xml:space="preserve">
+    <value>Szerverkészlet</value>
+  </data>
+  <data name="DicodeDomainFilter" xml:space="preserve">
+    <value>Domainszűrő</value>
+  </data>
+  <data name="DicodeCheckUpdates" xml:space="preserve">
+    <value>DicodePing és magok frissítése</value>
+  </data>
+  <data name="DicodeAppSubtitle" xml:space="preserve">
+    <value>Okos kapcsolatok. Az Ön irányításával.</value>
+  </data>
+  <data name="DicodeHomeTitle" xml:space="preserve">
+    <value>Kapcsolati központ</value>
+  </data>
+  <data name="DicodeHomeSubtitle" xml:space="preserve">
+    <value>Válasszon útvonalat, tesztelje, majd csatlakozzon egy nyugodt vezérlővel.</value>
+  </data>
+  <data name="DicodeProfilesTitle" xml:space="preserve">
+    <value>Profilok</value>
+  </data>
+  <data name="DicodeProfilesSubtitle" xml:space="preserve">
+    <value>Kezelje kapcsolatait egy listában. Minden teszt saját eredménnyel és folyamattal rendelkezik.</value>
+  </data>
+  <data name="DicodeProxiesTitle" xml:space="preserve">
+    <value>Proxyk</value>
+  </data>
+  <data name="DicodeProxiesSubtitle" xml:space="preserve">
+    <value>A csoportok és a választható kimeneti útvonalak külön oldalon találhatók.</value>
+  </data>
+  <data name="DicodeSettingsTitle" xml:space="preserve">
+    <value>Beállítások</value>
+  </data>
+  <data name="DicodeSettingsSubtitle" xml:space="preserve">
+    <value>Állítsa be egy helyről az útválasztást, DNS-t, domainszűrőket, frissítéseket és biztonsági mentéseket.</value>
+  </data>
+  <data name="DicodeAboutTitle" xml:space="preserve">
+    <value>A DicodePing névjegye</value>
+  </data>
+  <data name="DicodeAboutText" xml:space="preserve">
+    <value>A DicodePing egy TUN-kliens profilok kezelésére, útvonalak ellenőrzésére és többnyelvű felületen történő csatlakozásra.</value>
+  </data>
+  <data name="DicodeQuickActions" xml:space="preserve">
+    <value>Gyorsműveletek</value>
+  </data>
+  <data name="DicodeAddProfile" xml:space="preserve">
+    <value>Profil hozzáadása</value>
+  </data>
+  <data name="DicodeRefresh" xml:space="preserve">
+    <value>Frissítés</value>
+  </data>
+  <data name="DicodeSmartConnect" xml:space="preserve">
+    <value>Okos csatlakozás</value>
+  </data>
+  <data name="DicodeBest" xml:space="preserve">
+    <value>Legjobb</value>
+  </data>
+  <data name="DicodeLocationTestAll" xml:space="preserve">
+    <value>Összes szerver helyének tesztelése</value>
+  </data>
+  <data name="DicodeSecurityTestAll" xml:space="preserve">
+    <value>Összes szerver biztonságának tesztelése</value>
+  </data>
+  <data name="DicodeSanctionsTestAll" xml:space="preserve">
+    <value>Összes szerver korlátozás-hozzáférésének tesztelése</value>
+  </data>
+  <data name="DicodeSecurityBeta" xml:space="preserve">
+    <value>Biztonság</value>
+  </data>
+  <data name="DicodeSanctionsBeta" xml:space="preserve">
+    <value>Korlátozások</value>
+  </data>
+  <data name="DicodeJoinTelegramPrompt" xml:space="preserve">
+    <value>Csatlakozik a hivatalos DicodePing csatornához?
+https://t.me/dicodeping</value>
+  </data>
+  <data name="DicodeDomainFilterDesc" xml:space="preserve">
+    <value>Válassza ki, hogy a TUN csak a felsorolt domaineket érintse, vagy közvetlenül megkerülje őket.</value>
+  </data>
+  <data name="DicodeDomainFilterOnly" xml:space="preserve">
+    <value>Csak ezeket a domaineket irányítsa a TUN-on keresztül</value>
+  </data>
+  <data name="DicodeDomainFilterBypass" xml:space="preserve">
+    <value>TUN megkerülése ezeknél a domaineknél</value>
+  </data>
+  <data name="DicodeDomainFilterWatermark" xml:space="preserve">
+    <value>example.com — soronként egy domain</value>
+  </data>
+  <data name="DicodeCancel" xml:space="preserve">
+    <value>Mégse</value>
+  </data>
+  <data name="DicodeSaveApply" xml:space="preserve">
+    <value>Mentés és alkalmazás</value>
+  </data>
+  <data name="DicodeLocationPanelTitle" xml:space="preserve">
+    <value>Szerverhelyek — a helyteszt a földgömb gombról indítható.</value>
+  </data>
+  <data name="DicodeEventLog" xml:space="preserve">
+    <value>DicodePing események</value>
+  </data>
+  <data name="DicodeTunConnect" xml:space="preserve">
+    <value>TUN csatlakoztatása</value>
+  </data>
+  <data name="DicodeTunConnected" xml:space="preserve">
+    <value>Csatlakozva; kattintson a bontáshoz</value>
+  </data>
+  <data name="DicodeTunDisconnected" xml:space="preserve">
+    <value>TUN bontva</value>
+  </data>
+  <data name="DicodeTunConnectedNotice" xml:space="preserve">
+    <value>TUN-kapcsolat létrejött</value>
+  </data>
+  <data name="DicodeTunFailedNotice" xml:space="preserve">
+    <value>A TUN-kapcsolat sikertelen; részletek a naplóban</value>
+  </data>
+  <data name="DicodeConnectingSelected" xml:space="preserve">
+    <value>Csatlakozás a kiválasztott útvonalhoz...</value>
+  </data>
+  <data name="DicodeSmartTesting" xml:space="preserve">
+    <value>Valós útvonalak tesztelése az okos csatlakozáshoz...</value>
+  </data>
+  <data name="DicodeBestRouteConnecting" xml:space="preserve">
+    <value>Legjobb útvonal kiválasztva; csatlakozás...</value>
+  </data>
+  <data name="DicodeTestAlreadyRunning" xml:space="preserve">
+    <value>Már fut egy teszt; próbálja újra a befejezése után</value>
+  </data>
+  <data name="DicodeSecurityHighRiskInsecure" xml:space="preserve">
+    <value>Magas kockázat · tanúsítvány-ellenőrzés kikapcsolva</value>
+  </data>
+  <data name="DicodeSecuritySecure" xml:space="preserve">
+    <value>Titkosítva: {0}</value>
+  </data>
+  <data name="DicodeSecurityHighRiskPlain" xml:space="preserve">
+    <value>Magas kockázat · nincs titkosítás</value>
+  </data>
+  <data name="DicodeSecurityMediumNoTls" xml:space="preserve">
+    <value>Közepes · nincs TLS</value>
+  </data>
+  <data name="DicodeSecurityDone" xml:space="preserve">
+    <value>A biztonsági teszt minden szerverkonfigurációra befejeződött</value>
+  </data>
+  <data name="DicodeChecking" xml:space="preserve">
+    <value>Ellenőrzés...</value>
+  </data>
+  <data name="DicodeRoute" xml:space="preserve">
+    <value>Útvonal</value>
+  </data>
+  <data name="DicodeTraffic" xml:space="preserve">
+    <value>Forgalom</value>
+  </data>
+  <data name="DicodeTrafficTotal" xml:space="preserve">
+    <value>Összesen</value>
+  </data>
+  <data name="DicodePingLabel" xml:space="preserve">
+    <value>Ping</value>
+  </data>
+  <data name="DicodePingFailed" xml:space="preserve">
+    <value>Ping: sikertelen</value>
+  </data>
+  <data name="DicodeNoLocation" xml:space="preserve">
+    <value>Nincs helyadat</value>
+  </data>
+  <data name="DicodeSanctionsAccessible" xml:space="preserve">
+    <value>Elérhető · {0}/{1}</value>
+  </data>
+  <data name="DicodeSanctionsRestricted" xml:space="preserve">
+    <value>Korlátozott · {0}/{1}</value>
+  </data>
+  <data name="DicodeDomainList" xml:space="preserve">
+    <value>Domainlista</value>
+  </data>
+  <data name="DicodeDomainFilterOff" xml:space="preserve">
+    <value>Kikapcsolva</value>
+  </data>
+  <data name="DicodeDomainFilterBypassMode" xml:space="preserve">
+    <value>Felsorolt domainek közvetlen megkerülése</value>
+  </data>
+  <data name="DicodeDomainFilterOnlyMode" xml:space="preserve">
+    <value>VPN használata csak a felsorolt domainekhez</value>
+  </data>
+  <data name="DicodeGeoFileReady" xml:space="preserve">
+    <value>A GeoFile készen áll a legfrissebb hivatalos adatok letöltésére</value>
+  </data>
+  <data name="DicodePoolReady" xml:space="preserve">
+    <value>Gyűjtésre kész</value>
+  </data>
+  <data name="DicodePoolPipeline" xml:space="preserve">
+    <value>Aktív útvonal -&gt; alapértelmezett előfizetés tartalék -&gt; csatornák -&gt; teszt -&gt; mentés</value>
+  </data>
+  <data name="DicodePoolRequirement" xml:space="preserve">
+    <value>Minden válasznak érvényesnek kell lennie, és nem lehet lassabb 900 ms-nál.</value>
+  </data>
+  <data name="DicodePoolFollowLog" xml:space="preserve">
+    <value>Napló követése</value>
+  </data>
+  <data name="DicodePoolStart" xml:space="preserve">
+    <value>Gyűjtés indítása</value>
+  </data>
+  <data name="DicodePoolStop" xml:space="preserve">
+    <value>Leállítás</value>
+  </data>
+  <data name="DicodePoolCopyLog" xml:space="preserve">
+    <value>Napló másolása</value>
+  </data>
+  <data name="DicodePoolClearLog" xml:space="preserve">
+    <value>Napló törlése</value>
+  </data>
+  <data name="DicodePoolTarget" xml:space="preserve">
+    <value>Sikeres szerverek célja</value>
+  </data>
+  <data name="DicodePoolRounds" xml:space="preserve">
+    <value>Tesztkörök szerverenként</value>
+  </data>
+  <data name="DicodePoolLiveLog" xml:space="preserve">
+    <value>Élő napló</value>
+  </data>
+  <data name="DicodePoolSavedServers" xml:space="preserve">
+    <value>Mentett szerverek</value>
+  </data>
+  <data name="DicodePoolRunning" xml:space="preserve">
+    <value>Fut...</value>
+  </data>
+  <data name="DicodePoolStopSaving" xml:space="preserve">
+    <value>Fokozatos leállítás; a befejezett sikeres szerverek mentésre kerülnek...</value>
+  </data>
+  <data name="DicodePoolStopping" xml:space="preserve">
+    <value>Gyűjtés leállítása...</value>
+  </data>
+  <data name="DicodePoolNewRun" xml:space="preserve">
+    <value>Új futtatás · {0} · cél {1} szerver · {2} kör</value>
+  </data>
+  <data name="DicodePoolStopped" xml:space="preserve">
+    <value>Leállítva</value>
+  </data>
+  <data name="DicodePoolStoppedKeepPrev" xml:space="preserve">
+    <value>A művelet sikeres eredmény előtt leállt; a korábbi készlet megmaradt.</value>
+  </data>
+  <data name="DicodePoolRunAgain" xml:space="preserve">
+    <value>Futtatás újra</value>
+  </data>
+  <data name="DicodePoolError" xml:space="preserve">
+    <value>Hiba</value>
+  </data>
+  <data name="DicodePoolCountsCollecting" xml:space="preserve">
+    <value>{0}/{1} · jelöltek: {2} · hibák: {3}</value>
+  </data>
+  <data name="DicodePoolCountsTest" xml:space="preserve">
+    <value>{0}/{1} · sikeres: {2} · sikertelen: {3}</value>
+  </data>
+  <data name="DicodePoolStageActiveRoute" xml:space="preserve">
+    <value>Aktív útvonal</value>
+  </data>
+  <data name="DicodePoolStagePool" xml:space="preserve">
+    <value>Készlet</value>
+  </data>
+  <data name="DicodePoolStageDefaultSub" xml:space="preserve">
+    <value>Alapértelmezett előfizetés</value>
+  </data>
+  <data name="DicodePoolStageConnection" xml:space="preserve">
+    <value>Kapcsolat</value>
+  </data>
+  <data name="DicodePoolStageChannels" xml:space="preserve">
+    <value>Csatornák</value>
+  </data>
+  <data name="DicodePoolStageCollecting" xml:space="preserve">
+    <value>Gyűjtés</value>
+  </data>
+  <data name="DicodePoolStageTest" xml:space="preserve">
+    <value>Teszt</value>
+  </data>
+  <data name="DicodePoolStageSave" xml:space="preserve">
+    <value>Mentés</value>
+  </data>
+  <data name="DicodePoolStageStopped" xml:space="preserve">
+    <value>Leállítva</value>
+  </data>
+  <data name="DicodePoolStageDone" xml:space="preserve">
+    <value>Kész</value>
+  </data>
+  <data name="DicodePoolActiveConnection" xml:space="preserve">
+    <value>Aktív DicodePing kapcsolat</value>
+  </data>
+  <data name="DicodePoolDirectRoute" xml:space="preserve">
+    <value>Közvetlen rendszerútvonal vagy más VPN</value>
+  </data>
+  <data name="DicodePoolFallbackRoute" xml:space="preserve">
+    <value>Alapértelmezett előfizetés tartalék útvonala</value>
+  </data>
+  <data name="DicodePoolNoPublicPage" xml:space="preserve">
+    <value>A nyilvános üzenetoldal nem érkezett meg</value>
+  </data>
+  <data name="DicodePoolSubCreateFailed" xml:space="preserve">
+    <value>Nem sikerült létrehozni a szerverkészlet-előfizetést.</value>
+  </data>
+  <data name="DicodePoolCheckingRoute" xml:space="preserve">
+    <value>{0} ellenőrzése a jelenlegi kapcsolat módosítása nélkül...</value>
+  </data>
+  <data name="DicodePoolChannelListUnavailable" xml:space="preserve">
+    <value>A csatornalista nem érhető el</value>
+  </data>
+  <data name="DicodePoolTelegramUnavailable" xml:space="preserve">
+    <value>A Telegram-előnézet nem érhető el</value>
+  </data>
+  <data name="DicodePoolRouteUsable" xml:space="preserve">
+    <value>{0} használható; a felhasználói kapcsolat nem változik.</value>
+  </data>
+  <data name="DicodePoolRouteNotUsable" xml:space="preserve">
+    <value>{0} sem a GitHub, sem a Telegram forrásokhoz nem volt használható.</value>
+  </data>
+  <data name="DicodePoolAnotherRunning" xml:space="preserve">
+    <value>Már fut egy másik gyűjtés.</value>
+  </data>
+  <data name="DicodePoolSubReady" xml:space="preserve">
+    <value>A(z) {0} független előfizetés kész.</value>
+  </data>
+  <data name="DicodePoolNoTelegramRoute" xml:space="preserve">
+    <value>Nem található aktív útvonal a Telegramhoz; az alapértelmezett előfizetés tesztelése...</value>
+  </data>
+  <data name="DicodePoolSubNoResults" xml:space="preserve">
+    <value>Az előfizetés frissítése nem adott eredményt; a meglévő gyorsítótár tesztelése.</value>
+  </data>
+  <data name="DicodePoolSubUnavailable" xml:space="preserve">
+    <value>Az előfizetés frissítése nem érhető el ({0}); a meglévő gyorsítótár tesztelése.</value>
+  </data>
+  <data name="DicodePoolNoHealthyConfig" xml:space="preserve">
+    <value>Nem található aktív útvonal vagy működő konfiguráció az alapértelmezett előfizetés gyorsítótárában; próbálja újra.</value>
+  </data>
+  <data name="DicodePoolFallbackStarting" xml:space="preserve">
+    <value>Tartalék kapcsolat indítása a legjobb alapértelmezett előfizetési útvonalhoz · {0} ms</value>
+  </data>
+  <data name="DicodePoolFallbackStillBlocked" xml:space="preserve">
+    <value>A tartalék kapcsolat létrejött, de a GitHub és a Telegram továbbra sem érhető el rajta.</value>
+  </data>
+  <data name="DicodePoolChannelsReady" xml:space="preserve">
+    <value>{0} csatorna kész a(z) {1} forrásból.</value>
+  </data>
+  <data name="DicodePoolUniqueConfigs" xml:space="preserve">
+    <value>Egyedi konfigurációk: {0}</value>
+  </data>
+  <data name="DicodePoolNoConfigs" xml:space="preserve">
+    <value>Nem sikerült proxykonfigurációt kinyerni az elérhető üzenetekből; a tesztelés nem indult el. Ellenőrizze a csatorna részleteit a naplóban; a korábbi készlet megmaradt.</value>
+  </data>
+  <data name="DicodePoolTestStart" xml:space="preserve">
+    <value>{0} tesztelhető konfiguráció · cél {1} sikeres szerver · {2} párhuzamos valós tesztkör</value>
+  </data>
+  <data name="DicodePoolNoQualified" xml:space="preserve">
+    <value>Nem található megfelelő konfiguráció; a korábbi készlet megmaradt.</value>
+  </data>
+  <data name="DicodePoolSavingStopped" xml:space="preserve">
+    <value>Leállítva; {0} befejezett sikeres szerver mentése...</value>
+  </data>
+  <data name="DicodePoolSaving" xml:space="preserve">
+    <value>{0} ellenőrzött konfiguráció mentése...</value>
+  </data>
+  <data name="DicodePoolStoppedSaved" xml:space="preserve">
+    <value>A tesztelés kérésre leállt, és {0} sikeres szerver mentésre került a készletbe.</value>
+  </data>
+  <data name="DicodePoolSaved" xml:space="preserve">
+    <value>{0} működő konfiguráció mentve a készletbe.</value>
+  </data>
+  <data name="DicodePoolCoreNotReady" xml:space="preserve">
+    <value>Ez a kötegmag nem állt készen; az inkompatibilis konfiguráció elkülönítése...</value>
+  </data>
+  <data name="DicodePoolIncompatibleRejected" xml:space="preserve">
+    <value>Egy maggal inkompatibilis konfiguráció elutasítva; a többi szerver tesztelése folytatódik.</value>
+  </data>
+  <data name="DicodePoolCoreExited" xml:space="preserve">
+    <value>A konfigurációs mag a teszt előtt kilépett, így a szerver elutasítva.</value>
+  </data>
+  <data name="DicodePoolTestPortNotReady" xml:space="preserve">
+    <value>{0} szerver · a tesztmag portja nem volt kész</value>
+  </data>
+  <data name="DicodePoolServerRound" xml:space="preserve">
+    <value>{0} szerver · {1}/{2}. kör: {3}</value>
+  </data>
+  <data name="DicodePoolFailed" xml:space="preserve">
+    <value>sikertelen</value>
+  </data>
+  <data name="DicodePoolServerResponses" xml:space="preserve">
+    <value>{0} szerver · válaszok: {1} · {2}</value>
+  </data>
+  <data name="DicodePoolAccepted" xml:space="preserve">
+    <value>elfogadva</value>
+  </data>
+  <data name="DicodePoolRejected" xml:space="preserve">
+    <value>elutasítva</value>
+  </data>
+  <data name="DicodePoolRealTestPassed" xml:space="preserve">
+    <value>Valós útvonalteszt · sikeres {0}/{1}</value>
+  </data>
+  <data name="DicodePoolRealTest" xml:space="preserve">
+    <value>Valós útvonalteszt</value>
+  </data>
+  <data name="DicodePoolLocalPortNotReady" xml:space="preserve">
+    <value>A helyi mag portja nem volt kész; ellenőrizze a kapcsolati naplót.</value>
+  </data>
+  <data name="DicodePoolTimeout" xml:space="preserve">
+    <value>Válasz időtúllépés</value>
+  </data>
+  <data name="DicodePoolNetworkError" xml:space="preserve">
+    <value>Hálózati, DNS- vagy TLS-hiba</value>
+  </data>
+  <data name="DicodePoolInvalidList" xml:space="preserve">
+    <value>Érvénytelen lista</value>
+  </data>
+  <data name="DicodePoolChannelsReceived" xml:space="preserve">
+    <value>{0} csatorna fogadva.</value>
+  </data>
+  <data name="DicodePoolFetchAttempt" xml:space="preserve">
+    <value>Lekérés innen: {0} · {1}/2. próbálkozás: {2}</value>
+  </data>
+  <data name="DicodePoolPortReadyFetchFail" xml:space="preserve">
+    <value>A kapcsolati port kész, de a csatornalista lekérése a GitHubról sikertelen volt. Próbálja újra; ez nem jelenti a VPN megszakadását.</value>
+  </data>
+  <data name="DicodeReportsTitle" xml:space="preserve">
+    <value>Jelentések</value>
+  </data>
+  <data name="DicodeReportsSubtitle" xml:space="preserve">
+    <value>Élő alkalmazásesemények, kapcsolati napló és diagnosztika.</value>
+  </data>
+  <data name="DicodeSanctionsServices" xml:space="preserve">
+    <value>Korlátozás-ellenőrző szolgáltatások</value>
+  </data>
+  <data name="DicodeSanctionsServicesDesc" xml:space="preserve">
+    <value>Kezelje a korlátozás-elérhetőségi teszt által vizsgált szolgáltatásokat. A szigorú szolgáltatások meghatározzák a végső ítéletet; a bejelöletlenek kimaradnak.</value>
+  </data>
+  <data name="DicodeSanctionsAddService" xml:space="preserve">
+    <value>Szolgáltatás hozzáadása</value>
+  </data>
+  <data name="DicodeSanctionsResetDefaults" xml:space="preserve">
+    <value>Alapértelmezések visszaállítása</value>
+  </data>
+  <data name="DicodeSanctionsEnableAll" xml:space="preserve">
+    <value>Összes engedélyezése</value>
+  </data>
+  <data name="DicodeSanctionsSearch" xml:space="preserve">
+    <value>Szolgáltatások keresése...</value>
+  </data>
+  <data name="DicodeSettingsTabGeneral" xml:space="preserve">
+    <value>Általános</value>
+  </data>
+  <data name="DicodeSettingsTabSanctions" xml:space="preserve">
+    <value>Korlátozás-ellenőrzés</value>
+  </data>
+  <data name="DicodeJoinTelegram" xml:space="preserve">
+    <value>Csatlakozás a Telegram-csatornához</value>
+  </data>
+  <data name="menuCheckAndUpdate" xml:space="preserve">
+    <value>Ellenőrzés és frissítés</value>
+  </data>
+  <data name="TbSettingsEnableUpdateViaProxy" xml:space="preserve">
+    <value>Frissítés proxyn keresztül</value>
+  </data>
+  <data name="TbSettingsMux4RayConcurrency" xml:space="preserve">
+    <value>Xray Mux egyidejűség</value>
+  </data>
+  <data name="TbSettingsMux4RayXudpConcurrency" xml:space="preserve">
+    <value>Xray Mux XUDP egyidejűség</value>
+  </data>
+  <data name="TbSettingsMux4RayXudpProxyUDP443" xml:space="preserve">
+    <value>Xray Mux XUDP UDP443 proxy</value>
+  </data>
+  <data name="menuRegionalPresetsChina" xml:space="preserve">
+    <value>Kína</value>
+  </data>
+  <data name="TbXrayOnly" xml:space="preserve">
+    <value>Csak Xray</value>
+  </data>
+  <data name="TbBlockAAAAQueries" xml:space="preserve">
+    <value>AAAA-lekérdezések blokkolása</value>
+  </data>
+  <data name="TbBlockAAAAQueriesTips" xml:space="preserve">
+    <value>Engedélyezve blokkolja az IPv6-lekérdezéseket</value>
+  </data>
+  <data name="TbDNS" xml:space="preserve">
+    <value>DNS</value>
+  </data>
+  <data name="TbSettingsMux4Ray" xml:space="preserve">
+    <value>Xray Mux beállítások</value>
+  </data>
+  <data name="LvRequestHeaders" xml:space="preserve">
+    <value>HTTP-fejlécek (JSON)</value>
+  </data>
+  <data name="SubRequestHeadersTips" xml:space="preserve">
+    <value>Opcionális. Példa: {"X-hwid": "my_device"}. Az értékek felülírják az alapértelmezett fejléceket a csoport összes URL-jénél, beleértve az előfizetés-konvertáló szolgáltatást is.</value>
+  </data>
+  <data name="SubRequestHeadersInvalid" xml:space="preserve">
+    <value>Érvénytelen HTTP-fejlécek. Használjon egyedi fejlécnevekkel és szöveges értékekkel rendelkező JSON-objektumot. A nevek és értékek nem tartalmazhatnak sortörést.</value>
+  </data>
+  <data name="TbSortingProcess" xml:space="preserve">
+    <value>Folyamat</value>
+  </data>
+  <data name="menuAddMasqueServer" xml:space="preserve">
+    <value>[MASQUE] hozzáadása</value>
+  </data>
+  <data name="DicodeProbeLatency" xml:space="preserve">
+    <value>Ping</value>
+  </data>
+  <data name="DicodeProbeSpeed" xml:space="preserve">
+    <value>Sebesség</value>
+  </data>
+  <data name="DicodeProbeLocation" xml:space="preserve">
+    <value>Hely</value>
+  </data>
+  <data name="DicodeProbeSecurity" xml:space="preserve">
+    <value>Biztonság</value>
+  </data>
+  <data name="DicodeProbeSanctions" xml:space="preserve">
+    <value>Hozzáférés</value>
+  </data>
+  <data name="DicodeSortLatency" xml:space="preserve">
+    <value>Leggyorsabb elöl</value>
+  </data>
+  <data name="DicodeSortSpeed" xml:space="preserve">
+    <value>Legnagyobb sebesség</value>
+  </data>
+  <data name="DicodeListHint" xml:space="preserve">
+    <value>Válasszon profilokat a kezeléshez · dupla kattintás a csatlakozáshoz</value>
+  </data>
+  <data name="DicodeActiveProfile" xml:space="preserve">
+    <value>Aktív</value>
+  </data>
+  <data name="DicodeEmptyProfilesTitle" xml:space="preserve">
+    <value>Kapcsolatai itt kezdődnek</value>
+  </data>
+  <data name="DicodeEmptyProfilesHint" xml:space="preserve">
+    <value>Frissítsen egy előfizetést, vagy importáljon konfigurációt a vágólapról a Ctrl+V segítségével.</value>
+  </data>
+  <data name="DicodeProfilesCount" xml:space="preserve">
+    <value>profil</value>
+  </data>
+  <data name="DicodeStopDiagnostics" xml:space="preserve">
+    <value>Tesztek leállítása · Esc</value>
+  </data>
+  <data name="DicodeMetricLatency" xml:space="preserve">
+    <value>Késleltetés · ms</value>
+  </data>
+  <data name="DicodeMetricSpeed" xml:space="preserve">
+    <value>Sebesség · MB/s</value>
+  </data>
+  <data name="DicodeRefreshRunning" xml:space="preserve">
+    <value>Előfizetések frissítése…</value>
+  </data>
+  <data name="DicodeRefreshFinished" xml:space="preserve">
+    <value>Frissítés befejezve</value>
+  </data>
+  <data name="DicodeRefreshFailed" xml:space="preserve">
+    <value>Frissítés sikertelen; lásd a Jelentéseket</value>
+  </data>
+  <data name="DicodeProbeRunning" xml:space="preserve">
+    <value>Fut</value>
+  </data>
+  <data name="DicodeProbeStopping" xml:space="preserve">
+    <value>Leállítás…</value>
+  </data>
+  <data name="DicodeTestScope" xml:space="preserve">
+    <value>A diagnosztika a látható előfizetésen fut. Az eredmények fokozatosan jelennek meg.</value>
+  </data>
+  <data name="DicodeSources" xml:space="preserve">
+    <value>Előfizetés</value>
+  </data>
+  <data name="DicodeHomeHint" xml:space="preserve">
+    <value>Válasszon útvonalat a Profilokból, vagy csatlakozzon a legjobb tesztelt útvonalhoz.</value>
+  </data>
+  <data name="DicodeUploadLabel" xml:space="preserve">
+    <value>Feltöltés ↑</value>
+  </data>
+  <data name="DicodeDownloadLabel" xml:space="preserve">
+    <value>Letöltés ↓</value>
+  </data>
+  <data name="DicodeFoxTitle" xml:space="preserve">
+    <value>Fox · Firefox VPN</value>
+  </data>
+  <data name="DicodeTrafficVerificationFailed" xml:space="preserve">
+    <value>A mag elindult, de ezen az útvonalon a forgalom ellenőrzése sikertelen volt. Ellenőrizze a teszt URL-t és az útválasztási beállításokat.</value>
+  </data>
+  <data name="DicodeTunUnverified" xml:space="preserve">
+    <value>Alagút aktív · Internet nincs igazolva</value>
+  </data>
+  <data name="DicodeLocalSocksMissing" xml:space="preserve">
+    <value>A helyi {0}:{1} SOCKS kimenő proxy nem fut. Válassza a felügyelt Fox-fiókprofilt, vagy előbb indítsa el a külső proxyt.</value>
+  </data>
+  <data name="DicodeQuickConnect" xml:space="preserve">
+    <value>Gyors csatlakozás</value>
+  </data>
+  <data name="DicodeBestConnect" xml:space="preserve">
+    <value>Csatlakozás a legjobbra</value>
+  </data>
+  <data name="DicodePrimaryEmpty" xml:space="preserve">
+    <value>A Dicode Config Checker nem adott vissza konfigurációt. Szükség esetén válasszon külön másik előfizetést.</value>
+  </data>
+  <data name="DicodeOpenConfigStructureCheck" xml:space="preserve">
+    <value>JSON-struktúraellenőrzés megnyitása</value>
+  </data>
+  <data name="DicodeExportConnectionReport" xml:space="preserve">
+    <value>Privát kapcsolati jelentés mentése</value>
+  </data>
+  <data name="DicodeExportConnectionReportHint" xml:space="preserve">
+    <value>Csak a legutóbbi kapcsolatellenőrzési eredményeket menti. Nincsenek nyers naplók, címek vagy fiókadatok.</value>
+  </data>
+  <data name="DicodeExportSupportLogs" xml:space="preserve">
+    <value>Teljes támogatási naplók exportálása</value>
+  </data>
+  <data name="DicodeExportSupportLogsHint" xml:space="preserve">
+    <value>Alkalmazásnaplókat és rendszeradatokat tartalmaz. Megosztás előtt tekintse át.</value>
+  </data>
+  <data name="DicodeExportConnectionReportSaved" xml:space="preserve">
+    <value>Kapcsolati jelentés mentve.</value>
+  </data>
+  <data name="DicodeExportConnectionReportFailed" xml:space="preserve">
+    <value>Nem sikerült menteni a kapcsolati jelentést.</value>
+  </data>
+  <data name="DicodeExportDiagnostics" xml:space="preserve">
+    <value>Diagnosztikai ZIP exportálása</value>
+  </data>
+  <data name="DicodeRemovedCore" xml:space="preserve">
+    <value>Ehhez az egyéni konfigurációhoz egy eltávolított motor szükséges. Importáljon Xray-konfigurációt vagy protokoll-megosztási hivatkozást.</value>
+  </data>
+  <data name="DicodeInterfaceStyle" xml:space="preserve">
+    <value>Felület stílusa</value>
+  </data>
+  <data name="DicodeGlassPromptTitle" xml:space="preserve">
+    <value>Kipróbálja a Liquid Glass (béta) módot?</value>
+  </data>
+  <data name="DicodeGlassPromptBody" xml:space="preserve">
+    <value>Próbálja ki az üvegpaneleket és a világos és sötét módhoz alkalmazkodó hátteret. A stílust bármikor megváltoztathatja a Beállításokban.</value>
+  </data>
+  <data name="DicodeGlassTry" xml:space="preserve">
+    <value>Liquid Glass kipróbálása (béta)</value>
+  </data>
+  <data name="DicodeStyleClassic" xml:space="preserve">
+    <value>Klasszikus</value>
+  </data>
+  <data name="DicodeStyleGlass" xml:space="preserve">
+    <value>Liquid Glass (béta)</value>
+  </data>
+  <data name="DicodeAppearanceSaveFailed" xml:space="preserve">
+    <value>Nem sikerült menteni a felület stílusát.</value>
+  </data>
 </root>

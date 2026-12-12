@@ -10,12 +10,22 @@ internal class IPAPIInfo
     public string? country_name { get; set; }
     public string? country_code { get; set; }
     public string? countryCode { get; set; }
+    public string? city { get; set; }
+    public string? region { get; set; }
+    public double? latitude { get; set; }
+    public double? lat { get; set; }
+    public double? longitude { get; set; }
+    public double? lon { get; set; }
+    public string? loc { get; set; }
     public LocationInfo? location { get; set; }
 }
 
 public class LocationInfo
 {
     public string? country_code { get; set; }
+    public string? city { get; set; }
+    public double? latitude { get; set; }
+    public double? longitude { get; set; }
 }
 
 public readonly record struct IpInfoResult(string Country, string? Ip)

@@ -72,7 +72,7 @@ public class GUIItem
     public bool EnableStatistics { get; set; }
     public bool DisplayRealTimeSpeed { get; set; }
     public bool KeepOlderDedupl { get; set; }
-    public int AutoUpdateInterval { get; set; }
+    public int AutoUpdateInterval { get; set; } = 24;
     public int TrayMenuServersLimit { get; set; } = 20;
     public bool EnableHWA { get; set; } = false;
     public bool EnableLog { get; set; } = true;
@@ -86,6 +86,12 @@ public class GUIItem
     public bool ProtectIpv6Leak { get; set; }
     public bool EnableIranSmartRouting { get; set; }
     public bool AllowLocalNetworkAccess { get; set; }
+    public bool GpsSpoofingEnabled { get; set; }
+    public string GpsSpoofingMode { get; set; } = "exit-ip";
+    public double GpsLatitude { get; set; } = 35.6892;
+    public double GpsLongitude { get; set; } = 51.3890;
+    public double GpsAccuracyMeters { get; set; } = 20;
+    public string GpsLocationLabel { get; set; } = "";
     public bool BlockManagedAdvertisingDomains
     {
         get => ReadModulePreferences().Values.Advertising;

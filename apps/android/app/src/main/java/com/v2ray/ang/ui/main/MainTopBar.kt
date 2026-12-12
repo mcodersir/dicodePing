@@ -30,6 +30,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -72,6 +73,13 @@ fun MainTopBar(
     val moreMenuScrollState = rememberScrollState()
     // Window bounds respond to split screen and resizing. Inset types can overlap, so subtract
     // their union once. The keyboard does not change this cap; the popup measures its own space.
+    val windowDpWidth = LocalWindowInfo.current.containerDpSize.width
+    val compactActions = windowDpWidth < 380.dp || LocalDensity.current.fontScale >= 1.25f
+    val actionButtonModifier = if (compactActions) {
+        Modifier.remoteFocus().size(width = 38.dp, height = 48.dp)
+    } else {
+        Modifier.remoteFocus()
+    }
     val chrome = WindowInsets.systemBars.union(WindowInsets.displayCutout).asPaddingValues()
     val maxMenuHeight = (
         LocalWindowInfo.current.containerDpSize.height -
@@ -100,11 +108,11 @@ fun MainTopBar(
         },
         actions = {
             if (!showSearch) {
-                IconButton(onClick = onFox, modifier = Modifier.remoteFocus()) {
+                IconButton(onClick = onFox, modifier = actionButtonModifier) {
                     Icon(painterResource(R.drawable.ic_fox_24dp), contentDescription = stringResource(R.string.fox_title))
                 }
                 Box {
-                    IconButton(onClick = { if (isAutoConnecting) onSmartConnect(true) else showConnectMenu = true }, modifier = Modifier.remoteFocus()) {
+                    IconButton(onClick = { if (isAutoConnecting) onSmartConnect(true) else showConnectMenu = true }, modifier = actionButtonModifier) {
                         if (isAutoConnecting) AppLoadingPlaceholder(Modifier.size(20.dp, 6.dp), compact = true)
                         else Icon(painterResource(R.drawable.ic_flash_on_24dp), contentDescription = stringResource(R.string.connect_menu))
                     }
@@ -119,7 +127,7 @@ fun MainTopBar(
                 }
             }
             if (!showSearch) Box(modifier = Modifier.wrapContentSize(Alignment.TopEnd)) {
-                IconButton(onClick = { showImportMenu = true }, modifier = Modifier.remoteFocus()) {
+                IconButton(onClick = { showImportMenu = true }, modifier = actionButtonModifier) {
                     Icon(painterResource(R.drawable.ic_add_24dp), contentDescription = stringResource(R.string.acc_add))
                 }
                 GlassDropdownMenu(
@@ -146,7 +154,7 @@ fun MainTopBar(
                 }
             }
             if (!showSearch) Box(modifier = Modifier.wrapContentSize(Alignment.TopEnd)) {
-                IconButton(onClick = { showMenu = true }, modifier = Modifier.remoteFocus()) {
+                IconButton(onClick = { showMenu = true }, modifier = actionButtonModifier) {
                     Icon(painterResource(R.drawable.ic_more_vert_24dp), contentDescription = stringResource(R.string.acc_more))
                 }
                 GlassDropdownMenu(

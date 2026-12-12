@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="whats_new_title">%1$s-এ নতুন কী আছে</string>
+    <string name="whats_new_intro">সংস্করণ ৫.১.৯১ আরও নির্ভরযোগ্য আপডেট, স্পষ্ট ফন্ট স্কেলিং এবং শক্তিশালী গোপনীয়তা সুবিধা আনে:</string>
+    <string name="whats_new_section_features">নতুন ফিচার</string>
+    <string name="whats_new_section_fixes">বাগ ফিক্স</string>
+    <string name="whats_new_feature_font_scale">অ্যাপ রিস্টার্ট ছাড়াই অ্যাপেরিয়ারেন্স সেটিংসে লাইভ ফন্ট সাইজ স্কেলিং যুক্ত হয়েছে</string>
+    <string name="whats_new_feature_gps_spoof">এক্সিট-আইপি সিঙ্ক এবং WebView লোকেশন ওভাররাইডসহ স্থায়ী GPS স্পুফিং যুক্ত হয়েছে</string>
+    <string name="whats_new_feature_modules_live">সব সুরক্ষা ও রাউটিং মডিউল এখন সাথে সাথে কার্যকর হয় এবং সক্রিয় সংযোগ রিলোড করে</string>
+    <string name="whats_new_feature_masque_sni">Fox MASQUE-H2 ডিফল্ট SNI chatgpt.com-এ আপডেট হয়েছে (ফলব্যাক ও IPv6 অগ্রাধিকারসহ)</string>
+    <string name="whats_new_fix_updater_fallback">সক্রিয় প্রক্সি ফলব্যাক ও স্বয়ংক্রিয় ইনস্টল রিজিউমসহ অ্যাপ ও কোর আপডেটার ঠিক করা হয়েছে</string>
+    <string name="whats_new_fix_high_font_layout">সরু স্ক্রিন ও বড় ফন্টে লেআউট উন্নত করা হয়েছে যাতে শিরোনাম ও নাম কেটে না যায়</string>
+    <string name="whats_new_fix_core_versions">অবৈধ 0.0.0 কোর সংস্করণ ফিল্টার করা হয়েছে এবং বিশ্বস্ত GitHub ডাউনলোড হোস্ট যোগ হয়েছে</string>
+    <string name="whats_new_fix_bidi_counters">RTL ভাষায় স্পিড ও ট্রাফিক কাউন্টারের জন্য LTR বিডি আইসোলেশন যোগ হয়েছে</string>
+    <string name="whats_new_dismiss">বুঝেছি</string>
+</resources>

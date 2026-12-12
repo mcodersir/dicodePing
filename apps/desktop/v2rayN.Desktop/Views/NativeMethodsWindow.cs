@@ -10,16 +10,17 @@ public sealed class NativeMethodsWindow : Window
     public NativeMethodsWindow(MainWindowViewModel main)
     {
         Title = FoxUi.T("DicodePing · روش‌های اتصال", "DicodePing \u00b7 Connection methods"); Width = 580; Height = 650; MinWidth = 320;
+        FoxUi.BindFlowDirection(this);
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
         var kinds = new[] { "socks" };
         var kind = new ComboBox { ItemsSource = new[] { FoxUi.T("ابزار مستقل · SOCKS5", "External helper \u00b7 SOCKS5") }, SelectedIndex = 0, HorizontalAlignment = HorizontalAlignment.Stretch };
         var name = new TextBox { PlaceholderText = FoxUi.T("نام اتصال", "Connection name") };
-        var server = new TextBox { PlaceholderText = FoxUi.T("نام سرور / IP", "Server hostname / IP") };
-        var port = new NumericUpDown { Minimum = 1, Maximum = 65535, Value = 443 };
+        var server = new TextBox { PlaceholderText = FoxUi.T("نام سرور / IP", "Server hostname / IP"), FlowDirection = FlowDirection.LeftToRight };
+        var port = new NumericUpDown { Minimum = 1, Maximum = 65535, Value = 443, FlowDirection = FlowDirection.LeftToRight };
         var username = new TextBox { PlaceholderText = FoxUi.T("نام کاربری", "Username") };
-        var password = new TextBox { PlaceholderText = FoxUi.T("رمز عبور / PSK", "Password / PSK"), PasswordChar = '●' };
+        var password = new TextBox { PlaceholderText = FoxUi.T("رمز عبور / PSK", "Password / PSK"), PasswordChar = '●', FlowDirection = FlowDirection.LeftToRight };
         var extraLabel = new TextBlock { TextWrapping = Avalonia.Media.TextWrapping.Wrap };
-        var extra = new TextBox { AcceptsReturn = true, MinHeight = 70, MaxHeight = 150, PlaceholderText = FoxUi.T("SNI / کلید میزبان SSH / گواهی CA", "SNI / SSH host key / CA PEM") };
+        var extra = new TextBox { AcceptsReturn = true, MinHeight = 70, MaxHeight = 150, PlaceholderText = FoxUi.T("SNI / کلید میزبان SSH / گواهی CA", "SNI / SSH host key / CA PEM"), FlowDirection = FlowDirection.LeftToRight };
         var status = new TextBlock { TextWrapping = Avalonia.Media.TextWrapping.Wrap };
         var save = new Button { Content = ResUI.TbConfirm, HorizontalAlignment = HorizontalAlignment.Stretch };
         void Update()
@@ -46,7 +47,7 @@ public sealed class NativeMethodsWindow : Window
         scan.Click += (_, _) => new CloudflareScannerWindow().ShowDialog(this);
         Content = new ScrollViewer { Content = new StackPanel { Margin = new Thickness(20), Spacing = 12, Children = {
             new TextBlock { Text = FoxUi.T("روش‌های اتصال بیشتر", "More connection methods"), FontSize = 24 },
-            new TextBlock { Text = FoxUi.T("آدرس SOCKS ابزار مستقل را وارد کنید. اتصال با Xray برقرار می‌شود.", "Enter the SOCKS address of your external helper. Xray runs the connection."), TextWrapping = Avalonia.Media.TextWrapping.Wrap }, kind, name, server, port, username, password, extraLabel, extra, status, save, scan } } };
+            new TextBlock { Text = FoxUi.T("آدرس \u2066SOCKS\u2069 ابزار مستقل را وارد کنید. اتصال با \u2066Xray\u2069 برقرار می‌شود.", "Enter the SOCKS address of your external helper. Xray runs the connection."), TextWrapping = Avalonia.Media.TextWrapping.Wrap }, kind, name, server, port, username, password, extraLabel, extra, status, save, scan } } };
     }
 }
 public sealed class CloudflareScannerWindow : Window
@@ -54,8 +55,9 @@ public sealed class CloudflareScannerWindow : Window
     public CloudflareScannerWindow()
     {
         Title = FoxUi.T("اسکن IP کلودفلر", "Cloudflare IP scanner"); Width = 520; Height = 580; MinWidth = 320;
-        var addresses = new TextBox { AcceptsReturn = true, Height = 180, PlaceholderText = FoxUi.T("آدرس‌های IP کلودفلر؛ هر آدرس در یک خط", "Cloudflare IP addresses, one per line") };
-        var results = new TextBox { AcceptsReturn = true, IsReadOnly = true, Height = 190 };
+        FoxUi.BindFlowDirection(this);
+        var addresses = new TextBox { AcceptsReturn = true, Height = 180, PlaceholderText = FoxUi.T("آدرس‌های IP کلودفلر؛ هر آدرس در یک خط", "Cloudflare IP addresses, one per line"), FlowDirection = FlowDirection.LeftToRight };
+        var results = new TextBox { AcceptsReturn = true, IsReadOnly = true, Height = 190, FlowDirection = FlowDirection.LeftToRight };
         var progress = new ProgressBar { Minimum = 0, Maximum = 100, Height = 6 };
         var run = new Button { Content = FoxUi.T("اسکن HTTPS", "Scan HTTPS") }; var stop = new Button { Content = FoxUi.T("توقف", "Stop") }; CancellationTokenSource? cancellation = null;
         stop.Click += (_, _) => cancellation?.Cancel(); Closed += (_, _) => cancellation?.Cancel();

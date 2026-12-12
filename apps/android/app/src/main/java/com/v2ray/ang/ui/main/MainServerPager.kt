@@ -7,10 +7,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.width
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.grid.GridCells
@@ -57,7 +58,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.v2ray.ang.R
 import com.v2ray.ang.ui.compose.glassPanel
@@ -162,13 +162,19 @@ fun GroupPagerPage(
                 },
             )
         }
-        Box(Modifier.weight(1f)) {
+        BoxWithConstraints(Modifier.weight(1f)) {
+            val fontScale = LocalDensity.current.fontScale
+            val useDoubleColumn = shouldUseDoubleColumn(
+                doubleColumnPref = doubleColumnDisplay,
+                availableWidthDp = maxWidth.value,
+                fontScale = fontScale,
+            )
             ServerListPage(
                 rows = ranked,
                 selectedGuid = selectedGuid,
                 locateTarget = locateTarget?.takeIf { it.groupId == groupId },
                 canReorder = canReorder,
-                doubleColumnDisplay = doubleColumnDisplay && androidx.compose.ui.platform.LocalDensity.current.fontScale < 1.3f,
+                doubleColumnDisplay = useDoubleColumn,
                 groupId = groupId,
                 lazyListStates = lazyListStates,
                 lazyGridStates = lazyGridStates,
@@ -432,10 +438,9 @@ private fun ServerListItem(
     } else {
         null
     }
-    Row(
+    BoxWithConstraints(
         modifier = Modifier
             .fillMaxWidth()
-            .height(IntrinsicSize.Min)
             .then(panel)
             .semantics {
                 if (selectedStateDescription != null) {
@@ -445,32 +450,34 @@ private fun ServerListItem(
             .remoteFocus()
             .clickable { actions.select(row.guid) }
     ) {
-        Box(
-            Modifier
-                .width(10.dp)
-                .fillMaxHeight()
-        ) {
-            if (isSelected) {
-                Row {
-                    Spacer(Modifier.width(6.dp))
-                    Box(
-                        Modifier
-                            .width(4.dp)
-                            .fillMaxHeight()
-                            .padding(vertical = 12.dp)
-                            .background(MaterialTheme.colorScheme.primary, androidx.compose.foundation.shape.RoundedCornerShape(4.dp))
-                    )
-                }
-            }
+        val fontScale = LocalDensity.current.fontScale
+        val compactActions = shouldStackServerActions(maxWidth.value, fontScale)
+        val remarkMaxLines = if (fontScale >= 1.20f) 4 else 2
+        if (isSelected) {
+            Box(
+                Modifier
+                    .align(Alignment.CenterStart)
+                    .padding(start = 6.dp, top = 12.dp, bottom = 12.dp)
+                    .width(4.dp)
+                    .height(28.dp)
+                    .background(MaterialTheme.colorScheme.primary, androidx.compose.foundation.shape.RoundedCornerShape(4.dp))
+            )
         }
 
         Column(
             Modifier
-                .weight(1f)
-                .padding(start = 12.dp, end = 12.dp, top = 12.dp, bottom = 12.dp)
+                .fillMaxWidth()
+                .padding(start = 16.dp, end = 12.dp, top = 12.dp, bottom = 12.dp)
         ) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Text(row.remarks, Modifier.weight(1f), color = rowForeground, style = MaterialTheme.typography.bodyLarge.copy(lineBreak = LineBreak.Paragraph), maxLines = if (androidx.compose.ui.platform.LocalDensity.current.fontScale >= 1.3f) 3 else 2, overflow = TextOverflow.Ellipsis)
+                Text(
+                    row.remarks,
+                    Modifier.weight(1f),
+                    color = rowForeground,
+                    style = MaterialTheme.typography.bodyLarge.copy(lineBreak = LineBreak.Paragraph),
+                    maxLines = remarkMaxLines,
+                    overflow = TextOverflow.Ellipsis,
+                )
                 if (doubleColumnDisplay) {
                     IconButton(onClick = { actions.more(row.guid, row.profile) }, Modifier.remoteFocus().size(48.dp)) {
                         Icon(
@@ -480,7 +487,7 @@ private fun ServerListItem(
                             tint = if (glass) rowForeground else LocalContentColor.current,
                         )
                     }
-                } else {
+                } else if (!compactActions) {
                     IconButton(onClick = { actions.share(row.guid, row.profile) }, Modifier.remoteFocus().size(48.dp)) {
                         Icon(
                             painterResource(R.drawable.ic_share_24dp),
@@ -510,14 +517,21 @@ private fun ServerListItem(
             Spacer(modifier = Modifier.height(6.dp))
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 if (row.subscriptionBadge.isNotBlank()) {
+                    val badgeSize = 24.dp * fontScale.coerceIn(1f, 1.5f)
                     Box(
                         Modifier
-                            .sizeIn(minWidth = 24.dp, minHeight = 24.dp)
-                            .padding(3.dp)
+                            .sizeIn(minWidth = badgeSize, minHeight = badgeSize)
+                            .padding(end = 6.dp)
                             .clip(CircleShape)
-                            .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.2f)), Alignment.Center
+                            .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.2f)),
+                        Alignment.Center,
                     ) {
-                        Text(row.subscriptionBadge.uppercase(), fontSize = 11.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
+                        Text(
+                            row.subscriptionBadge.uppercase(),
+                            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                            color = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.padding(horizontal = 4.dp),
+                        )
                     }
                 }
                 Text(
@@ -557,9 +571,47 @@ private fun ServerListItem(
                     overflow = TextOverflow.Ellipsis
                 )
             }
+            if (!doubleColumnDisplay && compactActions) {
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
+                    horizontalArrangement = Arrangement.End,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    IconButton(onClick = { actions.share(row.guid, row.profile) }, Modifier.remoteFocus().size(44.dp)) {
+                        Icon(
+                            painterResource(R.drawable.ic_share_24dp),
+                            stringResource(R.string.title_configuration_share),
+                            Modifier.size(22.dp),
+                            tint = if (glass) rowForeground else LocalContentColor.current,
+                        )
+                    }
+                    IconButton(onClick = { actions.edit(row.guid, row.profile) }, Modifier.remoteFocus().size(44.dp)) {
+                        Icon(
+                            painterResource(R.drawable.ic_edit_24dp),
+                            stringResource(R.string.acc_edit),
+                            Modifier.size(22.dp),
+                            tint = if (glass) rowForeground else LocalContentColor.current,
+                        )
+                    }
+                    IconButton(onClick = { actions.remove(row.guid, row.remarks) }, Modifier.remoteFocus().size(44.dp)) {
+                        Icon(
+                            painterResource(R.drawable.ic_delete_24dp),
+                            stringResource(R.string.acc_delete),
+                            Modifier.size(22.dp),
+                            tint = if (glass) rowForeground else LocalContentColor.current,
+                        )
+                    }
+                }
+            }
         }
     }
 }
+
+internal fun shouldUseDoubleColumn(doubleColumnPref: Boolean, availableWidthDp: Float, fontScale: Float): Boolean =
+    doubleColumnPref && availableWidthDp >= 420f && fontScale < 1.20f
+
+internal fun shouldStackServerActions(availableWidthDp: Float, fontScale: Float): Boolean =
+    availableWidthDp < 340f || fontScale >= 1.20f
 
 internal suspend fun PagerState.navigateToPageOptimized(
     targetPage: Int,

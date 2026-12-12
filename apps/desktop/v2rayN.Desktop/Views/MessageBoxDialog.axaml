@@ -24,7 +24,7 @@
             </Grid>
             <ScrollViewer Grid.Row="1" x:Name="messageScroller" MaxHeight="270"
                           HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
-                <TextBlock x:Name="txtMessage" FontSize="14" LineHeight="22" TextWrapping="Wrap" />
+                <TextBlock x:Name="txtMessage" LineHeight="22" TextWrapping="Wrap" />
             </ScrollViewer>
             <Grid Grid.Row="2" ColumnDefinitions="*,*" ColumnSpacing="8">
                 <Button x:Name="btnNo" MinHeight="42" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"

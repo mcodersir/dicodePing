@@ -29,7 +29,6 @@ internal sealed partial class ConnectionModulesView
         {
             Name = "modulesCoreStoreSummary",
             TextWrapping = TextWrapping.Wrap,
-            FontSize = 12.5,
             Opacity = 0.82,
             Text = FoxUi.T(
                 "بروزرسانی مستقل هسته‌ها و قوانین ایران با بررسی SHA-256 در پوشهٔ قابل‌نوشتن، بدون نیاز به دانلود دوبارهٔ کل برنامه.",
@@ -90,27 +89,25 @@ internal sealed partial class ConnectionModulesView
         {
             Text = FoxUi.T(item.TitleFa, item.TitleEn),
             FontWeight = FontWeight.SemiBold,
-            FontSize = 14,
             TextWrapping = TextWrapping.Wrap,
         };
         var subtitle = new TextBlock
         {
             Text = FoxUi.T(item.SubtitleFa, item.SubtitleEn),
-            FontSize = 12,
-            Opacity = 0.76,
+            Classes = { "DicodeCaption" },
+            Opacity = 0.78,
             TextWrapping = TextWrapping.Wrap,
         };
         var versionLabel = new TextBlock
         {
             Name = $"modulesStoreVersion_{item.Id}",
-            FontSize = 12,
+            Classes = { "DicodeCaption" },
             Opacity = 0.85,
             TextWrapping = TextWrapping.Wrap,
         };
         var badge = new TextBlock
         {
             Name = $"modulesStoreBadge_{item.Id}",
-            FontSize = 12,
             FontWeight = FontWeight.SemiBold,
             TextWrapping = TextWrapping.Wrap,
         };
@@ -249,7 +246,9 @@ internal sealed partial class ConnectionModulesView
 
             row.Progress.IsVisible = false;
             row.ProgressLabel.IsVisible = false;
-            item.StatusNote = FoxUi.T("نصب و تأیید SHA-256 با موفقیت انجام شد.", "Installed and verified via SHA-256.");
+            item.StatusNote = string.IsNullOrWhiteSpace(item.ExpectedSha256)
+                ? FoxUi.T("نصب و راستی‌آزمایی ساختار فایل با موفقیت انجام شد.", "Installed and verified archive integrity.")
+                : FoxUi.T("نصب و تأیید SHA-256 با موفقیت انجام شد.", "Installed and verified via SHA-256.");
         }
         catch (Exception ex)
         {
@@ -257,7 +256,9 @@ internal sealed partial class ConnectionModulesView
             item.State = CoreStoreState.Error;
             row.Progress.IsVisible = false;
             row.ProgressLabel.IsVisible = true;
-            row.ProgressLabel.Text = FoxUi.T("دریافت یا راستی‌آزمایی انجام نشد.", "Download or verification failed.");
+            row.ProgressLabel.Text = string.IsNullOrWhiteSpace(ex.Message)
+                ? FoxUi.T("دریافت یا راستی‌آزمایی انجام نشد.", "Download or verification failed.")
+                : ex.Message;
             item.StatusNote = ex.Message;
         }
         RenderStoreRow(item, row);
@@ -287,12 +288,13 @@ internal sealed partial class ConnectionModulesView
 
     private void RenderStoreRow(CoreStoreItemStatus item, CoreStoreRowUi row)
     {
-        var installed = string.IsNullOrWhiteSpace(item.InstalledVersion)
+        var installed = string.IsNullOrWhiteSpace(item.InstalledVersion) || item.InstalledVersion is "0.0.0" or "v0.0.0"
             ? FoxUi.T("نصب‌نشده", "Not installed")
             : item.InstalledVersion;
-        var latest = string.IsNullOrWhiteSpace(item.LatestVersion)
-            ? (item.PinnedVersion ?? "—")
+        var latestCandidate = string.IsNullOrWhiteSpace(item.LatestVersion) || item.LatestVersion is "0.0.0" or "v0.0.0"
+            ? (item.PinnedVersion is not ("0.0.0" or "v0.0.0") ? item.PinnedVersion : null)
             : item.LatestVersion;
+        var latest = string.IsNullOrWhiteSpace(latestCandidate) ? "—" : latestCandidate;
         row.VersionLabel.Text = FoxUi.T($"نصب‌شده: {installed}  |  جدیدترین: {latest}", $"Installed: {installed}  |  Latest: {latest}");
 
         row.Badge.Text = item.State switch

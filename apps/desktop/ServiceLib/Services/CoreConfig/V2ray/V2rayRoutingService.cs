@@ -35,13 +35,14 @@ public partial class CoreConfigV2rayService
                 // the tunnel is unreliable on many networks and a broken QUIC session
                 // surfaces as ERR_QUIC_PROTOCOL_ERROR in the browser. Block it so
                 // clients fall back to TCP/TLS, which the tunnel carries reliably.
-                _coreConfig.routing.rules.Add(new()
+                _managedUdp443Rule = new RulesItem4Ray
                 {
                     type = "field",
                     port = "443",
                     network = "udp",
                     outboundTag = Global.BlockTag,
-                });
+                };
+                _coreConfig.routing.rules.Add(_managedUdp443Rule);
                 // "socks" is included for setups that feed TUN traffic in via tun2socks
                 _coreConfig.routing.rules.Add(new()
                 {

@@ -16,7 +16,11 @@ public partial class MsgView : ReactiveUserControl<MsgViewModel>
             this.Bind(ViewModel, vm => vm.MsgFilter, v => v.cmbMsgFilter.Text).DisposeWith(disposables);
             this.Bind(ViewModel, vm => vm.AutoRefresh, v => v.togAutoRefresh.IsChecked).DisposeWith(disposables);
 
-            ViewModel?.LogItems.CollectionChanged += LogItems_CollectionChanged;
+            if (ViewModel?.LogItems is { } logItems)
+            {
+                logItems.CollectionChanged += LogItems_CollectionChanged;
+                Disposable.Create(() => logItems.CollectionChanged -= LogItems_CollectionChanged).DisposeWith(disposables);
+            }
             ScrollToEnd();
         });
     }

@@ -38,6 +38,9 @@ import com.v2ray.ang.dto.entities.WebDavConfig
 import com.v2ray.ang.util.JsonUtil
 import com.v2ray.ang.util.LogUtil
 import com.v2ray.ang.util.Utils
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
@@ -47,6 +50,26 @@ internal class ProfileStorageException(message: String) : IllegalStateException(
 object MmkvManager {
 
     //region private
+
+    const val PREF_APP_FONT_SCALE = AppConfig.PREF_APP_FONT_SCALE
+    private const val MIN_APP_FONT_SCALE = 0.85f
+    private const val MAX_APP_FONT_SCALE = 1.45f
+    private const val DEFAULT_APP_FONT_SCALE = 1.0f
+
+    private val _appFontScale = MutableStateFlow(DEFAULT_APP_FONT_SCALE)
+    val appFontScale: StateFlow<Float> = _appFontScale.asStateFlow()
+
+    internal fun sanitizeAppFontScale(scale: Float): Float =
+        if (scale.isFinite()) scale.coerceIn(MIN_APP_FONT_SCALE, MAX_APP_FONT_SCALE) else DEFAULT_APP_FONT_SCALE
+
+    fun decodeAppFontScale(): Float =
+        sanitizeAppFontScale(runCatching { decodeSettingsFloat(PREF_APP_FONT_SCALE, DEFAULT_APP_FONT_SCALE) }.getOrDefault(DEFAULT_APP_FONT_SCALE))
+
+    fun setAppFontScale(scale: Float) {
+        val clamped = sanitizeAppFontScale(scale)
+        _appFontScale.value = clamped
+        runCatching { encodeSettings(PREF_APP_FONT_SCALE, clamped) }
+    }
 
     private const val ID_MAIN = "MAIN"
     private const val ID_PROFILE_FULL_CONFIG = "PROFILE_FULL_CONFIG"
@@ -289,6 +312,7 @@ object MmkvManager {
         moduleCheckpointStore = ModuleSettingsCheckpoint514.Store(context.noBackupFilesDir)
         moduleDomainExceptionsStore = ModuleDomainExceptions514.Store(context.noBackupFilesDir)
         moduleGate = ModulePreferenceGate(context.noBackupFilesDir.resolve("connection-module-preferences.lock"))
+        _appFontScale.value = decodeAppFontScale()
     }
 
     private fun recoverFromStorageError(mmapID: String, error: String): MMKVRecoverStrategic {

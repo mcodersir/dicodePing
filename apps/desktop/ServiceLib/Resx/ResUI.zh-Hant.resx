@@ -337,7 +337,7 @@
     <value>*ws/httpupgrade/xhttp path</value>
   </data>
   <data name="TransportPathTip2" xml:space="preserve">
-    <value>*h2 path</value>
+    <value>*h2 路徑</value>
   </data>
   <data name="TransportPathTip3" xml:space="preserve">
     <value>*QUIC 加密金鑰</value>
@@ -586,7 +586,7 @@
     <value>額外 ID (alterid)</value>
   </data>
   <data name="TbFingerprint" xml:space="preserve">
-    <value>Fingerprint</value>
+    <value>指紋</value>
   </data>
   <data name="TbHeaderType" xml:space="preserve">
     <value>偽裝類型 (type)</value>
@@ -1024,7 +1024,7 @@
     <value>IP 或 IP CIDR</value>
   </data>
   <data name="TbRoutingRuleDomain" xml:space="preserve">
-    <value>Domain</value>
+    <value>網域</value>
   </data>
   <data name="menuAddHysteria2Server" xml:space="preserve">
     <value>新增 [Hysteria2] 節點</value>
@@ -1042,10 +1042,10 @@
     <value>擁塞控制算法</value>
   </data>
   <data name="TbHttpOutboundHeaders" xml:space="preserve">
-    <value>HTTP 請求頭</value>
+    <value>HTTP 標頭</value>
   </data>
   <data name="TipHttpOutboundHeaders" xml:space="preserve">
-    <value>自訂 HTTP 出站請求頭，請輸入值為字串或字串陣列的 JSON 物件。</value>
+    <value>以 JSON 物件格式填寫自訂 HTTP 出站請求標頭，值可為字串或字串陣列。</value>
   </data>
   <data name="LvPrevProfile" xml:space="preserve">
     <value>前置代理節點別名</value>
@@ -1078,7 +1078,7 @@
     <value>PrivateKey</value>
   </data>
   <data name="TbReserved" xml:space="preserve">
-    <value>Reserved</value>
+    <value>保留欄位</value>
   </data>
   <data name="TbLocalAddress" xml:space="preserve">
     <value>Address (Ipv4,Ipv6)</value>
@@ -1099,7 +1099,7 @@
     <value>測試終止中...</value>
   </data>
   <data name="TransportRequestHostTip5" xml:space="preserve">
-    <value>gRPC Authority</value>
+    <value>gRPC 權限主機 (Authority)</value>
   </data>
   <data name="menuAddHttpServer" xml:space="preserve">
     <value>新增 [HTTP] 節點</value>
@@ -1567,7 +1567,7 @@
     <value>可對 Routing 和 DNS 單獨設定規則，ALL 則都生效</value>
   </data>
   <data name="TbBootstrapDNS" xml:space="preserve">
-    <value>Bootstrap DNS</value>
+    <value>引導 DNS (Bootstrap)</value>
   </data>
   <data name="TbBootstrapDNSTips" xml:space="preserve">
     <value>解析 DNS 伺服器網域名稱,需指定為 IP</value>
@@ -1708,7 +1708,7 @@
     <value>格式化</value>
   </data>
   <data name="TbUot" xml:space="preserve">
-    <value>UDP over TCP</value>
+    <value>UDP over TCP 封裝</value>
   </data>
   <data name="menuAddNaiveServer" xml:space="preserve">
     <value>新增 [NaïveProxy] 節點</value>
@@ -1729,10 +1729,10 @@
     <value>偽裝域名</value>
   </data>
   <data name="TbHost" xml:space="preserve">
-    <value>Host</value>
+    <value>主機</value>
   </data>
   <data name="TransportExtra" xml:space="preserve">
-    <value>XHTTP Extra</value>
+    <value>XHTTP 額外參數</value>
   </data>
   <data name="menuUdpTestServer" xml:space="preserve">
     <value>測試 UDP 延遲（多選）</value>
@@ -1774,89 +1774,85 @@
     <value>有更新</value>
   </data>
   <data name="MsgAllowInsecureDeprecated" xml:space="preserve">
-    <value>目前節點使用未加密連接，您的通訊可能會被威權政府掌控的網路中間設施直接查看
-為了安全，此類節點無法透過 26.2.6+ 版本的Xray核心連接
-如果是自建節點請啟用 TLS 等安全加密，或固定憑證 pinSHA256
-若機場節點請聯絡服務商完成技術升級，如服務商拒絕配合，建議更換更重視用戶安全的服務商
-更多的信息，請訪問 https://github.com/mcodersir/dicodePing</value>
+    <value>目前節點使用未加密連線，您的通訊內容可能被網路中間人直接監控。基於安全考量，此類節點無法透過 Xray-core 26.2.6 及以上版本連線。若為自建節點，請啟用 TLS 或其他安全加密，或使用 pinSHA256 釘選憑證；若為服務商節點，請聯繫服務商升級或更換重視安全性的服務商。詳情請造訪 https://github.com/mcodersir/dicodePing。</value>
   </data>
   <data name="TbVerifyPeerCertByName" xml:space="preserve">
-    <value>Verify Peer Cert By Name</value>
+    <value>依名稱驗證對端憑證</value>
   </data>
   <data name="TbRouteExcludeAddress" xml:space="preserve">
     <value>路由排除位址</value>
   </data>
   <data name="TbRouteExcludeAddressTip" xml:space="preserve">
-    <value>使用逗號 (,) 分隔</value>
+    <value>請使用英文逗號 (,) 分隔。</value>
   </data>
   <data name="MsgTunRouteExcludeInvalidAddress" xml:space="preserve">
-    <value>TUN 路由排除清單中的位址無效: {0}</value>
+    <value>TUN 路由排除清單中的位址無效：{0}</value>
   </data>
   <data name="MsgOptionsConflict" xml:space="preserve">
-    <value>{0} 與 {1} 發生衝突</value>
+    <value>{0} 與 {1} 之間存在衝突</value>
   </data>
   <data name="TbEnableFinalFragment" xml:space="preserve">
-    <value>啟用末端分片</value>
+    <value>啟用末尾分片</value>
   </data>
   <data name="TbEnableFinalFragmentTip" xml:space="preserve">
-    <value>將封包末端拆分為更小的片段進行傳送，可能會影響吞吐量與延遲</value>
+    <value>將封包尾端拆分為較小的分片，可能會影響傳輸速率與延遲。</value>
   </data>
   <data name="TbEnabletDnsViaProxy" xml:space="preserve">
-    <value>DNS 透過 Bridge</value>
+    <value>透過橋接解析 DNS</value>
   </data>
   <data name="MsgInsecureConfiguration" xml:space="preserve">
-    <value>偵測到不安全的設定：已啟用 AllowInsecure，但未提供憑證。這可能導致中間人攻擊（MITM）</value>
+    <value>偵測到不安全的設定：已啟用 AllowInsecure 但未提供憑證，這可能導致中間人攻擊。</value>
   </data>
   <data name="TbHy2RealmUrl" xml:space="preserve">
-    <value>Realm URL</value>
+    <value>Realm 網址</value>
   </data>
   <data name="InvalidHy2RealmUrl" xml:space="preserve">
-    <value>無效的 Realm URL.</value>
+    <value>無效的 Realm 網址。</value>
   </data>
   <data name="TbHy2RealmUrlTip" xml:space="preserve">
-    <value>格式: realm://&lt;token&gt;@&lt;rendezvous-host&gt;[:port]/&lt;realm-name&gt;?stun=&lt;stun-host&gt;[:port]</value>
+    <value>格式：realm://&lt;token&gt;@&lt;rendezvous-host&gt;[:port]/&lt;realm-name&gt;?stun=&lt;stun-host&gt;[:port]</value>
   </data>
   <data name="TbGeckoPacketSize" xml:space="preserve">
-    <value>Gecko 封包大小 (min/max)</value>
+    <value>Gecko 封包大小 (最小/最大)</value>
   </data>
   <data name="TbLegacyProtectTip" xml:space="preserve">
-    <value>啟用則使用 sing-box TUN ,否則使用 xray TUN</value>
+    <value>啟用時使用 sing-box TUN；否則使用 xray TUN。</value>
   </data>
   <data name="InvalidHttpOutboundHeaders" xml:space="preserve">
-    <value>請填寫合法的HTTP請求頭JSON。</value>
+    <value>請輸入有效的 HTTP 請求標頭 JSON。</value>
   </data>
   <data name="TbRootCertificateProvider" xml:space="preserve">
     <value>根憑證提供者</value>
   </data>
   <data name="TbRootCertificateProviderTip" xml:space="preserve">
-    <value>僅適用於 DicodePing GUI 的下載與網路請求，不影響核心的憑證驗證</value>
+    <value>僅套用於 DicodePing 圖形介面的下載與網路請求，不影響核心的憑證驗證。</value>
   </data>
   <data name="TbProxyDialResolveStrategy" xml:space="preserve">
-    <value>連線代理解析策略</value>
+    <value>代理撥號解析策略</value>
   </data>
   <data name="TbProxyDialResolveStrategyTip" xml:space="preserve">
-    <value>不建議啟用，特殊情況可能造成連線循環</value>
+    <value>不建議啟用；可能造成路由迴圈。</value>
   </data>
   <data name="TbEnableHappyEyeballs" xml:space="preserve">
     <value>啟用 Happy Eyeballs</value>
   </data>
   <data name="TbEnableHappyEyeballsTip" xml:space="preserve">
-    <value>需搭配 UseIP 策略，啟用後會同時嘗試 IPv4 與 IPv6 連線，並自動選擇速度較快的路徑</value>
+    <value>需要配合 UseIP 策略。啟用後會同時嘗試 IPv4 與 IPv6 連線，並自動選擇較快的可用路徑。</value>
   </data>
   <data name="TbIpv6Address" xml:space="preserve">
-    <value>Ipv6 位址</value>
+    <value>IPv6 位址</value>
   </data>
   <data name="TbIpv4Address" xml:space="preserve">
-    <value>Ipv4 位址</value>
+    <value>IPv4 位址</value>
   </data>
   <data name="menuAddCustomOutboundServer" xml:space="preserve">
     <value>新增自訂出站</value>
   </data>
   <data name="MsgCustomOutboundFileNotFound" xml:space="preserve">
-    <value>自訂出站 {0} 的檔案未找到：{1}</value>
+    <value>找不到自訂出站 {0} 檔案：{1}</value>
   </data>
   <data name="TbCustomOutboundTip" xml:space="preserve">
-    <value>僅支援 xray/sing-box 的單一 outbound/endpoint</value>
+    <value>xray/sing-box 僅支援單一 outbound 或 endpoint</value>
   </data>
   <data name="LvCustomCoreType" xml:space="preserve">
     <value>自訂設定核心</value>
@@ -1866,7 +1862,7 @@
   </data>
 
 <data name="TbCipherSuites" xml:space="preserve">
-    <value>Cipher Suites</value>
+    <value>加密套件</value>
   </data>
 
 <data name="TbDialMode" xml:space="preserve">
@@ -1906,7 +1902,7 @@
   </data>
 
 <data name="TbSettingsMux4RayXudpProxyUDP443" xml:space="preserve">
-    <value>Xray Mux XUDP proxy UDP443</value>
+    <value>Xray Mux XUDP 代理 UDP443</value>
   </data>
 
 <data name="menuDelaytest" xml:space="preserve">
@@ -1969,28 +1965,647 @@
     <value>EchOutbound 的 tag "{0}" 已被其他出站使用</value>
   </data>
 
-<data name="DicodeAutoPrepare" xml:space="preserve"><value>Automatically test and sort the enabled default subscription</value></data>
-<data name="DicodePreparing" xml:space="preserve"><value>Preparing your fastest routes</value></data>
-<data name="DicodePreparationHint" xml:space="preserve"><value>Real latency and location checks run before Home opens. You can skip; completed results are kept.</value></data>
-<data name="DicodeSkipPreparation" xml:space="preserve"><value>Skip and open Home</value></data>
-<data name="DicodeNoReachable" xml:space="preserve"><value>No reachable server was measured. Refresh or test again.</value></data>
-<data name="DicodeEntryTitle" xml:space="preserve"><value>Entry hop</value></data>
-<data name="DicodeEntryEnable" xml:space="preserve"><value>Enable entry hop</value></data>
-<data name="DicodeEntryExternal" xml:space="preserve"><value>Existing local SOCKS proxy</value></data>
-<data name="DicodeEntryProfile" xml:space="preserve"><value>Selected profile</value></data>
-<data name="DicodeEntrySubscription" xml:space="preserve"><value>Selected subscription</value></data>
-<data name="DicodeEntryAll" xml:space="preserve"><value>All profiles</value></data>
-<data name="DicodeEntryFirst" xml:space="preserve"><value>First reachable transport</value></data>
-<data name="DicodeEntryBest" xml:space="preserve"><value>Best available transport</value></data>
-<data name="DicodeEntryRescan" xml:space="preserve"><value>Rescan transports</value></data>
-<data name="DicodeEntryReady" xml:space="preserve"><value>Real traffic verified</value></data>
-<data name="DicodeEntryPort" xml:space="preserve"><value>Local SOCKS port</value></data>
-<data name="DicodeEntryHint" xml:space="preserve"><value>Aether/Psiphon is the first hop before your selected route. HTTP/3, HTTP/2 and WireGuard are tested through SOCKS with time limits. The winner is saved per network. Tor needs a locally installed Tor client. UDP support depends on the helper. Logs are in Reports.</value></data>
-<data name="DicodeEntryFailed" xml:space="preserve"><value>Entry hop failed. See Reports; no direct fallback is used.</value></data>
-<data name="DicodeEntryPortBusy" xml:space="preserve"><value>Choose an available local port between 1024 and 65535.</value></data>
-<data name="DicodeEntryCustomUnsupported" xml:space="preserve"><value>For custom JSON, configure the local SOCKS entry hop explicitly.</value></data>
-<data name="DicodeSniPreset" xml:space="preserve"><value>SNI-block preset for imported TLS profiles (opt-in)</value></data>
-<data name="DicodeDiscoverMask" xml:space="preserve"><value>Find a working FinalMask</value></data>
-<data name="DicodeDiscoverFailed" xml:space="preserve"><value>No tested preset worked; original settings kept.</value></data>
-<data name="DicodeEntryFailureThreshold" xml:space="preserve"><value>Rescan after this many consecutive failures</value></data>
+<data name="DicodeAutoPrepare" xml:space="preserve"><value>自動測試並排序已啟用的預設訂閱</value></data>
+<data name="DicodePreparing" xml:space="preserve"><value>正在準備最快路線</value></data>
+<data name="DicodePreparationHint" xml:space="preserve"><value>開啟首頁前會先進行真實延遲與地區檢測。您也可以跳過，已完成的結果將會保留。</value></data>
+<data name="DicodeSkipPreparation" xml:space="preserve"><value>跳過並開啟首頁</value></data>
+<data name="DicodeNoReachable" xml:space="preserve"><value>未測得可連線的伺服器。請重新整理或再次測試。</value></data>
+<data name="DicodeEntryTitle" xml:space="preserve"><value>入口跳點</value></data>
+<data name="DicodeEntryEnable" xml:space="preserve"><value>啟用入口跳點</value></data>
+<data name="DicodeEntryExternal" xml:space="preserve"><value>現有的本機 SOCKS 代理</value></data>
+<data name="DicodeEntryProfile" xml:space="preserve"><value>已選設定檔</value></data>
+<data name="DicodeEntrySubscription" xml:space="preserve"><value>已選訂閱</value></data>
+<data name="DicodeEntryAll" xml:space="preserve"><value>所有設定檔</value></data>
+<data name="DicodeEntryFirst" xml:space="preserve"><value>第一個可用傳輸</value></data>
+<data name="DicodeEntryBest" xml:space="preserve"><value>最佳可用傳輸</value></data>
+<data name="DicodeEntryRescan" xml:space="preserve"><value>重新掃描傳輸</value></data>
+<data name="DicodeEntryReady" xml:space="preserve"><value>真實流量已驗證</value></data>
+<data name="DicodeEntryPort" xml:space="preserve"><value>本機 SOCKS 連接埠</value></data>
+<data name="DicodeEntryHint" xml:space="preserve"><value>Aether/Psiphon 作為所選路線前的第一跳。系統會透過 SOCKS 在限時內測試 HTTP/3、HTTP/2 與 WireGuard，並為每個網路儲存最佳方案。Tor 需要本機已安裝 Tor 用戶端。UDP 支援取決於輔助工具。日誌位於「報告」頁面。</value></data>
+<data name="DicodeEntryFailed" xml:space="preserve"><value>入口跳點失敗。請查看「報告」；不會退回直連。</value></data>
+<data name="DicodeEntryPortBusy" xml:space="preserve"><value>請選擇 1024 至 65535 之間可用的本機連接埠。</value></data>
+<data name="DicodeEntryCustomUnsupported" xml:space="preserve"><value>對於自訂 JSON，請明確設定本機 SOCKS 入口跳點。</value></data>
+<data name="DicodeSniPreset" xml:space="preserve"><value>匯入 TLS 設定檔的 SNI 阻斷繞過預設（自願啟用）</value></data>
+<data name="DicodeDiscoverMask" xml:space="preserve"><value>尋找可用的 FinalMask</value></data>
+<data name="DicodeDiscoverFailed" xml:space="preserve"><value>測試的預設均無效；已保留原始設定。</value></data>
+<data name="DicodeEntryFailureThreshold" xml:space="preserve"><value>連續失敗達此次數後重新掃描</value></data>
+  <data name="SpeedDisplayText" xml:space="preserve">
+    <value>{0} : {1}/s↑ | {2}/s↓</value>
+  </data>
+  <data name="TbSettingsWindowsProxyRestoreWarning" xml:space="preserve">
+    <value>設定系統代理或使用 PAC 會變更 Windows 代理設定。斷開連線或關閉 DicodePing 時，可能會直接清除這些設定而非還原先前的設定。在工作或學校電腦上，請在連線前選擇「不變更系統代理」，或諮詢管理員。</value>
+  </data>
+  <data name="DicodeHome" xml:space="preserve">
+    <value>首頁</value>
+  </data>
+  <data name="DicodeProfiles" xml:space="preserve">
+    <value>設定檔</value>
+  </data>
+  <data name="DicodeProxies" xml:space="preserve">
+    <value>代理</value>
+  </data>
+  <data name="DicodeSettings" xml:space="preserve">
+    <value>設定</value>
+  </data>
+  <data name="DicodeReports" xml:space="preserve">
+    <value>報告</value>
+  </data>
+  <data name="DicodeAbout" xml:space="preserve">
+    <value>關於</value>
+  </data>
+  <data name="DicodeServerPool" xml:space="preserve">
+    <value>伺服器池</value>
+  </data>
+  <data name="DicodeDomainFilter" xml:space="preserve">
+    <value>網域過濾</value>
+  </data>
+  <data name="DicodeCheckUpdates" xml:space="preserve">
+    <value>更新 DicodePing 與核心</value>
+  </data>
+  <data name="DicodeAppSubtitle" xml:space="preserve">
+    <value>智慧連線，盡在掌控。</value>
+  </data>
+  <data name="DicodeHomeTitle" xml:space="preserve">
+    <value>連線中心</value>
+  </data>
+  <data name="DicodeHomeSubtitle" xml:space="preserve">
+    <value>選擇路線、進行測試，然後一鍵平穩連線。</value>
+  </data>
+  <data name="DicodeProfilesTitle" xml:space="preserve">
+    <value>設定檔</value>
+  </data>
+  <data name="DicodeProfilesSubtitle" xml:space="preserve">
+    <value>在同一清單中管理連線。每項測試都有各自的結果與進度。</value>
+  </data>
+  <data name="DicodeProxiesTitle" xml:space="preserve">
+    <value>代理</value>
+  </data>
+  <data name="DicodeProxiesSubtitle" xml:space="preserve">
+    <value>分組與可選的出站路線位於專屬頁面中。</value>
+  </data>
+  <data name="DicodeSettingsTitle" xml:space="preserve">
+    <value>設定</value>
+  </data>
+  <data name="DicodeSettingsSubtitle" xml:space="preserve">
+    <value>在同一個位置調整路由、DNS、網域過濾、更新與備份。</value>
+  </data>
+  <data name="DicodeAboutTitle" xml:space="preserve">
+    <value>關於 DicodePing</value>
+  </data>
+  <data name="DicodeAboutText" xml:space="preserve">
+    <value>DicodePing 是一款 TUN 用戶端，可用於管理設定檔、檢測路線並透過簡潔的多語介面建立連線。</value>
+  </data>
+  <data name="DicodeQuickActions" xml:space="preserve">
+    <value>快速操作</value>
+  </data>
+  <data name="DicodeAddProfile" xml:space="preserve">
+    <value>新增設定檔</value>
+  </data>
+  <data name="DicodeRefresh" xml:space="preserve">
+    <value>重新整理</value>
+  </data>
+  <data name="DicodeSmartConnect" xml:space="preserve">
+    <value>智慧連線</value>
+  </data>
+  <data name="DicodeBest" xml:space="preserve">
+    <value>最佳</value>
+  </data>
+  <data name="DicodeLocationTestAll" xml:space="preserve">
+    <value>測試所有伺服器地區</value>
+  </data>
+  <data name="DicodeSecurityTestAll" xml:space="preserve">
+    <value>測試所有伺服器安全性</value>
+  </data>
+  <data name="DicodeSanctionsTestAll" xml:space="preserve">
+    <value>測試所有伺服器受限服務可達性</value>
+  </data>
+  <data name="DicodeSecurityBeta" xml:space="preserve">
+    <value>安全性</value>
+  </data>
+  <data name="DicodeSanctionsBeta" xml:space="preserve">
+    <value>限制檢測</value>
+  </data>
+  <data name="DicodeJoinTelegramPrompt" xml:space="preserve">
+    <value>是否加入 DicodePing 官方頻道？
+https://t.me/dicodeping</value>
+  </data>
+  <data name="DicodeDomainFilterDesc" xml:space="preserve">
+    <value>選擇 TUN 是僅代理清單中的網域，還是直接繞過這些網域。</value>
+  </data>
+  <data name="DicodeDomainFilterOnly" xml:space="preserve">
+    <value>僅讓這些網域透過 TUN 路由</value>
+  </data>
+  <data name="DicodeDomainFilterBypass" xml:space="preserve">
+    <value>為這些網域繞過 TUN</value>
+  </data>
+  <data name="DicodeDomainFilterWatermark" xml:space="preserve">
+    <value>example.com — 每行一個網域</value>
+  </data>
+  <data name="DicodeCancel" xml:space="preserve">
+    <value>取消</value>
+  </data>
+  <data name="DicodeSaveApply" xml:space="preserve">
+    <value>儲存並套用</value>
+  </data>
+  <data name="DicodeLocationPanelTitle" xml:space="preserve">
+    <value>伺服器地區 — 點擊地球圖示按鈕即可執行地區測試。</value>
+  </data>
+  <data name="DicodeEventLog" xml:space="preserve">
+    <value>DicodePing 事件</value>
+  </data>
+  <data name="DicodeTunConnect" xml:space="preserve">
+    <value>連線 TUN</value>
+  </data>
+  <data name="DicodeTunConnected" xml:space="preserve">
+    <value>已連線；點擊中斷連線</value>
+  </data>
+  <data name="DicodeTunDisconnected" xml:space="preserve">
+    <value>TUN 已中斷連線</value>
+  </data>
+  <data name="DicodeTunConnectedNotice" xml:space="preserve">
+    <value>已建立 TUN 連線</value>
+  </data>
+  <data name="DicodeTunFailedNotice" xml:space="preserve">
+    <value>TUN 連線失敗；請查看日誌以了解詳情</value>
+  </data>
+  <data name="DicodeConnectingSelected" xml:space="preserve">
+    <value>正在連線至所選路線...</value>
+  </data>
+  <data name="DicodeSmartTesting" xml:space="preserve">
+    <value>正在測試真實路線以進行智慧連線...</value>
+  </data>
+  <data name="DicodeBestRouteConnecting" xml:space="preserve">
+    <value>已選擇最佳路線；正在連線...</value>
+  </data>
+  <data name="DicodeTestAlreadyRunning" xml:space="preserve">
+    <value>測試正在執行中；請等待完成後再試</value>
+  </data>
+  <data name="DicodeSecurityHighRiskInsecure" xml:space="preserve">
+    <value>高風險 · 已停用憑證驗證</value>
+  </data>
+  <data name="DicodeSecuritySecure" xml:space="preserve">
+    <value>已加密 {0}</value>
+  </data>
+  <data name="DicodeSecurityHighRiskPlain" xml:space="preserve">
+    <value>高風險 · 未加密</value>
+  </data>
+  <data name="DicodeSecurityMediumNoTls" xml:space="preserve">
+    <value>中風險 · 無 TLS</value>
+  </data>
+  <data name="DicodeSecurityDone" xml:space="preserve">
+    <value>已完成所有伺服器設定的安全性測試</value>
+  </data>
+  <data name="DicodeChecking" xml:space="preserve">
+    <value>正在檢查...</value>
+  </data>
+  <data name="DicodeRoute" xml:space="preserve">
+    <value>路線</value>
+  </data>
+  <data name="DicodeTraffic" xml:space="preserve">
+    <value>流量</value>
+  </data>
+  <data name="DicodeTrafficTotal" xml:space="preserve">
+    <value>總計</value>
+  </data>
+  <data name="DicodePingLabel" xml:space="preserve">
+    <value>延遲</value>
+  </data>
+  <data name="DicodePingFailed" xml:space="preserve">
+    <value>延遲：失敗</value>
+  </data>
+  <data name="DicodeNoLocation" xml:space="preserve">
+    <value>無地區資訊</value>
+  </data>
+  <data name="DicodeSanctionsAccessible" xml:space="preserve">
+    <value>可存取 · {0}/{1}</value>
+  </data>
+  <data name="DicodeSanctionsRestricted" xml:space="preserve">
+    <value>受限 · {0}/{1}</value>
+  </data>
+  <data name="DicodeDomainList" xml:space="preserve">
+    <value>網域清單</value>
+  </data>
+  <data name="DicodeDomainFilterOff" xml:space="preserve">
+    <value>關閉</value>
+  </data>
+  <data name="DicodeDomainFilterBypassMode" xml:space="preserve">
+    <value>直接繞過清單中的網域</value>
+  </data>
+  <data name="DicodeDomainFilterOnlyMode" xml:space="preserve">
+    <value>僅對清單中的網域使用 VPN</value>
+  </data>
+  <data name="DicodeGeoFileReady" xml:space="preserve">
+    <value>GeoFile 已準備就緒，可下載最新官方資料</value>
+  </data>
+  <data name="DicodePoolReady" xml:space="preserve">
+    <value>準備好開始收集</value>
+  </data>
+  <data name="DicodePoolPipeline" xml:space="preserve">
+    <value>作用中路線 -&gt; 預設訂閱備援 -&gt; 頻道 -&gt; 測試 -&gt; 儲存</value>
+  </data>
+  <data name="DicodePoolRequirement" xml:space="preserve">
+    <value>每次回應都必須有效，且延遲不超過 900 ms。</value>
+  </data>
+  <data name="DicodePoolFollowLog" xml:space="preserve">
+    <value>跟隨日誌</value>
+  </data>
+  <data name="DicodePoolStart" xml:space="preserve">
+    <value>開始收集</value>
+  </data>
+  <data name="DicodePoolStop" xml:space="preserve">
+    <value>停止</value>
+  </data>
+  <data name="DicodePoolCopyLog" xml:space="preserve">
+    <value>複製日誌</value>
+  </data>
+  <data name="DicodePoolClearLog" xml:space="preserve">
+    <value>清除日誌</value>
+  </data>
+  <data name="DicodePoolTarget" xml:space="preserve">
+    <value>目標成功伺服器數</value>
+  </data>
+  <data name="DicodePoolRounds" xml:space="preserve">
+    <value>每台伺服器測試輪數</value>
+  </data>
+  <data name="DicodePoolLiveLog" xml:space="preserve">
+    <value>即時日誌</value>
+  </data>
+  <data name="DicodePoolSavedServers" xml:space="preserve">
+    <value>已儲存伺服器</value>
+  </data>
+  <data name="DicodePoolRunning" xml:space="preserve">
+    <value>執行中...</value>
+  </data>
+  <data name="DicodePoolStopSaving" xml:space="preserve">
+    <value>正在平緩停止；已完成的成功伺服器將會儲存...</value>
+  </data>
+  <data name="DicodePoolStopping" xml:space="preserve">
+    <value>正在停止收集...</value>
+  </data>
+  <data name="DicodePoolNewRun" xml:space="preserve">
+    <value>新回合 · {0} · 目標 {1} 台伺服器 · {2} 輪</value>
+  </data>
+  <data name="DicodePoolStopped" xml:space="preserve">
+    <value>已停止</value>
+  </data>
+  <data name="DicodePoolStoppedKeepPrev" xml:space="preserve">
+    <value>作業在成功結果完成前已停止；已保留先前的伺服器池。</value>
+  </data>
+  <data name="DicodePoolRunAgain" xml:space="preserve">
+    <value>再次執行</value>
+  </data>
+  <data name="DicodePoolError" xml:space="preserve">
+    <value>錯誤</value>
+  </data>
+  <data name="DicodePoolCountsCollecting" xml:space="preserve">
+    <value>{0}/{1} · 候選：{2} · 錯誤：{3}</value>
+  </data>
+  <data name="DicodePoolCountsTest" xml:space="preserve">
+    <value>{0}/{1} · 通過：{2} · 失敗：{3}</value>
+  </data>
+  <data name="DicodePoolStageActiveRoute" xml:space="preserve">
+    <value>作用中路線</value>
+  </data>
+  <data name="DicodePoolStagePool" xml:space="preserve">
+    <value>伺服器池</value>
+  </data>
+  <data name="DicodePoolStageDefaultSub" xml:space="preserve">
+    <value>預設訂閱</value>
+  </data>
+  <data name="DicodePoolStageConnection" xml:space="preserve">
+    <value>連線</value>
+  </data>
+  <data name="DicodePoolStageChannels" xml:space="preserve">
+    <value>頻道</value>
+  </data>
+  <data name="DicodePoolStageCollecting" xml:space="preserve">
+    <value>收集中</value>
+  </data>
+  <data name="DicodePoolStageTest" xml:space="preserve">
+    <value>測試</value>
+  </data>
+  <data name="DicodePoolStageSave" xml:space="preserve">
+    <value>儲存</value>
+  </data>
+  <data name="DicodePoolStageStopped" xml:space="preserve">
+    <value>已停止</value>
+  </data>
+  <data name="DicodePoolStageDone" xml:space="preserve">
+    <value>完成</value>
+  </data>
+  <data name="DicodePoolActiveConnection" xml:space="preserve">
+    <value>作用中的 DicodePing 連線</value>
+  </data>
+  <data name="DicodePoolDirectRoute" xml:space="preserve">
+    <value>系統直連路線或其他 VPN</value>
+  </data>
+  <data name="DicodePoolFallbackRoute" xml:space="preserve">
+    <value>預設訂閱備援路線</value>
+  </data>
+  <data name="DicodePoolNoPublicPage" xml:space="preserve">
+    <value>未收到公開訊息頁面</value>
+  </data>
+  <data name="DicodePoolSubCreateFailed" xml:space="preserve">
+    <value>建立伺服器池訂閱失敗。</value>
+  </data>
+  <data name="DicodePoolCheckingRoute" xml:space="preserve">
+    <value>正在檢查 {0}，不會變更目前連線...</value>
+  </data>
+  <data name="DicodePoolChannelListUnavailable" xml:space="preserve">
+    <value>無法取得頻道清單</value>
+  </data>
+  <data name="DicodePoolTelegramUnavailable" xml:space="preserve">
+    <value>無法取得 Telegram 預覽</value>
+  </data>
+  <data name="DicodePoolRouteUsable" xml:space="preserve">
+    <value>{0} 可用；不會變更使用者連線。</value>
+  </data>
+  <data name="DicodePoolRouteNotUsable" xml:space="preserve">
+    <value>{0} 對 GitHub 與 Telegram 來源皆不可用。</value>
+  </data>
+  <data name="DicodePoolAnotherRunning" xml:space="preserve">
+    <value>已有另一個收集任務正在執行。</value>
+  </data>
+  <data name="DicodePoolSubReady" xml:space="preserve">
+    <value>獨立訂閱 {0} 已就緒。</value>
+  </data>
+  <data name="DicodePoolNoTelegramRoute" xml:space="preserve">
+    <value>找不到可用的 Telegram 路線；正在測試預設訂閱...</value>
+  </data>
+  <data name="DicodePoolSubNoResults" xml:space="preserve">
+    <value>訂閱更新未傳回結果；正在測試現有快取。</value>
+  </data>
+  <data name="DicodePoolSubUnavailable" xml:space="preserve">
+    <value>訂閱更新無法使用 ({0})；正在測試現有快取。</value>
+  </data>
+  <data name="DicodePoolNoHealthyConfig" xml:space="preserve">
+    <value>在預設訂閱快取中找不到作用中路線或健康設定；請再試一次。</value>
+  </data>
+  <data name="DicodePoolFallbackStarting" xml:space="preserve">
+    <value>正在啟動至最佳預設訂閱路線的備援連線 · {0} ms</value>
+  </data>
+  <data name="DicodePoolFallbackStillBlocked" xml:space="preserve">
+    <value>備援連線已建立，但透過它仍無法存取 GitHub 與 Telegram。</value>
+  </data>
+  <data name="DicodePoolChannelsReady" xml:space="preserve">
+    <value>來自 {1} 的 {0} 個頻道已就緒。</value>
+  </data>
+  <data name="DicodePoolUniqueConfigs" xml:space="preserve">
+    <value>不重複設定數：{0}</value>
+  </data>
+  <data name="DicodePoolNoConfigs" xml:space="preserve">
+    <value>未從可連線的訊息中擷取到任何代理設定；測試未啟動。請在日誌中查看頻道詳情；已保留先前的伺服器池。</value>
+  </data>
+  <data name="DicodePoolTestStart" xml:space="preserve">
+    <value>{0} 個待測設定 · 目標 {1} 台成功伺服器 · {2} 輪並行真實測試</value>
+  </data>
+  <data name="DicodePoolNoQualified" xml:space="preserve">
+    <value>未找到符合條件的設定；已保留先前的伺服器池。</value>
+  </data>
+  <data name="DicodePoolSavingStopped" xml:space="preserve">
+    <value>已停止；正在儲存 {0} 台已完成的成功伺服器...</value>
+  </data>
+  <data name="DicodePoolSaving" xml:space="preserve">
+    <value>正在儲存 {0} 個已驗證設定...</value>
+  </data>
+  <data name="DicodePoolStoppedSaved" xml:space="preserve">
+    <value>已依要求停止測試，並將 {0} 台成功伺服器儲存至伺服器池。</value>
+  </data>
+  <data name="DicodePoolSaved" xml:space="preserve">
+    <value>已將 {0} 個健康設定儲存至伺服器池。</value>
+  </data>
+  <data name="DicodePoolCoreNotReady" xml:space="preserve">
+    <value>此批次核心尚未就緒；正在隔離不相容的設定...</value>
+  </data>
+  <data name="DicodePoolIncompatibleRejected" xml:space="preserve">
+    <value>已拒絕與核心不相容的設定；其餘伺服器將繼續測試。</value>
+  </data>
+  <data name="DicodePoolCoreExited" xml:space="preserve">
+    <value>設定核心在測試前結束，因此已拒絕該伺服器。</value>
+  </data>
+  <data name="DicodePoolTestPortNotReady" xml:space="preserve">
+    <value>伺服器 {0} · 測試核心連接埠未就緒</value>
+  </data>
+  <data name="DicodePoolServerRound" xml:space="preserve">
+    <value>伺服器 {0} · 第 {1}/{2} 輪：{3}</value>
+  </data>
+  <data name="DicodePoolFailed" xml:space="preserve">
+    <value>失敗</value>
+  </data>
+  <data name="DicodePoolServerResponses" xml:space="preserve">
+    <value>伺服器 {0} · 回應：{1} · {2}</value>
+  </data>
+  <data name="DicodePoolAccepted" xml:space="preserve">
+    <value>已接受</value>
+  </data>
+  <data name="DicodePoolRejected" xml:space="preserve">
+    <value>已拒絕</value>
+  </data>
+  <data name="DicodePoolRealTestPassed" xml:space="preserve">
+    <value>真實路線測試 · 通過 {0}/{1}</value>
+  </data>
+  <data name="DicodePoolRealTest" xml:space="preserve">
+    <value>真實路線測試</value>
+  </data>
+  <data name="DicodePoolLocalPortNotReady" xml:space="preserve">
+    <value>本機核心連接埠未就緒；請檢查連線日誌。</value>
+  </data>
+  <data name="DicodePoolTimeout" xml:space="preserve">
+    <value>回應逾時</value>
+  </data>
+  <data name="DicodePoolNetworkError" xml:space="preserve">
+    <value>網路、DNS 或 TLS 錯誤</value>
+  </data>
+  <data name="DicodePoolInvalidList" xml:space="preserve">
+    <value>無效清單</value>
+  </data>
+  <data name="DicodePoolChannelsReceived" xml:space="preserve">
+    <value>已收到 {0} 個頻道。</value>
+  </data>
+  <data name="DicodePoolFetchAttempt" xml:space="preserve">
+    <value>從 {0} 擷取 · 第 {1}/2 次嘗試：{2}</value>
+  </data>
+  <data name="DicodePoolPortReadyFetchFail" xml:space="preserve">
+    <value>連線連接埠已就緒，但從 GitHub 擷取頻道清單失敗。請重試；這不代表 VPN 已中斷。</value>
+  </data>
+  <data name="DicodeReportsTitle" xml:space="preserve">
+    <value>報告</value>
+  </data>
+  <data name="DicodeReportsSubtitle" xml:space="preserve">
+    <value>即時應用程式事件、連線日誌與診斷資訊。</value>
+  </data>
+  <data name="DicodeSanctionsServices" xml:space="preserve">
+    <value>受限檢測服務</value>
+  </data>
+  <data name="DicodeSanctionsServicesDesc" xml:space="preserve">
+    <value>管理受限可達性測試要探測的服務。嚴格服務會決定最終判定；未勾選的服務將被跳過。</value>
+  </data>
+  <data name="DicodeSanctionsAddService" xml:space="preserve">
+    <value>新增服務</value>
+  </data>
+  <data name="DicodeSanctionsResetDefaults" xml:space="preserve">
+    <value>還原預設值</value>
+  </data>
+  <data name="DicodeSanctionsEnableAll" xml:space="preserve">
+    <value>全部啟用</value>
+  </data>
+  <data name="DicodeSanctionsSearch" xml:space="preserve">
+    <value>搜尋服務...</value>
+  </data>
+  <data name="DicodeSettingsTabGeneral" xml:space="preserve">
+    <value>一般</value>
+  </data>
+  <data name="DicodeSettingsTabSanctions" xml:space="preserve">
+    <value>受限檢測</value>
+  </data>
+  <data name="DicodeJoinTelegram" xml:space="preserve">
+    <value>加入 Telegram 頻道</value>
+  </data>
+  <data name="menuAddMasqueServer" xml:space="preserve">
+    <value>新增 [MASQUE]</value>
+  </data>
+  <data name="DicodeProbeLatency" xml:space="preserve">
+    <value>延遲</value>
+  </data>
+  <data name="DicodeProbeSpeed" xml:space="preserve">
+    <value>速度</value>
+  </data>
+  <data name="DicodeProbeLocation" xml:space="preserve">
+    <value>地區</value>
+  </data>
+  <data name="DicodeProbeSecurity" xml:space="preserve">
+    <value>安全性</value>
+  </data>
+  <data name="DicodeProbeSanctions" xml:space="preserve">
+    <value>存取</value>
+  </data>
+  <data name="DicodeSortLatency" xml:space="preserve">
+    <value>最快優先</value>
+  </data>
+  <data name="DicodeSortSpeed" xml:space="preserve">
+    <value>速度最高</value>
+  </data>
+  <data name="DicodeListHint" xml:space="preserve">
+    <value>選取設定檔以進行管理 · 雙擊即可連線</value>
+  </data>
+  <data name="DicodeActiveProfile" xml:space="preserve">
+    <value>使用中</value>
+  </data>
+  <data name="DicodeEmptyProfilesTitle" xml:space="preserve">
+    <value>您的連線由此開始</value>
+  </data>
+  <data name="DicodeEmptyProfilesHint" xml:space="preserve">
+    <value>更新訂閱，或使用 Ctrl+V 從剪貼簿匯入設定。</value>
+  </data>
+  <data name="DicodeProfilesCount" xml:space="preserve">
+    <value>個設定檔</value>
+  </data>
+  <data name="DicodeStopDiagnostics" xml:space="preserve">
+    <value>停止測試 · Esc</value>
+  </data>
+  <data name="DicodeMetricLatency" xml:space="preserve">
+    <value>延遲 · ms</value>
+  </data>
+  <data name="DicodeMetricSpeed" xml:space="preserve">
+    <value>速度 · MB/s</value>
+  </data>
+  <data name="DicodeRefreshRunning" xml:space="preserve">
+    <value>正在重新整理訂閱…</value>
+  </data>
+  <data name="DicodeRefreshFinished" xml:space="preserve">
+    <value>重新整理完成</value>
+  </data>
+  <data name="DicodeRefreshFailed" xml:space="preserve">
+    <value>重新整理失敗；請查看報告</value>
+  </data>
+  <data name="DicodeProbeRunning" xml:space="preserve">
+    <value>執行中</value>
+  </data>
+  <data name="DicodeProbeStopping" xml:space="preserve">
+    <value>正在停止…</value>
+  </data>
+  <data name="DicodeTestScope" xml:space="preserve">
+    <value>診斷會針對目前顯示的訂閱執行，結果將陸續顯示。</value>
+  </data>
+  <data name="DicodeSources" xml:space="preserve">
+    <value>訂閱</value>
+  </data>
+  <data name="DicodeHomeHint" xml:space="preserve">
+    <value>在「設定檔」中選擇路線，或連線至已測得的最佳路線。</value>
+  </data>
+  <data name="DicodeUploadLabel" xml:space="preserve">
+    <value>上傳 ↑</value>
+  </data>
+  <data name="DicodeDownloadLabel" xml:space="preserve">
+    <value>下載 ↓</value>
+  </data>
+  <data name="DicodeFoxTitle" xml:space="preserve">
+    <value>Fox · Firefox VPN</value>
+  </data>
+  <data name="DicodeTrafficVerificationFailed" xml:space="preserve">
+    <value>核心已啟動，但透過此路線的流量驗證失敗。請檢查測試網址與路由設定。</value>
+  </data>
+  <data name="DicodeTunUnverified" xml:space="preserve">
+    <value>通道已啟用 · 網際網路尚未驗證</value>
+  </data>
+  <data name="DicodeLocalSocksMissing" xml:space="preserve">
+    <value>本機 SOCKS 上游 {0}:{1} 未執行。請選擇受管理的 Fox 帳戶設定檔，或先啟動外部代理。</value>
+  </data>
+  <data name="DicodeQuickConnect" xml:space="preserve">
+    <value>快速連線</value>
+  </data>
+  <data name="DicodeBestConnect" xml:space="preserve">
+    <value>連線至最佳路線</value>
+  </data>
+  <data name="DicodePrimaryEmpty" xml:space="preserve">
+    <value>Dicode Config Checker 未傳回任何設定。如有需要，請另行選擇其他訂閱。</value>
+  </data>
+  <data name="DicodeOpenConfigStructureCheck" xml:space="preserve">
+    <value>開啟 JSON 結構檢查</value>
+  </data>
+  <data name="DicodeExportConnectionReport" xml:space="preserve">
+    <value>儲存隱私連線報告</value>
+  </data>
+  <data name="DicodeExportConnectionReportHint" xml:space="preserve">
+    <value>僅儲存最近的連線檢測結果，不包含原始日誌、位址或帳戶資訊。</value>
+  </data>
+  <data name="DicodeExportSupportLogs" xml:space="preserve">
+    <value>匯出完整支援日誌</value>
+  </data>
+  <data name="DicodeExportSupportLogsHint" xml:space="preserve">
+    <value>包含應用程式日誌與系統資訊，分享前請先檢查。</value>
+  </data>
+  <data name="DicodeExportConnectionReportSaved" xml:space="preserve">
+    <value>連線報告已儲存。</value>
+  </data>
+  <data name="DicodeExportConnectionReportFailed" xml:space="preserve">
+    <value>無法儲存連線報告。</value>
+  </data>
+  <data name="DicodeExportDiagnostics" xml:space="preserve">
+    <value>匯出診斷 ZIP</value>
+  </data>
+  <data name="DicodeRemovedCore" xml:space="preserve">
+    <value>此自訂設定需要已移除的引擎。請匯入 Xray 設定或協定分享連結。</value>
+  </data>
+  <data name="DicodeInterfaceStyle" xml:space="preserve">
+    <value>介面風格</value>
+  </data>
+  <data name="DicodeGlassPromptTitle" xml:space="preserve">
+    <value>要試用液態玻璃 (Beta) 嗎？</value>
+  </data>
+  <data name="DicodeGlassPromptBody" xml:space="preserve">
+    <value>體驗玻璃面板與可隨淺色／深色模式自動調整的背景。您隨時可在「設定」中切換風格。</value>
+  </data>
+  <data name="DicodeGlassTry" xml:space="preserve">
+    <value>試用液態玻璃 (Beta)</value>
+  </data>
+  <data name="DicodeStyleClassic" xml:space="preserve">
+    <value>經典</value>
+  </data>
+  <data name="DicodeStyleGlass" xml:space="preserve">
+    <value>液態玻璃 (Beta)</value>
+  </data>
+  <data name="DicodeAppearanceSaveFailed" xml:space="preserve">
+    <value>無法儲存介面風格。</value>
+  </data>
 </root>
