@@ -341,47 +341,48 @@
     </Style>
     <Style Selector="NumericUpDown"><Setter Property="Background" Value="{DynamicResource DicodeSurfaceElevated}" /><Setter Property="Foreground" Value="{DynamicResource DicodeTextPrimary}" /><Setter Property="BorderBrush" Value="{DynamicResource DicodeBorder}" /><Setter Property="CornerRadius" Value="10" /><Setter Property="MinHeight" Value="40" /></Style>
     <Style Selector="ToggleSwitch"><Setter Property="Foreground" Value="{DynamicResource DicodeTextPrimary}" /><Setter Property="MinHeight" Value="40" /></Style>
-    <Style Selector="CheckBox">
-        <Setter Property="Foreground" Value="{DynamicResource DicodeTextPrimary}" />
-        <Setter Property="MinHeight" Value="42" />
-        <Setter Property="Padding" Value="10,7,12,7" />
-        <Setter Property="VerticalContentAlignment" Value="Center" />
-    </Style>
+    <Style Selector="CheckBox"><Setter Property="Foreground" Value="{DynamicResource DicodeTextPrimary}" /><Setter Property="MinHeight" Value="36" /></Style>
     <Style Selector="Slider"><Setter Property="Foreground" Value="{DynamicResource DicodeAccent}" /></Style>
     <Style Selector="ProgressBar"><Setter Property="Foreground" Value="{DynamicResource DicodeAccent}" /><Setter Property="Background" Value="{DynamicResource DicodeBorder}" /><Setter Property="CornerRadius" Value="3" /></Style>
     <Style Selector="ToggleSwitch:unchecked /template/ Border#SwitchBackgroundBorder"><Setter Property="Background" Value="{DynamicResource DicodeSwitchTrack}" /></Style>
     <Style Selector="ToggleSwitch:checked /template/ Border#SwitchBackgroundBorder"><Setter Property="Background" Value="{DynamicResource DicodeSwitchActive}" /></Style>
     <Style Selector="ToggleSwitch:pointerover /template/ Border#SwitchBackgroundBorder"><Setter Property="BorderBrush" Value="{DynamicResource DicodeAccentOutline}" /></Style>
     <Style Selector="ToggleSwitch:disabled /template/ Border#SwitchBackgroundBorder"><Setter Property="Opacity" Value="0.45" /></Style>
-    <Style Selector="CheckBox /template/ Border#RootBorder">
+    <Style Selector=":is(Window).DicodeGlassControls CheckBox">
+        <Setter Property="Foreground" Value="{DynamicResource DicodeTextPrimary}" />
+        <Setter Property="MinHeight" Value="44" />
+        <Setter Property="Padding" Value="10,7,12,7" />
+        <Setter Property="VerticalContentAlignment" Value="Center" />
+    </Style>
+    <Style Selector=":is(Window).DicodeGlassControls CheckBox /template/ Border#RootBorder">
         <Setter Property="Background" Value="Transparent" />
         <Setter Property="BorderBrush" Value="Transparent" />
         <Setter Property="BorderThickness" Value="1" />
-        <Setter Property="CornerRadius" Value="10" />
+        <Setter Property="CornerRadius" Value="12" />
     </Style>
-    <Style Selector="CheckBox:focus-visible /template/ Border#RootBorder">
+    <Style Selector=":is(Window).DicodeGlassControls CheckBox:focus-visible /template/ Border#RootBorder">
         <Setter Property="BorderBrush" Value="{DynamicResource DicodeAccentOutline}" />
     </Style>
-    <Style Selector="CheckBox /template/ Border#NormalRectangle">
-        <Setter Property="Width" Value="20" />
-        <Setter Property="Height" Value="20" />
-        <Setter Property="CornerRadius" Value="6" />
+    <Style Selector=":is(Window).DicodeGlassControls CheckBox /template/ Border#NormalRectangle">
+        <Setter Property="Width" Value="22" />
+        <Setter Property="Height" Value="22" />
+        <Setter Property="CornerRadius" Value="7" />
         <Setter Property="BorderThickness" Value="1.25" />
         <Setter Property="Background" Value="{DynamicResource DicodeSurface}" />
         <Setter Property="BorderBrush" Value="{DynamicResource DicodeAccentOutline}" />
     </Style>
-    <Style Selector="CheckBox:checked /template/ Border#NormalRectangle">
+    <Style Selector=":is(Window).DicodeGlassControls CheckBox:checked /template/ Border#NormalRectangle">
         <Setter Property="Background" Value="{DynamicResource DicodeSwitchActive}" />
         <Setter Property="BorderBrush" Value="{DynamicResource DicodeAccentOutline}" />
     </Style>
-    <Style Selector="CheckBox:indeterminate /template/ Border#NormalRectangle">
+    <Style Selector=":is(Window).DicodeGlassControls CheckBox:indeterminate /template/ Border#NormalRectangle">
         <Setter Property="Background" Value="{DynamicResource DicodeSwitchActive}" />
         <Setter Property="BorderBrush" Value="{DynamicResource DicodeAccentOutline}" />
     </Style>
-    <Style Selector="CheckBox:checked /template/ PathIcon#CheckGlyph">
+    <Style Selector=":is(Window).DicodeGlassControls CheckBox:checked /template/ PathIcon#CheckGlyph">
         <Setter Property="Data" Value="{StaticResource DicodeGlassCheckGlyph}" />
-        <Setter Property="Width" Value="12" />
-        <Setter Property="Height" Value="12" />
+        <Setter Property="Width" Value="14" />
+        <Setter Property="Height" Value="14" />
         <Setter Property="HorizontalAlignment" Value="Center" />
         <Setter Property="VerticalAlignment" Value="Center" />
         <Setter Property="Foreground" Value="{DynamicResource DicodeControlCheckedGlyph}" />

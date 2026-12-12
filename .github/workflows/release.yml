@@ -438,7 +438,9 @@ jobs:
         export DICODE_KEYSTORE_PATH="$PWD/dicodeping-release.jks"
         chmod +x gradlew
         for attempt in 1 2 3; do
-          if ./gradlew help --no-daemon -PdicodeVersion=5.1.91 >/dev/null; then
+          refresh=""
+          [ "$attempt" -gt 1 ] && refresh="--refresh-dependencies"
+          if ./gradlew help --no-daemon $refresh -PdicodeVersion=5.1.91 >/dev/null; then
             break
           fi
           test "$attempt" -lt 3
@@ -561,7 +563,9 @@ jobs:
         export DICODE_KEYSTORE_PATH="$PWD/dicodeping-release.jks"
         chmod +x gradlew
         for attempt in 1 2 3; do
-          if ./gradlew help --no-daemon -PdicodeAndroid9Release=true -PdicodeVersion=5.1.91 "-PABI_FILTERS=arm64-v8a;armeabi-v7a" >/dev/null; then
+          refresh=""
+          [ "$attempt" -gt 1 ] && refresh="--refresh-dependencies"
+          if ./gradlew help --no-daemon $refresh -PdicodeAndroid9Release=true -PdicodeVersion=5.1.91 "-PABI_FILTERS=arm64-v8a;armeabi-v7a" >/dev/null; then
             break
           fi
           test "$attempt" -lt 3

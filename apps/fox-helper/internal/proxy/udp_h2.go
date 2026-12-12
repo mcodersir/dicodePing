@@ -75,6 +75,7 @@ var (
 	udpH2WriteTimeout = 15 * time.Second
 	// udpH2OpenTimeout bounds waiting for the answer to a CONNECT-UDP.
 	udpH2OpenTimeout = 15 * time.Second
+	udpH2TimingMu    sync.RWMutex
 )
 
 var (
@@ -229,9 +230,12 @@ func newUDPH2Conn(ctx context.Context, conn net.Conn, authority string) (*udpH2C
 		return nil, err
 	}
 	_ = conn.SetDeadline(time.Time{})
+	udpH2TimingMu.RLock()
+	pingEvery, deadAfter, idleClose := udpH2PingEvery, udpH2DeadAfter, udpH2IdleClose
+	udpH2TimingMu.RUnlock()
 	go c.readLoop()
 	go c.writeLoop()
-	go c.keepAlive()
+	go c.keepAlive(pingEvery, deadAfter, idleClose)
 	return c, nil
 }
 
@@ -313,8 +317,8 @@ func (c *udpH2Conn) ended() bool {
 
 // keepAlive PINGs the server so that a connection the network stopped
 // carrying is found, and closes the connection when nothing uses it.
-func (c *udpH2Conn) keepAlive() {
-	ticker := time.NewTicker(udpH2PingEvery)
+func (c *udpH2Conn) keepAlive(pingEvery, deadAfter, idleClose time.Duration) {
+	ticker := time.NewTicker(pingEvery)
 	defer ticker.Stop()
 	for {
 		select {
@@ -322,7 +326,7 @@ func (c *udpH2Conn) keepAlive() {
 			return
 		case <-ticker.C:
 		}
-		if since := time.Since(time.Unix(0, c.lastRead.Load())); since > udpH2DeadAfter && (c.uploading == nil || !c.uploading()) {
+		if since := time.Since(time.Unix(0, c.lastRead.Load())); since > deadAfter && (c.uploading == nil || !c.uploading()) {
 			logx.Debug("upstream UDP connection silent; closing it proxy=%s silent=%s", c.authority, since.Round(time.Second))
 			c.fail(errUDPConnClosed)
 			return
@@ -332,7 +336,7 @@ func (c *udpH2Conn) keepAlive() {
 		quiet := time.Since(c.idleSince)
 		draining := c.draining
 		c.mu.Unlock()
-		if idle && (draining || quiet > udpH2IdleClose) {
+		if idle && (draining || quiet > idleClose) {
 			logx.Debug("upstream UDP connection unused; closing it proxy=%s", c.authority)
 			c.fail(errUDPConnClosed)
 			return
