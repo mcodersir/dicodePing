@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Check a pinned signed Android 9 optimized ARM64 APK; never upload it."""
+"""Check a pinned signed legacy Android (API 24/28) APK; never upload it."""
 import argparse
 import hashlib
 import json
@@ -14,12 +14,14 @@ from verify_elf_alignment import verify_elf
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 CERT = "0a483317ee0bd0e2aea48d2be72c30f206d3cceb3f178ea18ca22a17d6cdfcc0"
-RELEASE_CODES = {"5.1.3": "55100300", "5.1.4": "55100400", "5.1.5": "55100500"}
+RELEASE_CODES = {"5.1.3": "55100300", "5.1.4": "55100400", "5.1.5": "55100500", "5.1.9": "55100900"}
 DEFAULT_VERSION = "5.1.3"  # Preserve the historical preflight invocation.
+SUPPORTED_ABIS = ("arm64-v8a", "armeabi-v7a")
 ABI = "arm64-v8a"
 BASE = f"lib/{ABI}/"
 CORE = {"libgojni.so", "libdicodefox.so", "libhev-socks5-tunnel.so", "libhevsockstun.so"}
 REQUIRED = CORE | {"libmmkv.so"}
+BUNDLED_519 = {"libsingbox.so", "libusque.so", "libaether.so", "liblyrebird.so", "libpsiphon-tunnel-core.so"}
 OPTIONAL = {"libaether.so", "libsingbox.so", "liblyrebird.so", "libpsiphon-tunnel-core.so"}
 
 
@@ -33,9 +35,14 @@ def release_code(version):
     return RELEASE_CODES[version]
 
 
-def verify_filename(apk, version):
+def expected_min_sdk(version):
+    return "24" if version >= "5.1.9" else "28"
+
+
+def verify_filename(apk, version, abi=ABI):
     release_code(version)
-    require(apk.name == f"DicodePing-{version}-android9-optimized-{ABI}.apk",
+    allowed_abis = SUPPORTED_ABIS if version >= "5.1.9" else (ABI,)
+    require(abi in allowed_abis and apk.name == f"DicodePing-{version}-android9-optimized-{abi}.apk",
             "Incorrect Android 9 edition filename")
 
 
@@ -46,7 +53,7 @@ def verify_signer(signer):
             "Android 9 APK does not have exactly one official Android signing identity")
 
 
-def verify_badging(badging, version):
+def verify_badging(badging, version, abi=ABI):
     code = release_code(version)
     lines = [line.strip() for line in badging.splitlines()]
 
@@ -64,55 +71,64 @@ def verify_badging(badging, version):
                  "versionName": identity.get("versionName")} ==
             {"name": "ir.dicode.ping.fdroid", "versionCode": code, "versionName": version},
             "Legacy APK is not a standalone upgrade of DicodePing")
-    require(rows("sdkVersion", "minSdkVersion") in (["sdkVersion:'28'"], ["minSdkVersion:'28'"]),
+    sdk = expected_min_sdk(version)
+    require(rows("sdkVersion", "minSdkVersion") in ([f"sdkVersion:'{sdk}'"], [f"minSdkVersion:'{sdk}'"]),
             "Incorrect legacy package minimum SDK")
     require(rows("targetSdkVersion") == ["targetSdkVersion:'36'"],
             "Incorrect legacy package target SDK")
-    require(rows("native-code") == [f"native-code: '{ABI}'"], "Incorrect legacy APK ABI")
+    require(rows("native-code") == [f"native-code: '{abi}'"], "Incorrect legacy APK ABI")
     require("application-debuggable" not in badging, "Legacy release APK is debuggable")
 
 
-def verify(apk, version=DEFAULT_VERSION):
-    verify_filename(apk, version)
+def verify(apk, version=DEFAULT_VERSION, abi=ABI):
+    verify_filename(apk, version, abi)
+    min_sdk = expected_min_sdk(version)
     sdk_tools = pathlib.Path(os.environ["ANDROID_HOME"]) / "build-tools/37.0.0"
     readelf = pathlib.Path(os.environ["NDK_HOME"]) / "toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-readelf"
     verify_signer(subprocess.check_output(
-        [sdk_tools / "apksigner", "verify", "--min-sdk-version", "28", "--verbose", "--print-certs", apk],
+        [sdk_tools / "apksigner", "verify", "--min-sdk-version", min_sdk, "--verbose", "--print-certs", apk],
         text=True,
     ))
-    verify_badging(subprocess.check_output([sdk_tools / "aapt", "dump", "badging", apk], text=True), version)
+    verify_badging(subprocess.check_output([sdk_tools / "aapt", "dump", "badging", apk], text=True), version, abi)
     subprocess.run([sdk_tools / "zipalign", "-c", "-P", "16", "4", apk], check=True)
 
+    base = f"lib/{abi}/"
+    note_hex = "18" if min_sdk == "24" else "1c"
     with zipfile.ZipFile(apk) as archive, tempfile.TemporaryDirectory() as work:
         native = {n for n in archive.namelist() if n.startswith("lib/") and n.endswith(".so")}
         libs = {n.rsplit("/", 1)[1] for n in native}
-        require(REQUIRED <= libs and not OPTIONAL & libs and all(n.startswith(BASE) for n in native),
-                "Incorrect native engine set for optimized ARM64 package")
+        if version >= "5.1.9":
+            require((REQUIRED | BUNDLED_519) <= libs and all(n.startswith(base) for n in native),
+                    f"Incorrect bundled engine set for legacy {abi} package")
+        else:
+            require(REQUIRED <= libs and not OPTIONAL & libs and all(n.startswith(base) for n in native),
+                    "Incorrect native engine set for optimized ARM64 package")
         require(b"-----BEGIN CERTIFICATE-----" in archive.read("assets/mozilla_roots.pem"),
                 "Fox trust roots are missing")
         for lib in sorted(libs):
-            payload = archive.read(BASE + lib)
-            verify_elf(payload, ABI, BASE + lib)
+            payload = archive.read(base + lib)
+            verify_elf(payload, abi, base + lib)
             if lib in CORE:
                 path = pathlib.Path(work) / lib
                 path.write_bytes(payload)
                 note = subprocess.check_output([readelf, "-n", path], text=True)
-                require(re.search(r"description data: 1c 00 00 00(?: |$)", note),
-                        f"{lib} did not compile for Android API 28")
-        pins = json.loads((ROOT / os.environ.get(
-            "DICODE_GEODATA_PINS", "scripts/geodata-pins-5.0.9.json")).read_text())
+                require(re.search(rf"description data: {note_hex} 00 00 00(?: |$)", note),
+                        f"{lib} did not compile for Android API {min_sdk}")
+        default_pins = "scripts/runtime-pins-5.1.9.json" if version >= "5.1.9" else "scripts/geodata-pins-5.0.9.json"
+        pins = json.loads((ROOT / os.environ.get("DICODE_GEODATA_PINS", default_pins)).read_text())
         for item in pins["android_geodata"]:
             content = archive.read("assets/" + item["name"])
             require(hashlib.sha256(content).hexdigest() == item["sha256"],
                     "Incorrect geodata: " + item["name"])
         for notice in ("LICENSE-FoxyVPN.txt", "LICENSE-ArmanVPN.txt", "LICENSE-Go.txt", "LICENSE-DicodePing.txt"):
             require("assets/fox/" + notice in archive.namelist(), "Missing required Fox license: " + notice)
-    print("PASS signed optimized Android 9 ARM64 APK: identity, alignment and native compatibility")
+    print(f"PASS signed legacy Android (API {min_sdk}) {abi} APK: identity, alignment and native compatibility")
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("apk", type=pathlib.Path)
     parser.add_argument("--version", choices=RELEASE_CODES, default=DEFAULT_VERSION)
+    parser.add_argument("--abi", choices=SUPPORTED_ABIS, default=ABI)
     args = parser.parse_args()
-    verify(args.apk, args.version)
+    verify(args.apk, args.version, args.abi)

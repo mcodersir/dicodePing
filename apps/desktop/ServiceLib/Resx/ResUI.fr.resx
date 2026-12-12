@@ -682,7 +682,7 @@
     <value>Core : paramètres de base</value>
   </data>
   <data name="TbCustomDnsRay" xml:space="preserve">
-    <value>DNS personnalisé v2ray</value>
+    <value>DNS personnalisé proxy</value>
   </data>
   <data name="TbSettingsCoreKcp" xml:space="preserve">
     <value>Core : paramètres KCP</value>
@@ -1486,7 +1486,7 @@
     <value>Activer le modèle de config. complet</value>
   </data>
   <data name="TbRayFullConfigTemplate" xml:space="preserve">
-    <value>Modèle de configuration complet v2ray</value>
+    <value>Modèle de configuration complet proxy</value>
   </data>
   <data name="TbRayFullConfigTemplateDesc" xml:space="preserve">
     <value>Ajoute seulement la config sortante, routing.balancers et routing.rules.outboundTag. Voir la doc.</value>

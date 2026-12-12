@@ -682,7 +682,7 @@
     <value>Core: pengaturan dasar</value>
   </data>
   <data name="TbCustomDnsRay" xml:space="preserve">
-    <value>DNS kustom V2ray</value>
+    <value>DNS kustom proxy</value>
   </data>
   <data name="TbSettingsCoreKcp" xml:space="preserve">
     <value>Core: pengaturan KCP</value>
@@ -1489,7 +1489,7 @@
     <value>Aktifkan template konfigurasi lengkap</value>
   </data>
   <data name="TbRayFullConfigTemplate" xml:space="preserve">
-    <value>Template konfigurasi lengkap v2ray</value>
+    <value>Template konfigurasi lengkap proxy</value>
   </data>
   <data name="TbRayFullConfigTemplateDesc" xml:space="preserve">
     <value>Hanya menambahkan konfigurasi Outbound, routing.balancers, dan routing.rules.outboundTag. Klik untuk melihat dokumentasi</value>

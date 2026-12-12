@@ -9,6 +9,7 @@ public class CoreInfo
     public string? Url { get; set; }
     public string? ReleaseApiUrl { get; set; }
     public string? DownloadUrlWin64 { get; set; }
+    public string? DownloadUrlWin32 { get; set; }
     public string? DownloadUrlWinArm64 { get; set; }
     public string? DownloadUrlLinux64 { get; set; }
     public string? DownloadUrlLinuxArm64 { get; set; }
@@ -16,6 +17,7 @@ public class CoreInfo
     public string? DownloadUrlLinuxLoong64 { get; set; }
     public string? DownloadUrlOSX64 { get; set; }
     public string? DownloadUrlOSXArm64 { get; set; }
+    public string? PinnedVersion { get; set; }
     public SemanticVersion? LockedMaxVersion { get; set; }
     public string? Match { get; set; }
     public string? VersionArg { get; set; }

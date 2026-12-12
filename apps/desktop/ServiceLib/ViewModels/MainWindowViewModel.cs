@@ -812,7 +812,7 @@ public partial class MainWindowViewModel : MyReactiveObject
         var intentVersion = Interlocked.Increment(ref _connectionIntentVersion);
         await ProfilesViewModel.StopDiagnosticsAsync();
         if (!_connectionDesired || intentVersion != Interlocked.Read(ref _connectionIntentVersion)) return;
-        _config.TunModeItem.EnableTun = true;
+        _config.TunModeItem.EnableTun = !_config.TunModeItem.UseSystemProxyMode;
         await ConfigHandler.SaveConfig(_config);
         if (!_connectionDesired || intentVersion != Interlocked.Read(ref _connectionIntentVersion)) return;
         await Reload(forceStart: true);

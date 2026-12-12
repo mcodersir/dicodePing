@@ -15,14 +15,22 @@ public static class EntryHopService
         NetworkInterface.GetAllNetworkInterfaces().Where(x => x.OperationalStatus == OperationalStatus.Up)
             .Select(x => x.Id + ":" + string.Join(",", x.GetIPProperties().GatewayAddresses.Select(g => g.Address))).Order()))));
 
-    public static IReadOnlyList<string> Candidates(EntryHopItem item) => item.Kind switch
+    public static IReadOnlyList<string> Candidates(EntryHopItem item)
     {
-        "external" => ["external"],
-        "psiphon" => ["psiphon-auto"],
-        "aether-psiphon" => ["masque-h3", "masque-h2", "wireguard"],
-        "aether-tor" => ["masque-h3", "masque-h2", "wireguard"],
-        _ => ["masque-h3", "masque-h2", "wireguard", "gool-classic", "gool-masque-h3", "gool-masque-h2", "mim-h3", "mim-h2"],
-    };
+        var list = (item.Kind switch
+        {
+            "external" => new[] { "external" },
+            "usque" => new[] { "masque-h3", "masque-h2", "l4-masque-h3", "l4-masque-h2" },
+            "psiphon" => new[] { "psiphon-auto" },
+            "aether-psiphon" => new[] { "masque-h3", "masque-h2", "wireguard" },
+            "aether-tor" => new[] { "masque-h3", "masque-h2", "wireguard" },
+            _ => new[] { "masque-h3", "masque-h2", "wireguard", "gool-classic", "gool-masque-h3", "gool-masque-h2", "mim-h3", "mim-h2" },
+        }).ToList();
+
+        if (!string.IsNullOrEmpty(item.TransportPreference) && item.TransportPreference != "auto" && list.Remove(item.TransportPreference))
+            list.Insert(0, item.TransportPreference);
+        return list;
+    }
 
     public static async Task EnsureReadyAsync(CoreConfigContext context, CancellationToken token = default)
     {
@@ -38,7 +46,7 @@ public static class EntryHopService
             var item = config.EntryHopItem;
             if (item.Port is < 1024 or > 65535) throw new InvalidOperationException("Invalid local proxy port");
             var network = NetworkKey();
-            var key = $"{item.Kind}:{item.Port}:{network}";
+            var key = $"{item.Kind}:{item.Port}:{item.TransportPreference}:{item.ScanMode}:{item.ObfuscationMode}:{item.PsiphonMode}:{item.MasqueSni}:{network}";
             if (!rescan && key == _activeKey && _process is { HasExited: false }) return;
             await StopProcessAsync();
             if (item.Kind == "external")
@@ -118,6 +126,11 @@ public static class EntryHopService
 
     private static async Task StartAsync(EntryHopItem item, string transport)
     {
+        if (item.Kind == "usque")
+        {
+            await StartUsqueAsync(item, transport);
+            return;
+        }
         var directory = Utils.GetBinPath("", "aether");
         var binary = Path.Combine(directory, Utils.GetExeName("aether"));
         if (!OperatingSystem.IsWindows())
@@ -135,6 +148,21 @@ public static class EntryHopService
         };
         if (item.Kind == "aether-psiphon") { args += " --psiphon"; listener = "--psiphon-bind"; }
         if (item.Kind == "aether-tor") args += " --tor";
+        if (item.Kind is "psiphon" or "aether-psiphon" && item.PsiphonMode is "direct" or "cdn")
+            args += $" --psiphon-mode {item.PsiphonMode}";
+        if (transport.StartsWith("masque", StringComparison.Ordinal) || transport.Contains("-masque-", StringComparison.Ordinal) || transport.StartsWith("mim-", StringComparison.Ordinal))
+        {
+            var sni = string.IsNullOrWhiteSpace(item.MasqueSni) ? "chatgpt.com" : item.MasqueSni.Trim();
+            args += $" --masque-sni {sni.AppendQuotes()}";
+        }
+        if (item.ScanMode is "fast" or "balanced" or "deep")
+            args += $" --scan {item.ScanMode}";
+        if (item.ObfuscationMode is "noize" or "noize+ech")
+            args += " --noize";
+        if (item.ObfuscationMode is "fragment")
+            args += " --fragment";
+        if (item.ObfuscationMode is "ech" or "noize+ech")
+            args += " --ech --ech-dns udp://1.1.1.1 --ech-domain cloudflare-ech.com";
         var psiphon = Path.Combine(directory, "pt", Utils.GetExeName("psiphon-tunnel-core"));
         if (File.Exists(psiphon)) args += " --psiphon-bin " + psiphon.AppendQuotes();
         args += " --turbo -4 --quick-reconnect";
@@ -146,6 +174,62 @@ public static class EntryHopService
         };
         _process = new ProcessService(binary, args, directory, true, false, environment,
             (_, line) => { Logging.SaveLog("Entry hop: " + line); return Task.CompletedTask; });
+        _process.Exited += exitCode => { if (!_stopping && _activeKey.IsNotEmpty()) { _activeKey = ""; if (Failed is { } failed) _ = failed(); } };
+        await _process.StartAsync();
+    }
+
+    private static async Task StartUsqueAsync(EntryHopItem item, string transport)
+    {
+        var directory = Utils.GetBinPath("", "usque");
+        var binary = Path.Combine(directory, Utils.GetExeName("usque"));
+        if (!OperatingSystem.IsWindows() && File.Exists(binary))
+            Utils.SetUnixFileMode(binary);
+        if (!File.Exists(binary))
+            throw new FileNotFoundException(ResUI.DicodeEntryFailed, binary);
+
+        var configPath = Utils.GetConfigPath("usque-identity.json");
+        var environment = new Dictionary<string, string>
+        {
+            ["HTTP_PROXY"] = "", ["HTTPS_PROXY"] = "", ["ALL_PROXY"] = "",
+            ["http_proxy"] = "", ["https_proxy"] = "", ["all_proxy"] = "", ["NO_PROXY"] = "*", ["no_proxy"] = "*",
+        };
+        if (!File.Exists(configPath))
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(configPath)!);
+            using var reg = new Process
+            {
+                StartInfo = new ProcessStartInfo(binary, $"-c {configPath.AppendQuotes()} register -n DicodePing")
+                {
+                    WorkingDirectory = directory,
+                    UseShellExecute = false,
+                    CreateNoWindow = true,
+                    RedirectStandardOutput = true,
+                    RedirectStandardError = true,
+                },
+            };
+            foreach (var pair in environment)
+                reg.StartInfo.Environment[pair.Key] = pair.Value;
+            reg.Start();
+            using var regCts = new CancellationTokenSource(TimeSpan.FromSeconds(25));
+            await reg.WaitForExitAsync(regCts.Token);
+            if (reg.ExitCode != 0 || !File.Exists(configPath))
+                throw new InvalidOperationException("Usque WARP registration failed.");
+        }
+
+        var isL4 = transport.StartsWith("l4-", StringComparison.Ordinal);
+        var args = $"-c {configPath.AppendQuotes()} {(isL4 ? "l4-socks" : "socks")} -b 127.0.0.1 -p {item.Port}";
+        if (!isL4)
+        {
+            args += " --always-reconnect";
+            if (transport.EndsWith("-h2", StringComparison.Ordinal))
+                args += " --http2";
+            var sni = string.IsNullOrWhiteSpace(item.MasqueSni) ? "" : item.MasqueSni.Trim();
+            if (!string.IsNullOrEmpty(sni))
+                args += $" --sni-address {sni.AppendQuotes()}";
+        }
+
+        _process = new ProcessService(binary, args, directory, true, false, environment,
+            (_, line) => { Logging.SaveLog("Entry hop (usque): " + line); return Task.CompletedTask; });
         _process.Exited += exitCode => { if (!_stopping && _activeKey.IsNotEmpty()) { _activeKey = ""; if (Failed is { } failed) _ = failed(); } };
         await _process.StartAsync();
     }

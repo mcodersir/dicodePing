@@ -92,7 +92,7 @@ public partial class CoreConfigV2rayService
                 // PattN: respect the user's Route Only setting in TUN mode (upstream forces true)
                 // tunInbound.sniffing.routeOnly = true;
 
-                if (context.IsWindows && _config.TunModeItem.StrictRoute == true)
+                if (context.IsWindows)
                 {
                     tunInbound.settings.autoSystemWfpBlockLeak = ["dns", "misconfigtun"];
                 }

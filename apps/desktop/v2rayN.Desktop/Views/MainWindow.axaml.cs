@@ -1,5 +1,6 @@
 using Avalonia.Controls.Notifications;
 using DialogHostAvalonia;
+using ServiceLib.Services;
 using v2rayN.Desktop.Base;
 using v2rayN.Desktop.Common;
 using v2rayN.Desktop.Manager;
@@ -107,7 +108,14 @@ public partial class MainWindow : WindowBase<MainWindowViewModel>
         _config = AppManager.Instance.Config;
         _connectionModules = new ConnectionModulesView(_config, simpleAutoCheck, simpleAutoCheckDetails);
         modulesHost.Content = _connectionModules;
-        _manager = new WindowNotificationManager(TopLevel.GetTopLevel(this)) { MaxItems = 3, Position = NotificationPosition.TopRight };
+        _manager = new WindowNotificationManager(TopLevel.GetTopLevel(this))
+        {
+            MaxItems = 3,
+            Position = NotificationPosition.TopRight,
+            FlowDirection = FlowDirection.LeftToRight,
+            Margin = new Avalonia.Thickness(16, 46, 16, 16),
+            ClipToBounds = true,
+        };
 
         KeyDown += MainWindow_KeyDown;
         Closed += (_, _) => _startupCts?.Cancel();
@@ -215,6 +223,18 @@ public partial class MainWindow : WindowBase<MainWindowViewModel>
               .ObserveOn(RxSchedulers.MainThreadScheduler)
               .Subscribe(Shutdown)
               .DisposeWith(disposables);
+
+            AppEvents.OpenCoreUpdatesInModulesRequested
+              .AsObservable()
+              .ObserveOn(RxSchedulers.MainThreadScheduler)
+              .Subscribe(async _ => await OpenCoreUpdatesInModulesAsync())
+              .DisposeWith(disposables);
+
+            AppEvents.CoreUpdatesAvailableNotified
+              .AsObservable()
+              .ObserveOn(RxSchedulers.MainThreadScheduler)
+              .Subscribe(async names => await ShowCoreUpdateAvailableModalAsync(names))
+              .DisposeWith(disposables);
         });
 
         if (Utils.IsWindows())
@@ -238,6 +258,12 @@ public partial class MainWindow : WindowBase<MainWindowViewModel>
         {
             WindowState = WindowState.Minimized;
         }
+
+        Opened += async (_, _) =>
+        {
+            if (!_config.UiItem.AutoHideStartup && !Design.IsDesignMode)
+                await WhatsNewWindow.ShowIfNeededAsync(this, _config);
+        };
 
     }
 
@@ -315,7 +341,10 @@ public partial class MainWindow : WindowBase<MainWindowViewModel>
             NoticeSeverity.Error => NotificationType.Error,
             _ => NotificationType.Information,
         };
-        var width = Math.Clamp(Bounds.Width - 48, 180, 350);
+        var hostWidth = double.IsFinite(Bounds.Width) && Bounds.Width > 0
+            ? Bounds.Width
+            : (double.IsFinite(Width) && Width > 0 ? Width : 600);
+        var width = Math.Clamp(hostWidth - 48, 180, 340);
         _manager?.Show(GlassNoticeContent.Create(notice.Content, type, width, FlowDirection), type,
             TimeSpan.FromSeconds(type is NotificationType.Error or NotificationType.Warning ? 8 : 5),
             null, null, null);
@@ -346,18 +375,25 @@ public partial class MainWindow : WindowBase<MainWindowViewModel>
             return;
         }
 
-        Logging.SaveLog("OnClosing -> " + e.CloseReason.ToString());
-
-        switch (e.CloseReason)
+        try
         {
-            case WindowCloseReason.OwnerWindowClosing or WindowCloseReason.WindowClosing:
-                e.Cancel = true;
-                ShowHideWindow(false);
-                break;
+            Logging.SaveLog("OnClosing -> " + e.CloseReason.ToString());
 
-            case WindowCloseReason.ApplicationShutdown or WindowCloseReason.OSShutdown:
-                await AppManager.Instance.AppExitAsync(false);
-                break;
+            switch (e.CloseReason)
+            {
+                case WindowCloseReason.OwnerWindowClosing or WindowCloseReason.WindowClosing:
+                    e.Cancel = true;
+                    ShowHideWindow(false);
+                    break;
+
+                case WindowCloseReason.ApplicationShutdown or WindowCloseReason.OSShutdown:
+                    await AppManager.Instance.AppExitAsync(false);
+                    break;
+            }
+        }
+        catch (Exception ex)
+        {
+            Logging.SaveLog("OnClosing", ex);
         }
 
         base.OnClosing(e);
@@ -416,24 +452,74 @@ public partial class MainWindow : WindowBase<MainWindowViewModel>
         ShowHideWindow(true);
     }
 
+    private bool _coreUpdateModalShown;
+
     internal async Task PromptStartupUpdateAsync()
     {
         try
         {
             var service = new ServiceLib.Services.UpdateService(_config, (_, _) => Task.CompletedTask);
             var release = await service.CheckHasUpdateOnly(ECoreType.v2rayN, false);
-            if (!release.Success || !IsVisible)
+            if (release.Success && IsVisible)
+            {
+                var message = FoxUi.T(
+                    $"نسخهٔ {release.Version} آمادهٔ دریافت است. صفحهٔ بروزرسانی باز شود؟",
+                    $"Version {release.Version} is ready to download. Open the update page?");
+                if (await UI.ShowYesNo(message) == ButtonResult.Yes && IsVisible)
+                {
+                    MenuCheckUpdate_Click(this, new RoutedEventArgs());
+                    return;
+                }
+            }
+
+            if (!IsVisible || _coreUpdateModalShown)
                 return;
 
-            var message = FoxUi.T(
-                $"نسخهٔ {release.Version} آمادهٔ دریافت است. صفحهٔ بروزرسانی باز شود؟",
-                $"Version {release.Version} is ready to download. Open the update page?");
-            if (await UI.ShowYesNo(message) == ButtonResult.Yes && IsVisible)
-                MenuCheckUpdate_Click(this, new RoutedEventArgs());
+            var store = new CoreStoreUpdateService();
+            var items = await store.InspectAllAsync(_config, checkRemote: true, _config.CheckUpdateItem.CheckPreReleaseUpdate, CancellationToken.None);
+            var updates = items
+                .Where(x => x.State == CoreStoreState.UpdateAvailable)
+                .Select(x => FoxUi.T($"{x.TitleFa} ({x.InstalledVersion} ← {x.LatestVersion})", $"{x.TitleEn} ({x.InstalledVersion} → {x.LatestVersion})"))
+                .ToList();
+            if (updates.Count > 0 && IsVisible)
+            {
+                await ShowCoreUpdateAvailableModalAsync(updates);
+            }
         }
         catch (Exception ex)
         {
             Logging.SaveLog("Startup release check failed", ex);
+        }
+    }
+
+    private async Task ShowCoreUpdateAvailableModalAsync(IReadOnlyList<string> updates)
+    {
+        if (_coreUpdateModalShown || updates.Count == 0 || !IsVisible)
+            return;
+        _coreUpdateModalShown = true;
+
+        var list = string.Join("\n• ", updates);
+        var message = FoxUi.T(
+            $"بروزرسانی مستقل برای این هسته‌ها و قوانین بدون نیاز به دانلود دوبارهٔ کل برنامه آماده است:\n• {list}\n\nبه بخش بروزرسانی هسته‌ها در ماژول‌ها برویم؟",
+            $"Independent updates are available without redownloading the whole app:\n• {list}\n\nOpen Core Updates inside Modules?");
+
+        if (await UI.ShowYesNo(message) == ButtonResult.Yes && IsVisible)
+        {
+            await OpenCoreUpdatesInModulesAsync();
+        }
+    }
+
+    private async Task OpenCoreUpdatesInModulesAsync()
+    {
+        if (DialogHost.IsDialogOpen(null))
+        {
+            DialogHost.Close(null);
+        }
+        navModules.IsChecked = true;
+        ShowPage("modules");
+        if (_connectionModules is { } modules)
+        {
+            await modules.OpenCoreUpdatesSectionAsync();
         }
     }
 

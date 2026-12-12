@@ -13,9 +13,25 @@ public partial class CheckUpdateViewModel : MyReactiveObject
     public BulkObservableCollection<CheckUpdateModel> CheckUpdateModels { get; } = [];
     public ReactiveCommand<RxVoid, RxVoid> CheckUpdateCmd { get; }
     public ReactiveCommand<RxVoid, RxVoid> CheckOnlyCmd { get; }
+    public ReactiveCommand<RxVoid, RxVoid> GuidedAppNextCmd { get; }
+    public ReactiveCommand<RxVoid, RxVoid> GuidedAppRetryCmd { get; }
+    public ReactiveCommand<RxVoid, RxVoid> OpenCoreUpdatesCmd { get; }
     [Reactive] public partial bool EnableCheckPreReleaseUpdate { get; set; }
     [Reactive] public partial bool IsUpdating { get; set; }
     [Reactive] public partial string RunStatus { get; set; }
+
+    [Reactive] public partial int GuidedAppStep { get; set; }
+    [Reactive] public partial bool IsGuidedAppBusy { get; set; }
+    [Reactive] public partial bool HasGuidedAppUpdate { get; set; }
+    [Reactive] public partial bool CanRetryGuidedApp { get; set; }
+    [Reactive] public partial string GuidedAppSummary { get; set; }
+    [Reactive] public partial string GuidedAppNotes { get; set; }
+    [Reactive] public partial string GuidedAppPackage { get; set; }
+    [Reactive] public partial double GuidedAppPercent { get; set; }
+    [Reactive] public partial string GuidedAppProgressText { get; set; }
+
+    private AppReleaseStepInfo? _guidedRelease;
+    private string? _guidedPackageFile;
 
     public CheckUpdateViewModel()
     {
@@ -24,9 +40,23 @@ public partial class CheckUpdateViewModel : MyReactiveObject
         var canRun = this.WhenAnyValue(x => x.IsUpdating).Select(busy => !busy);
         CheckUpdateCmd = ReactiveCommand.CreateFromTask(() => RunAsync(install: true), canRun);
         CheckOnlyCmd = ReactiveCommand.CreateFromTask(() => RunAsync(install: false), canRun);
+        var canGuided = this.WhenAnyValue(x => x.IsGuidedAppBusy, x => x.IsUpdating, (g, u) => !g && !u);
+        GuidedAppNextCmd = ReactiveCommand.CreateFromTask(RunGuidedStepAsync, canGuided);
+        GuidedAppRetryCmd = ReactiveCommand.CreateFromTask(CheckGuidedVersionAsync, canGuided);
+        OpenCoreUpdatesCmd = ReactiveCommand.Create(() =>
+        {
+            AppEvents.OpenCoreUpdatesInModulesRequested.Publish(RxVoid.Default);
+        });
 
         EnableCheckPreReleaseUpdate = _config.CheckUpdateItem.CheckPreReleaseUpdate;
         RunStatus = T("موارد دلخواه را انتخاب کنید. بررسی، چیزی نصب نمی‌کند.", "Select components. Check only does not install anything.");
+        GuidedAppStep = 1;
+        GuidedAppSummary = T(
+            $"نسخهٔ فعلی: {Utils.GetVersionInfo()} · برای بررسی نسخهٔ جدید آماده است.",
+            $"Current version: {Utils.GetVersionInfo()} · Ready to check for updates.");
+        GuidedAppNotes = string.Empty;
+        GuidedAppPackage = string.Empty;
+        GuidedAppProgressText = string.Empty;
         this.WhenAnyValue(x => x.EnableCheckPreReleaseUpdate)
             .Skip(1).Subscribe(value => { _ = SaveUpdatePreferences(); });
         RefreshCheckUpdateItems();
@@ -413,6 +443,161 @@ public partial class CheckUpdateViewModel : MyReactiveObject
     private static string DisplayCoreName(ECoreType coreType) => coreType == ECoreType.v2rayN
         ? Global.AppName
         : coreType.ToString();
+
+    private async Task RunGuidedStepAsync()
+    {
+        switch (GuidedAppStep)
+        {
+            case 2 when HasGuidedAppUpdate && _guidedRelease is not null:
+                await DownloadGuidedAppPackageAsync();
+                break;
+            case 4 when !string.IsNullOrWhiteSpace(_guidedPackageFile) && File.Exists(_guidedPackageFile):
+                await InstallGuidedAppPackageAsync();
+                break;
+            default:
+                await CheckGuidedVersionAsync();
+                break;
+        }
+    }
+
+    private async Task CheckGuidedVersionAsync()
+    {
+        if (!_operationGate.Wait(0)) return;
+        IsGuidedAppBusy = true;
+        CanRetryGuidedApp = false;
+        GuidedAppStep = 1;
+        GuidedAppPercent = 0;
+        GuidedAppProgressText = T("در حال بررسی آخرین نسخه…", "Checking latest release…");
+        try
+        {
+            var service = new CoreStoreUpdateService();
+            var info = await service.FetchAppReleaseStepAsync(_config, EnableCheckPreReleaseUpdate, CancellationToken.None);
+            _guidedRelease = info;
+            GuidedAppPackage = info.PlatformPackageName;
+            if (info.LatestVersion is null)
+            {
+                HasGuidedAppUpdate = false;
+                CanRetryGuidedApp = true;
+                GuidedAppSummary = T("بررسی نسخهٔ جدید انجام نشد. اتصال اینترنت را بررسی کنید.", "Could not check the latest release. Check your connection.");
+                GuidedAppNotes = string.Empty;
+                GuidedAppProgressText = string.Empty;
+                return;
+            }
+
+            if (!info.HasUpdate)
+            {
+                HasGuidedAppUpdate = false;
+                GuidedAppStep = 1;
+                GuidedAppSummary = T(
+                    $"برنامه به‌روز است (نسخهٔ {info.CurrentVersion}).",
+                    $"You are on the latest version ({info.CurrentVersion}).");
+                GuidedAppNotes = string.IsNullOrWhiteSpace(info.ReleaseNotes)
+                    ? T("تغییراتی ثبت نشده است.", "No release notes available.")
+                    : info.ReleaseNotes;
+                GuidedAppProgressText = string.Empty;
+                return;
+            }
+
+            HasGuidedAppUpdate = true;
+            GuidedAppStep = 2;
+            GuidedAppSummary = T(
+                $"نسخهٔ جدید {info.LatestVersion} موجود است (فعلی: {info.CurrentVersion}).",
+                $"Version {info.LatestVersion} is available (installed: {info.CurrentVersion}).");
+            GuidedAppNotes = string.IsNullOrWhiteSpace(info.ReleaseNotes)
+                ? T("نسخهٔ تازه آمادهٔ دریافت و راستی‌آزمایی است.", "New release is ready to download and verify.")
+                : info.ReleaseNotes;
+            GuidedAppProgressText = string.Empty;
+        }
+        catch (Exception ex)
+        {
+            Logging.SaveLog(_tag, ex);
+            CanRetryGuidedApp = true;
+            GuidedAppSummary = T("خطا در بررسی نسخه. دوباره تلاش کنید.", "Failed to check release. Try again.");
+            GuidedAppProgressText = FailureIfEmpty(ex.Message);
+        }
+        finally
+        {
+            IsGuidedAppBusy = false;
+            _operationGate.Release();
+        }
+    }
+
+    private async Task DownloadGuidedAppPackageAsync()
+    {
+        if (_guidedRelease is null || !_operationGate.Wait(0)) return;
+        IsGuidedAppBusy = true;
+        CanRetryGuidedApp = false;
+        GuidedAppStep = 3;
+        GuidedAppPercent = 0;
+        GuidedAppProgressText = T("در حال دریافت بستهٔ به‌روزرسانی…", "Downloading update package…");
+        var destination = Utils.GetTempPath($"app-update-{Guid.NewGuid():N}.zip");
+        try
+        {
+            var service = new CoreStoreUpdateService();
+            await service.DownloadAppUpdatePackageAsync(_config, _guidedRelease, destination,
+                new Progress<CoreStoreProgress>(p =>
+                {
+                    RxSchedulers.MainThreadScheduler.Schedule(() =>
+                    {
+                        GuidedAppPercent = p.Percent;
+                        GuidedAppProgressText = p.Verifying
+                            ? T("در حال راستی‌آزمایی SHA-256…", "Verifying SHA-256 checksum…")
+                            : p.Detail;
+                    });
+                }), CancellationToken.None);
+
+            _guidedPackageFile = destination;
+            GuidedAppStep = 4;
+            GuidedAppPercent = 100;
+            GuidedAppSummary = T(
+                "بسته دریافت و با SHA-256 راستی‌آزمایی شد. آمادهٔ نصب و راه‌اندازی مجدد است.",
+                "Package downloaded and SHA-256 verified. Ready to install and restart.");
+            GuidedAppProgressText = T("راستی‌آزمایی کامل شد.", "Verification complete.");
+        }
+        catch (Exception ex)
+        {
+            Logging.SaveLog(_tag, ex);
+            try { if (File.Exists(destination)) File.Delete(destination); } catch { }
+            CanRetryGuidedApp = true;
+            GuidedAppStep = 2;
+            GuidedAppSummary = T("دریافت یا راستی‌آزمایی بسته کامل نشد. می‌توانید دوباره تلاش کنید یا دانلود رسمی را باز کنید.",
+                "Download or verification failed. Retry or use Official downloads.");
+            GuidedAppProgressText = FailureIfEmpty(ex.Message);
+        }
+        finally
+        {
+            IsGuidedAppBusy = false;
+            _operationGate.Release();
+        }
+    }
+
+    private async Task InstallGuidedAppPackageAsync()
+    {
+        if (string.IsNullOrWhiteSpace(_guidedPackageFile) || !File.Exists(_guidedPackageFile))
+        {
+            CanRetryGuidedApp = true;
+            return;
+        }
+        if (!CoreInfoManager.Instance.IsCheckUpdateSupported(_v2rayN) || !Utils.UpgradeAppExists(out var upgradeFileName))
+        {
+            GuidedAppSummary = T(
+                "نصب خودکار برای این بستهٔ نصبی در دسترس نیست؛ فایل از پوشهٔ دانلود یا صفحهٔ انتشار قابل اجراست.",
+                "In-app installer is unavailable for this package format; use Official downloads.");
+            return;
+        }
+
+        var id = ProcUtils.ProcessStart(upgradeFileName, Utils.UrlEncode(_guidedPackageFile), Utils.StartupPath());
+        if (id > 0)
+        {
+            await AppManager.Instance.AppExitAsync(true);
+        }
+        else
+        {
+            CanRetryGuidedApp = true;
+            GuidedAppSummary = T("اجرای نصب‌کننده ناموفق بود. از دانلود رسمی استفاده کنید.",
+                "Could not launch the installer. Use Official downloads instead.");
+        }
+    }
 
     public async Task UpdateViewResult(CheckUpdateModel model)
     {

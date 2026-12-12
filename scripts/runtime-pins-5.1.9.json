@@ -1,0 +1,210 @@
+{
+  "xray": "v26.12.8",
+  "android": "v26.12.8",
+  "aether": "v2.4.0",
+  "assets": {
+    "Xray-linux-64.zip": "b1f477ae5755a8bf7ba1a2b67f356892da85daf7422822803de5ed24ccb50c21",
+    "Xray-macos-64.zip": "2a0dce2b5bdd4e8c688c69f3614d2a131ff327380bfa35b94c2f381671ad6485",
+    "Xray-macos-arm64-v8a.zip": "31f28d98ec0f2172bfc6312a9a5f7a29d4a9acf8b17e01f298c6f33859c7193f",
+    "Xray-windows-64.zip": "c0d2d605b91e4b1ce0c88416303e8725e7bc36caf7309ca23a5ab8ced4e5f639",
+    "aether-android-arm64.tar.gz": "02f1a1d673cf2f3e5592c90ce7ef4d6f03e218d41a333bdd175e0da92ce2073c",
+    "aether-android-armv7.tar.gz": "13a170d175eab5a64d69c6fa3c174430754f01171d616a00eba0b3598315da1d",
+    "aether-android-x86_64.tar.gz": "b8d18baf6b1efe120d04109f819d08ca822c1fafeb3d61297b0e035cf095ae07",
+    "aether-linux-x86_64.tar.gz": "975e4efd46613ad51b7c62b2f5a73fc34fd9661cc15ed273ab816341bfcc2fd1",
+    "aether-macos-arm64.tar.gz": "27e30c492d98a94a1c556dcd673412d0bc8fbbb7ae2b93d209ab8d8c8ba33ef6",
+    "aether-macos-x86_64.tar.gz": "a865832ed4d6a50e3e53f6157dd6219e33ac3e34e747a90a14f11f81be9a9da2",
+    "aether-windows-x86_64.zip": "21b1444628d37121e873878e2eddd7932215418af1a2a12470caee5809026f1a",
+    "Xray-windows-32.zip": "3cefa4b4e6c85ce888e8b0a4a1f2394359b34b8c43adb992a16b4c8da3522070"
+  },
+  "fox": {
+    "version": "5.1.9",
+    "source": "apps/fox-helper",
+    "go": "1.27.3",
+    "protocol_reference": "armanlife/arman-vpn-client v1.0.24 (GPL-3.0)",
+    "reference_commit": "dbceb19e266d6e771a42dd1f144bc6d3a4e39dcc",
+    "control_plane_reference": {
+      "repository": "Vauth/FoxyVPN",
+      "tag": "v2.0.4",
+      "commit": "48ffd4693de9071eb3e313c002f2048521c4a75b",
+      "config_repository": "Vauth/FoxyConfig",
+      "config_version": 9
+    }
+  },
+  "android_build": {
+    "source_commit": "a274c105d2cdd0155780754c7242b5072a2aaf46",
+    "health_patch_sha256": "f29412c74981f01aaef72153545cf101261c7b2ec06dd70c9c3381dce9879b76",
+    "xray_commit": "6de03d0cd7fd487ba9744d0e6cb8ead686a0e7ca"
+  },
+  "hev": {
+    "version": "2.20.0",
+    "source_commit": "75dbc1e9ace6c70d3d1b94df7c283efe1de7effc"
+  },
+  "android_geodata": [
+    {
+      "name": "geoip.dat",
+      "url": "https://github.com/FDeghy/Iran-v2ray-rules/releases/download/202612112118/geoip.dat",
+      "sha256": "26f809024acf3cd529095761e73e1357a40e76e6cc3c0cba57fd181cad042ce3"
+    },
+    {
+      "name": "geosite.dat",
+      "url": "https://github.com/FDeghy/Iran-v2ray-rules/releases/download/202612112118/geosite.dat",
+      "sha256": "6f7a5ff4e09059edab16bc54072011b637a2082c0fe28a12ef6b714dcbc97733"
+    },
+    {
+      "name": "geoip-only-cn-private.dat",
+      "url": "https://github.com/Loyalsoldier/geoip/releases/download/202612111518/geoip-only-cn-private.dat",
+      "sha256": "e0c0f181e5ecea6e9d8cdf35ed555d30ee0da1d80502e5ee69c89c814d5b9da5"
+    }
+  ],
+  "mihomo": "v1.19.34",
+  "reference_sources": {
+    "android": {
+      "tag": "2.4.5-P81",
+      "commit": "a9833ac19c63eecad94b9bac9ae2d95451f802e4"
+    },
+    "desktop": {
+      "tag": "8.0.3-P48",
+      "commit": "13214cf0e256453dcafc86f96fa9ad53054c429a"
+    }
+  },
+  "android_transport_sources": {
+    "lyrebird": {
+      "module": "gitlab.torproject.org/tpo/anti-censorship/pluggable-transports/lyrebird",
+      "version": "v0.0.0-20260312101154-fc105a03c0e0",
+      "commit": "fc105a03c0e0acc2479301c361c012ffed359c43",
+      "zip_sha256": "e460a90a67c8831d5e8f70b652b39cba0bc05190412c7034bbb8c90fb1b9baff",
+      "go": "go1.27.3"
+    },
+    "psiphon": {
+      "repository": "https://github.com/CluvexStudio/psiphon-tunnel-core.git",
+      "commit": "83aa73b9b982e7421e00117f5b0c5aceb5dda452",
+      "go": "go1.26.10"
+    }
+  },
+  "mihomo_version": "v1.19.34",
+  "mihomo_assets": {
+    "win-x64": {
+      "name": "mihomo-windows-amd64-v1-v1.19.34.zip",
+      "url": "https://github.com/MetaCubeX/mihomo/releases/download/v1.19.34/mihomo-windows-amd64-v1-v1.19.34.zip",
+      "sha256": "703e325bfeee582f874b06d054eaae55ab7c194645d1835411685aafa85da5ea"
+    },
+    "linux-x64": {
+      "name": "mihomo-linux-amd64-v1-v1.19.34.gz",
+      "url": "https://github.com/MetaCubeX/mihomo/releases/download/v1.19.34/mihomo-linux-amd64-v1-v1.19.34.gz",
+      "sha256": "0c07340a01408d033dda4088ea2a4c1e4d82aeed7b2f84f7c046e93b6ff3290c"
+    },
+    "osx-x64": {
+      "name": "mihomo-darwin-amd64-v1-v1.19.34.gz",
+      "url": "https://github.com/MetaCubeX/mihomo/releases/download/v1.19.34/mihomo-darwin-amd64-v1-v1.19.34.gz",
+      "sha256": "84af3a9ffd4699e02f14b89859c58b4fc380f6a2135037c6e88e6822347ae657"
+    },
+    "osx-arm64": {
+      "name": "mihomo-darwin-arm64-v1.19.34.gz",
+      "url": "https://github.com/MetaCubeX/mihomo/releases/download/v1.19.34/mihomo-darwin-arm64-v1.19.34.gz",
+      "sha256": "1a7a20eca63fbbaec90137717465bfde488d0db2a3a79b8fadebf9b2545b6e4c"
+    }
+  },
+  "singbox": {
+    "version": "1.14.9",
+    "assets": {
+      "win-x64": {
+        "name": "sing-box-1.14.9-windows-amd64.zip",
+        "url": "https://github.com/SagerNet/sing-box/releases/download/v1.14.9/sing-box-1.14.9-windows-amd64.zip",
+        "sha256": "51fe912f6b357aca1863a747e9e521603c922fdc1557eecbef5f1271186c76f1"
+      },
+      "win-x86": {
+        "name": "sing-box-1.14.9-windows-386-legacy-windows-7.zip",
+        "url": "https://github.com/SagerNet/sing-box/releases/download/v1.14.9/sing-box-1.14.9-windows-386-legacy-windows-7.zip",
+        "sha256": "a5338aa5115eb9e125b9898702e2cc4937bb5b032b2bc8da6b661378bd6155b3"
+      },
+      "linux-x64": {
+        "name": "sing-box-1.14.9-linux-amd64.tar.gz",
+        "url": "https://github.com/SagerNet/sing-box/releases/download/v1.14.9/sing-box-1.14.9-linux-amd64.tar.gz",
+        "sha256": "24cadd90f6907ea0c5786a7dd61a3bfc1aa6b6fd0c4455fcf8737b57f6018f33"
+      },
+      "osx-x64": {
+        "name": "sing-box-1.14.9-darwin-amd64.tar.gz",
+        "url": "https://github.com/SagerNet/sing-box/releases/download/v1.14.9/sing-box-1.14.9-darwin-amd64.tar.gz",
+        "sha256": "fd04b6a862e146e63d0669d2f94d390e128023a6a0290f25a16f243457d1a4c6"
+      },
+      "osx-arm64": {
+        "name": "sing-box-1.14.9-darwin-arm64.tar.gz",
+        "url": "https://github.com/SagerNet/sing-box/releases/download/v1.14.9/sing-box-1.14.9-darwin-arm64.tar.gz",
+        "sha256": "eabde74438348b7e4566515eb76a7b575578fd38578189ecbd98586e50c462b5"
+      },
+      "x86": {
+        "name": "sing-box-1.14.9-android-386.tar.gz",
+        "url": "https://github.com/SagerNet/sing-box/releases/download/v1.14.9/sing-box-1.14.9-android-386.tar.gz",
+        "sha256": "9b74fc0426914eccc7e8c1f817ec9c1b63948fbe6be22261e47e420f6e28c9b3"
+      },
+      "x86_64": {
+        "name": "sing-box-1.14.9-android-amd64.tar.gz",
+        "url": "https://github.com/SagerNet/sing-box/releases/download/v1.14.9/sing-box-1.14.9-android-amd64.tar.gz",
+        "sha256": "94d17f9606f7fd121f9b6180eb326adfe4d94a03d43b063c44b04ecc59df787b"
+      },
+      "armeabi-v7a": {
+        "name": "sing-box-1.14.9-android-arm.tar.gz",
+        "url": "https://github.com/SagerNet/sing-box/releases/download/v1.14.9/sing-box-1.14.9-android-arm.tar.gz",
+        "sha256": "da0279ff743ce54c5a532bf2e7ca46cdc9ae883c9fa63b7beeb93f2f14aa8b27"
+      },
+      "arm64-v8a": {
+        "name": "sing-box-1.14.9-android-arm64.tar.gz",
+        "url": "https://github.com/SagerNet/sing-box/releases/download/v1.14.9/sing-box-1.14.9-android-arm64.tar.gz",
+        "sha256": "b938e6e136bcf461d0c805a7f97499ee2cb19182df27d8f3af678a4601709b00"
+      }
+    },
+    "source_commit": "45705f2fd5aaece9b64ee55802b5ec04e658c6a0"
+  },
+  "desktop_geodata": [
+    {
+      "name": "geoip.dat",
+      "url": "https://github.com/FDeghy/Iran-v2ray-rules/releases/download/202612112118/geoip.dat",
+      "sha256": "26f809024acf3cd529095761e73e1357a40e76e6cc3c0cba57fd181cad042ce3"
+    },
+    {
+      "name": "geosite.dat",
+      "url": "https://github.com/FDeghy/Iran-v2ray-rules/releases/download/202612112118/geosite.dat",
+      "sha256": "6f7a5ff4e09059edab16bc54072011b637a2082c0fe28a12ef6b714dcbc97733"
+    }
+  ],
+  "base": {
+    "tag": "v4.9.98",
+    "commit": "18101ec38bb8b92dfc973de197fcfe9acdc3cfd2"
+  },
+  "mihomo_source_commit": "0455d0d28c4526937380505153e65a843d8612e8",
+  "serverless": {
+    "version": 65,
+    "commit": "9b62ddf9e8bc83432d4b0bcf8be4c963bc8cb300"
+  },
+  "usque": {
+    "version": "4.2.1",
+    "source_commit": "6aa03fc97d12848dce34eedbd187fb1077b5d1ea",
+    "assets": {
+      "win-x64": {
+        "name": "usque_4.2.1_windows_amd64.zip",
+        "url": "https://github.com/Diniboy1123/usque/releases/download/v4.2.1/usque_4.2.1_windows_amd64.zip",
+        "sha256": "f6f7f0a1a2bc9bcc15cf563ec1f892d00690a92c086b23ed3211b802209099e7"
+      },
+      "win-x86": {
+        "name": "usque_4.2.1_windows_386.zip",
+        "url": "https://github.com/Diniboy1123/usque/releases/download/v4.2.1/usque_4.2.1_windows_386.zip",
+        "sha256": "be50fb3d9970d5356733ad41ab2a33b932eb1a1b7582062ddc40b5f6e95e1167"
+      },
+      "linux-x64": {
+        "name": "usque_4.2.1_linux_amd64.zip",
+        "url": "https://github.com/Diniboy1123/usque/releases/download/v4.2.1/usque_4.2.1_linux_amd64.zip",
+        "sha256": "4117e20695078af9c11edecd1a826c009bbc7ea0b7f64458612b4198910bc313"
+      },
+      "osx-x64": {
+        "name": "usque_4.2.1_darwin_amd64.zip",
+        "url": "https://github.com/Diniboy1123/usque/releases/download/v4.2.1/usque_4.2.1_darwin_amd64.zip",
+        "sha256": "1eb41e34bf4cd0b81e06222ef844cea75eb56229a62fe29c07cf8e7bd253357d"
+      },
+      "osx-arm64": {
+        "name": "usque_4.2.1_darwin_arm64.zip",
+        "url": "https://github.com/Diniboy1123/usque/releases/download/v4.2.1/usque_4.2.1_darwin_arm64.zip",
+        "sha256": "762e2dc875669566207a3c776a53dc6bb50770da25f90e1ab69fbc53e91f8da1"
+      }
+    }
+  }
+}

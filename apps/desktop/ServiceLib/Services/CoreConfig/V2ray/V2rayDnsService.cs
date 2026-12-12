@@ -110,7 +110,7 @@ public partial class CoreConfigV2rayService
                 });
             }
 
-            var finalRule = BuildFinalRule();
+            var finalRule = BuildFinalRule(false);
             dnsItem.tag = Global.DnsTag;
             dnsRouteRules.Add(new()
             {
@@ -190,6 +190,7 @@ public partial class CoreConfigV2rayService
             }
         }
 
+        var isManagedFox = DesktopModuleManager.IsManagedFox(context.Node);
         var routing = context.RoutingItem;
         var rules = JsonUtils.Deserialize<List<RulesItem>>(routing?.RuleSet) ?? [];
         var classifiedDomains = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -201,6 +202,11 @@ public partial class CoreConfigV2rayService
             }
 
             if (item.RuleType == ERuleType.Routing || item.OutboundTag == Global.BlockTag)
+            {
+                continue;
+            }
+
+            if (isManagedFox && DesktopModuleManager.IsFoxIranBypassRule(item))
             {
                 continue;
             }
@@ -289,7 +295,7 @@ public partial class CoreConfigV2rayService
 
         var useDirectDns = false;
 
-        if (rules?.LastOrDefault() is { OutboundTag: Global.DirectTag } lastRule)
+        if (!isManagedFox && rules?.LastOrDefault() is { OutboundTag: Global.DirectTag } lastRule)
         {
             var noDomain = lastRule.Domain == null || lastRule.Domain.Count == 0;
             var noProcess = lastRule.Process == null || lastRule.Process.Count == 0;

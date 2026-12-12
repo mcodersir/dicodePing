@@ -984,12 +984,14 @@ static void VerifyMainModules()
         var ipv6 = toggles.Single(t => t.Name == "modulesIpv6Guard");
         var iran = toggles.Single(t => t.Name == "modulesIranRouting");
         var lan = toggles.Single(t => t.Name == "modulesLanAccess");
+        var sysProxy = toggles.Single(t => t.Name == "modulesSystemProxy");
         var locationLab = page.GetVisualDescendants().OfType<Button>().Single(t => t.Name == "modulesLocationLab");
         if (!locationLab.IsEnabled) throw new Exception("Desktop location lab is not available from modules");
         var basic = shell.FindControl<CheckBox>("simpleAutoCheck")!;
-        if (!page.IsVisible || shell.FindControl<Panel>("pageHome")!.IsVisible || toggles.Length != 8 ||
+        if (!page.IsVisible || shell.FindControl<Panel>("pageHome")!.IsVisible || toggles.Length != 9 ||
             ads.IsChecked == true || trackers.IsChecked == true || udp443.IsChecked == true ||
-            threat.IsChecked == true || ipv6.IsChecked == true || iran.IsChecked == true || lan.IsChecked == true)
+            threat.IsChecked == true || ipv6.IsChecked == true || iran.IsChecked == true || lan.IsChecked == true ||
+            sysProxy.IsChecked == true)
             throw new Exception("Modules navigation, default or Android-only scope is incorrect");
         void WaitFor(Func<bool> condition, string message)
         {

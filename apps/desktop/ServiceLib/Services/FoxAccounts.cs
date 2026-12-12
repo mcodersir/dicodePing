@@ -204,6 +204,10 @@ public static class FoxAccounts
         var account = await GetAsync(id); var process = Helper();
         try {
             var request = new JsonObject { ["operation"] = "serve", ["bind_interface"] = bindInterface.NullIfEmpty() ?? PhysicalUplink.Find(), ["state"] = account.State.DeepClone(), ["country"] = country, ["listen"] = "127.0.0.1:0" };
+            var aetherPath = Utils.GetBinPath(Utils.GetExeName("aether"), "aether");
+            if (File.Exists(aetherPath)) request["warp_binary"] = aetherPath;
+            if (automaticWarpOwner is not null || (OperatingSystem.IsWindows() && FoxAutomaticWindowsWarpActivation.IsOptedIn()))
+                request["automatic_warp"] = true;
             var result = await process.StartPrivateProtocolAsync(request, async message => {
                 if (message["event"]?.ToString() == "state" && message["state"] is JsonObject state) { await UpdateSessionAsync(id, state); }
                 if (message["event"]?.ToString() == "quota" && message["account"] is JsonObject info) await UpdateQuotaAsync(id, info);

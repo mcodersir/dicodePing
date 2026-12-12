@@ -121,6 +121,7 @@ internal static class DicodePackagingPrivacySmoke
         }
 
         Test(null, "v5.1.3", succeeds: true, expectRequests: 2);
+        Test("v5.1.3", "v5.1.3", succeeds: true, expectRequests: 2);
         Test(rc, rc, prerelease: true, succeeds: true, expectRequests: 2);
         Test(rc, rc, metadataTag: "v5.1.3", prerelease: true);
         Test(rc, rc, metadataTag: "v5.1.3-rc.3", prerelease: true);
@@ -131,7 +132,7 @@ internal static class DicodePackagingPrivacySmoke
         Test(rc, rc, prerelease: true, downloadTag: "v5.1.3");
         Test(rc, rc, prerelease: true, badDigest: true, expectRequests: 2);
         Test(null, "v5.1.3", prerelease: true);
-        foreach (var invalid in new[] { "", "latest", "v5.1.3", "v5.1.4-rc.2", "v5.1.3-rc.0", "v5.1.3-rc.02",
+        foreach (var invalid in new[] { "", "latest", "v5.1.4", "v5.1.4-rc.2", "v5.1.3-rc.0", "v5.1.3-rc.02",
             "v5.1.3-rc.٢", "v5.1.3-rc2", "v5.1.3-rc.2?redirect", "v5.1.3-rc.2/path" })
             Test(invalid, rc, prerelease: true, expectRequests: 0);
         Console.WriteLine("PASS exact Desktop RC metadata pin, stable default, prerelease flags, URL, and SHA-256");
@@ -214,7 +215,7 @@ internal static class DicodePackagingPrivacySmoke
             var download = view.FindControl<Button>("optionalCoreButton")!;
             var cancel = view.FindControl<Button>("optionalCancelButton")!;
             var choices = list.Children.OfType<CheckBox>().ToList();
-            if (choices.Count != 3 || download.IsEnabled || cancel.IsVisible || choices.Any(c => c.Bounds.Width > 320))
+            if (choices.Count != 4 || download.IsEnabled || cancel.IsVisible || choices.Any(c => c.Bounds.Width > 320))
                 throw new InvalidDataException("Optional core selection did not fit or had unexpected initial controls.");
             var choice = choices.First(c => c.IsEnabled);
             choice.IsChecked = true;

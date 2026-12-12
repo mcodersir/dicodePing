@@ -146,7 +146,7 @@ public partial class StatusBarViewModel : MyReactiveObject
         BlSystemProxyPacVisible = Utils.IsWindows();
         BlIsNonWindows = Utils.IsNonWindows();
 
-        if (_config.TunModeItem.EnableTun)
+        if (_config.TunModeItem.EnableTun && !_config.TunModeItem.UseSystemProxyMode)
         {
             EnableTun = true;
         }

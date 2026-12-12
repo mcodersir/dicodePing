@@ -614,7 +614,7 @@
     <value>هسته: تنظیمات اولیه</value>
   </data>
   <data name="TbCustomDnsRay" xml:space="preserve">
-    <value>DNS سفارشی V2ray‏</value>
+    <value>DNS سفارشی proxy‏</value>
   </data>
   <data name="TbSettingsCoreKcp" xml:space="preserve">
     <value>هسته: تنظیمات KCP‏</value>
@@ -1409,7 +1409,7 @@
     <value>فعال‌سازی قالب پیکربندی کامل</value>
   </data>
   <data name="TbRayFullConfigTemplate" xml:space="preserve">
-    <value>قالب پیکربندی کامل v2ray‏</value>
+    <value>قالب پیکربندی کامل proxy‏</value>
   </data>
   <data name="TbRayFullConfigTemplateDesc" xml:space="preserve">
     <value>فقط افزودن Outbound‏، routing.balancers و routing.rules.outboundTag‏؛ برای مشاهده مستندات کلیک کنید</value>
@@ -2163,7 +2163,7 @@ https://t.me/dicodeping‏</value>
     <value>پیکربندی‌های یکتا: {0}</value>
   </data>
   <data name="DicodePoolNoConfigs" xml:space="preserve">
-    <value>هیچ پیکربندی V2Ray از پیام‌های در دسترس استخراج نشد؛ آزمون شروع نشد. جزئیات کانال‌ها را در گزارش ببینید؛ استخر قبلی حفظ شد.</value>
+    <value>هیچ پیکربندی proxy از پیام‌های در دسترس استخراج نشد؛ آزمون شروع نشد. جزئیات کانال‌ها را در گزارش ببینید؛ استخر قبلی حفظ شد.</value>
   </data>
   <data name="DicodePoolTestStart" xml:space="preserve">
     <value>{0} پیکربندی قابل آزمون · هدف {1} سرور موفق · {2} نوبت آزمون واقعی همزمان</value>

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="whats_new_title">تغییرات نسخهٔ %1$s</string>
+    <string name="whats_new_intro">در این نسخهٔ دیکد پینگ پایداری روی شبکه‌های ایران و سازگاری با اندروید ۷ تا ۹ ارتقا یافته است:</string>
+    <string name="whats_new_item_android_compat">پشتیبانی کامل از اندروید ۷ تا ۹ (رفع خطای نصب روی اندروید ۸ و بهینه‌سازی هسته‌ها)</string>
+    <string name="whats_new_item_fox_controls">کنترل مستقیم ویجت و کاشی روباه (Quick Settings) در پس‌زمینه بدون باز کردن برنامه + تغییر رنگ وضعیت</string>
+    <string name="whats_new_item_warp_upgrade">ارتقای هسته روباه و WARP برای مخابرات و ایرانسل (اسکن SNI/Endpoint، بهبود پینگ و اتصال پایدارتر)</string>
+    <string name="whats_new_item_usque_rules">افزوده شدن هسته Usque (MASQUE H3/H2) و پشتیبانی کامل از قوانین مسیریابی جدید ایران</string>
+    <string name="whats_new_dismiss">متوجه شدم</string>
+</resources>

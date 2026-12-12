@@ -7,6 +7,7 @@ import android.app.Service
 import android.content.Context
 import android.content.Intent
 import android.graphics.Color
+import android.os.Build
 import androidx.core.app.NotificationCompat
 import com.v2ray.ang.AppConfig
 import com.v2ray.ang.R
@@ -197,6 +198,7 @@ object NotificationManager {
      */
     private fun createNotificationChannel(): String {
         val channelId = AppConfig.RAY_NG_CHANNEL_ID
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return channelId
         val service = getService() ?: return channelId
         NotificationHelper.ensureNotificationChannel(
             context = service,

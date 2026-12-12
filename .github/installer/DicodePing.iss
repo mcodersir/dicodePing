@@ -17,13 +17,20 @@ AppPublisher={#MyAppPublisher}
 DefaultDirName={autopf}\DicodePing
 DefaultGroupName=DicodePing
 OutputDir=..\..\dist
-OutputBaseFilename=DicodePing-{#MyAppVersion}-windows-x64-installer
+#ifndef MyTargetArch
+#define MyTargetArch "x64"
+#endif
+OutputBaseFilename=DicodePing-{#MyAppVersion}-windows-{#MyTargetArch}-installer
 Compression=lzma2
 SolidCompression=yes
 PrivilegesRequired=admin
+#if MyTargetArch == "x86"
+MinVersion=6.1sp1
+#else
 MinVersion=10.0
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
+#endif
 SetupIconFile=..\..\apps\desktop\v2rayN.Desktop\Assets\DicodePing.ico
 
 [InstallDelete]
@@ -41,3 +48,36 @@ Name: "desktopicon"; Description: "Create a desktop shortcut"; GroupDescription:
 
 [Run]
 Filename: "{app}\{#MyAppExeName}"; Description: "Launch DicodePing"; Flags: nowait postinstall skipifsilent shellexec; Verb: "runas"
+
+[Code]
+function HasWebView2Runtime(): Boolean;
+var
+  Version: String;
+begin
+  Result :=
+    (RegQueryStringValue(HKEY_LOCAL_MACHINE, 'SOFTWARE\WOW6432Node\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}', 'pv', Version) and (Version <> '')) or
+    (RegQueryStringValue(HKEY_LOCAL_MACHINE, 'SOFTWARE\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}', 'pv', Version) and (Version <> '')) or
+    (RegQueryStringValue(HKEY_CURRENT_USER, 'Software\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}', 'pv', Version) and (Version <> ''));
+end;
+
+procedure CurStepChanged(CurStep: TSetupStep);
+var
+  ResultCode: Integer;
+  Bootstrapper: String;
+begin
+  if (CurStep = ssPostInstall) and (not HasWebView2Runtime()) then
+  begin
+    Bootstrapper := ExpandConstant('{tmp}\MicrosoftEdgeWebview2Setup.exe');
+    if not FileExists(Bootstrapper) then
+    begin
+      try
+        DownloadTemporaryFile('https://go.microsoft.com/fwlink/p/?LinkId=2124703', 'MicrosoftEdgeWebview2Setup.exe', '', nil);
+      except
+      end;
+    end;
+    if FileExists(Bootstrapper) then
+    begin
+      Exec(Bootstrapper, '/silent /install', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
+    end;
+  end;
+end;

@@ -19,7 +19,7 @@ def rebuild(item, version, code, optimized=False, primary=False):
  unsigned=INPUT/(name+'.unsigned');aligned=INPUT/(name+'.aligned');target=OUT/name
  with zipfile.ZipFile(original) as before,zipfile.ZipFile(unsigned,'w',allowZip64=False) as after:
   assert before.testzip() is None
-  entries=[i for i in before.infolist() if not i.is_dir() and not SIG.fullmatch(i.filename) and not ((optimized or primary) and is_optional_entry(i.filename, primary=primary))]
+  entries=[i for i in before.infolist() if not i.is_dir() and not SIG.fullmatch(i.filename) and not ((optimized or primary) and is_optional_entry(i.filename, primary=primary, version=version))]
   assert len(entries)==len({i.filename for i in entries})
   entries.sort(key=lambda i:(0 if i.filename=='AndroidManifest.xml' else 1 if i.filename=='resources.arsc' else 2,i.filename))
   for old in entries:
@@ -33,7 +33,7 @@ def rebuild(item, version, code, optimized=False, primary=False):
  assert PIN['certificate_sha256'] in verify
  subprocess.run([str(TOOLS/'zipalign'),'-c','-P','16','4',str(target)],check=True)
  with zipfile.ZipFile(original) as before,zipfile.ZipFile(target) as after:
-  names={i.filename for i in before.infolist() if not i.is_dir() and not SIG.fullmatch(i.filename) and not ((optimized or primary) and is_optional_entry(i.filename, primary=primary))}
+  names={i.filename for i in before.infolist() if not i.is_dir() and not SIG.fullmatch(i.filename) and not ((optimized or primary) and is_optional_entry(i.filename, primary=primary, version=version))}
   assert names=={i.filename for i in after.infolist() if not i.is_dir() and not SIG.fullmatch(i.filename)}
   for n in names:assert hashlib.sha256(before.read(n)).digest()==hashlib.sha256(after.read(n)).digest(),n
   assert after.infolist()[0].filename=='AndroidManifest.xml'

@@ -65,6 +65,18 @@ internal object FoxAutomaticWarpActivation {
     fun available(context: Context, country: String): Boolean =
         authorities(context, country).isNotEmpty() && FoxWarpInstall.pinnedDigest(context) != null && validIdentity(context)
 
+    /** True when bundled WARP/MASQUE engines (Usque or Aether) or the owned-entry provider are present. */
+    fun hasBundledWarpCores(context: Context): Boolean =
+        AetherCoreManager.isUsqueSupported(context) ||
+            AetherCoreManager.isSupported(context) ||
+            FoxWarpInstall.pinnedDigest(context) != null
+
+    /** True whenever any bundled core for Fox, WARP/MASQUE, Aether, or Psiphon exists in nativeLibraryDir. */
+    fun isTransportPanelAvailable(context: Context): Boolean =
+        hasBundledWarpCores(context) ||
+            AetherCoreManager.isFoxSupported(context) ||
+            AetherCoreManager.isPsiphonSupported(context)
+
     fun owner(service: android.app.Service, country: String): FoxAutomaticWarpOwner? {
         if (service !is VpnService || !optedIn(service)) return null
         val approved = authorities(service, country)

@@ -39,14 +39,27 @@ internal class Program
             return;
         }
 
-        if (OnStartup(args) == false)
+        try
         {
-            Environment.Exit(0);
-            return;
-        }
+            if (OnStartup(args) == false)
+            {
+                Environment.Exit(0);
+                return;
+            }
 
-        BuildAvaloniaApp()
-            .StartWithClassicDesktopLifetime(args);
+            BuildAvaloniaApp()
+                .StartWithClassicDesktopLifetime(args);
+        }
+        catch (Exception ex)
+        {
+            try
+            {
+                Logging.SaveLog("Unhandled exception during startup or shutdown", ex);
+            }
+            catch
+            {
+            }
+        }
     }
 
     private static bool RequireAdministrator()

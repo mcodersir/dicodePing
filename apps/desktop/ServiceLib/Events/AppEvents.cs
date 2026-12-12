@@ -16,4 +16,7 @@ public static class AppEvents
     public static readonly EventChannel<bool> ShutdownRequested = new();
 
     public static readonly EventChannel<ESysProxyType> SysProxyChangeRequested = new();
+
+    public static readonly EventChannel<RxVoid> OpenCoreUpdatesInModulesRequested = new();
+    public static readonly EventChannel<IReadOnlyList<string>> CoreUpdatesAvailableNotified = new();
 }

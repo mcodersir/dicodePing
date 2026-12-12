@@ -245,12 +245,26 @@ public sealed class FoxWindow : Window
         }
         country.SelectionChanged += (_, _) => _ = CheckWarpAvailabilityAsync(reset: true);
         country.SelectionChanged += async (_, _) => {
-            if (busy || accounts.SelectedItem is not FoxAccount account || account.Pending
+            if (busy || connectPending || accounts.SelectedItem is not FoxAccount account || account.Pending
                 || country.SelectedItem is not string chosen || chosen == account.Country) return;
+            var reconnectActive = CurrentFoxConnected() && CoreManager.Instance.ActiveFoxAccountId == account.Id;
             await Run(async () => {
                 account.Country = chosen; await FoxAccounts.SaveAsync(account); await FoxProfiles.SyncAsync(account);
                 await main.ProfilesViewModel.RefreshSubscriptions(); await main.ProfilesViewModel.RefreshServersBiz();
-                status.Text = FoxUi.T("کشور برای اتصال بعدی ذخیره شد؛ از فهرست سرورها هم می‌توانید وصل شوید.", "Location saved for your next connection. You can also connect from the server list.");
+                if (reconnectActive)
+                {
+                    var requestVersion = main.ProfilesViewModel.ConnectionRequestVersion;
+                    var sub = (await AppManager.Instance.SubItems()).First(s => s.Url == "dicode-fox://" + account.Id);
+                    var node = (await AppManager.Instance.ProfileItems(sub.Id)).Single();
+                    await main.ConnectPoolProfileAsync(node.IndexId, cts.Token, requestVersion);
+                    status.Text = CoreManager.Instance.IsRunning
+                        ? FoxUi.T("موقعیت جدید روباه ذخیره و متصل شد.", "New Fox location saved and reconnected.")
+                        : FoxUi.T("اتصال به موقعیت جدید برقرار نشد؛ گزارش را بررسی کنید.", "Reconnect to the new location failed; check the log.");
+                }
+                else
+                {
+                    status.Text = FoxUi.T("کشور برای اتصال بعدی ذخیره شد؛ از فهرست سرورها هم می‌توانید وصل شوید.", "Location saved for your next connection. You can also connect from the server list.");
+                }
             });
         };
         async Task RefreshViews() { await main.ProfilesViewModel.RefreshSubscriptions(); await main.ProfilesViewModel.RefreshServersBiz(); }

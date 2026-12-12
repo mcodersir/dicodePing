@@ -15,6 +15,8 @@ import androidx.lifecycle.withResumed
 import com.v2ray.ang.AppConfig
 import com.v2ray.ang.R
 import com.v2ray.ang.core.AetherTransportDiscovery
+import com.v2ray.ang.core.CoreServiceManager
+import com.v2ray.ang.core.FoxAccounts
 import com.v2ray.ang.core.LauncherManager
 import com.v2ray.ang.enums.EConfigType
 import com.v2ray.ang.handler.MmkvManager
@@ -180,4 +182,51 @@ class RouteShortcutActivity : ComponentActivity() {
 /** Shared with MainActivity so every foreground entry point follows Android VPN consent. */
 internal object ShortcutVpnConsent {
     fun prepare(context: Context): Intent? = if (SettingsManager.isVpnMode()) VpnService.prepare(context) else null
+}
+
+internal enum class FoxToggleOutcome { STARTED, STOPPED, NO_FOX_ROUTE, NEEDS_VPN_CONSENT }
+
+/** Background toggle helper shared by the Fox Quick Settings tile and Fox home widget. */
+internal object FoxShortcutToggle {
+    fun isFoxRouteRunning(context: Context): Boolean {
+        if (!CoreServiceManager.isServiceRunning()) return false
+        val runningName = CoreServiceManager.getRunningServerName()
+        val selectedGuid = MmkvManager.getSelectServer()
+        if (!selectedGuid.isNullOrEmpty()) {
+            val selectedConfig = MmkvManager.decodeServerConfig(selectedGuid)
+            val isSelectedFox = runCatching {
+                FoxAccounts.resolveProfile(context, selectedConfig) != null
+            }.getOrDefault(false)
+            if (isSelectedFox && (runningName.isEmpty() || runningName == selectedConfig?.remarks.orEmpty())) {
+                return true
+            }
+        }
+        return runningName.contains("Firefox VPN") || runningName.contains(context.getString(R.string.fox_title))
+    }
+
+    fun toggle(context: Context, onNeedVpnConsent: () -> Unit): FoxToggleOutcome {
+        if (isFoxRouteRunning(context)) {
+            LauncherManager.stopService(context)
+            return FoxToggleOutcome.STOPPED
+        }
+        val guid = runCatching { RouteShortcutStore.resolve(context, RouteShortcutKind.Fox) }.getOrNull()
+        if (guid == null) {
+            Toast.makeText(context, R.string.dicode_shortcut_no_fox, Toast.LENGTH_LONG).show()
+            return FoxToggleOutcome.NO_FOX_ROUTE
+        }
+        val needsConsent = runCatching { ShortcutVpnConsent.prepare(context) != null }.getOrDefault(true)
+        if (needsConsent) {
+            onNeedVpnConsent()
+            return FoxToggleOutcome.NEEDS_VPN_CONSENT
+        }
+        MmkvManager.setSelectServer(guid)
+        if (CoreServiceManager.isServiceRunning()) {
+            LauncherManager.restartServiceOrStart(context) {
+                LauncherManager.startServiceFromToggle(context)
+            }
+        } else {
+            LauncherManager.startServiceFromToggle(context)
+        }
+        return FoxToggleOutcome.STARTED
+    }
 }

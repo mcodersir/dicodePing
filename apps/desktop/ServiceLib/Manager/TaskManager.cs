@@ -148,5 +148,23 @@ public class TaskManager
         }
         NoticeManager.Instance.Enqueue(string.Join("\n", msgs));
         AppEvents.HasUpdateNotified.Publish(true);
+
+        try
+        {
+            var store = new CoreStoreUpdateService();
+            var items = await store.InspectAllAsync(_config, checkRemote: true, _config.CheckUpdateItem.CheckPreReleaseUpdate, CancellationToken.None);
+            var coreUpdates = items
+                .Where(x => x.State == CoreStoreState.UpdateAvailable)
+                .Select(x => $"{x.TitleEn} ({x.InstalledVersion} -> {x.LatestVersion})")
+                .ToList();
+            if (coreUpdates.Count > 0)
+            {
+                AppEvents.CoreUpdatesAvailableNotified.Publish(coreUpdates);
+            }
+        }
+        catch (Exception ex)
+        {
+            Logging.SaveLog("ScheduledTasks - CoreStoreUpdateService", ex);
+        }
     }
 }

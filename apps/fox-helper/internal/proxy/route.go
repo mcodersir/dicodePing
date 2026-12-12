@@ -123,16 +123,32 @@ func LocalAddress(host string) bool {
 	return ip.IsPrivate() || ip.IsLoopback() || ip.IsLinkLocalUnicast()
 }
 
-// decide is where a connection to host goes.
-func (o *RoutedOpener) decide(host string) routing.Action {
-	action := routing.Proxy
+// warpDial opens a connection through WARP alone while WARP carries the
+// connections (SetWarpDial); nil otherwise, and the rules that send a
+// connection through WARP send it through Mozilla instead.
+var warpDial atomic.Pointer[func(ctx context.Context, network, address string) (net.Conn, error)]
+
+// SetWarpDial sets how a connection goes through WARP alone; nil while
+// WARP does not carry the connections.
+func SetWarpDial(dial func(ctx context.Context, network, address string) (net.Conn, error)) {
+	if dial == nil {
+		warpDial.Store(nil)
+		return
+	}
+	warpDial.Store(&dial)
+}
+
+// decide is where a connection to host goes, and the rule that sent it
+// there.
+func (o *RoutedOpener) decide(host string) routing.Decision {
+	d := routing.Decision{Action: routing.Proxy}
 	if r := o.router.Load(); r != nil {
-		action = r.Decide(context.Background(), host, o.lookup)
+		d = r.Explain(context.Background(), host, o.lookup)
 	}
-	if action == routing.Proxy && LocalAddress(host) {
-		return routing.Direct
+	if d.Action == routing.Proxy && d.Rule == "" && LocalAddress(host) {
+		return routing.Decision{Action: routing.Direct}
 	}
-	return action
+	return d
 }
 
 // remoteClient reports whether a client key (the client's IP, see
@@ -270,7 +286,13 @@ func (o *RoutedOpener) openPush(authority, clientKey string) (conn net.Conn, ok 
 	conn, err := dial(ctx, "tcp", authority)
 	if err != nil {
 		o.pushViaMozillaUntil.Store(time.Now().Add(pushThroughMozillaFor).UnixNano())
-		logx.Info("Google's push server could not be reached directly; notifications go through Mozilla for %s target=%s err=%s", pushThroughMozillaFor, logx.Target(authority), logx.Err(err))
+		// Once a run is enough: the network does not change its mind
+		// every ten minutes.
+		logPush := logx.Debug
+		if pushViaMozillaLogged.CompareAndSwap(false, true) {
+			logPush = logx.Info
+		}
+		logPush("Google's push server could not be reached directly; notifications go through Mozilla for %s at a time target=%s err=%s", pushThroughMozillaFor, logx.Target(authority), logx.Err(err))
 		return nil, false
 	}
 	o.direct.Add(1)
@@ -280,8 +302,13 @@ func (o *RoutedOpener) openPush(authority, clientKey string) (conn net.Conn, ok 
 
 // OpenTunnelForClient keeps the client affinity of the upstream pool.
 func (o *RoutedOpener) OpenTunnelForClient(authority, clientKey string) (net.Conn, error) {
+	// A rule of the Proxy list keeps a connection on Mozilla: Google's
+	// push server too, which otherwise goes directly first.
+	pinned := false
 	if host, _, err := net.SplitHostPort(authority); err == nil {
-		switch o.decide(host) {
+		decision := o.decide(host)
+		pinned = decision.Action == routing.Proxy && decision.Rule != ""
+		switch decision.Action {
 		case routing.Direct:
 			o.direct.Add(1)
 			logx.Debug("route direct target=%s", logx.Target(authority))
@@ -305,12 +332,28 @@ func (o *RoutedOpener) OpenTunnelForClient(authority, clientKey string) (net.Con
 			o.blocked.Add(1)
 			logx.Debug("route blocked target=%s", logx.Target(authority))
 			return nil, ErrBlockedByRule
+		case routing.Warp:
+			// Through WARP alone while it carries the connections;
+			// through Mozilla otherwise, as if no rule had matched.
+			if dial := warpDial.Load(); dial != nil {
+				ctx, cancel := context.WithTimeout(context.Background(), directDialTimeout)
+				defer cancel()
+				conn, err := (*dial)(ctx, "tcp", authority)
+				if err == nil {
+					logx.Debug("route WARP target=%s", logx.Target(authority))
+					return countRouted(conn, &o.meter.up, &o.meter.down, RouteWarp), nil
+				}
+				logx.Debug("route WARP failed; through Mozilla target=%s err=%s", logx.Target(authority), logx.Err(err))
+			}
 		}
 	}
-	if _, push := pushServer(authority); push {
+	if _, push := pushServer(authority); push && !pinned {
 		if conn, ok := o.openPush(authority, clientKey); ok {
 			return conn, nil
 		}
+	}
+	if conn, ok, err := o.openOtherPort(authority); ok {
+		return conn, err
 	}
 	o.proxied.Add(1)
 	if _, port, err := net.SplitHostPort(authority); err == nil && port == DNSPort && o.exchange != nil {
@@ -335,3 +378,38 @@ func (o *RoutedOpener) OpenTunnelForClient(authority, clientKey string) (net.Con
 	}
 	return countRouted(conn, &o.meter.up, &o.meter.down, RouteVPN), nil
 }
+
+// WarpCarriesOtherPorts reports whether the connections to the ports
+// Mozilla does not connect to go through WARP now (openOtherPort).
+func WarpCarriesOtherPorts() bool {
+	return warpDial.Load() != nil && !warpOtherPortsOff.Load()
+}
+
+// openOtherPort sends a connection to a port Mozilla does not connect to
+// through WARP while it carries the connections (SetWarpOtherPorts): DNS
+// to port 53 is answered here, and GitHub's SSH and Google's push server
+// have their way through Mozilla (Carried). ok is false when the
+// connection is to go the usual way.
+func (o *RoutedOpener) openOtherPort(authority string) (conn net.Conn, ok bool, err error) {
+	host, port, err := net.SplitHostPort(authority)
+	if err != nil || port == DNSPort || Carried(host, port) || warpOtherPortsOff.Load() {
+		return nil, false, nil
+	}
+	dial := warpDial.Load()
+	if dial == nil {
+		return nil, false, nil
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), warpTunnelTimeout)
+	defer cancel()
+	conn, err = (*dial)(ctx, "tcp", authority)
+	if err != nil {
+		logx.Debug("route WARP failed: a port Mozilla does not connect to target=%s err=%s", logx.Target(authority), logx.Err(err))
+		return nil, true, &WarpError{err}
+	}
+	logx.Debug("route WARP: a port Mozilla does not connect to target=%s", logx.Target(authority))
+	return countRouted(conn, &o.meter.up, &o.meter.down, RouteWarp), true, nil
+}
+
+// pushViaMozillaLogged is set once the push server's being unreachable was
+// logged at Info.
+var pushViaMozillaLogged atomic.Bool

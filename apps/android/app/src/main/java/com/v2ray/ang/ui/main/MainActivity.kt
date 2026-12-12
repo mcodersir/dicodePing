@@ -30,6 +30,8 @@ import com.v2ray.ang.extension.toast
 import com.v2ray.ang.extension.toastError
 import com.v2ray.ang.extension.toastSuccess
 import com.v2ray.ang.dto.CheckUpdateResult
+import com.v2ray.ang.handler.AndroidCoreStoreManager
+import com.v2ray.ang.handler.CoreUpdateSummary
 import com.v2ray.ang.handler.UpdateCheckerManager
 import com.v2ray.ang.handler.AngConfigManager
 import com.v2ray.ang.handler.MmkvManager
@@ -41,6 +43,7 @@ import com.v2ray.ang.ui.base.HelperBaseComponentActivity
 import com.v2ray.ang.ui.checkupdate.CheckUpdateActivity
 import com.v2ray.ang.ui.domainfilter.DomainFilterActivity
 import com.v2ray.ang.ui.logcat.LogcatActivity
+import com.v2ray.ang.ui.modules.ModulesActivity
 import com.v2ray.ang.ui.perappproxy.PerAppProxyActivity
 import com.v2ray.ang.ui.routing.RoutingSettingActivity
 import com.v2ray.ang.ui.server.ProfileEditorResult
@@ -67,6 +70,8 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
+
+private val coreUpdateCheckedThisSession = java.util.concurrent.atomic.AtomicBoolean(false)
 
 class MainActivity : HelperBaseComponentActivity() {
 
@@ -173,6 +178,7 @@ class MainActivity : HelperBaseComponentActivity() {
             return
         }
         val update = remember { mutableStateOf<CheckUpdateResult?>(null) }
+        val coreUpdateNotice = remember { mutableStateOf<CoreUpdateSummary?>(null) }
         LaunchedEffect(Unit) {
             try {
                 update.value = UpdateCheckerManager.checkForUpdate().takeIf { it.hasUpdate }
@@ -181,6 +187,24 @@ class MainActivity : HelperBaseComponentActivity() {
             } catch (failure: Exception) {
                 LogUtil.i(AppConfig.TAG, "Startup update check failed: ${failure.javaClass.simpleName}")
             }
+        }
+        LaunchedEffect(Unit) {
+            if (coreUpdateCheckedThisSession.compareAndSet(false, true)) {
+                try {
+                    coreUpdateNotice.value = withContext(Dispatchers.IO) {
+                        AndroidCoreStoreManager.checkAvailableUpdates(this@MainActivity)
+                    }
+                } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                    throw cancelled
+                } catch (failure: Exception) {
+                    LogUtil.i(AppConfig.TAG, "Startup core store check failed: ${failure.javaClass.simpleName}")
+                }
+            }
+        }
+        val showWhatsNew = remember { mutableStateOf(shouldShowWhatsNew()) }
+        fun dismissWhatsNew() {
+            markWhatsNewSeen()
+            showWhatsNew.value = false
         }
         val promptCount = remember {
             MmkvManager.decodeSettingsInt(AppConfig.PREF_TELEGRAM_PROMPT_COUNT, 0)
@@ -218,7 +242,9 @@ class MainActivity : HelperBaseComponentActivity() {
             },
             onNavigate = { route -> navigateTo(route) },
         )
-        if (update.value != null) {
+        if (showWhatsNew.value) {
+            WhatsNewDialog(onDismiss = ::dismissWhatsNew)
+        } else if (update.value != null) {
             val version = update.value?.latestVersion.orEmpty()
             GlassAlertDialog(
                 onDismissRequest = { update.value = null },
@@ -233,6 +259,33 @@ class MainActivity : HelperBaseComponentActivity() {
                 },
                 dismissButton = {
                     TextButton(onClick = { update.value = null }) {
+                        Text(stringResource(R.string.dicode_channel_later))
+                    }
+                }
+            )
+        } else if (coreUpdateNotice.value != null) {
+            val summary = coreUpdateNotice.value!!
+            val bodyText = if (summary.geoHasUpdate && !summary.geoTag.isNullOrBlank()) {
+                stringResource(R.string.core_store_modal_body_geo, summary.geoTag)
+            } else {
+                stringResource(R.string.core_store_modal_body_split)
+            }
+            GlassAlertDialog(
+                onDismissRequest = { coreUpdateNotice.value = null },
+                kind = ToastType.INFO,
+                title = { Text(stringResource(R.string.core_store_modal_title)) },
+                text = { Text(bodyText) },
+                confirmButton = {
+                    TextButton(onClick = {
+                        coreUpdateNotice.value = null
+                        settingsActivityLauncher.launch(
+                            Intent(this, ModulesActivity::class.java)
+                                .putExtra(ModulesActivity.EXTRA_OPEN_CORE_UPDATES, true)
+                        )
+                    }) { Text(stringResource(R.string.core_store_modal_open)) }
+                },
+                dismissButton = {
+                    TextButton(onClick = { coreUpdateNotice.value = null }) {
                         Text(stringResource(R.string.dicode_channel_later))
                     }
                 }

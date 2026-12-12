@@ -69,6 +69,10 @@ private val extraConnectionModules = listOf(
 private val checkModule = ModuleRow(Module.PostConnectCheck, R.string.dicode_auto_connection_check, R.string.dicode_auto_connection_check_summary, R.drawable.ic_fab_check)
 
 class ModulesActivity : BaseComponentActivity() {
+    companion object {
+        const val EXTRA_OPEN_CORE_UPDATES = "open_core_updates"
+    }
+
     private fun selectedRouteNote(): ModuleRouteNote {
         // This preference can refer to a future route, not necessarily the current VPN.
         val guid = MmkvManager.getSelectServer()
@@ -94,9 +98,10 @@ class ModulesActivity : BaseComponentActivity() {
         var saving by remember { mutableStateOf(false) }
         var undo by remember { mutableStateOf<Pair<ModulePreferenceRecord, ModulePreferenceRecord>?>(null) }
         var compatibility by remember { mutableStateOf(ModuleRouteNote.Unverified) }
+        val openCoreUpdates = remember { intent?.getBooleanExtra(EXTRA_OPEN_CORE_UPDATES, false) == true }
         var smartProfile by rememberSaveable { mutableStateOf(Profile.Custom) }
         var query by rememberSaveable { mutableStateOf("") }
-        var category by rememberSaveable { mutableStateOf("all") }
+        var category by rememberSaveable { mutableStateOf(if (openCoreUpdates) "updates" else "all") }
         var extraStates by remember {
             mutableStateOf(
                 (extraSecurityModules + extraConnectionModules).associate { row ->
@@ -284,6 +289,12 @@ class ModulesActivity : BaseComponentActivity() {
             } else emptyList()
             val showCheck = inAllOr("connection") && moduleMatches(query, stringResource(checkModule.title), stringResource(checkModule.summary), "diagnostics ping")
             val showSmart = query.isBlank() && inAllOr("smart")
+            val showUpdates = inAllOr("updates") && moduleMatches(
+                query,
+                stringResource(R.string.core_store_title),
+                stringResource(R.string.core_store_summary),
+                "geoip geosite iran xray sing-box aether usque core updates rules",
+            )
             val showReport = inAllOr("tools") && moduleMatches(query, stringResource(R.string.module_connection_report_title),
                 stringResource(R.string.module_connection_report_summary), "diagnostics report export")
             val showJson = inAllOr("tools") && moduleMatches(query, stringResource(R.string.module_json_title),
@@ -311,6 +322,7 @@ class ModulesActivity : BaseComponentActivity() {
                 ) {
                     listOf(
                         "all" to R.string.module_cat_all,
+                        "updates" to R.string.module_cat_updates,
                         "security" to R.string.module_cat_security,
                         "connection" to R.string.module_cat_connection,
                         "smart" to R.string.module_cat_smart,
@@ -325,6 +337,10 @@ class ModulesActivity : BaseComponentActivity() {
                     }
                 }
                 AndroidModuleRuntimeStatusCard514()
+                if (showUpdates) {
+                    ModuleHeading(stringResource(R.string.module_cat_updates))
+                    CoreUpdatesSection(autoCheckRemote = openCoreUpdates || category == "updates")
+                }
                 if (showSmart) {
                     ModuleHeading(stringResource(R.string.module_cat_smart))
                     SmartEnginePreview(smartProfile, snapshot, smartState, !saving,
@@ -422,7 +438,7 @@ class ModulesActivity : BaseComponentActivity() {
                         )
                     }
                 }
-                if (routing.isEmpty() && secExtra.isEmpty() && connExtra.isEmpty() && !showCheck && !showSmart && !showGps && !showReport && !showJson) {
+                if (routing.isEmpty() && secExtra.isEmpty() && connExtra.isEmpty() && !showCheck && !showSmart && !showUpdates && !showGps && !showReport && !showJson) {
                     Text(stringResource(R.string.module_manager_empty))
                 }
             }

@@ -4,23 +4,22 @@ import argparse, hashlib, json, os, pathlib, platform, shutil, subprocess, tarfi
 from verify_elf_alignment import verify_elf
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
-pins = json.loads((ROOT / 'scripts/runtime-pins-5.0.5.json').read_text())['singbox']
+pins = json.loads((ROOT / os.environ.get('DICODE_RUNTIME_PINS', 'scripts/runtime-pins-5.1.9.json')).read_text())['singbox']
 parser = argparse.ArgumentParser()
-parser.add_argument('--rid', choices=['win-x64', 'linux-x64', 'osx-x64', 'osx-arm64'])
+parser.add_argument('--rid', choices=['win-x64', 'win-x86', 'linux-x64', 'osx-x64', 'osx-arm64'])
 parser.add_argument('--android', action='store_true')
+parser.add_argument('--android-api', type=int, default=29)
+parser.add_argument('--abis', nargs='+', choices=['arm64-v8a', 'armeabi-v7a', 'x86_64', 'x86'])
 parser.add_argument('--release-build', action='store_true')
 parser.add_argument('--output', type=pathlib.Path, required=True)
 args = parser.parse_args()
 if not args.android and not args.rid: parser.error('--rid or --android is required')
 if args.release_build:
-    pins = {
-        'version': '1.14.8',
-        'source_commit': 'b5576563db0e9cd475f2140d40c269e99dab0085',
-    }
+    version = pins['version']
     if not args.android:
-        version = pins['version']
         suffix = {
             'win-x64': 'windows-amd64.zip',
+            'win-x86': 'windows-386-legacy-windows-7.zip',
             'linux-x64': 'linux-amd64.tar.gz',
             'osx-x64': 'darwin-amd64.tar.gz',
             'osx-arm64': 'darwin-arm64.tar.gz',
@@ -39,7 +38,8 @@ if args.release_build:
             'url': f'https://github.com/SagerNet/sing-box/releases/download/v{version}/{name}',
             'sha256': digest,
         }}
-platforms = ['arm64-v8a', 'armeabi-v7a', 'x86_64', 'x86'] if args.android else [args.rid]
+selected_abis = set(args.abis) if args.abis else {'arm64-v8a', 'armeabi-v7a', 'x86_64', 'x86'}
+platforms = [a for a in ('arm64-v8a', 'armeabi-v7a', 'x86_64', 'x86') if a in selected_abis] if args.android else [args.rid]
 if args.android:
     # Upstream prebuilt executables still use 4 KB LOAD alignment. Build the
     # exact pinned source with NDK linking so 16 KB Android can load every ABI.
@@ -52,12 +52,14 @@ if args.android:
     ndk = pathlib.Path(os.environ.get('NDK_HOME') or pathlib.Path(os.environ['ANDROID_HOME']) / 'ndk/29.0.14206865')
     host = 'darwin-x86_64' if platform.system() == 'Darwin' else 'linux-x86_64'
     for rid, arch, triple in [('arm64-v8a','arm64','aarch64-linux-android'), ('armeabi-v7a','arm','armv7a-linux-androideabi'), ('x86_64','amd64','x86_64-linux-android'), ('x86','386','i686-linux-android')]:
+        if rid not in selected_abis:
+            continue
         target = (args.output / rid / 'libsingbox.so').resolve(); target.parent.mkdir(parents=True, exist_ok=True)
-        env = os.environ.copy(); env.update(GOOS='android', GOARCH=arch, CGO_ENABLED='1', GOARM='7', CC=str(ndk / 'toolchains/llvm/prebuilt' / host / 'bin' / (triple+'29-clang')))
+        env = os.environ.copy(); env.update(GOOS='android', GOARCH=arch, CGO_ENABLED='1', GOARM='7', CC=str(ndk / 'toolchains/llvm/prebuilt' / host / 'bin' / (triple+f'{args.android_api}-clang')))
         subprocess.run(['go','build','-mod=readonly','-trimpath','-buildmode=pie','-tags=with_gvisor,with_quic,with_wireguard,with_utls,with_clash_api', '-ldflags=-s -w -buildid= -extldflags=-Wl,-z,max-page-size=16384 -X github.com/sagernet/sing-box/constant.Version='+pins['version'],'-o',str(target),'./cmd/sing-box'],cwd=source,env=env,check=True)
         verify_elf(target.read_bytes(), rid, str(target))
         target.chmod(0o755)
-        print('Built 16 KB sing-box:', rid)
+        print(f'Built 16 KB sing-box (API {args.android_api}):', rid)
     legal=ROOT/'apps/android/app/src/main/assets/singbox';legal.mkdir(parents=True,exist_ok=True)
     shutil.copy2(ROOT/'licenses/LICENSE-sing-box',legal/'LICENSE.txt')
     (legal/'runtime-versions.json').write_text(json.dumps({'version':pins['version'],'source_commit':pins['source_commit']},indent=2)+'\n')
@@ -75,7 +77,7 @@ for rid in platforms:
             with zipfile.ZipFile(archive) as bundle: bundle.extractall(extracted)
         else:
             with tarfile.open(archive) as bundle: bundle.extractall(extracted, filter='data')
-        name = 'sing-box.exe' if rid == 'win-x64' else 'sing-box'
+        name = 'sing-box.exe' if rid.startswith('win-') else 'sing-box'
         source = next(extracted.rglob(name), None)
         if source is None: raise RuntimeError('sing-box executable missing')
         target = args.output / rid / 'libsingbox.so' if args.android else args.output / name

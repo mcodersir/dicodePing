@@ -9,6 +9,7 @@ import android.os.Build
 import android.os.ParcelFileDescriptor
 import android.provider.Settings
 import androidx.core.content.FileProvider
+import androidx.core.content.pm.PackageInfoCompat
 import androidx.core.net.toUri
 import java.io.File
 import java.io.IOException
@@ -27,7 +28,7 @@ internal suspend fun openVerifiedOptionalPackage(
 ): Boolean {
     val pm = context.packageManager
     // Do not copy the APK before the user grants Android's separate installer permission.
-    if (!pm.canRequestPackageInstalls()) {
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && !pm.canRequestPackageInstalls()) {
         context.startActivity(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, "package:${context.packageName}".toUri()))
         return true
     }
@@ -71,11 +72,16 @@ private suspend fun stageVerifiedOptionalPackage(
                 }
             }
         }
-        val flag = PackageManager.GET_SIGNING_CERTIFICATES
+        val flag = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            PackageManager.GET_SIGNING_CERTIFICATES
+        } else {
+            PackageManager.GET_SIGNATURES
+        }
         val app = pm.getPackageInfo(context.packageName, flag)
         val candidate = pm.getPackageArchiveInfo(file.absolutePath, flag) ?: return@withContext null
         if (!OptionalCorePackagePolicy.compatible(
-                app.packageName, candidate.packageName, app.longVersionCode, candidate.longVersionCode,
+                app.packageName, candidate.packageName,
+                PackageInfoCompat.getLongVersionCode(app), PackageInfoCompat.getLongVersionCode(candidate),
                 version, candidate.versionName, app.coreSignerDigests(), candidate.coreSignerDigests(),
             )
         ) return@withContext null
@@ -92,7 +98,14 @@ private suspend fun stageVerifiedOptionalPackage(
     }
 }
 
-private fun PackageInfo.coreSignerDigests(): Set<String> =
-    signingInfo?.apkContentsSigners.orEmpty().map { signature ->
+@Suppress("DEPRECATION")
+private fun PackageInfo.coreSignerDigests(): Set<String> {
+    val signers = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+        signingInfo?.apkContentsSigners.orEmpty()
+    } else {
+        signatures.orEmpty()
+    }
+    return signers.map { signature ->
         MessageDigest.getInstance("SHA-256").digest(signature.toByteArray()).joinToString("") { "%02x".format(it) }
     }.toSet()
+}

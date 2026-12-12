@@ -3,8 +3,8 @@
 import argparse, os, pathlib, re, subprocess, zipfile, json, hashlib
 from verify_elf_alignment import verify_elf
 from android_core_editions import (
-    PRIMARY_REQUIRED, STABLE_CODES, is_optional_entry, stable_514_main_assets,
-    validate_primary_target, validate_stable_514_payload,
+    BUNDLED_519_AETHER, BUNDLED_519_ALL, PRIMARY_REQUIRED, STABLE_CODES, is_optional_entry,
+    stable_514_main_assets, validate_primary_target, validate_stable_514_payload,
 )
 parser = argparse.ArgumentParser()
 parser.add_argument("--version", default="5.0.5")
@@ -40,12 +40,13 @@ for abi in [*abis, *tv_abis, *(["android-optimized-universal"] if args.optimized
         if args.version in STABLE_CODES:
             validate_stable_514_payload(apk.name, manifest, archive.namelist(), version=args.version)
         if args.optimized_primary:
-            assert not any(is_optional_entry(n, primary=True) for n in archive.namelist()), f"{apk.name}: optional engine unexpectedly bundled"
+            assert not any(is_optional_entry(n, primary=True, version=args.version) for n in archive.namelist()), f"{apk.name}: optional engine unexpectedly bundled"
         for name in archive.namelist():
             parts = name.split('/')
             if len(parts) == 3 and parts[0] == 'lib' and name.endswith('.so'):
                 verify_elf(archive.read(name), parts[1], name)
-        for item in json.loads(pathlib.Path(os.environ.get("DICODE_GEODATA_PINS", "scripts/runtime-pins-5.0.5.json")).read_text())["android_geodata"]:
+        default_pins = "scripts/runtime-pins-5.1.9.json" if args.version >= "5.1.9" else "scripts/runtime-pins-5.0.5.json"
+        for item in json.loads(pathlib.Path(os.environ.get("DICODE_GEODATA_PINS", default_pins)).read_text())["android_geodata"]:
             content = archive.read("assets/" + item["name"])
             assert hashlib.sha256(content).hexdigest() == item["sha256"], "Missing or altered Android Geo asset: " + item["name"]
         for notice in ["NOTICE.txt", "LICENSE-GPL-3.0.txt", "LICENSE-CC-BY-SA-4.0.txt"]:
@@ -57,7 +58,10 @@ for abi in [*abis, *tv_abis, *(["android-optimized-universal"] if args.optimized
         assert "<uses-split" not in manifest and "split='" not in manifest
         for architecture in packaged:
             if args.optimized_primary:
-                for required in sorted(PRIMARY_REQUIRED):
+                required_set = BUNDLED_519_ALL if args.version >= "5.1.9" else PRIMARY_REQUIRED
+                if args.version >= "5.1.9" and architecture in ("arm64-v8a", "armeabi-v7a", "x86_64"):
+                    required_set = required_set | BUNDLED_519_AETHER
+                for required in sorted(required_set):
                     assert f"lib/{architecture}/{required}" in archive.namelist(), f"{apk.name}: missing {architecture}/{required}"
             storage = archive.read(f"lib/{architecture}/libmmkv.so")
             assert storage[:4] == b"\x7fELF" and storage[4] == (2 if architecture in ("arm64-v8a", "x86_64") else 1), "Storage native library missing or architecture mismatch"

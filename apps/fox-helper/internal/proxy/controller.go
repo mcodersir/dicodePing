@@ -5,13 +5,16 @@ import (
 	"fmt"
 	"net"
 	"net/http"
+	"net/netip"
 	"net/url"
+	"strings"
 	"sync"
 	"sync/atomic"
 	"time"
 
 	"dicodeping/fox/internal/guardian"
 	"dicodeping/fox/internal/logx"
+	"dicodeping/fox/internal/resolver"
 )
 
 const maxOpenTunnelRebuildRetries = 3
@@ -25,8 +28,14 @@ type managedSession struct {
 	// afterRefusal: the pass was fetched because Mozilla refused the one
 	// before (refusedAgain); a renewed pass clears it.
 	afterRefusal bool
-	// server is the address of the proxy server the session is on.
+	// server is the address of the proxy server the session is on, and
+	// edge the spare address it was dialed at (invalid: the server's own).
 	server string
+	edge   netip.Addr
+	// tried is set once a tunnel was asked of the session, and opened once
+	// one opened: tried and never opened, its address may carry the
+	// handshake and nothing more (stallEdge).
+	tried, opened atomic.Bool
 	// reported is set once a tunnel's failure on the session was logged.
 	reported bool
 }
@@ -37,15 +46,19 @@ type ControllerConfig struct {
 	Timeout  time.Duration
 	Auth     *runtimeAuth
 	Pass     *guardian.ProxyPassInfo
-	UseH3    bool
-	// UseH1 is proxy.transport "h1": a TLS connection per tunnel.
-	UseH1 bool
-	// ownedDirect keeps verification failures from becoming reachability
-	// errors when Automatic WARP is considering an entry handoff.
+	// Transports are the transports to try, the first first
+	// (TransportOrder); empty is HTTP/2 then HTTP/1.1.
+	Transports []string
+	// Backward-compatible transport selectors plus owned direct handoff flag.
+	UseH3       bool
+	UseH1       bool
 	ownedDirect bool
-	Sessions    int
-	StatusFile  string
-	Accounts    *AccountPool // optional; multi-account mode with threshold failover
+	// WarpOnly opens every tunnel through WARP alone, not Mozilla
+	// (warp_session.go); Pass is then only a placeholder.
+	WarpOnly   bool
+	Sessions   int
+	StatusFile string
+	Accounts   *AccountPool // optional; multi-account mode with threshold failover
 	// ChosenLocation is set when the user chose the location (a country,
 	// not the recommended location or the fastest one): a refusal that a
 	// new pass does not cure is then reported as LocationRefusedError.
@@ -121,28 +134,57 @@ type Controller struct {
 	redialBackoff rebuildBackoff
 	passBackoff   rebuildBackoff
 
+	// transports is the transport in use and the ones to try after it.
+	transports *transportState
+	// warpOnly: tunnels go through WARP alone, with no pass to renew.
+	warpOnly bool
+
 	closeOnce sync.Once
 	closeErr  error
 }
 
+// Transport is the transport the controller uses now (TransportH2, ...).
+func (c *Controller) Transport() string { return c.transports.current() }
+
+// Transports is the order a later controller tries, starting at the one in
+// use now.
+func (c *Controller) Transports() []string { return c.transports.fromCurrent() }
+
+// ResetTransport goes back to the user's transport for the next session:
+// on another network, it may connect again.
+func (c *Controller) ResetTransport() { c.transports.reset() }
+
 func NewController(cfg ControllerConfig) (*Controller, error) {
-	var baseFactory func(target *url.URL, token string) (proxySession, error)
-	if cfg.UseH3 {
-		baseFactory = func(target *url.URL, token string) (proxySession, error) {
-			return newH3ProxySession(target, token, cfg.Timeout)
+	// The custom and spare edges are for the recommended location's servers.
+	noteRecommended(cfg.ProxyURL, cfg.Server.IsRecommended())
+	preferredOrder := cfg.Transports
+	if len(preferredOrder) == 0 && (cfg.UseH3 || cfg.UseH1) {
+		if cfg.UseH3 {
+			preferredOrder = TransportOrder(TransportH3)
+		} else {
+			preferredOrder = TransportOrder(TransportH1)
 		}
-	} else if cfg.UseH1 {
-		baseFactory = func(target *url.URL, token string) (proxySession, error) {
+	}
+	transports := newTransportState(preferredOrder)
+	baseFactory := func(target *url.URL, token string) (proxySession, error) {
+		if cfg.WarpOnly {
+			return warpSession{}, nil
+		}
+		if cfg.ownedDirect {
+			return dialH2ProxySessionVia(context.Background(), target, token, cfg.Timeout, dialOwnedDirectTLS)
+		}
+		switch transports.current() {
+		case TransportH3:
+			// QUIC would go straight to Mozilla, around WARP or the
+			// user's proxy, whose SOCKS5 connections are TCP.
+			if resolver.UpstreamProxy() != "" {
+				return nil, errH3ThroughProxy
+			}
+			return newH3ProxySession(target, token, cfg.Timeout)
+		case TransportH1:
 			return newH1ProxySession(target, token, cfg.Timeout)
 		}
-	} else if cfg.ownedDirect {
-		baseFactory = func(target *url.URL, token string) (proxySession, error) {
-			return dialH2ProxySessionVia(target, token, cfg.Timeout, dialOwnedDirectTLS)
-		}
-	} else {
-		baseFactory = func(target *url.URL, token string) (proxySession, error) {
-			return newH2ProxySession(target, token, cfg.Timeout)
-		}
+		return newH2ProxySession(target, token, cfg.Timeout)
 	}
 	sessions := cfg.Sessions
 	if sessions < 1 {
@@ -169,6 +211,9 @@ func NewController(cfg ControllerConfig) (*Controller, error) {
 	}
 
 	session, err := factory(cfg.ProxyURL, cfg.Pass.RawToken)
+	for err != nil && transports.advance(err) {
+		session, err = factory(cfg.ProxyURL, cfg.Pass.RawToken)
+	}
 	if err != nil {
 		return nil, err
 	}
@@ -188,6 +233,8 @@ func NewController(cfg ControllerConfig) (*Controller, error) {
 		chosenLocation: cfg.ChosenLocation,
 		location:       cfg.Location,
 		failover:       cfg.Failover,
+		transports:     transports,
+		warpOnly:       cfg.WarpOnly,
 		fallback:       cfg.Fallback,
 		quotaCheckNow:  make(chan struct{}, 1),
 		done:           make(chan struct{}),
@@ -198,6 +245,7 @@ func NewController(cfg ControllerConfig) (*Controller, error) {
 			expiresAt: cfg.Pass.ExpiresAt(),
 			accepting: true,
 			server:    server.Addr,
+			edge:      sessionEdge(server.Addr),
 		},
 	}
 	controller.sessionFactory = func(token string) (proxySession, error) {
@@ -245,22 +293,28 @@ func (c *Controller) openTunnel(authority, clientKey string) (net.Conn, error) {
 			release()
 		} else {
 			var conn net.Conn
+			ms.tried.Store(true)
 			if affinitySession, ok := session.(clientAffinityTunnelOpener); ok {
 				conn, err = affinitySession.OpenTunnelForClient(authority, clientKey)
 			} else {
 				conn, err = session.OpenTunnel(authority)
 			}
 			if err == nil {
+				ms.opened.Store(true)
 				c.redialBackoff.opened()
 				c.passBackoff.opened()
 				c.failover.Worked(ms.server)
+				c.transports.worked()
 				return &managedTunnelConn{
 					Conn:    conn,
 					release: release,
 					traffic: c.noteTraffic,
 				}, nil
 			}
-			if !shouldRebuildProxySession(err) {
+			// Through WARP alone there is no session to rebuild: one
+			// destination WARP refused fails alone, and WARP brings itself
+			// back up.
+			if !shouldRebuildProxySession(err) || c.warpOnly {
 				release()
 				return nil, err
 			}
@@ -283,17 +337,36 @@ func (c *Controller) openTunnel(authority, clientKey string) (net.Conn, error) {
 		}
 
 		// Every tunnel open when a session dies fails at once: the first
-		// tells, the others would repeat it.
-		if c.firstToReport(failedSession) {
+		// tells, the others would repeat it. A session this program closed
+		// (after "upstream connection lost", or found unhealthy) was told
+		// already.
+		if c.firstToReport(failedSession) && !closedByUs(lastErr) {
 			logx.Warn("upstream tunnel open failed; rebuilding proxy session err=%s", logx.Err(lastErr))
 		} else {
 			logx.Debug("upstream tunnel open failed; rebuilding proxy session attempt=%d max=%d err=%s", attempt+1, maxOpenTunnelRebuildRetries, logx.Err(lastErr))
 		}
+		c.noteDeadPath(failedSession, cause)
 		if err := c.rebuildSession(failedSession, cause); err != nil {
 			lastErr = fmt.Errorf("rebuilding upstream proxy session: %w", err)
 		}
 	}
 	return nil, lastErr
+}
+
+// noteDeadPath tells the spare addresses (stallEdge) about a session that
+// failed before any tunnel opened on it and without an answer of the
+// proxy's (a timeout, a reset, an unanswered keepalive): its address lets
+// the handshake through and stalls what follows, so the redial goes to
+// another. A refusal (an HTTP status) is an answer: the path works.
+func (c *Controller) noteDeadPath(ms *managedSession, cause error) {
+	if ms == nil || !ms.tried.Load() || ms.opened.Load() || c.warpOnly || cause == nil {
+		return
+	}
+	var answered *proxyConnectHTTPError
+	if errors.As(cause, &answered) || errors.Is(cause, ErrNoUsableSession) || closedByUs(cause) {
+		return
+	}
+	stallEdge(ms.server, ms.edge)
 }
 
 // firstToReport reports whether the caller is the first to report ms's
@@ -395,6 +468,7 @@ func (c *Controller) swapSession(newSession proxySession, rawToken string, expir
 		expiresAt: expiresAt,
 		accepting: true,
 		server:    c.server.Addr,
+		edge:      sessionEdge(c.server.Addr),
 	}
 	if old != nil {
 		old.accepting = false
@@ -486,11 +560,20 @@ func (c *Controller) currentServer() Candidate {
 }
 
 // failOver counts err, a failure to open or keep a session on the server
-// from, against that server, and moves the controller to another server of
-// the location when the failover says so (ServerFailover.Failed). It
-// reports whether it moved. renewMu is held.
+// from, against the transport and then that server, and moves the
+// controller to the next transport (transportState.strike), else to
+// another server of the location when the failover says so
+// (ServerFailover.Failed). It reports whether it moved. renewMu is held.
 func (c *Controller) failOver(from Candidate, err error) bool {
-	if c.failover == nil || err == nil || c.isClosed() {
+	if err == nil || c.isClosed() {
+		return false
+	}
+	// Another transport is tried before another server.
+	if c.transports.strike(err) {
+		c.redialBackoff.reset()
+		return true
+	}
+	if c.failover == nil {
 		return false
 	}
 	var fallback []Candidate
@@ -517,6 +600,19 @@ func (c *Controller) failOver(from Candidate, err error) bool {
 	return true
 }
 
+// anycastThroughProxy reports whether addr is the recommended location's
+// anycast server while a proxy (WARP's, or the user's) carries the
+// connections: it then leads to the Fastly site nearest the proxy's egress,
+// which can be far from the user (Ghana through WARP), so a stand-in in
+// Europe is kept instead of returning to it.
+func anycastThroughProxy(addr string) bool {
+	if resolver.UpstreamProxy() == "" {
+		return false
+	}
+	host, _, err := net.SplitHostPort(addr)
+	return err == nil && isRecommendedHost(host)
+}
+
 // returnToLocation moves the controller back to its location's server
 // once that is no longer avoided, when the failover took it to a stand-in
 // (Fallback). It reports whether it moved. renewMu is held.
@@ -529,7 +625,7 @@ func (c *Controller) returnToLocation() bool {
 		return false
 	}
 	back, ok := pickInFirstCity(c.location, func(cand Candidate) bool { return !c.failover.Avoided(cand.Addr) })
-	if !ok {
+	if !ok || anycastThroughProxy(back.Addr) {
 		return false
 	}
 	target, err := NormalizeURL(back.Addr)
@@ -710,4 +806,11 @@ func (c *managedTunnelConn) CloseWrite() error {
 		return closeWriter.CloseWrite()
 	}
 	return nil
+}
+
+// closedByUs reports whether err is a session this program closed or
+// found unhealthy itself, which was logged when it did.
+func closedByUs(err error) bool {
+	return errors.Is(err, errProxySessionUnhealthy) ||
+		err != nil && strings.Contains(err.Error(), "client connection force closed")
 }

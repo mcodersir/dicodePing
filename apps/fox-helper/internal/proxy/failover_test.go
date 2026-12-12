@@ -548,3 +548,32 @@ func TestRecommendedLocationFailsOverWithinItself(t *testing.T) {
 		t.Fatalf("next %q, want the other recommended server", next.Addr)
 	}
 }
+
+// A failure the blame hook does not put on the server (WARP's, or the
+// network's) is not counted against it.
+func TestFailuresNotBlamedOnTheServerDoNotSwitch(t *testing.T) {
+	location := LocationCandidates(failoverCountries(), "DE")
+	f := NewServerFailover("")
+	var asked int
+	blame := false
+	f.SetBlame(func(err error) bool {
+		asked++
+		return blame
+	})
+	for range serverFailoverStrikes + 1 {
+		if _, ok := f.Failed(location, nil, location[0], errServerReset); ok {
+			t.Fatal("switched on failures not blamed on the server")
+		}
+	}
+	if asked != serverFailoverStrikes+1 || f.Avoided(location[0].Addr) {
+		t.Fatalf("asked %d times, avoided %v", asked, f.Avoided(location[0].Addr))
+	}
+	blame = true
+	var ok bool
+	for range serverFailoverStrikes {
+		_, ok = f.Failed(location, nil, location[0], errServerReset)
+	}
+	if !ok {
+		t.Fatal("blamed failures did not switch")
+	}
+}

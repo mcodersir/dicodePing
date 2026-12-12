@@ -31,7 +31,6 @@ public sealed class DesktopSmartEnginePlannerTests
     [InlineData(null, ECoreType.Xray, false, false, DesktopModuleCompatibility.NoSelection)]
     [InlineData(EConfigType.Custom, ECoreType.Xray, false, false, DesktopModuleCompatibility.ImportedJson)]
     [InlineData(EConfigType.VLESS, ECoreType.sing_box, true, false, DesktopModuleCompatibility.ImportedJson)]
-    [InlineData(EConfigType.ProxyChain, ECoreType.Xray, false, false, DesktopModuleCompatibility.ComplexRoute)]
     [InlineData(EConfigType.VLESS, ECoreType.mihomo, false, false, DesktopModuleCompatibility.OtherCore)]
     [InlineData(EConfigType.VLESS, ECoreType.Xray, false, true, DesktopModuleCompatibility.UnknownContext)]
     public void IncompatibleRoutesKeepRequestsVisibleWithoutAnyChange(

@@ -80,7 +80,7 @@ object CoreServiceManager {
     /** Called on the serial lifecycle worker after onDestroy and resource cleanup. */
     fun serviceDestroyed(owner: Service) {
         val version = pendingRestarts.remove(owner) ?: return
-        owner.mainExecutor.execute {
+        ContextCompat.getMainExecutor(owner).execute {
             if (LauncherManager.isConnectionRequestCurrent(version)) LauncherManager.startService(owner, requestVersion = version)
         }
     }
@@ -295,7 +295,7 @@ object CoreServiceManager {
         singBoxProcess?.close(); singBoxProcess = null
         FoxAutomaticWarpActivation.publishActiveRoute(service, null)
         // The helper and its exit callback may outlive this Service instance while closing.
-        val mainExecutor = service.applicationContext.mainExecutor
+        val mainExecutor = ContextCompat.getMainExecutor(service.applicationContext)
         try {
             result.singBoxConfig?.let { nativeConfig ->
                 val helper = SingBoxProcess(service); singBoxProcess = helper

@@ -70,6 +70,16 @@ internal static partial class WindowChrome
         title.Bind(TextBlock.TextProperty, window.GetObservable(Window.TitleProperty));
         var titleArea = new Border { Background = Brushes.Transparent, Child = title };
         WindowDecorationProperties.SetElementRole(titleArea, WindowDecorationsElementRole.TitleBar);
+        titleArea.PointerPressed += (_, e) =>
+        {
+            if (e.GetCurrentPoint(titleArea).Properties.IsLeftButtonPressed)
+                window.BeginMoveDrag(e);
+        };
+        titleArea.DoubleTapped += (_, _) =>
+        {
+            if (window.CanResize && window.CanMaximize)
+                ToggleMaximize(window);
+        };
 
         // A single horizontal Path has zero geometric height and can disappear
         // under uniform stretching. A filled bar keeps a real, visible size.
@@ -97,6 +107,7 @@ internal static partial class WindowChrome
         var layout = new DockPanel { Children = { surface, content } };
         var tint = new Border { Classes = { "DicodeWindowTint" } };
         var wrapper = new Grid { Name = "DicodeGlassFrame", Children = { tint, layout } };
+        AttachEdgeResizeGrips(window, wrapper);
         var rounding = new RectangleGeometry();
         var glassEnabled = false;
         void UpdateCorners()
@@ -135,6 +146,59 @@ internal static partial class WindowChrome
 
     private static void ToggleMaximize(Window window) =>
         window.WindowState = window.WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized;
+
+    private static void AttachEdgeResizeGrips(Window window, Grid wrapper)
+    {
+        const double edgeThickness = 6;
+        const double cornerSize = 12;
+
+        static Border MakeGrip(
+            Window host,
+            Avalonia.Controls.WindowEdge edge,
+            Avalonia.Input.StandardCursorType cursorType,
+            HorizontalAlignment hAlign,
+            VerticalAlignment vAlign,
+            double width,
+            double height)
+        {
+            var grip = new Border
+            {
+                Background = Avalonia.Media.Brushes.Transparent,
+                HorizontalAlignment = hAlign,
+                VerticalAlignment = vAlign,
+                Cursor = new Avalonia.Input.Cursor(cursorType),
+                IsHitTestVisible = true,
+            };
+            if (!double.IsNaN(width))
+                grip.Width = width;
+            if (!double.IsNaN(height))
+                grip.Height = height;
+
+            grip.Bind(Control.IsVisibleProperty,
+                host.GetObservable(Window.CanResizeProperty)
+                    .CombineLatest(host.GetObservable(Window.WindowStateProperty),
+                        (canResize, state) => canResize && state == WindowState.Normal));
+            grip.PointerPressed += (_, e) =>
+            {
+                if (!host.CanResize || host.WindowState != WindowState.Normal)
+                    return;
+                if (!e.GetCurrentPoint(grip).Properties.IsLeftButtonPressed)
+                    return;
+                host.BeginResizeDrag(edge, e);
+                e.Handled = true;
+            };
+            return grip;
+        }
+
+        wrapper.Children.Add(MakeGrip(window, Avalonia.Controls.WindowEdge.West, Avalonia.Input.StandardCursorType.SizeWestEast, HorizontalAlignment.Left, VerticalAlignment.Stretch, edgeThickness, double.NaN));
+        wrapper.Children.Add(MakeGrip(window, Avalonia.Controls.WindowEdge.East, Avalonia.Input.StandardCursorType.SizeWestEast, HorizontalAlignment.Right, VerticalAlignment.Stretch, edgeThickness, double.NaN));
+        wrapper.Children.Add(MakeGrip(window, Avalonia.Controls.WindowEdge.North, Avalonia.Input.StandardCursorType.SizeNorthSouth, HorizontalAlignment.Stretch, VerticalAlignment.Top, double.NaN, edgeThickness));
+        wrapper.Children.Add(MakeGrip(window, Avalonia.Controls.WindowEdge.South, Avalonia.Input.StandardCursorType.SizeNorthSouth, HorizontalAlignment.Stretch, VerticalAlignment.Bottom, double.NaN, edgeThickness));
+        wrapper.Children.Add(MakeGrip(window, Avalonia.Controls.WindowEdge.NorthWest, Avalonia.Input.StandardCursorType.TopLeftCorner, HorizontalAlignment.Left, VerticalAlignment.Top, cornerSize, cornerSize));
+        wrapper.Children.Add(MakeGrip(window, Avalonia.Controls.WindowEdge.NorthEast, Avalonia.Input.StandardCursorType.TopRightCorner, HorizontalAlignment.Right, VerticalAlignment.Top, cornerSize, cornerSize));
+        wrapper.Children.Add(MakeGrip(window, Avalonia.Controls.WindowEdge.SouthWest, Avalonia.Input.StandardCursorType.BottomLeftCorner, HorizontalAlignment.Left, VerticalAlignment.Bottom, cornerSize, cornerSize));
+        wrapper.Children.Add(MakeGrip(window, Avalonia.Controls.WindowEdge.SouthEast, Avalonia.Input.StandardCursorType.BottomRightCorner, HorizontalAlignment.Right, VerticalAlignment.Bottom, cornerSize, cornerSize));
+    }
 
     private static Path CaptionPath(string geometry) => new()
     {

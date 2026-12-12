@@ -4,6 +4,7 @@ import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
 import android.content.Intent
+import android.os.Build
 import android.provider.Settings
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -122,7 +123,7 @@ internal fun OptionalAndroidCores(showInstalledPackage: Boolean = false) {
                 TextButton(onClick = install@ {
                     confirm = false
                     val file = operation.file ?: return@install
-                    if (!app.packageManager.canRequestPackageInstalls()) {
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && !app.packageManager.canRequestPackageInstalls()) {
                         try {
                             activity.startActivity(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
                                 "package:${app.packageName}".toUri()))

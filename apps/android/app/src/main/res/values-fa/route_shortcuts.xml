@@ -6,5 +6,6 @@
     <string name="dicode_shortcut_no_last">مسیر در دسترس از اتصال‌های قبلی پیدا نشد. ابتدا در دیکد پینگ وصل شوید.</string>
     <string name="dicode_shortcut_root">وقتی حالت روت انتخاب شده، از داخل خود برنامه وصل شوید.</string>
     <string name="dicode_shortcut_permission">تأیید VPN اندروید لازم است. دوباره تلاش کنید یا دیکد پینگ را باز کنید.</string>
+    <string name="dicode_shortcut_permission_short">برای اجازه VPN لمس کنید</string>
     <string name="dicode_shortcut_failed">مسیر ذخیره‌شده شروع نشد. برای بررسی آن، دیکد پینگ را باز کنید.</string>
 </resources>

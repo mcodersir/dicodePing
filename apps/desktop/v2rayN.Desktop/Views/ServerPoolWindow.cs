@@ -143,7 +143,7 @@ public sealed class ServerPoolWindow : Window
         void Adapt(Size size) {
             var narrow = size.Width < 680;
             // Keep the report visible in a short window; the settings scroll separately.
-            controlScroll.MaxHeight = Math.Clamp(size.Height * .44, 142, 290);
+            controlScroll.MaxHeight = Math.Clamp(size.Height * .38, 124, 290);
             // Reserve room for the scrollbar at narrow/short dimensions.
             var cardWidth = Math.Max(0, size.Width - (narrow ? 18 : 28));
             sourceCard.Width = runCard.Width = narrow ? cardWidth : (cardWidth - 10) / 2;

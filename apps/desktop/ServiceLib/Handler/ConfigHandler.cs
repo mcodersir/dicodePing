@@ -111,9 +111,18 @@ public static class ConfigHandler
             IcmpRouting = Global.TunIcmpRoutingPolicies.First(),
             EnableLegacyProtect = false,
         };
-        // DicodePing is deliberately a TUN-only client. Existing installations are migrated
-        // on first launch as well, so no non-TUN traffic mode can be selected afterwards.
-        config.TunModeItem.EnableTun = true;
+        // Default to TUN mode while honoring explicit user selection of System Proxy mode.
+        if (config.TunModeItem.UseSystemProxyMode)
+        {
+            config.TunModeItem.EnableTun = false;
+            config.SystemProxyItem ??= new();
+            if (config.SystemProxyItem.SysProxyType is ESysProxyType.ForcedClear or ESysProxyType.Unchanged)
+                config.SystemProxyItem.SysProxyType = ESysProxyType.ForcedChange;
+        }
+        else
+        {
+            config.TunModeItem.EnableTun = true;
+        }
         config.TunModeItem.StrictRoute = true;
         if (config.TunModeItem.Mtu <= 0 || config.TunModeItem.Mtu == 9000) config.TunModeItem.Mtu = 1500;
         config.GuiItem ??= new();
@@ -164,6 +173,7 @@ public static class ConfigHandler
             config.ConstItem.SrsSourceUrl = Global.SingboxRulesetSources[2];
             config.ConstItem.RouteRulesTemplateSourceUrl = Global.RoutingRulesSources[2];
         }
+        MigrateIranSources(config.ConstItem);
 
         config.SimpleDNSItem ??= InitBuiltinSimpleDNS();
         config.SimpleDNSItem.FakeIPRange ??= Global.FakeIPRanges.FirstOrDefault();
@@ -2963,7 +2973,7 @@ public static class ConfigHandler
         };
         await AddBatchRoutingRules(item1, EmbedUtils.GetEmbedText(Global.CustomRoutingFileName + "global"));
 
-        //PattN: Iran direct (Chocolate4U), see https://github.com/Chocolate4U/Iran-v2ray-rules
+        //Iran direct rules (FDeghy/Iran-v2ray-rules)
         var item4 = new RoutingItem()
         {
             Remarks = IranDirectRoutingRemarks,
@@ -3256,7 +3266,7 @@ public static class ConfigHandler
         // an active routing with categories missing from the new dats would stop the core from starting.
         // Derived from the effective geo source so the mapping follows whatever the built-in default is.
         var effectiveGeoUrl = config.ConstItem.GeoSourceUrl.IsNullOrEmpty() ? Global.GeoUrl : config.ConstItem.GeoSourceUrl;
-        var routingPrefix = effectiveGeoUrl.Contains("Chocolate4U", StringComparison.OrdinalIgnoreCase) ? "IR-"
+        var routingPrefix = effectiveGeoUrl.Contains("Iran-v2ray-rules", StringComparison.OrdinalIgnoreCase) ? "IR-"
             : effectiveGeoUrl.Contains("russia", StringComparison.OrdinalIgnoreCase) ? "RU"
             : "V4-";
         var presetRouting = (await AppManager.Instance.RoutingItems())?.FirstOrDefault(t => t.Remarks.StartsWith(routingPrefix));
@@ -3266,6 +3276,25 @@ public static class ConfigHandler
         }
 
         return true;
+    }
+
+    public static bool MigrateIranSources(ConstItem constItem)
+    {
+        const string chocolateGeoSourceUrl = "https://github.com/Chocolate4U/Iran-v2ray-rules/releases/latest/download/{0}.dat";
+        const string chocolateRoutingRulesSourceUrl = "https://raw.githubusercontent.com/Chocolate4U/Iran-v2ray-rules/main/v2rayN/template.json";
+
+        var moved = false;
+        if (constItem.GeoSourceUrl == chocolateGeoSourceUrl)
+        {
+            constItem.GeoSourceUrl = Global.GeoFilesSources[2];
+            moved = true;
+        }
+        if (constItem.RouteRulesTemplateSourceUrl == chocolateRoutingRulesSourceUrl)
+        {
+            constItem.RouteRulesTemplateSourceUrl = Global.RoutingRulesSources[2];
+            moved = true;
+        }
+        return moved;
     }
 
     #endregion Regional Presets

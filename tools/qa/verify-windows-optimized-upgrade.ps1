@@ -11,7 +11,7 @@
 [CmdletBinding()]
 param(
     [Parameter(Mandatory)][ValidateSet('5.0.2', '5.1.0', '5.1.1', '5.1.2', '5.1.3', '5.1.4')][string] $BaselineVersion,
-    [ValidateSet('5.1.3', '5.1.4', '5.1.5')][string] $CandidateVersion = '5.1.3',
+    [ValidateSet('5.1.3', '5.1.4', '5.1.5', '5.1.9')][string] $CandidateVersion = '5.1.3',
     [Parameter(Mandatory)][string] $CandidateInstaller,
     [Parameter(Mandatory)][ValidatePattern('^[0-9a-fA-F]{64}$')][string] $CandidateInstallerSha256,
     [Parameter(Mandatory)][string] $CandidatePortable,
@@ -107,6 +107,11 @@ Invoke-WebRequest -Uri $officialUrl -OutFile $previous -MaximumRedirection 5 -Ti
 $required = @('DicodePing.exe', 'AmazTool.exe', 'wintun.dll', 'bin/xray/wintun.dll', 'bin/xray/LICENSE-Wintun',
     'bin/xray/xray.exe', 'bin/sing_box/sing-box.exe', 'bin/fox/dicode-fox.exe',
     'bin/geosite.dat', 'bin/geoip.dat', 'runtime-versions.json')
+if ([version]$version -ge [version]'5.1.9') {
+    $required += @('bin/usque/usque.exe', 'bin/aether/aether.exe')
+}
+$optionalFolders = if ([version]$version -ge [version]'5.1.9') { @('mihomo') } else { @('aether', 'mihomo') }
+$optionalPattern = if ([version]$version -ge [version]'5.1.9') { '^bin/mihomo(/|$)' } else { '^bin/(aether|mihomo)(/|$)' }
 $portableEntries = @{}
 $zip = [IO.Compression.ZipFile]::OpenRead($portable)
 try {
@@ -114,7 +119,7 @@ try {
     foreach ($entry in $zip.Entries) {
         $entryPath = $entry.FullName.Replace('\', '/')
         if ($entryPath -match '(^/|^[A-Za-z]:|(^|/)\.\.(/|$))') { throw 'Unsafe path in candidate ZIP.' }
-        if ($entryPath -imatch '^bin/(aether|mihomo)(/|$)') { throw 'Candidate optimized ZIP still bundles optional cores.' }
+        if ($entryPath -imatch $optionalPattern) { throw 'Candidate optimized ZIP still bundles optional cores.' }
         if (-not $index.TryAdd($entryPath, $entry)) { throw 'Duplicate candidate ZIP entry.' }
     }
     # If approved WARP is part of this package, ensure the installer ships the same files too.
@@ -201,7 +206,7 @@ $markers[$vault] = (Get-FileHash -LiteralPath $vault -Algorithm SHA256).Hash
 
 function Get-OptionalInventory {
     $inventory = @{}
-    foreach ($name in @('aether', 'mihomo')) {
+    foreach ($name in $optionalFolders) {
         $folder = Join-Path $installRoot "bin/$name"
         if (Test-Path -LiteralPath $folder) {
             $inventory["$name/"] = '<directory>'
@@ -213,7 +218,7 @@ function Get-OptionalInventory {
     }
     return $inventory
 }
-foreach ($name in @('aether', 'mihomo')) {
+foreach ($name in $optionalFolders) {
     $folder = Join-Path $installRoot "bin/$name"
     if (Test-Path -LiteralPath $folder) {
         [IO.File]::WriteAllText((Join-Path $folder 'fixture-user-note.txt'), $fixture, $utf8)

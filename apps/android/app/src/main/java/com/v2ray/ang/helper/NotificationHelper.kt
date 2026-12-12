@@ -5,6 +5,8 @@ import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.Service
 import android.content.Context
+import android.os.Build
+import androidx.annotation.RequiresApi
 import androidx.annotation.StringRes
 import androidx.core.app.NotificationCompat
 import com.v2ray.ang.R
@@ -125,13 +127,15 @@ object NotificationHelper {
         return cachedNotificationManager!!
     }
 
-    private fun ensureChannelCreated(channelType: NotificationChannelType, context: Context) =
+    private fun ensureChannelCreated(channelType: NotificationChannelType, context: Context) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
         ensureNotificationChannel(
             context = context,
             channelId = channelType.channelId,
             channelNameRes = channelType.channelNameRes,
             importance = NotificationManager.IMPORTANCE_LOW,
         )
+    }
 
     /**
      * Creates a channel or updates only its localized name.
@@ -144,6 +148,18 @@ object NotificationHelper {
         @StringRes channelNameRes: Int,
         importance: Int,
         configureNewChannel: NotificationChannel.() -> Unit = {},
+    ) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
+        ensureNotificationChannelApi26(context, channelId, channelNameRes, importance, configureNewChannel)
+    }
+
+    @RequiresApi(Build.VERSION_CODES.O)
+    private fun ensureNotificationChannelApi26(
+        context: Context,
+        channelId: String,
+        @StringRes channelNameRes: Int,
+        importance: Int,
+        configureNewChannel: NotificationChannel.() -> Unit,
     ) {
         val notificationManager =
             context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager

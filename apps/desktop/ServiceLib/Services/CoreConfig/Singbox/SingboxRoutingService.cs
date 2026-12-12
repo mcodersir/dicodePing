@@ -38,7 +38,7 @@ public partial class CoreConfigSingboxService
 
             if (context.IsTunEnabled)
             {
-                _coreConfig.route.rules.Add(new() { process_name = [Utils.GetExeName("dicode-fox"), Utils.GetExeName("aether"), Utils.GetExeName("psiphon-tunnel-core"), Utils.GetExeName("lyrebird"), Utils.GetExeName("tor")], outbound = Global.DirectTag });
+                _coreConfig.route.rules.Add(new() { process_name = [Utils.GetExeName("dicode-fox"), Utils.GetExeName("aether"), Utils.GetExeName("usque"), Utils.GetExeName("psiphon-tunnel-core"), Utils.GetExeName("lyrebird"), Utils.GetExeName("tor")], outbound = Global.DirectTag });
                 _coreConfig.route.auto_detect_interface = true;
 
                 var tunRules = JsonUtils.Deserialize<List<Rule4Sbox>>(EmbedUtils.GetEmbedText(Global.TunSingboxRulesFileName));
@@ -289,6 +289,15 @@ public partial class CoreConfigSingboxService
                 rule.domain_suffix is not { Count: > 0 } && rule.domain_regex is not { Count: > 0 }),
                 () => new Rule4Sbox { network = ["udp"], port = [443], action = "reject" }, _coreConfig.route.rules);
 
+            var isManagedFox = DesktopModuleManager.IsManagedFox(context.Node);
+            if (isManagedFox && domainFilterMode != "only")
+            {
+                _coreConfig.route.rules.Add(new Rule4Sbox
+                {
+                    domain = ["api.ip.sb", "ipinfo.io", "api.country.is", "api-ipv4.ip.sb", "api.ipapi.is", "speed.cloudflare.com"],
+                    outbound = Global.ProxyTag,
+                });
+            }
             var ipRules = new List<RulesItem>();
             if (routing != null)
             {
@@ -301,6 +310,11 @@ public partial class CoreConfigSingboxService
                     }
 
                     if (item1.RuleType == ERuleType.DNS)
+                    {
+                        continue;
+                    }
+
+                    if (isManagedFox && DesktopModuleManager.IsFoxIranBypassRule(item1))
                     {
                         continue;
                     }
@@ -338,7 +352,7 @@ public partial class CoreConfigSingboxService
                         action = "reject",
                     });
                 }
-                if (_config.GuiItem.EnableIranSmartRouting)
+                if (_config.GuiItem.EnableIranSmartRouting && !isManagedFox)
                 {
                     _coreConfig.route.rules.Add(new Rule4Sbox
                     {

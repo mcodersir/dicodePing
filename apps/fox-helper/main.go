@@ -12,6 +12,7 @@ import (
 	"dicodeping/fox/internal/resolver"
 	"dicodeping/fox/internal/serverlist"
 	"dicodeping/fox/internal/signinproxy"
+	"dicodeping/fox/internal/warp"
 	"encoding/hex"
 	"encoding/json"
 	"errors"
@@ -22,6 +23,8 @@ import (
 	"net/url"
 	"os"
 	"os/signal"
+	"path/filepath"
+	"runtime"
 	"strconv"
 	"strings"
 	"sync"
@@ -29,7 +32,7 @@ import (
 	"time"
 )
 
-var version = "5.0.5"
+var version = "5.1.9"
 
 type State struct {
 	Email              string `json:"email"`
@@ -46,6 +49,12 @@ type Request struct {
 	ConfigCache      string `json:"config_cache,omitempty"`
 	DirectOnly       bool   `json:"direct_only,omitempty"`
 	AutomaticWARP    bool   `json:"automatic_warp,omitempty"`
+	WarpBinary       string `json:"warp_binary,omitempty"`
+	WarpSNI          string `json:"warp_sni,omitempty"`
+	WarpEndpoint     string `json:"warp_endpoint,omitempty"`
+	WarpTransport    string `json:"warp_transport,omitempty"`
+	WarpScan         string `json:"warp_scan,omitempty"`
+	WarpMTU          int    `json:"warp_mtu,omitempty"`
 	Operation        string `json:"operation"`
 	Email            string `json:"email,omitempty"`
 	Password         string `json:"password,omitempty"`
@@ -431,6 +440,47 @@ func run(ctx context.Context, req Request, reader *json.Decoder, cancel context.
 			defer connection.Close()
 			return serveAutomaticFox(ctx, finish, cancel, req, reader, e, country, info, connection)
 		}
+		if req.AutomaticWARP && !automaticFoxOwnerSupported() {
+			warpBin := strings.TrimSpace(req.WarpBinary)
+			if warpBin == "" {
+				if exe, err := os.Executable(); err == nil {
+					name := "aether"
+					if runtime.GOOS == "windows" {
+						name += ".exe"
+					}
+					for _, cand := range []string{
+						filepath.Join(filepath.Dir(exe), name),
+						filepath.Join(filepath.Dir(exe), "..", "aether", name),
+					} {
+						if st, err := os.Stat(cand); err == nil && !st.IsDir() {
+							warpBin = cand
+							break
+						}
+					}
+				}
+			}
+			if warpBin != "" {
+				warp.SetBinary(warpBin)
+			}
+			if warp.Available() {
+				warp.Default.SetOptions(warp.Options{
+					SNI:       req.WarpSNI,
+					Endpoint:  req.WarpEndpoint,
+					Transport: req.WarpTransport,
+					Scan:      req.WarpScan,
+					MTU:       req.WarpMTU,
+				})
+				warpDir := filepath.Join(os.TempDir(), "dicode-fox-warp")
+				if warpAddr, werr := warp.Default.Start(warpDir); werr == nil {
+					defer warp.Default.Stop()
+					waitCtx, cancelWait := context.WithTimeout(opctx, 25*time.Second)
+					if err := warp.Default.WaitReady(waitCtx); err == nil {
+						_ = resolver.SetUpstreamProxy("socks5", warpAddr, "", "")
+					}
+					cancelWait()
+				}
+			}
+		}
 		var controller *proxy.Controller
 		for i, candidate := range candidates {
 			if i >= 4 {
@@ -443,23 +493,28 @@ func run(ctx context.Context, req Request, reader *json.Decoder, cancel context.
 			if err != nil {
 				continue
 			}
-			// Prefer HTTP/2; networks that interrupt multiplexed sessions get
-			// Arman's HTTP/1.1 transport before moving to another server.
-			for _, useH1 := range []bool{false, true} {
-				controller, err = proxy.NewController(proxy.ControllerConfig{Guardian: guardian.DefaultEndpoint, ProxyURL: target, Timeout: 10 * time.Second, Auth: fresh, Pass: pass, UseH1: useH1, Sessions: 2, ChosenLocation: country != "REC", Server: candidate, Location: candidates, Failover: proxy.NewServerFailover("")})
-				if err == nil && probe(opctx, controller) {
-					break
-				}
-				if controller != nil {
-					controller.Close()
-					controller = nil
-				}
-				if opctx.Err() != nil {
-					return opctx.Err()
-				}
+			controller, err = proxy.NewController(proxy.ControllerConfig{
+				Guardian:       guardian.DefaultEndpoint,
+				ProxyURL:       target,
+				Timeout:        12 * time.Second,
+				Auth:           fresh,
+				Pass:           pass,
+				Transports:     proxy.TransportOrder(proxy.TransportH2),
+				Sessions:       2,
+				ChosenLocation: country != "REC",
+				Server:         candidate,
+				Location:       candidates,
+				Failover:       proxy.NewServerFailover(""),
+			})
+			if err == nil && probe(opctx, controller) {
+				break
 			}
 			if controller != nil {
-				break
+				controller.Close()
+				controller = nil
+			}
+			if opctx.Err() != nil {
+				return opctx.Err()
 			}
 		}
 		if controller == nil {
@@ -523,7 +578,7 @@ func run(ctx context.Context, req Request, reader *json.Decoder, cancel context.
 }
 func main() {
 	if len(os.Args) > 1 && os.Args[1] == "--version" {
-		fmt.Println("DicodePing Fox " + version + " (Arman VPN v1.0.18 with v1.0.20 keepalive)")
+		fmt.Println("DicodePing Fox " + version)
 		return
 	}
 	ctx, cancel := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)

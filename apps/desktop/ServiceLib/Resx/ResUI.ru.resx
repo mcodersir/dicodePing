@@ -673,7 +673,7 @@
     <value>Ядро: базовые настройки</value>
   </data>
   <data name="TbCustomDnsRay" xml:space="preserve">
-    <value>Пользовательский DNS для v2ray</value>
+    <value>Пользовательский DNS для proxy</value>
   </data>
   <data name="TbSettingsCoreKcp" xml:space="preserve">
     <value>Ядро: настройки KCP</value>
@@ -715,7 +715,7 @@
     <value>Включить мультиплексирование Mux</value>
   </data>
   <data name="TbSettingsN" xml:space="preserve">
-    <value>Настройки v2rayN</value>
+    <value>Настройки DicodePing</value>
   </data>
   <data name="TbSettingsPass" xml:space="preserve">
     <value>Пароль авторизации</value>
@@ -1474,7 +1474,7 @@
     <value>Включить полный шаблон конфигурации</value>
   </data>
   <data name="TbRayFullConfigTemplate" xml:space="preserve">
-    <value>Полный шаблон конфигурации v2ray</value>
+    <value>Полный шаблон конфигурации proxy</value>
   </data>
   <data name="TbRayFullConfigTemplateDesc" xml:space="preserve">
     <value>Добавляет только конфигурацию исходящих (outbound), а также routing.balancers и routing.rules.outboundTag. Нажмите, чтобы открыть документ</value>
@@ -1762,7 +1762,7 @@
     <value>Общий ключ (PSK)</value>
   </data>
   <data name="menuExport2InnerUri" xml:space="preserve">
-    <value>Экспорт внутренней ссылки v2rayN в буфер обмена</value>
+    <value>Экспорт внутренней ссылки DicodePing в буфер обмена</value>
   </data>
   <data name="MsgCheckUpdateHasNewVersion" xml:space="preserve">
     <value>Доступна новая версия {0}: {1}</value>
@@ -1828,7 +1828,7 @@
     <value>Поставщик корневых сертификатов</value>
   </data>
   <data name="TbRootCertificateProviderTip" xml:space="preserve">
-    <value>Применяется только к загрузкам и сетевым запросам графического интерфейса v2rayN. Не влияет на проверку сертификатов ядром</value>
+    <value>Применяется только к загрузкам и сетевым запросам графического интерфейса DicodePing. Не влияет на проверку сертификатов ядром</value>
   </data>
   <data name="TbProxyDialResolveStrategy" xml:space="preserve">
     <value>Стратегия разрешения DNS при подключении к прокси</value>

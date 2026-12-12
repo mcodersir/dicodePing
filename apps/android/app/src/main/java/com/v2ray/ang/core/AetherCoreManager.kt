@@ -62,6 +62,9 @@ import kotlin.concurrent.thread
 object AetherCoreManager {
 
     private const val BINARY_NAME = "libaether.so"
+    private const val USQUE_BINARY_NAME = "libusque.so"
+    private const val USQUE_FLAG = "--usque"
+    private const val USQUE_CONFIG_FILE = "usque-config.json"
 
     /** The Psiphon client the core runs for a profile with Psiphon, shipped beside the core as a library. */
     private const val PSIPHON_BINARY_NAME = "libpsiphon-tunnel-core.so"
@@ -261,13 +264,37 @@ object AetherCoreManager {
 
     val isRunning: Boolean get() = session != null
 
-    fun isSupported(context: Context): Boolean = binary(context).canExecute()
+    private const val FOX_BINARY_NAME = "libdicodefox.so"
+    private const val SINGBOX_BINARY_NAME = "libsingbox.so"
+    private const val XRAY_JNI_BINARY_NAME = "libgojni.so"
+
+    fun isSupported(context: Context): Boolean = binary(context).let { it.isFile && it.canExecute() }
+
+    /** Whether this build ships the standalone Usque (MASQUE H3/H2) core binary. */
+    fun isUsqueSupported(context: Context): Boolean = usqueBinary(context).let { it.isFile && it.canExecute() }
 
     /** Whether this build ships the Psiphon client; without it a profile with Psiphon cannot connect. */
-    fun isPsiphonSupported(context: Context): Boolean = psiphonBinary(context).canExecute()
+    fun isPsiphonSupported(context: Context): Boolean = psiphonBinary(context).let { it.isFile && it.canExecute() }
 
     /** Whether this build ships the pluggable transport; without it Tor has no bridges where it is blocked. */
-    fun isTorTransportsSupported(context: Context): Boolean = transportBinary(context).canExecute()
+    fun isTorTransportsSupported(context: Context): Boolean = transportBinary(context).let { it.isFile && it.canExecute() }
+
+    /** Whether this build ships the bundled Fox VPN helper binary in nativeLibraryDir. */
+    fun isFoxSupported(context: Context): Boolean =
+        File(context.applicationInfo.nativeLibraryDir, FOX_BINARY_NAME).let { it.isFile && it.canExecute() }
+
+    /** Whether this build ships the bundled sing-box binary in nativeLibraryDir. */
+    fun isSingBoxSupported(context: Context): Boolean =
+        File(context.applicationInfo.nativeLibraryDir, SINGBOX_BINARY_NAME).let { it.isFile && it.canExecute() }
+
+    /** Whether this build ships the bundled Xray JNI core library in nativeLibraryDir. */
+    fun isXraySupported(context: Context): Boolean =
+        File(context.applicationInfo.nativeLibraryDir, XRAY_JNI_BINARY_NAME).let { it.isFile && it.length() > 0L } ||
+            runCatching { CoreNativeManager.getLibVersion() }.getOrNull()?.let { it.isNotBlank() && it != "Unknown" } == true
+
+    /** Whether the primary Aether Go binary itself (not only Usque fallback) is bundled in nativeLibraryDir. */
+    fun isAetherBinarySupported(context: Context): Boolean =
+        File(context.applicationInfo.nativeLibraryDir, BINARY_NAME).let { it.isFile && it.canExecute() }
 
     /**
      * The text of a setting as the value of an option of the core: trimmed, and null when it is blank or
@@ -558,7 +585,10 @@ object AetherCoreManager {
         } else {
             null
         }
-        val builder = ProcessBuilder(listOf(binary(context).absolutePath) + withShippedList(arguments, shippedList))
+        val useUsque = USQUE_FLAG in arguments || !File(context.applicationInfo.nativeLibraryDir, BINARY_NAME).let { it.isFile && it.canExecute() }
+        val executable = if (useUsque) usqueBinary(context) else binary(context)
+        val effectiveArgs = if (useUsque) buildUsqueProcessArguments(executable, keys, withoutOption(arguments, USQUE_FLAG)) else listOf(executable.absolutePath) + withShippedList(arguments, shippedList)
+        val builder = ProcessBuilder(effectiveArgs)
             .directory(workDir)
             .redirectErrorStream(true)
         builder.environment().apply {
@@ -1267,8 +1297,51 @@ object AetherCoreManager {
     internal fun nulSeparated(text: String): List<String> =
         text.split('\u0000').let { words -> if (words.last().isEmpty()) words.dropLast(1) else words }
 
-    private fun binary(context: Context): File =
-        File(context.applicationInfo.nativeLibraryDir, BINARY_NAME)
+    private fun binary(context: Context): File {
+        val nativeDir = context.applicationInfo.nativeLibraryDir
+        val aether = File(nativeDir, BINARY_NAME)
+        if (aether.isFile && aether.canExecute()) return aether
+        val usque = File(nativeDir, USQUE_BINARY_NAME)
+        return if (usque.isFile && usque.canExecute()) usque else aether
+    }
+
+    internal fun usqueBinary(context: Context): File =
+        File(context.applicationInfo.nativeLibraryDir, USQUE_BINARY_NAME)
+
+    internal fun buildUsqueProcessArguments(executable: File, keysDir: File, arguments: List<String>): List<String> {
+        val configFile = File(keysDir, USQUE_CONFIG_FILE)
+        if (!configFile.isFile || configFile.length() == 0L) {
+            try {
+                val reg = ProcessBuilder(
+                    listOf(executable.absolutePath, "-c", configFile.absolutePath, "register", "-n", "DicodePing", "--accept-tos"),
+                ).directory(keysDir).redirectErrorStream(true).start()
+                reg.waitFor(15, java.util.concurrent.TimeUnit.SECONDS)
+                if (reg.isAlive) reg.destroyForcibly()
+            } catch (e: Exception) {
+                LogUtil.w(AppConfig.TAG, "AetherCore: Usque registration attempt failed", e)
+            }
+        }
+        val bindRaw = valueAfter(arguments, "--bind") ?: "${AppConfig.LOOPBACK}:$socksPort"
+        val host = bindRaw.substringBeforeLast(':', AppConfig.LOOPBACK).ifBlank { AppConfig.LOOPBACK }
+        val port = bindRaw.substringAfterLast(':', socksPort.toString()).ifBlank { socksPort.toString() }
+        val sni = valueAfter(arguments, "--masque-sni")?.trim()?.takeIf { it.isNotEmpty() }
+        val peer = valueAfter(arguments, "--peer")?.trim()?.takeIf { it.isNotEmpty() }?.substringBeforeLast(':')
+        val http2 = "--h2" in arguments
+        return buildList {
+            add(executable.absolutePath)
+            add("-c")
+            add(configFile.absolutePath)
+            add("socks")
+            add("-b")
+            add(host)
+            add("-p")
+            add(port)
+            add("--always-reconnect")
+            if (http2) add("--http2")
+            if (sni != null) addAll(listOf("--sni-address", sni))
+            if (peer != null) addAll(listOf("-l", peer))
+        }
+    }
 
     private fun psiphonBinary(context: Context): File =
         File(context.applicationInfo.nativeLibraryDir, PSIPHON_BINARY_NAME)

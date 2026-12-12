@@ -35,8 +35,8 @@ public sealed class ServerPoolService
                 ? $"{Links.Count} candidates from the latest visible messages · date {Newest:yyyy-MM-dd}"
                 : $"{Links.Count} candidates from the latest visible messages · no date in HTML"
             : Posts == 0 ? ResUI.DicodePoolNoPublicPage
-            : DatedPosts == 0 ? $"{Posts} messages; no direct V2Ray links · no date in HTML"
-            : $"{Posts} messages; no direct V2Ray links";
+            : DatedPosts == 0 ? $"{Posts} messages; no direct proxy links · no date in HTML"
+            : $"{Posts} messages; no direct proxy links";
     }
 
     public static Extraction Inspect(string html)

@@ -363,3 +363,33 @@ func TestManagerPersistsActiveAccount(t *testing.T) {
 		t.Fatalf("expected the persisted active account, got %+v %v", got, err)
 	}
 }
+
+// With no active account, or one that does not work, the first ready
+// account becomes the active one; a working active account stays.
+func TestSettleActive(t *testing.T) {
+	mgr, added := newTestManager(t, "a@example.com", "b@example.com")
+	a, b := added[0], added[1]
+	acc, settled, err := mgr.SettleActive()
+	if err != nil || !settled || acc.ID != a.ID {
+		t.Fatalf("no active account: settled=%v on %s err=%v; want the first", settled, acc.ID, err)
+	}
+	if _, settled, _ := mgr.SettleActive(); settled {
+		t.Fatal("a ready active account was replaced")
+	}
+	if err := mgr.MarkReauthRequired(a.ID, Why{Text: "signed out"}); err != nil {
+		t.Fatal(err)
+	}
+	acc, settled, err = mgr.SettleActive()
+	if err != nil || !settled || acc.ID != b.ID {
+		t.Fatalf("active account signed out: settled=%v on %s err=%v; want the next ready one", settled, acc.ID, err)
+	}
+	if got := mgr.Accounts()[0]; got.Status != StatusReauthRequired {
+		t.Fatalf("settling changed another account's state: %s", got.Status)
+	}
+	if err := mgr.MarkReauthRequired(b.ID, Why{Text: "signed out"}); err != nil {
+		t.Fatal(err)
+	}
+	if _, settled, _ := mgr.SettleActive(); settled {
+		t.Fatal("an account that is not ready became the active one")
+	}
+}

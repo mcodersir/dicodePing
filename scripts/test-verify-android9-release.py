@@ -23,13 +23,16 @@ def package(version, code):
 class LegacyAndroidReleasePolicyTest(unittest.TestCase):
     def test_existing_default_and_explicit_new_version(self):
         self.assertEqual("5.1.3", policy.DEFAULT_VERSION)
-        for version, code in (("5.1.3", "55100300"), ("5.1.4", "55100400")):
+        for version, code in (("5.1.3", "55100300"), ("5.1.4", "55100400"), ("5.1.5", "55100500")):
             with self.subTest(version=version):
                 policy.verify_filename(pathlib.Path(f"DicodePing-{version}-android9-optimized-arm64-v8a.apk"), version)
                 policy.verify_badging(package(version, code), version)
+        for abi in ("arm64-v8a", "armeabi-v7a"):
+            with self.subTest(version="5.1.9", abi=abi):
+                policy.verify_filename(pathlib.Path(f"DicodePing-5.1.9-android9-optimized-{abi}.apk"), "5.1.9", abi)
 
     def test_unqualified_versions_stay_closed(self):
-        for version in ("", "5.1.2", "5.1.4-dev", "5.1.4-rc.1", "5.1.5"):
+        for version in ("", "5.1.2", "5.1.4-dev", "5.1.4-rc.1", "5.1.6"):
             with self.subTest(version=version), self.assertRaises(SystemExit):
                 policy.release_code(version)
 

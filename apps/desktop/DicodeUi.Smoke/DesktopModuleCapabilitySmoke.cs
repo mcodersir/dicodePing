@@ -252,6 +252,21 @@ internal static class DesktopModuleCapabilitySmoke
                 throw new Exception("Forced managed TUN policy was misrepresented as a saved switch");
         }
         config.TunModeItem.EnableTun = false;
+        var proxyChain = Add(EConfigType.ProxyChain);
+        config.IndexId = proxyChain;
+        refresh.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        Wait(() => ad.IsEnabled && tracker.IsEnabled);
+        config.IndexId = managed;
+        refresh.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        Wait(() => ad.IsEnabled);
+
+        if (Find<Border>("modulesCoreStoreCard") is null ||
+            Find<Button>("modulesStoreAction_xray") is null ||
+            Find<Button>("modulesStoreAction_usque") is null ||
+            Find<Button>("modulesStoreAction_aether") is null ||
+            Find<Button>("modulesStoreAction_geo") is null)
+            throw new Exception("Play-Store core and geo update cards are missing from Modules");
+
         DesktopManagedFilterExceptionsSmoke.Verify(window, Find<Button>("modulesFilterExceptions"), search, applyLanguage, Wait);
         window.Close();
         Console.WriteLine("PASS desktop module UI: Persian search/filter, persisted opt-in, stale raw rejection, no core restart, forced TUN state, and accessible localized offline report action");

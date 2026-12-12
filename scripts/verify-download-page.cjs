@@ -1,11 +1,11 @@
 const fs=require('fs');const path=require('path');const http=require('http');const {chromium}=require('playwright');
-(async()=>{const root=path.resolve('web');const server=http.createServer((req,res)=>{const file=path.join(root,(req.url==='/'?'index.html':req.url).split('?')[0]);try{const data=fs.readFileSync(file);res.setHeader('Content-Type',file.endsWith('.css')?'text/css':file.endsWith('.js')?'application/javascript':file.endsWith('.svg')?'image/svg+xml':file.endsWith('.html')?'text/html':'application/octet-stream');res.end(data)}catch{res.writeHead(404);res.end()}});await new Promise(r=>server.listen(8765,'127.0.0.1',r));const browser=await chromium.launch({executablePath:process.env.CHROMIUM_EXECUTABLE,headless:true,args:['--no-sandbox']});try{for(const width of [1440,390,320]){const page=await browser.newPage({viewport:{width,height:950}});let errors=[];page.on('pageerror',e=>errors.push(String(e)));await page.route('https://api.github.com/**',r=>r.abort());await page.goto('http://127.0.0.1:8765');const support=page.locator('header a[href="https://daramet.com/dicode"]');const telegram=page.locator('header a[href="https://t.me/dicodeping"] svg');const packageNote=page.locator('[data-i18n="androidPackageNote"]');if(await support.innerText()!=='حمایت'||!(await telegram.isVisible())||!(await packageNote.innerText()).includes('نسخهٔ پشتیبان'))throw Error('Missing header links or Persian Android package guidance');const downloadLinks=await page.locator('.asset').evaluateAll(nodes=>nodes.map(n=>({href:n.href,asset:n.dataset.asset})));if(downloadLinks.length!==29||new Set(downloadLinks.map(x=>x.asset)).size!==29||downloadLinks.some(x=>!x.href.includes('/v5.1.5/DicodePing-5.1.5-')))throw Error('Release download assets are incomplete or stale');
+(async()=>{const root=path.resolve('web');const server=http.createServer((req,res)=>{const file=path.join(root,(req.url==='/'?'index.html':req.url).split('?')[0]);try{const data=fs.readFileSync(file);res.setHeader('Content-Type',file.endsWith('.css')?'text/css':file.endsWith('.js')?'application/javascript':file.endsWith('.svg')?'image/svg+xml':file.endsWith('.html')?'text/html':'application/octet-stream');res.end(data)}catch{res.writeHead(404);res.end()}});await new Promise(r=>server.listen(8765,'127.0.0.1',r));const browser=await chromium.launch({executablePath:process.env.CHROMIUM_EXECUTABLE,headless:true,args:['--no-sandbox']});try{for(const width of [1440,390,320]){const page=await browser.newPage({viewport:{width,height:950}});let errors=[];page.on('pageerror',e=>errors.push(String(e)));await page.route('https://api.github.com/**',r=>r.abort());await page.goto('http://127.0.0.1:8765');const support=page.locator('header a[href="https://daramet.com/dicode"]');const telegram=page.locator('header a[href="https://t.me/dicodeping"] svg');const packageNote=page.locator('[data-i18n="androidPackageNote"]');if(await support.innerText()!=='حمایت'||!(await telegram.isVisible())||!(await packageNote.innerText()).includes('نسخهٔ پشتیبان'))throw Error('Missing header links or Persian Android package guidance');const downloadLinks=await page.locator('.asset').evaluateAll(nodes=>nodes.map(n=>({href:n.href,asset:n.dataset.asset})));if(downloadLinks.length!==34||new Set(downloadLinks.map(x=>x.asset)).size!==34||downloadLinks.some(x=>!x.href.includes('/v5.1.9/DicodePing-5.1.9-')))throw Error('Release download assets are incomplete or stale');
 const assert=require('node:assert/strict');
 const tabs=page.locator('[role=tablist] [role=tab]');
 assert.deepEqual(await tabs.evaluateAll(els=>els.map(el=>el.id)),['desktop-tab','android-tab','cli-tab']);
-const expectedOptimized=['windows-x64-portable.zip','linux-x64-portable.zip','macos-arm64-portable.zip','macos-x64-portable.zip'];
+const expectedOptimized=['windows-x64-portable.zip','windows-x86-portable.zip','linux-x64-portable.zip','macos-arm64-portable.zip','macos-x64-portable.zip'];
 const assets=await page.locator('[data-asset]').evaluateAll(els=>els.map(el=>el.dataset.asset));
-assert.equal(assets.length,29);assert.equal(new Set(assets).size,29);
+assert.equal(assets.length,34);assert.equal(new Set(assets).size,34);
 for(const language of ['fa','en']){
  if(language==='en')await page.locator('#language').click();
  assert.equal(await page.locator('html').getAttribute('dir'),language==='fa'?'rtl':'ltr');
@@ -18,8 +18,9 @@ for(const language of ['fa','en']){
  assert.equal(await page.locator('#android-tab').evaluate(el=>el===document.activeElement),true);
  assert.equal(await page.locator('#android-panel .primary[data-asset="universal.apk"]').isVisible(),true);
  assert.equal(await page.locator('#android9').isVisible(),true);
- assert.equal(await page.locator('#android9 a').count(),1);
+ assert.equal(await page.locator('#android9 a').count(),2);
  assert.equal(await page.locator('#android9 a[data-asset="android9-optimized-arm64-v8a.apk"]').isVisible(),true);
+ assert.equal(await page.locator('#android9 a[data-asset="android9-optimized-armeabi-v7a.apk"]').isVisible(),true);
  assert.equal(await page.locator('[data-asset="android-optimized-universal.apk"]').count(),0);
  const help=page.locator('#android-panel .android-install-help');
  await help.evaluate(el=>{el.open=true});
@@ -29,7 +30,7 @@ for(const language of ['fa','en']){
  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false,'Android overflow at '+width);
  await page.locator('#android-tab').focus();await page.keyboard.press('End');
  assert.equal(await page.locator('#cli-tab').getAttribute('aria-selected'),'true');
- assert.equal(await page.locator('#cli-panel [data-asset$="-cli.zip"]:visible').count(),4);
+ assert.equal(await page.locator('#cli-panel [data-asset$="-cli.zip"]:visible').count(),5);
  await page.keyboard.press('Home');
  assert.equal(await page.locator('#desktop-tab').getAttribute('aria-selected'),'true');
  assert.equal(await page.locator('#routers').isVisible(),true);
@@ -37,7 +38,7 @@ for(const language of ['fa','en']){
  assert.equal(await page.locator('#routers [data-asset]').count(),2);
 }
 await page.locator('#theme').click();let overflow=await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth);if(overflow)throw Error('Horizontal overflow at '+width);await page.screenshot({path:'web-qa-'+width+'.png',fullPage:true});if(await page.locator('html').getAttribute('lang')!=='en')throw Error('Language failed');if(await support.innerText()!=='Support'||!(await packageNote.innerText()).includes('back up'))throw Error('English download guidance missing');if(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth))throw Error('English overflow at '+width);if(errors.length)throw Error(errors.join('\n'));console.log('PASS web viewport '+width+', tabs, theme, English and no runtime error');await page.close()}
-for(const fixture of [{tag:'v4.9.99',complete:true,expected:'5.1.5'},{tag:'v4.9.985',complete:true,expected:'5.1.5'},{tag:'v4.9.983',complete:true,expected:'5.1.5'},{tag:'v4.8.0',complete:true,expected:'5.1.5'},{tag:'v4.10.0',complete:false,expected:'5.1.5'},{tag:'v4.10.0',complete:true,expected:'5.1.5'},{tag:'v5.0.3',complete:true,expected:'5.1.5'},{tag:'v5.0.8',complete:true,expected:'5.1.5'},{tag:'v5.1.1',complete:true,expected:'5.1.5'},{tag:'v5.1.2',complete:true,expected:'5.1.5'},{tag:'v5.1.4',complete:true,expected:'5.1.5'},{tag:'v5.1.5',complete:true,expected:'5.1.5'},{tag:'v5.1.5-rc.1',complete:true,prerelease:true,expected:'5.1.5'}]){
+for(const fixture of [{tag:'v4.9.99',complete:true,expected:'5.1.9'},{tag:'v4.9.985',complete:true,expected:'5.1.9'},{tag:'v4.9.983',complete:true,expected:'5.1.9'},{tag:'v4.8.0',complete:true,expected:'5.1.9'},{tag:'v4.10.0',complete:false,expected:'5.1.9'},{tag:'v4.10.0',complete:true,expected:'5.1.9'},{tag:'v5.0.3',complete:true,expected:'5.1.9'},{tag:'v5.0.8',complete:true,expected:'5.1.9'},{tag:'v5.1.1',complete:true,expected:'5.1.9'},{tag:'v5.1.2',complete:true,expected:'5.1.9'},{tag:'v5.1.4',complete:true,expected:'5.1.9'},{tag:'v5.1.5',complete:true,expected:'5.1.9'},{tag:'v5.1.9',complete:true,expected:'5.1.9'},{tag:'v5.1.9-rc.1',complete:true,prerelease:true,expected:'5.1.9'}]){
  const page=await browser.newPage();
  let metadataRequests=0;
  await page.route('https://api.github.com/**',async route=>{

@@ -141,8 +141,9 @@ internal object OptionalCoreSplitDelivery {
         // Mutable by necessity (PackageInstaller fills result extras). This is
         // package-explicit, nonce-scoped and received only by this private receiver.
         val callbackIntent = Intent(action).setPackage(app.packageName)
+        val mutableFlag = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) PendingIntent.FLAG_MUTABLE else 0
         val pending = PendingIntent.getBroadcast(app, 0, callbackIntent,
-            PendingIntent.FLAG_CANCEL_CURRENT or PendingIntent.FLAG_MUTABLE)
+            PendingIntent.FLAG_CANCEL_CURRENT or mutableFlag)
         val results = Channel<Intent>(capacity = 8)
         val receiver = object : BroadcastReceiver() {
             override fun onReceive(context: Context, intent: Intent) {

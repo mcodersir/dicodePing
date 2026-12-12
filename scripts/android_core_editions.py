@@ -3,12 +3,16 @@ APP_ABIS = ("arm64-v8a", "armeabi-v7a", "x86_64", "x86")
 PRIMARY_REQUIRED = frozenset({
     "libmmkv.so", "libgojni.so", "libhev-socks5-tunnel.so", "libhevsockstun.so", "libdicodefox.so", "libsingbox.so",
 })
+BUNDLED_519_ALL = PRIMARY_REQUIRED | {"libusque.so"}
+BUNDLED_519_AETHER = frozenset({"libaether.so", "liblyrebird.so", "libpsiphon-tunnel-core.so"})
 PRIMARY_OPTIONAL = frozenset({"libaether.so", "liblyrebird.so", "libpsiphon-tunnel-core.so"})
 LEGACY_TRIAL_OPTIONAL = PRIMARY_OPTIONAL | {"libsingbox.so"}
 OWNED_WARP_NATIVE = "libdicode_fox_owned_entry.so"
 
 
-def is_optional_entry(name: str, *, primary: bool) -> bool:
+def is_optional_entry(name: str, *, primary: bool, version: str | None = None) -> bool:
+    if version and version >= "5.1.9":
+        return False
     parts = name.split("/")
     optional = PRIMARY_OPTIONAL if primary else LEGACY_TRIAL_OPTIONAL
     return (len(parts) == 3 and parts[0] == "lib" and parts[1] in APP_ABIS and
@@ -22,7 +26,9 @@ STABLE_514 = "5.1.4"
 STABLE_514_CODE = 55_100_400
 STABLE_515 = "5.1.5"
 STABLE_515_CODE = 55_100_500
-STABLE_CODES = {STABLE_514: STABLE_514_CODE, STABLE_515: STABLE_515_CODE}
+STABLE_519 = "5.1.9"
+STABLE_519_CODE = 55_100_900
+STABLE_CODES = {STABLE_514: STABLE_514_CODE, STABLE_515: STABLE_515_CODE, STABLE_519: STABLE_519_CODE}
 
 
 def stable_514_main_assets(version: str) -> frozenset[str]:
@@ -33,7 +39,7 @@ def stable_514_main_assets(version: str) -> frozenset[str]:
 
 def validate_primary_target(version: str, code: int, primary: bool, *, complete_matrix: bool) -> None:
     if primary and version not in ("5.1.3", *STABLE_CODES):
-        raise ValueError("Primary optimized APKs are supported only for 5.1.3, 5.1.4, and 5.1.5")
+        raise ValueError("Primary optimized APKs are supported only for 5.1.3, 5.1.4, 5.1.5, and 5.1.9")
     if version in STABLE_CODES and (code != STABLE_CODES[version] or not primary or not complete_matrix):
         raise ValueError(f"{version} requires code {STABLE_CODES[version]} and all eight primary phone/TV APKs")
 

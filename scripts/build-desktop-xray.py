@@ -8,9 +8,10 @@ import subprocess
 import tempfile
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
-PIN = "15494e07126ff81ca9fbd898aabfeabb9690aa4e"
+PIN = "6de03d0cd7fd487ba9744d0e6cb8ead686a0e7ca"
 TARGETS = {
     "win-x64": ("windows", "amd64"),
+    "win-x86": ("windows", "386"),
     "linux-x64": ("linux", "amd64"),
     "osx-x64": ("darwin", "amd64"),
     "osx-arm64": ("darwin", "arm64"),
@@ -27,7 +28,7 @@ build_env = {**os.environ, "GOOS": go_os, "GOARCH": go_arch, "CGO_ENABLED": "0",
 with tempfile.TemporaryDirectory(prefix="dicode-xray-") as directory:
     source = pathlib.Path(directory) / "xray"
     subprocess.run([
-        "git", "clone", "--quiet", "--depth", "1", "--branch", "v26.12.1",
+        "git", "clone", "--quiet", "--depth", "1", "--branch", "v26.12.8",
         "https://github.com/patterniha/Xray-core.git", str(source),
     ], check=True)
     actual = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=source, text=True).strip()

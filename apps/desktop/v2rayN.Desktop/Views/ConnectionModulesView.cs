@@ -19,6 +19,7 @@ internal sealed partial class ConnectionModulesView : UserControl
     private readonly ToggleSwitch _ipv6Guard = new() { Name = "modulesIpv6Guard" };
     private readonly ToggleSwitch _iranRouting = new() { Name = "modulesIranRouting" };
     private readonly ToggleSwitch _lanAccess = new() { Name = "modulesLanAccess" };
+    private readonly ToggleSwitch _systemProxy = new() { Name = "modulesSystemProxy" };
     private readonly ToggleSwitch[] _extraToggles;
     private readonly TextBlock[] _extraBadges;
     private readonly TextBlock _error = new() { IsVisible = false, TextWrapping = TextWrapping.Wrap };
@@ -112,6 +113,7 @@ internal sealed partial class ConnectionModulesView : UserControl
             ("all", "همه", "All"),
             ("security", "امنیت", "Security"),
             ("connection", "اتصال", "Connection"),
+            ("updates", "بروزرسانی هسته‌ها", "Core updates"),
             ("smart", "هوشمند", "Smart"),
             ("tools", "ابزارها", "Tools"),
         };
@@ -166,6 +168,7 @@ internal sealed partial class ConnectionModulesView : UserControl
         ((StackPanel)smartCard.Child!).Children.Add(smartResult);
         var privacyHeading = CategoryHeading("امنیت و حریم خصوصی", "Security & privacy");
         var routeHeading = CategoryHeading("اتصال و مسیریابی", "Connection & routing");
+        var coreUpdatesHeading = CategoryHeading("بروزرسانی هسته‌ها و قوانین مسیر", "Core & routing updates");
         var smartHeading = CategoryHeading("هوشمند و بازیابی", "Smart & recovery");
         var toolsHeading = CategoryHeading("عیب‌یابی و ابزارها", "Diagnostics & tools");
         var empty = Text("ماژولی با این فیلتر پیدا نشد.", "No modules match these filters.");
@@ -201,14 +204,43 @@ internal sealed partial class ConnectionModulesView : UserControl
         var extraRoute = new[]
         {
             MakeExtra(2, _iranRouting, "⊕", "مسیریابی هوشمند ایران", "Iran smart routing",
-                "عبور مستقیم دامنه‌های ‎.ir‎ بدون نیاز به قطع VPN.",
-                "Routes .ir domains directly while connected.",
+                "عبور مستقیم دامنه‌های ‎.ir‎ بدون قطع VPN.",
+                "Routes .ir domains directly.",
                 () => _config.GuiItem.EnableIranSmartRouting, value => _config.GuiItem.EnableIranSmartRouting = value),
-            MakeExtra(3, _lanAccess, "⊞", "دسترسی شبکه محلی (LAN)", "Local network (LAN)",
-                "دسترسی مستقیم به روتر و دستگاه‌های شبکه داخلی.",
-                "Keeps private LAN subnets direct.",
+            MakeExtra(3, _lanAccess, "⊞", "شبکه محلی (LAN)", "Local network (LAN)",
+                "دسترسی مستقیم به روتر و شبکه داخلی.",
+                "Keeps private LAN direct.",
                 () => _config.GuiItem.AllowLocalNetworkAccess, value => _config.GuiItem.AllowLocalNetworkAccess = value),
         };
+        var systemProxyBadge = new TextBlock { Name = "modulesSystemProxyBadge", TextWrapping = TextWrapping.Wrap, FontSize = 11.5, Opacity = 0.78 };
+        var systemProxyCard = Card("⇄", "پروکسی سیستم (به‌جای TUN)", "System proxy (without TUN)",
+            "خاموش‌کردن TUN و استفاده از پروکسی سیستم بدون دسترسی ادمین.",
+            "Turns off TUN and uses OS proxy without root/admin.",
+            _systemProxy);
+        ((StackPanel)systemProxyCard.Child!).Children.Add(systemProxyBadge);
+        void UpdateSystemProxyBadge()
+        {
+            var on = _config.TunModeItem.UseSystemProxyMode;
+            systemProxyBadge.Text = on
+                ? FoxUi.T("روشن · پروکسی سیستم فعال (بدون نیاز به ادمین/روت)", "On · System proxy active (no admin/root needed)")
+                : FoxUi.T("خاموش · حالت پیش‌فرض TUN", "Off · Default TUN mode");
+        }
+        UpdateSystemProxyBadge();
+        var warpEntryButton = new Button
+        {
+            Name = "modulesWarpEntry",
+            Content = FoxUi.T("تنظیمات WARP / MASQUE و سایفون", "Configure WARP / MASQUE & Psiphon"),
+            HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Stretch,
+        };
+        warpEntryButton.Click += async (_, _) =>
+        {
+            if (TopLevel.GetTopLevel(this) is Window owner && owner is MainWindow main)
+                await new EntryHopWindow(main.ViewModel!).ShowDialog(owner);
+        };
+        var warpEntryCard = Card("☁", "ورودی WARP / MASQUE", "WARP / MASQUE entry",
+            "حالت‌های MASQUE H3/H2، اسکن، پنهان‌کاری و زنجیرهٔ سایفون CDN.",
+            "MASQUE H3/H2, scan, obfuscation & Psiphon CDN fronting.",
+            warpEntryButton);
         var quickCheckButton = new Button
         {
             Name = "modulesQuickHealthCheck",
@@ -244,6 +276,7 @@ internal sealed partial class ConnectionModulesView : UserControl
         var primaryLifecycle = BuildPrimaryLifecycleCard();
         var structure = BuildConfigStructureCard();
         var exceptions = BuildManagedFilterExceptionsCard();
+        var coreUpdatesCard = BuildCoreStoreCard();
         Border? recovery = null;
         recovery = BuildModuleRecoveryCard(UpdateAndFilter);
         var filterRow = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto"), ColumnSpacing = 8 };
@@ -258,7 +291,11 @@ internal sealed partial class ConnectionModulesView : UserControl
         stack.Children.Add(exceptions);
         stack.Children.Add(routeHeading);
         foreach (var card in route) stack.Children.Add(card.Card);
+        stack.Children.Add(systemProxyCard);
+        stack.Children.Add(warpEntryCard);
         foreach (var card in extraRoute) stack.Children.Add(card.Card);
+        stack.Children.Add(coreUpdatesHeading);
+        stack.Children.Add(coreUpdatesCard);
         stack.Children.Add(smartHeading);
         stack.Children.Add(smartCard);
         if (recovery is not null) stack.Children.Add(recovery);
@@ -302,6 +339,15 @@ internal sealed partial class ConnectionModulesView : UserControl
                 UpdateCategoryChips();
                 Filter();
             };
+            if (key == "updates")
+            {
+                _selectUpdatesCategory = () =>
+                {
+                    categoryFilter = "updates";
+                    UpdateCategoryChips();
+                    Filter();
+                };
+            }
             chipButtons.Add((key, chip));
             categoryChips.Children.Add(chip);
         }
@@ -352,6 +398,14 @@ internal sealed partial class ConnectionModulesView : UserControl
                         2 => item.Read(),
                         _ => true,
                     });
+            systemProxyCard.IsVisible = InCat("connection") &&
+                (filters.SelectedIndex != 2 || _config.TunModeItem.UseSystemProxyMode) &&
+                (query.Length == 0 || SearchKey("پروکسی سیستم tun بدون ادمین روت لینوکس system proxy root admin linux")
+                    .Contains(query, StringComparison.OrdinalIgnoreCase));
+            warpEntryCard.IsVisible = InCat("connection") &&
+                (filters.SelectedIndex != 2 || _config.EntryHopItem.Enabled) &&
+                (query.Length == 0 || SearchKey("warp aether masque h3 h2 psiphon cdn fronting obfs scan سایفون وارپ")
+                    .Contains(query, StringComparison.OrdinalIgnoreCase));
             exceptions.IsVisible = InCat("security") &&
                 (filters.SelectedIndex != 2 || _config.GuiItem.ReadModulePreferences().ManagedFilterExceptions != 0) &&
                 (filters.SelectedIndex != 1 || CurrentCapability.Evaluate(DesktopConnectionModule.Advertising) == DesktopModuleCompatibility.Supported ||
@@ -359,7 +413,10 @@ internal sealed partial class ConnectionModulesView : UserControl
                 (query.Length == 0 || SearchKey("استثناهای مسدودسازی تبلیغات و ردیاب‌ها filter exceptions advertising trackers")
                     .Contains(query, StringComparison.OrdinalIgnoreCase));
             privacyHeading.IsVisible = exceptions.IsVisible || privacy.Any(item => item.Card.IsVisible) || extraPrivacy.Any(item => item.Card.IsVisible);
-            routeHeading.IsVisible = route.Any(item => item.Card.IsVisible) || extraRoute.Any(item => item.Card.IsVisible);
+            routeHeading.IsVisible = systemProxyCard.IsVisible || warpEntryCard.IsVisible || route.Any(item => item.Card.IsVisible) || extraRoute.Any(item => item.Card.IsVisible);
+            coreUpdatesCard.IsVisible = InCat("updates") && filters.SelectedIndex != 2 &&
+                (query.Length == 0 || SearchKey("بروزرسانی هسته xray sing-box aether usque mihomo geoip geosite core updates routing").Contains(query, StringComparison.OrdinalIgnoreCase));
+            coreUpdatesHeading.IsVisible = coreUpdatesCard.IsVisible;
             smartCard.IsVisible = InCat("smart") && filters.SelectedIndex != 2 &&
                 (query.Length == 0 || SearchKey("پیشنهاد هوشمند smart preset profile").Contains(query, StringComparison.OrdinalIgnoreCase));
             if (recovery is not null) recovery.IsVisible = InCat("smart") && filters.SelectedIndex == 0 &&
@@ -376,7 +433,7 @@ internal sealed partial class ConnectionModulesView : UserControl
             structure.IsVisible = InCat("tools") && filters.SelectedIndex != 2 &&
                 (query.Length == 0 || SearchKey("بررسی ساختار کانفیگ JSON configuration structure check").Contains(query, StringComparison.OrdinalIgnoreCase));
             toolsHeading.IsVisible = quickCheckCard.IsVisible || lab.IsVisible || primaryLifecycle.IsVisible || report.IsVisible || structure.IsVisible;
-            empty.IsVisible = !privacyHeading.IsVisible && !routeHeading.IsVisible && !smartHeading.IsVisible && !toolsHeading.IsVisible;
+            empty.IsVisible = !privacyHeading.IsVisible && !routeHeading.IsVisible && !coreUpdatesHeading.IsVisible && !smartHeading.IsVisible && !toolsHeading.IsVisible;
         }
 
         (Border Card, string Search, Func<bool> Read) MakeExtra(int badgeIndex, ToggleSwitch toggle, string icon,
@@ -581,6 +638,22 @@ internal sealed partial class ConnectionModulesView : UserControl
         foreach (var (module, control) in _switches)
             control.IsCheckedChanged += async (_, _) => await Change(module, control.IsChecked == true, UpdateAndFilter);
         _basicCheck.IsCheckedChanged += async (_, _) => await Change(DesktopConnectionModule.RouteCheck, _basicCheck.IsChecked == true, UpdateAndFilter);
+        _systemProxy.IsCheckedChanged += async (_, _) =>
+        {
+            if (_syncing) return;
+            var useSysProxy = _systemProxy.IsChecked == true;
+            if (_config.TunModeItem.UseSystemProxyMode == useSysProxy) return;
+            _config.TunModeItem.UseSystemProxyMode = useSysProxy;
+            _config.TunModeItem.EnableTun = !useSysProxy;
+            _config.SystemProxyItem.SysProxyType = useSysProxy ? ESysProxyType.ForcedChange : ESysProxyType.ForcedClear;
+            StatusBarViewModel.Instance.EnableTun = !useSysProxy;
+            StatusBarViewModel.Instance.SystemProxySelected = (int)_config.SystemProxyItem.SysProxyType;
+            await ConfigHandler.SaveConfig(_config);
+            UpdateSystemProxyBadge();
+            await RefreshAndUpdate();
+            if (CoreManager.Instance.IsRunning)
+                StatusBarViewModel.Instance.ReloadRequested.Publish();
+        };
         _syncing = true;
         SyncControls();
         _syncing = false;
@@ -620,7 +693,7 @@ internal sealed partial class ConnectionModulesView : UserControl
             if (app.GetCoreType(item, item.ConfigType) == core && IsCurrentRoute(route))
                 return WithCurrentMeasurement(route, new(item.ConfigType, core, tun,
                     template is { Enabled: true } && !string.IsNullOrWhiteSpace(tun ? template.TunConfig : template.Config),
-                    ManagedElsewhere: DesktopModuleManager.IsManagedFox(item) || app.Config.EntryHopItem.Applies(item),
+                    ManagedElsewhere: false,
                     TunPermission: tun && OperatingSystem.IsWindows() ? Utils.IsAdministrator() : null));
         }
         catch (Exception)
@@ -787,6 +860,7 @@ internal sealed partial class ConnectionModulesView : UserControl
         _ipv6Guard.IsChecked = _config.GuiItem.ProtectIpv6Leak;
         _iranRouting.IsChecked = _config.GuiItem.EnableIranSmartRouting;
         _lanAccess.IsChecked = _config.GuiItem.AllowLocalNetworkAccess;
+        _systemProxy.IsChecked = _config.TunModeItem.UseSystemProxyMode;
     }
 
     private async Task Change(DesktopConnectionModule module, bool enabled, Action refreshView)

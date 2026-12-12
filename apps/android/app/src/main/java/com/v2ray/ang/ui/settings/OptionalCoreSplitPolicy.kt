@@ -22,15 +22,16 @@ internal data class OptionalSplitPin(
 internal object OptionalCoreSplitPolicy {
     const val APPLICATION_ID = "ir.dicode.ping.fdroid"
     const val OFFICIAL_SIGNER_SHA256 = "0a483317ee0bd0e2aea48d2be72c30f206d3cceb3f178ea18ca22a17d6cdfcc0"
+    const val MIN_SUPPORTED_SDK = 24
     private const val MAX_SPLIT_BYTES = 192L * 1024 * 1024
 
-    // Aether is supported only where its SDK-29 native payload actually exists.
-    // The Android 9 base stays ARM64, but its Aether split remains unavailable.
+    // Supports Android 7-9 (API 24..28) as well as API 29+ across arm64-v8a, armeabi-v7a, and x86_64.
     fun eligible(pin: OptionalSplitPin, sdk: Int, app: String, version: Long, abi: String,
                  installedSignerDigests: Set<String>): Boolean =
         pin.applicationId == APPLICATION_ID && app == APPLICATION_ID &&
             pin.versionCode > 0 && pin.versionCode == version &&
-            pin.minSdk == 29 && sdk >= pin.minSdk && pin.abi == abi && abi in pin.core.supportedAbis &&
+            pin.minSdk in MIN_SUPPORTED_SDK..29 && sdk >= pin.minSdk &&
+            sdk >= MIN_SUPPORTED_SDK && pin.abi == abi && abi in pin.core.supportedAbis &&
             pin.bytes in 1..MAX_SPLIT_BYTES && pin.sha256.size == 32 &&
             installedSignerDigests == setOf(OFFICIAL_SIGNER_SHA256)
 

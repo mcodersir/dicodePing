@@ -205,13 +205,13 @@ public class UpdateService(Config config, Func<bool, string, Task> updateFunc)
         return new UpdateResult(true, new SemanticVersion(tagName));
     }
 
-    private async Task<SemanticVersion> GetCoreVersion(ECoreType type)
+    public async Task<SemanticVersion> GetCoreVersion(ECoreType type)
     {
         try
         {
             var coreInfo = CoreInfoManager.Instance.GetCoreInfo(type);
             var filePath = string.Empty;
-            foreach (var name in coreInfo.CoreExes)
+            foreach (var name in coreInfo.CoreExes ?? [])
             {
                 var vName = Utils.GetBinPath(Utils.GetExeName(name), coreInfo.CoreType.ToString());
                 if (File.Exists(vName))
@@ -223,14 +223,22 @@ public class UpdateService(Config config, Func<bool, string, Task> updateFunc)
 
             if (!File.Exists(filePath))
             {
-                var msg = string.Format(ResUI.NotFoundCore, @"", "", "");
-                //ShowMsg(true, msg);
                 return new SemanticVersion("");
             }
 
             var result = await Utils.GetCliWrapOutput(filePath, coreInfo.VersionArg);
             var echo = result ?? "";
-            return CoreRuntimeVersion.Parse(type, echo);
+            var parsed = CoreRuntimeVersion.Parse(type, echo);
+            if (parsed != new SemanticVersion(0, 0, 0))
+            {
+                return parsed;
+            }
+            var stored = ReadStoredRuntimeVersion(type);
+            if (stored != new SemanticVersion(0, 0, 0))
+            {
+                return stored;
+            }
+            return coreInfo?.PinnedVersion is { } pinned ? new SemanticVersion(pinned) : parsed;
         }
         catch (Exception ex)
         {
@@ -238,6 +246,27 @@ public class UpdateService(Config config, Func<bool, string, Task> updateFunc)
             await UpdateFunc(false, ex.Message);
             return new SemanticVersion("");
         }
+    }
+
+    public static SemanticVersion ReadStoredRuntimeVersion(ECoreType type)
+    {
+        try
+        {
+            var versionFile = Utils.GetBinPath("runtime-versions.json", type.ToString());
+            if (!File.Exists(versionFile))
+                return new SemanticVersion("");
+            using var doc = System.Text.Json.JsonDocument.Parse(File.ReadAllText(versionFile));
+            if (doc.RootElement.TryGetProperty("version", out var prop) && prop.GetString() is { } text &&
+                !string.IsNullOrWhiteSpace(text))
+            {
+                return new SemanticVersion(text);
+            }
+        }
+        catch (Exception ex)
+        {
+            Logging.SaveLog(_tag, ex);
+        }
+        return new SemanticVersion("");
     }
 
     private async Task<UpdateResult> ParseDownloadUrl(ECoreType type, UpdateResult result)
@@ -273,6 +302,20 @@ public class UpdateService(Config config, Func<bool, string, Task> updateFunc)
                         curVersion = await GetCoreVersion(type);
                         message = string.Format(ResUI.IsLatestCore, type, curVersion.ToVersionString("v"));
                         url = string.Format(coreUrl, version.ToVersionString("v"), version);
+                        break;
+                    }
+                case ECoreType.usque:
+                    {
+                        curVersion = await GetCoreVersion(type);
+                        message = string.Format(ResUI.IsLatestCore, type, curVersion.ToVersionString("v"));
+                        url = string.Format(coreUrl, version.ToVersionString("v"), version);
+                        break;
+                    }
+                case ECoreType.aether:
+                    {
+                        curVersion = await GetCoreVersion(type);
+                        message = string.Format(ResUI.IsLatestCore, type, curVersion.ToVersionString("v"));
+                        url = string.Format(coreUrl, version.ToVersionString("v"));
                         break;
                     }
                 case ECoreType.v2rayN:
@@ -315,12 +358,19 @@ public class UpdateService(Config config, Func<bool, string, Task> updateFunc)
     {
         if (Utils.IsWindows())
         {
-            var url = RuntimeInformation.ProcessArchitecture switch
+            var arch = RuntimeInformation.ProcessArchitecture;
+            var url = arch switch
             {
                 Architecture.Arm64 => coreInfo?.DownloadUrlWinArm64,
                 Architecture.X64 => coreInfo?.DownloadUrlWin64,
+                Architecture.X86 => coreInfo?.DownloadUrlWin32,
                 _ => null,
             };
+            if (coreInfo?.CoreType == ECoreType.sing_box && Environment.OSVersion.Version.Major < 10 &&
+                arch == Architecture.X64 && url is not null)
+            {
+                url = url.Replace("-windows-amd64.zip", "-windows-amd64-legacy-windows-7.zip", StringComparison.Ordinal);
+            }
 
             if (coreInfo?.CoreType != ECoreType.v2rayN)
             {

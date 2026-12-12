@@ -19,7 +19,14 @@ public partial class CheckUpdateView : ReactiveUserControl<CheckUpdateViewModel>
     public CheckUpdateView()
     {
         InitializeComponent();
-        updatesHeading.Text = FoxUi.T("به‌روزرسانی برنامه و هسته‌ها", "App and core updates");
+        guidedHeading.Text = FoxUi.T("به‌روزرسانی گام‌به‌گام برنامه", "Guided app update");
+        stepLabel1.Text = FoxUi.T("۱. بررسی نسخه", "1. Check version");
+        stepLabel2.Text = FoxUi.T("۲. مشاهده تغییرات", "2. Release notes");
+        stepLabel3.Text = FoxUi.T("۳. دانلود و SHA-256", "3. Download & SHA-256");
+        stepLabel4.Text = FoxUi.T("۴. نصب و راه‌اندازی مجدد", "4. Install & restart");
+        btnGuidedRetry.Content = FoxUi.T("تلاش مجدد", "Retry");
+        btnOpenCoreStore.Content = FoxUi.T("به‌روزرسانی هسته‌ها در ماژول‌ها", "Core updates in Modules");
+        updatesHeading.Text = FoxUi.T("بررسی گروهی اجزا و قوانین", "Batch component updates");
         updateVersion.Text = FoxUi.T($"نسخهٔ فعلی: {Utils.GetVersionInfo()}", $"Installed version: {Utils.GetVersionInfo()}");
         componentHeading.Text = FoxUi.T("موارد قابل بررسی", "Components");
         btnCheckOnly.Content = FoxUi.T("فقط بررسی", "Check only");
@@ -47,6 +54,7 @@ public partial class CheckUpdateView : ReactiveUserControl<CheckUpdateViewModel>
         {
             OptionalDownloadChanged += RenderOptionalState;
             RenderOptionalState();
+            RenderGuidedState();
         };
         DetachedFromVisualTree += (_, _) => OptionalDownloadChanged -= RenderOptionalState;
 
@@ -56,8 +64,45 @@ public partial class CheckUpdateView : ReactiveUserControl<CheckUpdateViewModel>
             this.Bind(ViewModel, vm => vm.EnableCheckPreReleaseUpdate, v => v.togEnableCheckPreReleaseUpdate.IsChecked).DisposeWith(disposables);
             this.BindCommand(ViewModel, vm => vm.CheckOnlyCmd, v => v.btnCheckOnly).DisposeWith(disposables);
             this.BindCommand(ViewModel, vm => vm.CheckUpdateCmd, v => v.btnCheckUpdate).DisposeWith(disposables);
+            this.BindCommand(ViewModel, vm => vm.GuidedAppNextCmd, v => v.btnGuidedNext).DisposeWith(disposables);
+            this.BindCommand(ViewModel, vm => vm.GuidedAppRetryCmd, v => v.btnGuidedRetry).DisposeWith(disposables);
+            this.BindCommand(ViewModel, vm => vm.OpenCoreUpdatesCmd, v => v.btnOpenCoreStore).DisposeWith(disposables);
             this.WhenAnyValue(x => x.ViewModel!.IsUpdating).Subscribe(_ => RenderOptionalState()).DisposeWith(disposables);
+            this.WhenAnyValue(
+                    x => x.ViewModel!.GuidedAppStep,
+                    x => x.ViewModel!.HasGuidedAppUpdate,
+                    x => x.ViewModel!.IsGuidedAppBusy,
+                    x => x.ViewModel!.GuidedAppNotes)
+                .Subscribe(_ => RenderGuidedState())
+                .DisposeWith(disposables);
         });
+    }
+
+    private void RenderGuidedState()
+    {
+        var vm = ViewModel;
+        var step = vm?.GuidedAppStep ?? 1;
+        var hasNotes = !string.IsNullOrWhiteSpace(vm?.GuidedAppNotes);
+        guidedNotesBox.IsVisible = hasNotes;
+        guidedProgress.IsVisible = step == 3 || (step == 4 && vm?.GuidedAppPercent > 0);
+        guidedPackage.IsVisible = !string.IsNullOrWhiteSpace(vm?.GuidedAppPackage);
+        guidedProgressLabel.IsVisible = !string.IsNullOrWhiteSpace(vm?.GuidedAppProgressText);
+
+        var pills = new[] { stepPill1, stepPill2, stepPill3, stepPill4 };
+        for (var i = 0; i < pills.Length; i++)
+        {
+            var active = (i + 1) == step;
+            var done = (i + 1) < step;
+            pills[i].Opacity = active ? 1.0 : done ? 0.85 : 0.55;
+        }
+
+        btnGuidedNext.Content = step switch
+        {
+            2 when vm?.HasGuidedAppUpdate == true => FoxUi.T("دانلود و راستی‌آزمایی SHA-256", "Download & verify SHA-256"),
+            3 => FoxUi.T("در حال دریافت…", "Downloading…"),
+            4 => FoxUi.T("نصب و راه‌اندازی مجدد", "Install & restart"),
+            _ => FoxUi.T("بررسی نسخهٔ جدید", "Check for update"),
+        };
     }
 
     private void AddCoreRow(string id, string name)

@@ -344,6 +344,7 @@ public partial class CoreConfigSingboxService
             }
         }
 
+        var isManagedFox = DesktopModuleManager.IsManagedFox(context.Node);
         foreach (var item in rules)
         {
             if (!item.Enabled || item.Domain is null || item.Domain.Count == 0)
@@ -352,6 +353,11 @@ public partial class CoreConfigSingboxService
             }
 
             if (item.RuleType == ERuleType.Routing)
+            {
+                continue;
+            }
+
+            if (isManagedFox && DesktopModuleManager.IsFoxIranBypassRule(item))
             {
                 continue;
             }
@@ -702,6 +708,10 @@ public partial class CoreConfigSingboxService
 
     private bool UseDirectDns()
     {
+        if (DesktopModuleManager.IsManagedFox(context.Node))
+        {
+            return false;
+        }
         var routing = context.RoutingItem;
         var useDirectDns = false;
         if (routing == null)

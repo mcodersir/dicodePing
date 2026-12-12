@@ -12,6 +12,11 @@ public class EntryHopItem
     public string NetworkKey { get; set; } = "";
     public int ConsecutiveFailures { get; set; }
     public int RescanAfterFailures { get; set; } = 3;
+    public string TransportPreference { get; set; } = "auto";
+    public string ScanMode { get; set; } = "balanced";
+    public string ObfuscationMode { get; set; } = "default";
+    public string PsiphonMode { get; set; } = "auto";
+    public string MasqueSni { get; set; } = "android.chat.openai.com";
     public bool Applies(ProfileItem node) => Enabled && (ProfileId.IsNotEmpty() ? node.IndexId == ProfileId
         : SubscriptionId.IsNotEmpty() ? node.Subid == SubscriptionId : true);
 }

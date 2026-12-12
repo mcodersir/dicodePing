@@ -22,9 +22,48 @@
         AllowAutoHide="True">
         <StackPanel Margin="10" MaxWidth="720" Spacing="10">
             <Border Padding="14" Classes="DicodeCard">
-                <StackPanel Spacing="8">
-                    <TextBlock x:Name="updatesHeading" FontWeight="SemiBold" FontSize="20" TextWrapping="Wrap" />
+                <StackPanel Spacing="10">
+                    <TextBlock x:Name="guidedHeading" FontWeight="SemiBold" FontSize="20" TextWrapping="Wrap" />
                     <TextBlock x:Name="updateVersion" Foreground="{DynamicResource DicodeTextSecondary}" TextWrapping="Wrap" />
+                    <WrapPanel Orientation="Horizontal">
+                        <Border x:Name="stepPill1" Classes="DicodeCard" Padding="8,5" Margin="0,0,6,6" CornerRadius="10">
+                            <TextBlock x:Name="stepLabel1" FontSize="12" TextWrapping="Wrap" />
+                        </Border>
+                        <Border x:Name="stepPill2" Classes="DicodeCard" Padding="8,5" Margin="0,0,6,6" CornerRadius="10">
+                            <TextBlock x:Name="stepLabel2" FontSize="12" TextWrapping="Wrap" />
+                        </Border>
+                        <Border x:Name="stepPill3" Classes="DicodeCard" Padding="8,5" Margin="0,0,6,6" CornerRadius="10">
+                            <TextBlock x:Name="stepLabel3" FontSize="12" TextWrapping="Wrap" />
+                        </Border>
+                        <Border x:Name="stepPill4" Classes="DicodeCard" Padding="8,5" Margin="0,0,6,6" CornerRadius="10">
+                            <TextBlock x:Name="stepLabel4" FontSize="12" TextWrapping="Wrap" />
+                        </Border>
+                    </WrapPanel>
+                    <TextBlock x:Name="guidedSummary" Text="{Binding GuidedAppSummary}" FontWeight="SemiBold" TextWrapping="Wrap"
+                               AutomationProperties.LiveSetting="Polite" />
+                    <TextBlock x:Name="guidedPackage" Text="{Binding GuidedAppPackage}" FontSize="12"
+                               Foreground="{DynamicResource DicodeTextSecondary}" TextWrapping="Wrap" />
+                    <Border x:Name="guidedNotesBox" Classes="DicodeCard" Padding="10" IsVisible="False">
+                        <ScrollViewer MaxHeight="140" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+                            <TextBlock Text="{Binding GuidedAppNotes}" FontSize="12.5" TextWrapping="Wrap" />
+                        </ScrollViewer>
+                    </Border>
+                    <ProgressBar x:Name="guidedProgress" Minimum="0" Maximum="100" Height="7"
+                                 Value="{Binding GuidedAppPercent}" IsVisible="False" />
+                    <TextBlock x:Name="guidedProgressLabel" Text="{Binding GuidedAppProgressText}" FontSize="12"
+                               Foreground="{DynamicResource DicodeTextSecondary}" TextWrapping="Wrap" />
+                    <WrapPanel Orientation="Horizontal">
+                        <Button x:Name="btnGuidedNext" Margin="0,0,6,6" MinWidth="136" />
+                        <Button x:Name="btnGuidedRetry" Margin="0,0,6,6" IsVisible="{Binding CanRetryGuidedApp}" />
+                        <Button x:Name="manualDownloads" Margin="0,0,6,6" MinWidth="112" />
+                        <Button x:Name="btnOpenCoreStore" Margin="0,0,6,6" />
+                    </WrapPanel>
+                    <ToggleSwitch x:Name="togEnableCheckPreReleaseUpdate" IsEnabled="{Binding !IsUpdating}" />
+                </StackPanel>
+            </Border>
+            <Border Padding="14" Classes="DicodeCard">
+                <StackPanel Spacing="8">
+                    <TextBlock x:Name="updatesHeading" FontWeight="SemiBold" FontSize="16" TextWrapping="Wrap" />
                     <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
                         <local:StaticBusyCue x:Name="updateCheckCue" IsVisible="{Binding IsUpdating}" />
                         <TextBlock Grid.Column="1" x:Name="updateRunStatus" Text="{Binding RunStatus}" TextWrapping="Wrap"
@@ -33,9 +72,7 @@
                     <WrapPanel Orientation="Horizontal">
                         <Button x:Name="btnCheckOnly" Margin="0,0,6,6" MinWidth="112" />
                         <Button x:Name="btnCheckUpdate" Margin="0,0,6,6" MinWidth="112" />
-                        <Button x:Name="manualDownloads" Margin="0,0,6,6" MinWidth="112" />
                     </WrapPanel>
-                    <ToggleSwitch x:Name="togEnableCheckPreReleaseUpdate" IsEnabled="{Binding !IsUpdating}" />
                 </StackPanel>
             </Border>
             <Border Padding="14" Classes="DicodeCard">

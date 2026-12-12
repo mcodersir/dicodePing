@@ -12,10 +12,16 @@ internal static class OptionalCoreInstaller
 {
     private static readonly SemaphoreSlim InstallLock = new(1, 1);
     private static readonly IReadOnlyDictionary<string, string> Binaries = new Dictionary<string, string>
-    { ["aether"] = "aether", ["sing_box"] = "sing-box", ["mihomo"] = "mihomo" };
+    { ["aether"] = "aether", ["usque"] = "usque", ["sing_box"] = "sing-box", ["mihomo"] = "mihomo" };
 
     internal static IEnumerable<(string Id, string Name, bool Installed)> GetCores() =>
-        Binaries.Select(pair => (pair.Key, pair.Key == "aether" ? "Aether" : pair.Key == "mihomo" ? "Mihomo" : pair.Value,
+        Binaries.Select(pair => (pair.Key, pair.Key switch
+            {
+                "aether" => "Aether (WARP + Psiphon)",
+                "usque" => "Usque (WARP MASQUE)",
+                "mihomo" => "Mihomo",
+                _ => pair.Value
+            },
             File.Exists(Path.Combine(Utils.GetBinPath(""), pair.Key, Utils.GetExeName(pair.Value)))));
 
     private const long MaximumDownload = 256L * 1024 * 1024;
@@ -35,6 +41,7 @@ internal static class OptionalCoreInstaller
         var platform = (OperatingSystem.IsWindows(), OperatingSystem.IsMacOS(), RuntimeInformation.ProcessArchitecture) switch
         {
             (true, false, Architecture.X64) => "windows-x64",
+            (true, false, Architecture.X86) => "windows-x86",
             (false, true, Architecture.X64) => "macos-x64",
             (false, true, Architecture.Arm64) => "macos-arm64",
             (false, false, Architecture.X64) when OperatingSystem.IsLinux() => "linux-x64",
@@ -68,7 +75,7 @@ internal static class OptionalCoreInstaller
             throw new InvalidDataException("Invalid optional runtime application version.");
 
         var stable = $"v{version}";
-        if (compiledTag is null)
+        if (compiledTag is null || string.Equals(compiledTag, stable, StringComparison.Ordinal))
             return new(stable, false);
 
         var prefix = $"{stable}-rc.";

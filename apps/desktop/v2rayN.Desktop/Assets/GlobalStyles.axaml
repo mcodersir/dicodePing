@@ -267,6 +267,10 @@
 
     <!-- NotificationCard keeps its native lifecycle. Its content renders the sole badge. -->
     <Style Selector="NotificationCard">
+        <Setter Property="Margin" Value="0,0,0,10" />
+        <Setter Property="MaxWidth" Value="360" />
+        <Setter Property="HorizontalAlignment" Value="Right" />
+        <Setter Property="ClipToBounds" Value="True" />
         <Setter Property="Background" Value="{DynamicResource DicodeMenuSurface}" />
         <Setter Property="Foreground" Value="{DynamicResource DicodeTextPrimary}" />
         <Setter Property="BorderBrush" Value="{DynamicResource DicodeSurfaceEdge}" />

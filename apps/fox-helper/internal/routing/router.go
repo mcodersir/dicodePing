@@ -12,6 +12,7 @@ import (
 	"net/netip"
 	"os"
 	"path/filepath"
+	"slices"
 	"sort"
 	"strings"
 	"time"
@@ -21,9 +22,12 @@ import (
 type Action int
 
 const (
-	Proxy  Action = iota // through Mozilla's proxy (no rule matched)
+	Proxy  Action = iota // through Mozilla's proxy (a Proxy rule, or none, matched)
 	Direct               // through the local network
 	Block                // refused
+	// Warp goes through WARP alone, not on to Mozilla, while WARP carries
+	// the connections (Config.Warp); through Mozilla's proxy otherwise.
+	Warp
 )
 
 func (a Action) String() string {
@@ -32,6 +36,8 @@ func (a Action) String() string {
 		return "direct"
 	case Block:
 		return "block"
+	case Warp:
+		return "warp"
 	}
 	return "proxy"
 }
@@ -118,6 +124,13 @@ type Config struct {
 	Dir    string   // folder of geosite.dat and geoip.dat
 	Direct []string // rules for direct connections
 	Block  []string // rules for refused connections; they win over Direct
+	// Warp holds the rules for connections that go through WARP alone
+	// while WARP carries the connections (Action Warp); Direct and Block win
+	// over them.
+	Warp []string
+	// Proxy holds the rules for connections that always go through
+	// Mozilla's proxy: they win over every other list.
+	Proxy []string
 	// ResolveDomains looks a name up when no domain rule matched, to apply
 	// IP rules to it, with the lookup the caller passes (through Mozilla in
 	// the proxy, so a filtered network's DNS cannot answer with its block
@@ -158,9 +171,14 @@ func (m *matcher) hasIPRules() bool { return len(m.ips) > 0 }
 type Router struct {
 	// Missing names the other geosite files (ext:) that rules name but
 	// that are not in the routing folder yet; their rules are left out.
-	Missing       []string
-	direct, block matcher
-	resolve       bool
+	Missing []string
+	// MissingTags names the rules whose tags the geo lists lack (another
+	// source's lists, such as Loyalsoldier's without geosite:ir), and the
+	// WARP rules whose lists are not downloaded yet; those rules are left
+	// out, not the whole routing.
+	MissingTags                []string
+	direct, block, warp, proxy matcher
+	resolve                    bool
 	// Summary describes what was loaded, for logs and the dashboard.
 	Summary string
 }
@@ -181,13 +199,16 @@ type LookupFunc func(ctx context.Context, host string) ([]netip.Addr, error)
 // lookupTimeout bounds a name lookup for ResolveDomains.
 const lookupTimeout = 3 * time.Second
 
-// New loads the geo lists the rules name and builds a router. A rule
-// naming a tag that the file lacks, or a missing file, is an error.
+// New loads the geo lists the rules name and builds a router. A rule naming
+// a tag that the file lacks is left out (MissingTags); a missing file is an
+// error for Direct and Block, and leaves a Warp or Proxy rule out.
 func New(cfg Config) (*Router, error) {
 	siteTags, ipTags := map[string]bool{}, map[string]bool{}
+	// The tags Direct and Block need, which must be there.
+	siteNeeded, ipNeeded := false, false
 	extTags := map[string]map[string]bool{} // file -> tags
-	var parsed [2][]rule
-	for i, list := range [][]string{cfg.Direct, cfg.Block} {
+	var parsed [4][]rule
+	for i, list := range [][]string{cfg.Direct, cfg.Block, cfg.Warp, cfg.Proxy} {
 		for _, text := range list {
 			r, err := parseRule(text)
 			if err != nil {
@@ -197,8 +218,10 @@ func New(cfg Config) (*Router, error) {
 			switch r.kind {
 			case ruleGeoSite:
 				siteTags[r.value] = true
+				siteNeeded = siteNeeded || i < 2
 			case ruleGeoIP:
 				ipTags[r.value] = true
+				ipNeeded = ipNeeded || i < 2
 			case ruleExt:
 				file, tag, _ := strings.Cut(r.value, ":")
 				if extTags[file] == nil {
@@ -212,12 +235,14 @@ func New(cfg Config) (*Router, error) {
 	var geoips map[string]*IPSet
 	var err error
 	if len(siteTags) > 0 {
-		if sites, err = loadGeoSite(filepath.Join(cfg.Dir, GeoSiteFile), siteTags); err != nil {
+		sites, err = loadGeoSite(filepath.Join(cfg.Dir, GeoSiteFile), siteTags)
+		if err != nil && (siteNeeded || !errors.Is(err, os.ErrNotExist)) {
 			return nil, fmt.Errorf("reading %s: %w", GeoSiteFile, err)
 		}
 	}
 	if len(ipTags) > 0 {
-		if geoips, err = loadGeoIP(filepath.Join(cfg.Dir, GeoIPFile), ipTags); err != nil {
+		geoips, err = loadGeoIP(filepath.Join(cfg.Dir, GeoIPFile), ipTags)
+		if err != nil && (ipNeeded || !errors.Is(err, os.ErrNotExist)) {
 			return nil, fmt.Errorf("reading %s: %w", GeoIPFile, err)
 		}
 	}
@@ -238,6 +263,12 @@ func New(cfg Config) (*Router, error) {
 	}
 	sort.Strings(missing)
 	r := &Router{resolve: cfg.ResolveDomains, Missing: missing}
+	// A rule whose tag is not there is left out.
+	absent := func(name string) {
+		if !slices.Contains(r.MissingTags, name) {
+			r.MissingTags = append(r.MissingTags, name)
+		}
+	}
 	var summary []string
 	for i, rules := range parsed {
 		var m matcher
@@ -247,7 +278,8 @@ func New(cfg Config) (*Router, error) {
 			case ruleGeoSite:
 				set := sites[rl.value]
 				if set == nil {
-					return nil, fmt.Errorf("%s has no tag %q", GeoSiteFile, rl.value)
+					absent(name)
+					continue
 				}
 				m.names, m.sets = append(m.names, name), append(m.sets, set)
 				summary = append(summary, fmt.Sprintf("%s=%d", name, set.Len()))
@@ -259,14 +291,16 @@ func New(cfg Config) (*Router, error) {
 				}
 				set := sets[tag]
 				if set == nil {
-					return nil, fmt.Errorf("%s has no tag %q", file, tag)
+					absent(name)
+					continue
 				}
 				m.names, m.sets = append(m.names, name), append(m.sets, set)
 				summary = append(summary, fmt.Sprintf("%s=%d", name, set.Len()))
 			case ruleGeoIP:
 				set := geoips[rl.value]
 				if set == nil {
-					return nil, fmt.Errorf("%s has no tag %q", GeoIPFile, rl.value)
+					absent(name)
+					continue
 				}
 				m.ipName, m.ips = append(m.ipName, name), append(m.ips, set)
 				summary = append(summary, fmt.Sprintf("%s=%d", name, set.Len()))
@@ -284,10 +318,15 @@ func New(cfg Config) (*Router, error) {
 				m.names, m.sets = append(m.names, name), append(m.sets, set)
 			}
 		}
-		if i == 0 {
+		switch i {
+		case 0:
 			r.direct = m
-		} else {
+		case 1:
 			r.block = m
+		case 2:
+			r.warp = m
+		default:
+			r.proxy = m
 		}
 	}
 	r.Summary = strings.Join(summary, " ")
@@ -307,13 +346,19 @@ func (r *Router) Explain(ctx context.Context, host string, lookup LookupFunc) De
 	if addr, err := netip.ParseAddr(host); err == nil {
 		return r.decideAddr(addr)
 	}
+	if rule := r.proxy.matchName(host); rule != "" {
+		return Decision{Action: Proxy, Rule: rule}
+	}
 	if rule := r.block.matchName(host); rule != "" {
 		return Decision{Action: Block, Rule: rule}
 	}
 	if rule := r.direct.matchName(host); rule != "" {
 		return Decision{Action: Direct, Rule: rule}
 	}
-	if !r.resolve || lookup == nil || (!r.block.hasIPRules() && !r.direct.hasIPRules()) {
+	if rule := r.warp.matchName(host); rule != "" {
+		return Decision{Action: Warp, Rule: rule}
+	}
+	if !r.resolve || lookup == nil || (!r.proxy.hasIPRules() && !r.block.hasIPRules() && !r.direct.hasIPRules() && !r.warp.hasIPRules()) {
 		return Decision{Action: Proxy}
 	}
 	ctx, cancel := context.WithTimeout(ctx, lookupTimeout)
@@ -328,11 +373,17 @@ func (r *Router) Explain(ctx context.Context, host string, lookup LookupFunc) De
 }
 
 func (r *Router) decideAddr(addr netip.Addr) Decision {
+	if rule := r.proxy.matchAddr(addr); rule != "" {
+		return Decision{Action: Proxy, Rule: rule}
+	}
 	if rule := r.block.matchAddr(addr); rule != "" {
 		return Decision{Action: Block, Rule: rule}
 	}
 	if rule := r.direct.matchAddr(addr); rule != "" {
 		return Decision{Action: Direct, Rule: rule}
+	}
+	if rule := r.warp.matchAddr(addr); rule != "" {
+		return Decision{Action: Warp, Rule: rule}
 	}
 	return Decision{Action: Proxy}
 }

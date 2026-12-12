@@ -111,6 +111,7 @@ object AppConfig {
     const val PREF_IS_BOOTED = "pref_is_booted"
     const val PREF_CHECK_UPDATE_PRE_RELEASE = "pref_check_update_pre_release"
     const val PREF_TELEGRAM_PROMPT_COUNT = "pref_telegram_prompt_count"
+    const val PREF_WHATS_NEW_LAST_SEEN_VERSION = "whats_new_last_seen_version"
     const val PREF_GEO_FILES_SOURCES = "pref_geo_files_sources"
 
     /** The exit countries Psiphon last reported it can leave from, ISO codes comma separated; see PsiphonServerList. */
@@ -434,6 +435,7 @@ object AppConfig {
     )
 
     val GEO_FILES_SOURCES = arrayListOf(
+        "FDeghy/Iran-v2ray-rules",
         "Chocolate4U/Iran-v2ray-rules",
         "Loyalsoldier/v2ray-rules-dat",
         "runetfreedom/russia-v2ray-rules-dat"

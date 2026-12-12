@@ -120,15 +120,22 @@ val qaWarp514Stage = validatedQaWarp514Stage?.takeIf { qaWarp514Path != null }
 val qaWarpShape514Stage = validatedQaWarp514Stage?.takeIf { qaWarpShape514Path != null }
 
 require(listOf(android9Proof, android9Release, android9Disposable).count { it } <= 1) { "Select only one Android 9 build mode." }
-if (android9Proof || android9Release) {
-    val allowedAbis = if (android9Release) setOf("arm64-v8a") else setOf("arm64-v8a", "x86_64")
+if (android9Proof) {
+    val allowedAbis = setOf("arm64-v8a", "x86_64")
     require(providers.gradleProperty("ABI_FILTERS").orNull in allowedAbis) {
         "Android 9 build requires exactly one supported ABI: " + allowedAbis.joinToString()
     }
 }
 if (android9Release) {
-    require(providers.gradleProperty("dicodeVersion").orNull in setOf("5.1.3", "5.1.4", "5.1.5")) {
-        "Android 9 release mode requires an explicitly qualified release version: 5.1.3, 5.1.4, or 5.1.5."
+    val allowedAbis = setOf("arm64-v8a", "armeabi-v7a")
+    val requestedAbis = providers.gradleProperty("ABI_FILTERS").orNull?.split(';')?.filter { it.isNotBlank() }
+    require(!requestedAbis.isNullOrEmpty() && requestedAbis.all { it in allowedAbis }) {
+        "Android 9 release mode requires supported ABI(s): " + allowedAbis.joinToString()
+    }
+}
+if (android9Release) {
+    require(providers.gradleProperty("dicodeVersion").orNull in setOf("5.1.3", "5.1.4", "5.1.5", "5.1.9")) {
+        "Android 9 release mode requires an explicitly qualified release version: 5.1.3, 5.1.4, 5.1.5, or 5.1.9."
     }
     require(listOf("DICODE_KEYSTORE_PATH", "DICODE_KEYSTORE_PASSWORD", "DICODE_KEY_ALIAS",
         "DICODE_KEY_PASSWORD").all { !System.getenv(it).isNullOrBlank() }) {
@@ -145,13 +152,14 @@ android {
     defaultConfig {
         manifestPlaceholders["dicodeLeanbackRequired"] = "false"
         applicationId = "ir.dicode.ping"
-        minSdk = if (android9Proof || android9Release || android9Disposable) 28 else 29
+        minSdk = if (android9Proof || android9Release || android9Disposable) 24 else 29
         // Target the latest STABLE Android (16, API 36). Targeting a preview
         // SDK made installers on stable devices report compatibility problems.
         targetSdk = 36
         // Monotonic shared version code permits switching architecture without a downgrade.
-        val declaredVersion = (project.findProperty("dicodeVersion") as? String)?.takeIf { it.isNotBlank() } ?: "5.1.5"
+        val declaredVersion = (project.findProperty("dicodeVersion") as? String)?.takeIf { it.isNotBlank() } ?: "5.1.9"
         versionCode = when (declaredVersion) {
+            "5.1.9", "5.1.9-dev" -> 501009
             "5.1.5", "5.1.5-dev" -> 501005
             "5.1.4", "5.1.4-dev" -> 501004
             "5.1.3" -> 501003

@@ -682,7 +682,7 @@
     <value>Nüvə: əsas parametrlər</value>
   </data>
   <data name="TbCustomDnsRay" xml:space="preserve">
-    <value>V2ray üçün xüsusi DNS</value>
+    <value>proxy üçün xüsusi DNS</value>
   </data>
   <data name="TbSettingsCoreKcp" xml:space="preserve">
     <value>Nüvə: KCP parametrləri</value>
@@ -1510,7 +1510,7 @@
     <value>Tam konfiqurasiya şablonunu aktiv et</value>
   </data>
   <data name="TbRayFullConfigTemplate" xml:space="preserve">
-    <value>v2ray tam konfiqurasiya şablonu</value>
+    <value>proxy tam konfiqurasiya şablonu</value>
   </data>
   <data name="TbRayFullConfigTemplateDesc" xml:space="preserve">
     <value>Yalnız çıxış konfiqurasiyasını, routing.balancers və routing.rules.outboundTag parametrlərini əlavə edin; sənədə baxmaq üçün klikləyin</value>
@@ -1816,7 +1816,7 @@ Təyin edildikdə sertifikat sabitlənəcək və "Təhlükəsiz olmayan əlaqəy
     <value>Yeni yeniləmə</value>
   </data>
   <data name="MsgAllowInsecureDeprecated" xml:space="preserve">
-    <value>Cari düyün şifrələnməmiş əlaqədən istifadə edir. Bu, rabitənizin avtoritar hökumətlərin nəzarətində olan şəbəkə vasitəçiləri tərəfindən birbaşa izlənə biləcəyi deməkdir. Təhlükəsizlik səbəbilə bu növ düyünlər Xray-core 26.2.6 və daha yeni versiyalar vasitəsilə qoşula bilmir. Düyünü özünüz qurmusunuzsa, TLS və ya başqa təhlükəsiz şifrələməni aktiv edin, yaxud pinSHA256 vasitəsilə sertifikatı sabitləyin. Düyün proksi xidməti provayderinə məxsusdursa, texniki yeniləmə üçün xidmət provayderinizlə əlaqə saxlayın. Provayder əməkdaşlıqdan imtina edərsə, istifadəçi təhlükəsizliyinə üstünlük verən xidmət provayderinə keçmək tövsiyə olunur. Ətraflı məlumat üçün https://github.com/2dust/v2rayN/discussions/9460 səhifəsinə baxın.</value>
+    <value>Cari düyün şifrələnməmiş əlaqədən istifadə edir. Bu, rabitənizin avtoritar hökumətlərin nəzarətində olan şəbəkə vasitəçiləri tərəfindən birbaşa izlənə biləcəyi deməkdir. Təhlükəsizlik səbəbilə bu növ düyünlər Xray-core 26.2.6 və daha yeni versiyalar vasitəsilə qoşula bilmir. Düyünü özünüz qurmusunuzsa, TLS və ya başqa təhlükəsiz şifrələməni aktiv edin, yaxud pinSHA256 vasitəsilə sertifikatı sabitləyin. Düyün proksi xidməti provayderinə məxsusdursa, texniki yeniləmə üçün xidmət provayderinizlə əlaqə saxlayın. Provayder əməkdaşlıqdan imtina edərsə, istifadəçi təhlükəsizliyinə üstünlük verən xidmət provayderinə keçmək tövsiyə olunur. Ətraflı məlumat üçün https://github.com/mcodersir/dicodePing səhifəsinə baxın.</value>
   </data>
   <data name="TbRouteExcludeAddress" xml:space="preserve">
     <value>Marşrutlaşdırmadan istisna edilən ünvan</value>

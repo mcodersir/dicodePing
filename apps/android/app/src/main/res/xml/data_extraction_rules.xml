@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Exclude sensitive Fox credentials, runtime state, MMKV stores, logs, tokens, and updates from cloud backup and device transfer. -->
+<data-extraction-rules>
+    <cloud-backup>
+        <exclude domain="root" path="." />
+        <exclude domain="root" path="fox/" />
+        <exclude domain="root" path="logs/" />
+        <exclude domain="root" path="mmkv/" />
+        <exclude domain="root" path="config.json" />
+        <exclude domain="root" path="local-api.token" />
+        <exclude domain="root" path="update/" />
+        <exclude domain="root" path="no_backup/fox-accounts.enc" />
+        <exclude domain="root" path="no_backup/fox-accounts.lock" />
+        <exclude domain="file" path="." />
+        <exclude domain="file" path="fox/" />
+        <exclude domain="file" path="logs/" />
+        <exclude domain="file" path="mmkv/" />
+        <exclude domain="file" path="config.json" />
+        <exclude domain="file" path="local-api.token" />
+        <exclude domain="file" path="update/" />
+        <exclude domain="file" path="fox-accounts.enc" />
+        <exclude domain="file" path="fox-accounts.lock" />
+        <exclude domain="file" path="foxy_config.json" />
+        <exclude domain="sharedpref" path="." />
+        <exclude domain="database" path="." />
+        <exclude domain="external" path="." />
+        <exclude domain="device_root" path="." />
+        <exclude domain="device_file" path="." />
+        <exclude domain="device_database" path="." />
+        <exclude domain="device_sharedpref" path="." />
+    </cloud-backup>
+    <device-transfer>
+        <exclude domain="root" path="." />
+        <exclude domain="root" path="fox/" />
+        <exclude domain="root" path="logs/" />
+        <exclude domain="root" path="mmkv/" />
+        <exclude domain="root" path="config.json" />
+        <exclude domain="root" path="local-api.token" />
+        <exclude domain="root" path="update/" />
+        <exclude domain="root" path="no_backup/fox-accounts.enc" />
+        <exclude domain="root" path="no_backup/fox-accounts.lock" />
+        <exclude domain="file" path="." />
+        <exclude domain="file" path="fox/" />
+        <exclude domain="file" path="logs/" />
+        <exclude domain="file" path="mmkv/" />
+        <exclude domain="file" path="config.json" />
+        <exclude domain="file" path="local-api.token" />
+        <exclude domain="file" path="update/" />
+        <exclude domain="file" path="fox-accounts.enc" />
+        <exclude domain="file" path="fox-accounts.lock" />
+        <exclude domain="file" path="foxy_config.json" />
+        <exclude domain="sharedpref" path="." />
+        <exclude domain="database" path="." />
+        <exclude domain="external" path="." />
+        <exclude domain="device_root" path="." />
+        <exclude domain="device_file" path="." />
+        <exclude domain="device_database" path="." />
+        <exclude domain="device_sharedpref" path="." />
+    </device-transfer>
+</data-extraction-rules>

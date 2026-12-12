@@ -4,11 +4,15 @@ import argparse, hashlib, json, os, pathlib, shutil, subprocess, tarfile, tempfi
 from verify_elf_alignment import verify_elf
 args = argparse.ArgumentParser()
 args.add_argument("--android", action="store_true")
+args.add_argument("--abis", nargs="+", choices=["arm64-v8a", "armeabi-v7a", "x86_64"])
 args.add_argument("--rid")
 args.add_argument("--output", required=True)
 ns = args.parse_args()
-pins = json.loads(pathlib.Path(__file__).with_name("runtime-pins-5.0.5.json").read_text())
-platforms = {"arm64-v8a": "android-arm64.tar.gz", "armeabi-v7a": "android-armv7.tar.gz", "x86_64": "android-x86_64.tar.gz"} if ns.android else {"win-x64": "windows-x86_64.zip", "linux-x64": "linux-x86_64.tar.gz", "osx-x64": "macos-x86_64.tar.gz", "osx-arm64": "macos-arm64.tar.gz"}
+pins = json.loads((pathlib.Path(__file__).resolve().parents[1] / os.environ.get("DICODE_RUNTIME_PINS", "scripts/runtime-pins-5.1.9.json")).read_text())
+platforms = {"arm64-v8a": "android-arm64.tar.gz", "armeabi-v7a": "android-armv7.tar.gz", "x86_64": "android-x86_64.tar.gz"} if ns.android else {"win-x64": "windows-x86_64.zip", "linux-x64": "linux-x64.tar.gz", "osx-x64": "macos-x86_64.tar.gz", "osx-arm64": "macos-arm64.tar.gz"}
+if not ns.android and "linux-x64" in platforms:
+    platforms["linux-x64"] = "linux-x86_64.tar.gz"
+selected_abis = set(ns.abis) if ns.abis else {"arm64-v8a", "armeabi-v7a", "x86_64"}
 def build_x64_transports(target, work):
     # The upstream ARM64 helpers already use 64 KB LOAD alignment. Its static
     # x86_64 Go helpers use 4 KB; rebuild the same sources with 16 KB rounding.
@@ -46,7 +50,7 @@ def build_x64_transports(target, work):
         print("Built and executed 16 KB Android transport:", name, flush=True)
 
 for platform, suffix in platforms.items():
-    if not ns.android and platform != ns.rid: continue
+    if (ns.android and platform not in selected_abis) or (not ns.android and platform != ns.rid): continue
     asset = "aether-" + suffix
     with tempfile.TemporaryDirectory() as folder:
         folder = pathlib.Path(folder)

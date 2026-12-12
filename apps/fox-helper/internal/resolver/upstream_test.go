@@ -42,6 +42,13 @@ func serveFakeSOCKS5(c net.Conn, user, password string) error {
 	if _, err := io.ReadFull(c, b[:b[1]]); err != nil {
 		return err
 	}
+	if user == "" {
+		// No login: none asked for.
+		if _, err := c.Write([]byte{5, 0}); err != nil {
+			return err
+		}
+		return fakeSOCKS5Connect(c, b)
+	}
 	if _, err := c.Write([]byte{5, 2}); err != nil {
 		return err
 	}
@@ -67,6 +74,11 @@ func serveFakeSOCKS5(c net.Conn, user, password string) error {
 	if _, err := c.Write([]byte{1, 0}); err != nil {
 		return err
 	}
+	return fakeSOCKS5Connect(c, b)
+}
+
+// fakeSOCKS5Connect reads the CONNECT request and answers with its target.
+func fakeSOCKS5Connect(c net.Conn, b []byte) error {
 	if _, err := io.ReadFull(c, b[:4]); err != nil {
 		return err
 	}
@@ -94,9 +106,9 @@ func serveFakeSOCKS5(c net.Conn, user, password string) error {
 // Through the upstream proxy the name goes to the proxy, unresolved, and an
 // empty address connects directly again.
 func TestDialGoesThroughTheUpstreamProxy(t *testing.T) {
-	t.Cleanup(func() { _ = SetUpstreamProxy("", "", "") })
+	t.Cleanup(func() { _ = SetUpstreamProxy("socks5", "", "", "") })
 	addr := fakeSOCKS5(t, "u", "p")
-	if err := SetUpstreamProxy(addr, "u", "p"); err != nil {
+	if err := SetUpstreamProxy("socks5", addr, "u", "p"); err != nil {
 		t.Fatal(err)
 	}
 	if got := UpstreamProxy(); got != addr {
@@ -123,7 +135,7 @@ func TestDialGoesThroughTheUpstreamProxy(t *testing.T) {
 		}
 	}
 
-	if err := SetUpstreamProxy("", "", ""); err != nil {
+	if err := SetUpstreamProxy("socks5", "", "", ""); err != nil {
 		t.Fatal(err)
 	}
 	if got := UpstreamProxy(); got != "" {
@@ -143,10 +155,10 @@ func TestDialGoesThroughTheUpstreamProxy(t *testing.T) {
 
 // A wrong login, or a proxy that is not there, is an error, not a way around it.
 func TestUpstreamProxyFailuresStopTheConnection(t *testing.T) {
-	t.Cleanup(func() { _ = SetUpstreamProxy("", "", "") })
+	t.Cleanup(func() { _ = SetUpstreamProxy("socks5", "", "", "") })
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
-	if err := SetUpstreamProxy(fakeSOCKS5(t, "u", "p"), "u", "wrong"); err != nil {
+	if err := SetUpstreamProxy("socks5", fakeSOCKS5(t, "u", "p"), "u", "wrong"); err != nil {
 		t.Fatal(err)
 	}
 	if c, err := Dial(ctx, "tcp", "server.invalid:2499"); err == nil {
@@ -159,11 +171,47 @@ func TestUpstreamProxyFailuresStopTheConnection(t *testing.T) {
 	}
 	gone := ln.Addr().String()
 	_ = ln.Close()
-	if err := SetUpstreamProxy(gone, "", ""); err != nil {
+	if err := SetUpstreamProxy("socks5", gone, "", ""); err != nil {
 		t.Fatal(err)
 	}
 	if c, err := Dial(ctx, "tcp", "server.invalid:2499"); err == nil {
 		_ = c.Close()
 		t.Fatal("a proxy that is not there connected")
+	}
+}
+
+// A context made by Through dials through its proxy while the connections
+// set for all go directly, and the others are not affected.
+func TestThroughDialsOneContextThroughItsProxy(t *testing.T) {
+	addr := fakeSOCKS5(t, "", "")
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	via, err := Through(ctx, addr)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if UpstreamProxy() != "" || UpstreamProxyFor(ctx) != "" {
+		t.Fatal("Through changed the proxy set for all")
+	}
+	if got := UpstreamProxyFor(via); got != addr {
+		t.Fatalf("UpstreamProxyFor %q", got)
+	}
+	for name, dial := range map[string]func() (net.Conn, error){
+		"Dial":     func() (net.Conn, error) { return Dial(via, "tcp", "server.invalid:2499") },
+		"DialBoth": func() (net.Conn, error) { return DialBoth(via, "server.invalid:2499") },
+	} {
+		c, err := dial()
+		if err != nil {
+			t.Fatalf("%s: %v", name, err)
+		}
+		b := make([]byte, 64)
+		n, err := c.Read(b)
+		_ = c.Close()
+		if err != nil {
+			t.Fatalf("%s: %v", name, err)
+		}
+		if got := string(b[:n]); got != "server.invalid:2499\n" {
+			t.Fatalf("%s: the proxy got %q", name, got)
+		}
 	}
 }

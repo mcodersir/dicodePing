@@ -41,6 +41,9 @@ class OptionalCoreSplitCatalogTest {
 
     @Test
     fun stableCatalogRequiresExact515AppIdentityAndBuildCode() {
+        val stable519 = catalog.replace("v5.1.3-rc.1", "v5.1.9")
+            .replace("5.1.3", "5.1.9").replace("55100300", "55100900")
+        assertEquals("v5.1.9", OptionalCoreSplitCatalogReader.parse(stable519)!!.artifacts.single().releaseTag)
         val stable = catalog.replace("v5.1.3-rc.1", "v5.1.5")
             .replace("5.1.3", "5.1.5").replace("55100300", "55100500")
         assertEquals("v5.1.5", OptionalCoreSplitCatalogReader.parse(stable)!!.artifacts.single().releaseTag)

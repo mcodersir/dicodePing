@@ -36,6 +36,10 @@ const (
 	// FailureUpstreamProxy: as unreachable, through the user's own SOCKS5
 	// proxy (network.upstream_proxy): the proxy, or its way to Mozilla.
 	FailureUpstreamProxy = "upstream_proxy"
+	// FailureWarp: WARP did not carry it: WARP is not up yet (it searches
+	// on a new network), or it refused that destination; while WARP
+	// carries the connections, also a failure on the way through it.
+	FailureWarp = "warp"
 	// FailureRefused: a Mozilla proxy server refused the tunnel.
 	FailureRefused = "refused"
 	// FailureLocationRefused: the server of a location the user chose
@@ -76,7 +80,10 @@ func FailureCode(err error) string {
 	var unknownAuthority x509.UnknownAuthorityError
 	var hostnameErr x509.HostnameError
 	var netErr net.Error
+	var warpErr *WarpError
 	switch {
+	case errors.As(err, &warpErr):
+		return FailureWarp
 	// The account's problems first: their errors may wrap the network
 	// error that a renewal also met.
 	case errors.Is(err, fxa.ErrReauthRequired):

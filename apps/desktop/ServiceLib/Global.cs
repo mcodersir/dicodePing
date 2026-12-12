@@ -1,11 +1,11 @@
-﻿namespace ServiceLib;
+namespace ServiceLib;
 
 public class Global
 {
     public const string AppName = "DicodePing";
     public const string GithubUrl = "https://github.com";
     public const string GithubApiUrl = "https://api.github.com/repos";
-    public const string GeoUrl = "https://github.com/Chocolate4U/Iran-v2ray-rules/releases/latest/download/{0}.dat";
+    public const string GeoUrl = "https://github.com/FDeghy/Iran-v2ray-rules/releases/latest/download/{0}.dat";
     public const string SingboxRulesetUrl = @"https://raw.githubusercontent.com/chocolate4u/Iran-sing-box-rules/rule-set/{1}.srs";
 
     public const string PromotionUrl = @"aHR0cHM6Ly90Lm1lL2RpY29kZXBpbmc=";
@@ -189,7 +189,7 @@ public class Global
     [
         "",
         @"https://github.com/runetfreedom/russia-v2ray-rules-dat/releases/latest/download/{0}.dat",
-        @"https://github.com/Chocolate4U/Iran-v2ray-rules/releases/latest/download/{0}.dat",
+        @"https://github.com/FDeghy/Iran-v2ray-rules/releases/latest/download/{0}.dat",
         @"https://github.com/Loyalsoldier/v2ray-rules-dat/releases/latest/download/{0}.dat"
     ];
 
@@ -205,14 +205,14 @@ public class Global
     [
         "",
         @"https://raw.githubusercontent.com/runetfreedom/russia-v2ray-custom-routing-list/main/v2rayN/template.json",
-        @"https://raw.githubusercontent.com/Chocolate4U/Iran-v2ray-rules/main/v2rayN/template.json"
+        @"https://raw.githubusercontent.com/FDeghy/Iran-v2ray-rules/main/v2rayN/template.json"
     ];
 
     public static readonly List<string> DNSTemplateSources =
     [
         "",
         @"https://raw.githubusercontent.com/runetfreedom/russia-v2ray-custom-routing-list/main/v2rayN/",
-        @"https://raw.githubusercontent.com/Chocolate4U/Iran-v2ray-rules/main/v2rayN/"
+        @"https://raw.githubusercontent.com/FDeghy/Iran-v2ray-rules/main/v2rayN/"
     ];
 
     public static readonly Dictionary<string, string> RawHttpUserAgentTexts = new()
@@ -698,6 +698,8 @@ public class Global
         { ECoreType.overtls, "ShadowsocksR-Live/overtls" },
         { ECoreType.shadowquic, "spongebob888/shadowquic" },
         { ECoreType.mieru, "enfein/mieru" },
+        { ECoreType.usque, "Diniboy1123/usque" },
+        { ECoreType.aether, "CluvexStudio/Aether" },
         { ECoreType.v2rayN, "mcodersir/dicodePing" },
     };
 
@@ -710,12 +712,12 @@ public class Global
 
     public static readonly List<string> IPAPIUrls =
     [
-        @"https://speed.cloudflare.com/meta",
-        @"https://api.country.is/",
-        @"https://ipinfo.io/json",
         @"https://api.ip.sb/geoip",
+        @"https://ipinfo.io/json",
+        @"https://api.country.is/",
         @"https://api-ipv4.ip.sb/geoip",
-        @"https://api.ipapi.is"
+        @"https://api.ipapi.is",
+        @"https://speed.cloudflare.com/meta"
     ];
 
     public static readonly List<string> UdpTestTargets =

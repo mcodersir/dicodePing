@@ -5,8 +5,8 @@ public static class PhysicalUplink
 {
     public static bool IsCandidate(string name, string description, NetworkInterfaceType type, OperationalStatus status, bool hasGateway) =>
         status == OperationalStatus.Up && hasGateway
-        && type is NetworkInterfaceType.Ethernet or NetworkInterfaceType.Wireless80211
-        && !new[] { "warp", "wireguard", "wintun", "tun", "tap", "vpn", "virtual", "hyper-v", "vethernet", "tailscale", "zerotier" }
+        && type is NetworkInterfaceType.Ethernet or NetworkInterfaceType.Wireless80211 or NetworkInterfaceType.GigabitEthernet or NetworkInterfaceType.FastEthernetT or NetworkInterfaceType.Ppp or NetworkInterfaceType.Wwanpp or NetworkInterfaceType.Wwanpp2 or NetworkInterfaceType.Unknown
+        && !new[] { "warp", "wireguard", "wintun", "tun", "tap", "vpn", "virtual", "hyper-v", "vethernet", "tailscale", "zerotier", "teredo", "loopback" }
             .Any(word => (name + " " + description).Contains(word, StringComparison.OrdinalIgnoreCase));
 
     public static string? Find()
@@ -26,11 +26,11 @@ public static class PhysicalUplink
             }};
             process.Start();
             var output = process.StandardOutput.ReadToEndAsync();
-            if (!process.WaitForExit(3000)) { process.Kill(); return null; }
+            if (!process.WaitForExit(3000)) { process.Kill(); return candidates.FirstOrDefault()?.Name; }
             foreach (var line in output.GetAwaiter().GetResult().Split('\n'))
                 if (int.TryParse(line.Trim(), out var index) && candidates.FirstOrDefault(n => n.GetIPProperties().GetIPv4Properties()?.Index == index) is { } match)
                     return match.Name;
-            return null;
+            return candidates.FirstOrDefault()?.Name;
         } catch (Exception ex) { Logging.SaveLog("Physical uplink detection", ex); return null; }
     }
 }

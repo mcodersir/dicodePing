@@ -31,7 +31,7 @@ def desktop_bundle(root: pathlib.Path, platform: str, output: pathlib.Path, vers
             'CFBundleName': 'DicodePing', 'CFBundleDisplayName': 'DicodePing',
             'CFBundleIdentifier': 'ir.dicode.ping.desktop', 'CFBundlePackageType': 'APPL',
             'CFBundleExecutable': 'DicodePing', 'CFBundleShortVersionString': version,
-            'CFBundleVersion': {'5.1.2': '501000', '5.1.3': '501003', '5.1.4': '501004', '5.1.5': '501005'}[version], 'NSHighResolutionCapable': True,
+            'CFBundleVersion': {'5.1.2': '501000', '5.1.3': '501003', '5.1.4': '501004', '5.1.5': '501005', '5.1.9': '501009'}[version], 'NSHighResolutionCapable': True,
             'LSMinimumSystemVersion': '12.0',
         }))
         subprocess.run(['codesign', '--force', '--deep', '--sign', '-', str(app)], check=True)
@@ -143,11 +143,11 @@ def image_bundle(root: pathlib.Path, platform: str, output: pathlib.Path, versio
 
 
 def package(root: pathlib.Path, archive: pathlib.Path, windows: bool, cli: bool = False,
-            *, platform=None, owned_shasum=None) -> None:
+            *, platform=None, owned_shasum=None, version=None) -> None:
     prefix = 'DicodePing.app/Contents/MacOS/' if (root / 'DicodePing.app').exists() else ''
     if platform:
-        verify_tree(root / prefix, platform, "cli" if cli else "desktop", optimized=not cli, owned_shasum=owned_shasum)
-        required, executables = required_runtime(platform, "cli" if cli else "desktop", optimized=not cli, owned_shasum=owned_shasum)
+        verify_tree(root / prefix, platform, "cli" if cli else "desktop", optimized=not cli, owned_shasum=owned_shasum, version=version)
+        required, executables = required_runtime(platform, "cli" if cli else "desktop", optimized=not cli, owned_shasum=owned_shasum, version=version)
         required = [prefix + name for name in required]
         executables = {prefix + name for name in executables}
     else:
@@ -172,30 +172,31 @@ def package(root: pathlib.Path, archive: pathlib.Path, windows: bool, cli: bool 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
-    parser.add_argument("--version", choices=["5.1.2", "5.1.3", "5.1.4", "5.1.5"], default="5.1.2")
+    parser.add_argument("--version", choices=["5.1.2", "5.1.3", "5.1.4", "5.1.5", "5.1.9"], default="5.1.2")
     parser.add_argument("--root", default="publish", type=pathlib.Path)
-    parser.add_argument("--platform", required=True, choices=["windows-x64", "linux-x64", "macos-x64", "macos-arm64"])
+    parser.add_argument("--platform", required=True, choices=["windows-x64", "windows-x86", "linux-x64", "macos-x64", "macos-arm64"])
     parser.add_argument("--output", default="dist", type=pathlib.Path)
     parser.add_argument("--edition", choices=["desktop", "cli"], default="desktop")
     parser.add_argument("--owned-warp-sha256")
     args = parser.parse_args()
-    versioned = args.version in ("5.1.3", "5.1.4", "5.1.5")
+    versioned = args.version in ("5.1.3", "5.1.4", "5.1.5", "5.1.9")
+    is_windows = args.platform.startswith("windows")
     if args.owned_warp_sha256 and args.version != "5.1.3":
         parser.error("owned WARP approval applies only to 5.1.3 desktop")
     args.output.mkdir(parents=True, exist_ok=True)
     if versioned:
         verify_tree(args.root, args.platform, args.edition, optimized=args.edition == "desktop",
-                    owned_shasum=args.owned_warp_sha256)
-    if args.edition == "desktop" and args.platform != "windows-x64":
+                    owned_shasum=args.owned_warp_sha256, version=args.version)
+    if args.edition == "desktop" and not is_windows:
         args.root = desktop_bundle(args.root, args.platform, args.output, args.version)
     suffix = "-cli" if args.edition == "cli" else ""
     archive = args.output / f"DicodePing-{args.version}-{args.platform}{suffix or '-portable'}.zip"
-    package(args.root, archive, args.platform == "windows-x64", args.edition == "cli",
-            platform=args.platform if versioned else None, owned_shasum=args.owned_warp_sha256)
+    package(args.root, archive, is_windows, args.edition == "cli",
+            platform=args.platform if versioned else None, owned_shasum=args.owned_warp_sha256, version=args.version)
     assets = [archive]
     if args.platform == "linux-x64" and args.edition == "desktop":
         assets.append(args.output / f"DicodePing-{args.version}-linux-x64.deb")
-    if args.edition == "desktop" and args.platform != "windows-x64":
+    if args.edition == "desktop" and not is_windows:
         image = image_bundle(args.root, args.platform, args.output, args.version)
         assets.append(image)
         if image.suffix == ".AppImage":

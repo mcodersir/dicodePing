@@ -5,6 +5,7 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
+	"strings"
 	"time"
 )
 
@@ -91,4 +92,24 @@ func EnsurePrivateDir(dir string) error {
 		return err
 	}
 	return os.Chmod(dir, 0o700)
+}
+
+// RemoveStale removes the temporary files a write left in dir when the
+// program was killed in the middle of it ("<name>.tmp-*" from WritePrivate,
+// ".<name>.*.tmp" from the status file), once they are older than a minute,
+// so a write in progress is never touched.
+func RemoveStale(dir string) {
+	entries, err := os.ReadDir(dir)
+	if err != nil {
+		return
+	}
+	for _, e := range entries {
+		name := e.Name()
+		if e.IsDir() || !(strings.Contains(name, ".tmp-") || strings.HasPrefix(name, ".") && strings.HasSuffix(name, ".tmp")) {
+			continue
+		}
+		if info, err := e.Info(); err == nil && time.Since(info.ModTime()) > time.Minute {
+			_ = os.Remove(filepath.Join(dir, name))
+		}
+	}
 }

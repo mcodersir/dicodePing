@@ -76,6 +76,16 @@ public partial class CoreConfigV2rayService
                     _coreConfig.routing.rules);
 
                 var routing = context.RoutingItem;
+                var isManagedFox = DesktopModuleManager.IsManagedFox(context.Node);
+                if (isManagedFox && _config.RoutingBasicItem.DomainFilterMode != "only")
+                {
+                    _coreConfig.routing.rules.Add(new()
+                    {
+                        type = "field",
+                        domain = ["domain:api.ip.sb", "domain:ipinfo.io", "domain:api.country.is", "domain:api-ipv4.ip.sb", "domain:api.ipapi.is", "domain:speed.cloudflare.com"],
+                        outboundTag = Global.ProxyTag,
+                    });
+                }
                 if (routing != null)
                 {
                     if (routing.DomainStrategy.IsNotEmpty())
@@ -91,6 +101,11 @@ public partial class CoreConfigV2rayService
                         }
 
                         if (item.RuleType == ERuleType.DNS)
+                        {
+                            continue;
+                        }
+
+                        if (isManagedFox && DesktopModuleManager.IsFoxIranBypassRule(item))
                         {
                             continue;
                         }
@@ -131,7 +146,7 @@ public partial class CoreConfigV2rayService
                             outboundTag = Global.BlockTag,
                         });
                     }
-                    if (_config.GuiItem.EnableIranSmartRouting)
+                    if (_config.GuiItem.EnableIranSmartRouting && !isManagedFox)
                     {
                         _coreConfig.routing.rules.Insert(0, new RulesItem4Ray
                         {
@@ -359,7 +374,7 @@ public partial class CoreConfigV2rayService
         return tag;
     }
 
-    private RulesItem4Ray BuildFinalRule()
+    private RulesItem4Ray BuildFinalRule(bool useBalancer = true)
     {
         var finalRule = new RulesItem4Ray()
         {
@@ -367,8 +382,9 @@ public partial class CoreConfigV2rayService
             network = "tcp,udp",
             outboundTag = Global.ProxyTag,
         };
-        var balancer =
-            _coreConfig?.routing?.balancers?.FirstOrDefault(b => b.tag == Global.ProxyTag + Global.BalancerTagSuffix, null);
+        var balancer = useBalancer
+            ? _coreConfig?.routing?.balancers?.FirstOrDefault(b => b.tag == Global.ProxyTag + Global.BalancerTagSuffix, null)
+            : null;
         var domainStrategy = _coreConfig.routing?.domainStrategy ?? Global.AsIs;
         if (balancer is not null)
         {
@@ -385,10 +401,12 @@ public partial class CoreConfigV2rayService
 
     private List<string> BuildRoutingDirectExe()
     {
-        var directExeSet = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "dicode-fox", "aether", "psiphon-tunnel-core", "lyrebird", "tor" };
+        var directExeSet = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "dicode-fox", "aether", "usque", "psiphon-tunnel-core", "lyrebird", "tor" };
 
         directExeSet.Add(Utils.GetExeName("dicode-fox"));
         directExeSet.Add(Utils.GetBinPath(Utils.GetExeName("dicode-fox"), "fox"));
+        directExeSet.Add(Utils.GetExeName("usque"));
+        directExeSet.Add(Utils.GetBinPath(Utils.GetExeName("usque"), "usque"));
 
         var allCoreInfo = CoreInfoManager.Instance.GetCoreInfo();
 

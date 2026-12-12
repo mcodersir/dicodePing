@@ -81,6 +81,7 @@ public class GUIItem
 
     // Keep the existing JSON keys for upgrades.
     public bool RouteCheckDefault515Applied { get; set; }
+    public string? LastSeenWhatsNewVersion { get; set; }
     public bool BlockThreatDomains { get; set; }
     public bool ProtectIpv6Leak { get; set; }
     public bool EnableIranSmartRouting { get; set; }
@@ -218,6 +219,7 @@ public class CoreTypeItem
 public class TunModeItem
 {
     public bool EnableTun { get; set; }
+    public bool UseSystemProxyMode { get; set; }
     public bool AutoRoute { get; set; } = true;
     public bool StrictRoute { get; set; } = true;
     public string Stack { get; set; } = "mixed";

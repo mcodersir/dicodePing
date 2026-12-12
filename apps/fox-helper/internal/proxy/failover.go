@@ -68,6 +68,9 @@ type ServerFailover struct {
 	// pending is set while a server has strikes, so Worked, called for
 	// every tunnel, takes no lock otherwise.
 	pending atomic.Bool
+	// blame is asked before a failure is counted against a server
+	// (SetBlame).
+	blame atomic.Pointer[func(err error) bool]
 
 	mu sync.Mutex
 	// failing is the canonical address of the server with strikes.
@@ -84,6 +87,17 @@ type ServerFailover struct {
 // selectionFile.
 func NewServerFailover(selectionFile string) *ServerFailover {
 	return &ServerFailover{selectionFile: selectionFile, now: time.Now}
+}
+
+// SetBlame sets what is asked before a failure serverFault puts on a
+// server is counted against it: the way to the server may be what failed
+// (WARP's tunnel, or a network that stopped letting Mozilla through), which
+// another server would not fix. blame returns false to leave the server
+// alone.
+func (f *ServerFailover) SetBlame(blame func(err error) bool) {
+	if f != nil {
+		f.blame.Store(&blame)
+	}
 }
 
 // Avoided reports whether the server at addr failed recently and is
@@ -138,6 +152,9 @@ func (f *ServerFailover) Worked(addr string) {
 // avoided: the caller then stays on server.
 func (f *ServerFailover) Failed(location, fallback []Candidate, server Candidate, err error) (next Candidate, ok bool) {
 	if f == nil || !serverFault(err) {
+		return Candidate{}, false
+	}
+	if blame := f.blame.Load(); blame != nil && *blame != nil && !(*blame)(err) {
 		return Candidate{}, false
 	}
 	key, keyErr := canonicalProxyAddr(server.Addr)
@@ -301,7 +318,8 @@ func serverFault(err error) bool {
 		errors.Is(err, context.Canceled) ||
 		errors.Is(err, errRebuildCoolingDown) ||
 		errors.Is(err, ErrNoUsableSession) ||
-		errors.Is(err, errSessionSaturated) {
+		errors.Is(err, errSessionSaturated) ||
+		errors.Is(err, errH3ThroughProxy) {
 		return false
 	}
 	switch FailureCode(err) {

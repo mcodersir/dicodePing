@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools" tools:locale="en">
+    <string name="whats_new_title">What\'s New in %1$s</string>
+    <string name="whats_new_intro">This DicodePing release improves stability on Iranian networks and restores full Android 7–9 support:</string>
+    <string name="whats_new_item_android_compat">Full Android 7–9 compatibility (fixed Android 8 installation issues and optimized cores)</string>
+    <string name="whats_new_item_fox_controls">Direct background control for the Fox widget and Quick Settings tile with live status colors without opening the app</string>
+    <string name="whats_new_item_warp_upgrade">Upgraded Fox and WARP cores for Mokhaberat and Irancell (SNI/Endpoint scan, lower ping, and steadier connections)</string>
+    <string name="whats_new_item_usque_rules">Added Usque (MASQUE H3/H2) core support and full support for the updated Iran routing rules</string>
+    <string name="whats_new_dismiss">Got it</string>
+</resources>

@@ -13,6 +13,7 @@ import (
 const (
 	RouteVPN     = "vpn"     // through Mozilla's proxy
 	RouteDirect  = "direct"  // a routing rule sent it directly
+	RouteWarp    = "warp"    // a routing rule sent it through WARP alone
 	RouteBlocked = "blocked" // a routing rule refused it
 	RoutePort    = "port"    // Mozilla's proxy refuses its port
 	RouteFailed  = "failed"  // it did not connect

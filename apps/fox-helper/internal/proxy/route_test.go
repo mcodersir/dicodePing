@@ -230,6 +230,19 @@ func TestGooglePushGoesDirectlyElseThroughPort443(t *testing.T) {
 	if _, err := routed.OpenTunnel("mtalk.google.com:5228"); !errors.Is(err, ErrBlockedByRule) {
 		t.Fatalf("a blocking rule: %v", err)
 	}
+
+	// A Proxy rule keeps it on Mozilla, without trying directly first.
+	router, err = routing.New(routing.Config{Proxy: []string{"domain:google.com"}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	routed.SetRouter(router)
+	routed.pushViaMozillaUntil.Store(0)
+	reachable, dialed, upstream.targets = true, nil, nil
+	_, _ = routed.OpenTunnel("mtalk.google.com:5228") // the test's Mozilla refuses
+	if len(dialed) != 0 || !slices.Equal(upstream.targets, []string{"mtalk.google.com:443"}) {
+		t.Fatalf("direct dials %v, through Mozilla %v; a Proxy rule keeps it on Mozilla", dialed, upstream.targets)
+	}
 }
 
 // Bytes are counted per route, and the speed is the average of the last
@@ -363,4 +376,26 @@ func TestDirectRouteRefusesThisMachineForOtherDevices(t *testing.T) {
 			t.Fatalf("remoteClient(%q) = %v, want %v", key, !remote, remote)
 		}
 	}
+}
+
+// pipeRecorder answers every tunnel with one end of a pipe and keeps
+// the authorities asked for.
+type pipeRecorder struct {
+	mu     sync.Mutex
+	opened []string
+}
+
+func (o *pipeRecorder) OpenTunnel(authority string) (net.Conn, error) {
+	o.mu.Lock()
+	o.opened = append(o.opened, authority)
+	o.mu.Unlock()
+	a, b := net.Pipe()
+	_ = b.Close()
+	return a, nil
+}
+
+func (o *pipeRecorder) targets() []string {
+	o.mu.Lock()
+	defer o.mu.Unlock()
+	return slices.Clone(o.opened)
 }

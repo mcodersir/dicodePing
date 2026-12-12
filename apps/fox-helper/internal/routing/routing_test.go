@@ -8,6 +8,7 @@ import (
 	"net/netip"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -159,7 +160,7 @@ func TestRouterResolvesNamesWhenAsked(t *testing.T) {
 
 func TestRouterRejectsBadRulesAndTags(t *testing.T) {
 	dir := writeLists(t)
-	for _, rules := range [][]string{{"geosite:missing"}, {"geoip:zz"}, {"regexp:("}, {"what is this"}} {
+	for _, rules := range [][]string{{"regexp:("}, {"what is this"}} {
 		if _, err := New(Config{Dir: dir, Direct: rules}); err == nil {
 			t.Errorf("%v: expected an error", rules)
 		}
@@ -239,6 +240,16 @@ func TestRegionSources(t *testing.T) {
 	}
 	if _, ok := SourceOf("https://example.com/site.dat", DefaultGeoIPURL); ok {
 		t.Error("lists set by hand are no offered source")
+	}
+	// A region's usual lists have its tags; Loyalsoldier's lack Iran's,
+	// which the app warns of.
+	for _, region := range []string{RegionIran, RegionChina, RegionRussia, RegionTurkey, NoRegion} {
+		if slices.Contains(RegionSource(region).MissingRegions, region) {
+			t.Errorf("%q: its own source lacks its tags", region)
+		}
+	}
+	if src, _ := SourceOf(Sources[1].GeoSiteURL, Sources[1].GeoIPURL); src.ID != "loyalsoldier" || !slices.Equal(src.MissingRegions, []string{RegionIran}) {
+		t.Errorf("Loyalsoldier %+v", src)
 	}
 }
 
@@ -361,8 +372,9 @@ func TestExtRulesReadAnotherGeoSiteFile(t *testing.T) {
 	if len(r.Missing) != 0 || r.Decide(context.Background(), "app.bank.test", nil) != Direct {
 		t.Fatalf("ext rule not applied: missing %v", r.Missing)
 	}
-	if _, err := New(Config{Dir: dir, Direct: []string{"ext:iran.dat:nope"}}); err == nil {
-		t.Fatal("a tag the file lacks is an error")
+	// A tag the file lacks leaves that rule out.
+	if r, err := New(Config{Dir: dir, Direct: []string{"ext:iran.dat:nope"}}); err != nil || !slices.Equal(r.MissingTags, []string{"ext:iran.dat:nope"}) {
+		t.Fatalf("a tag the file lacks: %v %v", err, r)
 	}
 	for _, bad := range []string{"ext:iran.dat", "ext:../x.dat:ir", "ext:list.txt:ir"} {
 		if err := Validate([]string{bad}); err == nil {

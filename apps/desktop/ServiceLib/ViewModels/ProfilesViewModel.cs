@@ -862,7 +862,7 @@ public partial class ProfilesViewModel : MyReactiveObject
             if (indexId.IsNullOrEmpty() || await AppManager.Instance.GetProfileItem(indexId) is null)
             { NoticeManager.Instance.Enqueue(ResUI.PleaseSelectServer); return; }
             if (!IsConnectionRequestCurrent(requestVersion)) return;
-            _config.TunModeItem.EnableTun = true;
+            _config.TunModeItem.EnableTun = !_config.TunModeItem.UseSystemProxyMode;
             if (await ConfigHandler.SetDefaultServerIndex(_config, indexId) != 0)
             { NoticeManager.Instance.Enqueue(ResUI.CheckServerSettings); return; }
             await ConfigHandler.SaveConfig(_config);

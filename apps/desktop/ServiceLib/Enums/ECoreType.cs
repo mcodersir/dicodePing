@@ -16,5 +16,7 @@ public enum ECoreType
     overtls = 28,
     shadowquic = 29,
     mieru = 30,
+    usque = 31,
+    aether = 32,
     v2rayN = 99
 }

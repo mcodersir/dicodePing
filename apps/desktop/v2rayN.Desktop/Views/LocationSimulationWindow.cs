@@ -19,6 +19,7 @@ public sealed class LocationSimulationWindow : Window
         Name = "localLocationLabWindow";
         Title = FoxUi.T("آزمایش موقعیت GPS", "GPS location lab");
         var persian = FoxUi.T("fa", "en") == "fa";
+        FlowDirection = persian ? FlowDirection.RightToLeft : FlowDirection.LeftToRight;
         Width = 620;
         Height = 620;
         MinWidth = 315;
@@ -296,6 +297,13 @@ public sealed class LocationSimulationWindow : Window
 
                 var web = new NativeWebView.Controls.NativeWebView { IsDevToolsEnabled = false, IsContextMenuEnabled = false };
                 _web = web;
+                var userDataFolder = Path.Combine(
+                    Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                    "DicodePing",
+                    "WebView2",
+                    "LocationLab");
+                Directory.CreateDirectory(userDataFolder);
+                web.InstanceConfiguration.EnvironmentOptions.UserDataFolder = userDataFolder;
                 web.InstanceConfiguration.ControllerOptions.IsInPrivateModeEnabled = true;
                 web.InstanceConfiguration.ControllerOptions.IsPasswordAutosaveEnabled = false;
                 web.InstanceConfiguration.ControllerOptions.IsGeneralAutofillEnabled = false;

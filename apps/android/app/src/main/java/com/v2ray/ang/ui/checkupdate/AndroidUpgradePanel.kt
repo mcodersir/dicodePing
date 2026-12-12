@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageInfo
 import android.content.pm.PackageManager
+import android.os.Build
 import android.os.Environment
 import android.os.ParcelFileDescriptor
 import android.provider.Settings
@@ -25,6 +26,7 @@ import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.core.content.FileProvider
+import androidx.core.content.pm.PackageInfoCompat
 import androidx.core.net.toUri
 import com.v2ray.ang.BuildConfig
 import com.v2ray.ang.R
@@ -44,9 +46,17 @@ import kotlinx.coroutines.withContext
 
 private const val ApkMime = "application/vnd.android.package-archive"
 private const val MaxApkBytes = 768L * 1024 * 1024
-private const val PackageSigningFlags = PackageManager.GET_SIGNING_CERTIFICATES
 
 internal data class AndroidUpgradeRequest(val url: String, val version: String)
+internal enum class AndroidUpgradeStep {
+    IDLE,
+    DOWNLOADING,
+    VERIFYING,
+    READY_TO_INSTALL,
+    PERMISSION_REQUIRED,
+    INSTALLER_OPENED,
+    FAILED,
+}
 private data class UpgradeTransfer(val id: Long, val request: AndroidUpgradeRequest)
 private data class UpgradeProgress(val status: Int = 0, val fraction: Float? = null)
 private enum class OpenOutcome { Permission, Installer, Rejected }
@@ -55,7 +65,10 @@ internal fun supportsDirectUpgrade(packageName: String): Boolean =
     packageName == "ir.dicode.ping.fdroid" || packageName == "ir.dicode.ping.tv"
 
 @Composable
-internal fun AndroidUpgradePanel(request: AndroidUpgradeRequest?) {
+internal fun AndroidUpgradePanel(
+    request: AndroidUpgradeRequest?,
+    onStepChanged: (AndroidUpgradeStep) -> Unit = {},
+) {
     val context = LocalContext.current
     val resources = LocalResources.current
     if (!supportsDirectUpgrade(context.packageName)) return
@@ -75,6 +88,8 @@ internal fun AndroidUpgradePanel(request: AndroidUpgradeRequest?) {
     var progress by remember(transfer?.id) { mutableStateOf(UpgradeProgress()) }
     var opening by remember { mutableStateOf(false) }
     var rejected by remember(transfer?.id) { mutableStateOf(false) }
+    var permissionPending by remember(transfer?.id) { mutableStateOf(false) }
+    var installerOpened by remember(transfer?.id) { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     fun queue(next: AndroidUpgradeRequest) {
         if (!AndroidUpgradePolicy.officialAsset(next.url, next.version, BuildConfig.TV_BUILD)) {
@@ -120,10 +135,25 @@ internal fun AndroidUpgradePanel(request: AndroidUpgradeRequest?) {
         }
     }
 
-    val current = transfer ?: return
+    val current = transfer
+    if (current == null) {
+        LaunchedEffect(Unit) { onStepChanged(AndroidUpgradeStep.IDLE) }
+        return
+    }
     val failed = progress.status == DownloadManager.STATUS_FAILED || rejected
     val ready = progress.status == DownloadManager.STATUS_SUCCESSFUL && !failed
     val downloading = !ready && !failed
+    LaunchedEffect(failed, ready, opening, permissionPending, installerOpened) {
+        val nextStep = when {
+            failed -> AndroidUpgradeStep.FAILED
+            opening -> AndroidUpgradeStep.VERIFYING
+            installerOpened -> AndroidUpgradeStep.INSTALLER_OPENED
+            permissionPending -> AndroidUpgradeStep.PERMISSION_REQUIRED
+            ready -> AndroidUpgradeStep.READY_TO_INSTALL
+            else -> AndroidUpgradeStep.DOWNLOADING
+        }
+        onStepChanged(nextStep)
+    }
     Column(Modifier.fillMaxWidth()) {
         SettingsMenuItem(
             title = stringResource(when {
@@ -135,19 +165,28 @@ internal fun AndroidUpgradePanel(request: AndroidUpgradeRequest?) {
             subtitle = when {
                 rejected -> stringResource(R.string.dicode_upgrade_rejected)
                 failed -> stringResource(R.string.dicode_upgrade_download_failed)
-                ready -> stringResource(R.string.dicode_optional_ready)
+                permissionPending -> stringResource(R.string.dicode_upgrade_step_permission)
+                ready -> stringResource(R.string.dicode_upgrade_step_installer)
                 else -> stringResource(R.string.dicode_upgrade_for_version, current.request.version)
             },
             enabled = !opening && !downloading,
             onClick = {
-                if (failed) queue(current.request)
-                else if (ready && !opening) {
+                if (failed) {
+                    rejected = false
+                    permissionPending = false
+                    installerOpened = false
+                    queue(current.request)
+                } else if (ready && !opening) {
                     opening = true
                     scope.launch {
                         try {
                             when (openVerifiedUpgrade(context, downloadManager, current)) {
                                 OpenOutcome.Rejected -> rejected = true
-                                OpenOutcome.Permission, OpenOutcome.Installer -> Unit
+                                OpenOutcome.Permission -> permissionPending = true
+                                OpenOutcome.Installer -> {
+                                    permissionPending = false
+                                    installerOpened = true
+                                }
                             }
                         } catch (cancelled: CancellationException) {
                             throw cancelled
@@ -174,7 +213,7 @@ private suspend fun openVerifiedUpgrade(context: Context, manager: DownloadManag
     // Allowing this app to request installation is a separate, explicit Android
     // setting. We never install automatically or bypass the confirmation screen.
     val file = withContext(Dispatchers.IO) { stageVerifiedArchive(context, manager, transfer) } ?: return OpenOutcome.Rejected
-    if (!pm.canRequestPackageInstalls()) {
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && !pm.canRequestPackageInstalls()) {
         context.startActivity(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, "package:${context.packageName}".toUri()))
         return OpenOutcome.Permission
     }
@@ -205,10 +244,16 @@ private fun stageVerifiedArchive(context: Context, manager: DownloadManager, tra
                 }
             }
         }
-        val installed = pm.getPackageInfo(context.packageName, PackageSigningFlags)
-        val archive = pm.getPackageArchiveInfo(file.absolutePath, PackageSigningFlags) ?: return null
+        val signingFlags = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            PackageManager.GET_SIGNING_CERTIFICATES
+        } else {
+            PackageManager.GET_SIGNATURES
+        }
+        val installed = pm.getPackageInfo(context.packageName, signingFlags)
+        val archive = pm.getPackageArchiveInfo(file.absolutePath, signingFlags) ?: return null
         verified = AndroidUpgradePolicy.compatible(
-            context.packageName, archive.packageName, installed.longVersionCode, archive.longVersionCode,
+            context.packageName, archive.packageName,
+            PackageInfoCompat.getLongVersionCode(installed), PackageInfoCompat.getLongVersionCode(archive),
             transfer.request.version, archive.versionName, installed.signerDigests(), archive.signerDigests()
         )
         if (verified) file else null
@@ -223,7 +268,14 @@ private fun stageVerifiedArchive(context: Context, manager: DownloadManager, tra
     }
 }
 
-private fun PackageInfo.signerDigests(): Set<String> =
-    signingInfo?.apkContentsSigners.orEmpty().map { signature ->
+@Suppress("DEPRECATION")
+private fun PackageInfo.signerDigests(): Set<String> {
+    val signers = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+        signingInfo?.apkContentsSigners.orEmpty()
+    } else {
+        signatures.orEmpty()
+    }
+    return signers.map { signature ->
         MessageDigest.getInstance("SHA-256").digest(signature.toByteArray()).joinToString("") { "%02x".format(it) }
     }.toSet()
+}

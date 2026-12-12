@@ -54,6 +54,32 @@ var defaultTransport = func() *http.Transport {
 // (service.relayFallback), rather than waiting for the default's half a
 // minute.
 func QuickTransport(wait time.Duration) *http.Transport {
+	return quickTransport(wait, hellosplit.Wrap)
+}
+
+// QuickTransportWithMode fixes the ClientHello mode for an individual route.
+func QuickTransportWithMode(wait time.Duration, mode string) *http.Transport {
+	return quickTransport(wait, func(conn net.Conn) net.Conn { return hellosplit.WrapMode(conn, mode) })
+}
+
+// QuickTransportTo is QuickTransportWithMode sending every connection to a
+// fixed TCP address instead of the one the request names. Only the address
+// changes: the hello is still Firefox's and still carries the request's own
+// server name, so the server sees the client it always sees.
+func QuickTransportTo(wait time.Duration, mode, address string) *http.Transport {
+	t := QuickTransportWithMode(wait, mode)
+	resolve := t.DialContext
+	t.DialContext = func(ctx context.Context, network, _ string) (net.Conn, error) {
+		return resolve(ctx, network, address)
+	}
+	// Rebuilt on the fixed dialer, and after it: firefoxTLS captures the
+	// dialer it is given, so wrapping the old one would still resolve the
+	// request's own address.
+	t.DialTLSContext = firefoxTLS(t.DialContext, wait)
+	return t
+}
+
+func quickTransport(wait time.Duration, wrap func(net.Conn) net.Conn) *http.Transport {
 	t := defaultTransport.Clone()
 	t.DialContext = func(ctx context.Context, network, address string) (net.Conn, error) {
 		ctx, cancel := context.WithTimeout(ctx, dialTimeout)
@@ -62,7 +88,7 @@ func QuickTransport(wait time.Duration) *http.Transport {
 		if err != nil {
 			return nil, err
 		}
-		return hellosplit.Wrap(conn), nil
+		return wrap(conn), nil
 	}
 	t.DialTLSContext = firefoxTLS(t.DialContext, wait)
 	t.TLSHandshakeTimeout = wait
@@ -229,40 +255,10 @@ func UsesDefaultTransport() bool { return client.Transport == defaultTransport }
 
 // Do sends req with the shared control plane client.
 func Do(req *http.Request) (*http.Response, error) {
-	resp, err := remoteDo(req)
-	if err != nil || resp.StatusCode != http.StatusNotAcceptable || client.Transport != defaultTransport {
-		return resp, err
-	}
-	// Keep every control-plane caller on the same recovery path, including
-	// Guardian quota and server metadata. Only replay requests whose body
-	// can be rebuilt; never skip a configured relay or retry an accepted call.
-	if req.Body != nil && req.Body != http.NoBody && req.GetBody == nil {
-		return resp, nil
-	}
-	retry := req.Clone(req.Context())
-	if req.GetBody != nil {
-		retry.Body, err = req.GetBody()
-		if err != nil {
-			return resp, nil
-		}
-	}
-	alternate, err := DoDirectHTTP2(retry)
-	if err != nil {
-		return resp, nil
-	}
-	resp.Body.Close()
-	return alternate, nil
+	return client.Do(req)
 }
 
 // SetCookies stores cookies for u in the shared client's cookie jar.
-// Cookies exposes only cookies applicable to this URL.
-func Cookies(u *url.URL) []*http.Cookie {
-	if u == nil {
-		return nil
-	}
-	return client.Jar.Cookies(u)
-}
-
 func SetCookies(u *url.URL, cookies []*http.Cookie) {
 	client.Jar.SetCookies(u, cookies)
 }

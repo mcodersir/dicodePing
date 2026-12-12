@@ -128,12 +128,13 @@ public sealed class DesktopModuleManager
 
         if (route.ProfileType is EConfigType.Custom or EConfigType.Outbound || route.UsesFullTemplate)
             return DesktopModuleCompatibility.ImportedJson;
-        if (route.ProfileType is EConfigType.ProxyChain or EConfigType.PolicyGroup || route.ManagedElsewhere)
+        if (route.ManagedElsewhere)
             return DesktopModuleCompatibility.ComplexRoute;
+        var isComposite = route.ProfileType is EConfigType.ProxyChain or EConfigType.PolicyGroup;
         var core = route.Core switch
         {
-            ECoreType.Xray when Global.XraySupportConfigType.Contains(route.ProfileType.Value) => "xray",
-            ECoreType.sing_box when Global.SingboxSupportConfigType.Contains(route.ProfileType.Value) => "sing_box",
+            ECoreType.Xray when isComposite || Global.XraySupportConfigType.Contains(route.ProfileType.Value) => "xray",
+            ECoreType.sing_box when isComposite || Global.SingboxSupportConfigType.Contains(route.ProfileType.Value) => "sing_box",
             _ => null,
         };
         if (core is null) return DesktopModuleCompatibility.OtherCore;
@@ -193,11 +194,32 @@ public sealed class DesktopModuleManager
         context.Node.ConfigType, context.RunCoreType, context.IsTunEnabled,
         context.FullConfigTemplate is { Enabled: true } template &&
             !string.IsNullOrWhiteSpace(context.IsTunEnabled ? template.TunConfig : template.Config),
-        ManagedElsewhere: context.UseEntryHop || IsManagedFox(context.Node),
+        ManagedElsewhere: false,
         Platform: context.IsWindows ? "windows" : context.IsMacOS ? "macos" : context.IsLinux ? "linux" : null);
 
     public static bool IsManagedFox(ProfileItem node) =>
         node.ConfigType == EConfigType.SOCKS && node.GetProtocolExtra().FoxAccountId is not null;
+
+    internal static bool IsFoxIranBypassRule(RulesItem? rule)
+    {
+        if (rule is null || rule.OutboundTag != Global.DirectTag)
+            return false;
+        var hasIranDomain = rule.Domain?.Any(d =>
+            d.Contains(":ir", StringComparison.OrdinalIgnoreCase) ||
+            d.Equals(".ir", StringComparison.OrdinalIgnoreCase) ||
+            d.Equals("ir", StringComparison.OrdinalIgnoreCase) ||
+            d.EndsWith(".ir", StringComparison.OrdinalIgnoreCase) ||
+            d.Equals("domain:ir", StringComparison.OrdinalIgnoreCase) ||
+            d.StartsWith("geosite:ir", StringComparison.OrdinalIgnoreCase) ||
+            d.StartsWith("ext:geosite_ir", StringComparison.OrdinalIgnoreCase) ||
+            d.Contains("category-ir", StringComparison.OrdinalIgnoreCase)) == true;
+        var hasIranIp = rule.Ip?.Any(ip =>
+            ip.Equals("geoip:ir", StringComparison.OrdinalIgnoreCase) ||
+            ip.StartsWith("ext:geoip_ir", StringComparison.OrdinalIgnoreCase)) == true;
+        var isCatchAllDirect = rule.Domain is not { Count: > 0 } && rule.Process is not { Count: > 0 }
+            && (rule.Ip is not { Count: > 0 } || rule.Ip.Contains("0.0.0.0/0"));
+        return hasIranDomain || hasIranIp || isCatchAllDirect;
+    }
 
     internal bool CanChangeManagedFilterExceptions(int previous, int proposed, DesktopModuleCapability route)
     {

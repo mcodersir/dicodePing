@@ -77,7 +77,7 @@ type h2ProxySession struct {
 }
 
 func newH2ProxySession(proxyURL *url.URL, token string, timeout time.Duration) (*h2ProxySession, error) {
-	session, err := dialH2ProxySession(proxyURL, token, timeout)
+	session, err := dialH2ProxySession(context.Background(), proxyURL, token, timeout)
 	if err != nil {
 		return nil, err
 	}
@@ -86,12 +86,13 @@ func newH2ProxySession(proxyURL *url.URL, token string, timeout time.Duration) (
 }
 
 // dialH2ProxySession establishes an HTTP/2 session without logging it; the
-// latency measurement opens one per location.
-func dialH2ProxySession(proxyURL *url.URL, token string, timeout time.Duration) (*h2ProxySession, error) {
-	return dialH2ProxySessionVia(proxyURL, token, timeout, dialUpstreamTLS)
+// latency measurement opens one per location. ctx limits the dial and may
+// carry the proxy it goes through (resolver.Through).
+func dialH2ProxySession(ctx context.Context, proxyURL *url.URL, token string, timeout time.Duration) (*h2ProxySession, error) {
+	return dialH2ProxySessionVia(ctx, proxyURL, token, timeout, dialUpstreamTLS)
 }
 
-func dialH2ProxySessionVia(proxyURL *url.URL, token string, timeout time.Duration,
+func dialH2ProxySessionVia(ctx context.Context, proxyURL *url.URL, token string, timeout time.Duration,
 	dialTLS func(context.Context, *url.URL, string) (net.Conn, *watchedConn, error),
 ) (*h2ProxySession, error) {
 	proxyHost := proxyURL.Host
@@ -101,9 +102,9 @@ func dialH2ProxySessionVia(proxyURL *url.URL, token string, timeout time.Duratio
 
 	// The timeout covers resolving, connecting, and the TLS handshake, as
 	// tls.DialWithDialer did.
-	dialCtx, cancelDial := context.Background(), context.CancelFunc(func() {})
+	dialCtx, cancelDial := context.WithCancel(ctx)
 	if timeout > 0 {
-		dialCtx, cancelDial = context.WithTimeout(context.Background(), timeout)
+		dialCtx, cancelDial = context.WithTimeout(ctx, timeout)
 	}
 	defer cancelDial()
 	proxyTLS, raw, err := dialTLS(dialCtx, proxyURL, proxyHost)

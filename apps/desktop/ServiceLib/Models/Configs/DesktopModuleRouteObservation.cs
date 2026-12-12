@@ -11,11 +11,11 @@ public readonly struct DesktopModuleRouteObservation
     private DesktopModuleRouteObservation(Config config)
     {
         _selection = config.ReadActiveSelection();
-        Tun = config.TunModeItem?.EnableTun == true;
+        Tun = config.TunModeItem?.EnableTun == true && config.TunModeItem?.UseSystemProxyMode != true;
     }
 
     public static DesktopModuleRouteObservation Capture(Config config) => new(config);
 
     public bool IsCurrent(Config? live) => _selection.IsCurrent(live) &&
-        Tun == (live?.TunModeItem?.EnableTun == true);
+        Tun == (live?.TunModeItem?.EnableTun == true && live?.TunModeItem?.UseSystemProxyMode != true);
 }

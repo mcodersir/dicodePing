@@ -17,7 +17,14 @@
     <Style Selector="Border.HomeMetric">
       <Setter Property="Margin" Value="0,8,8,0" /><Setter Property="Padding" Value="14" /><Setter Property="MinWidth" Value="128" />
       <Setter Property="CornerRadius" Value="12" /><Setter Property="BorderThickness" Value="1" />
-      <Setter Property="BorderBrush" Value="{DynamicResource DicodeBorder}" /><Setter Property="Background" Value="Transparent" />
+      <Setter Property="BorderBrush" Value="{DynamicResource DicodeBorder}" /><Setter Property="Background" Value="{DynamicResource DicodeSurfaceElevated}" />
+    </Style>
+    <Style Selector="Border.HomeStoredMetric">
+      <Setter Property="Background" Value="{DynamicResource DicodeSurfaceElevated}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource DicodeSurfaceEdge}" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="CornerRadius" Value="16" />
+      <Setter Property="Padding" Value="14,12" />
     </Style>
     <Style Selector="Button.DicodePower">
       <Setter Property="CornerRadius" Value="40" />
@@ -197,17 +204,21 @@
                 </Border>
               </WrapPanel>
               <Border x:Name="homeStoredUsageBox" Classes="HomeMetric HomeStoredMetric" IsVisible="{Binding HasSessionTraffic}">
-                <StackPanel Spacing="6">
+                <StackPanel Spacing="8">
                   <TextBlock Classes="HomeMetricLabel" Text="{Binding StoredProfileUsageLabel}" TextWrapping="Wrap" />
                   <Grid ColumnDefinitions="*,*" ColumnSpacing="10">
-                    <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="6">
-                      <TextBlock Foreground="{DynamicResource DicodeTextSecondary}" Text="{DynamicResource DicodeLoc.DicodeDownloadLabel}" />
-                      <TextBlock Text="{Binding DownloadTotal}" FontWeight="SemiBold" FlowDirection="LeftToRight" />
-                    </StackPanel>
-                    <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6">
-                      <TextBlock Foreground="{DynamicResource DicodeTextSecondary}" Text="{DynamicResource DicodeLoc.DicodeUploadLabel}" />
-                      <TextBlock Text="{Binding UploadTotal}" FontWeight="SemiBold" FlowDirection="LeftToRight" />
-                    </StackPanel>
+                    <Border Grid.Column="0" Padding="10,7" CornerRadius="10" Background="{DynamicResource DicodeSurfaceFinish}" BorderBrush="{DynamicResource DicodeBorder}" BorderThickness="1">
+                      <StackPanel Orientation="Horizontal" Spacing="6">
+                        <TextBlock Foreground="{DynamicResource DicodeTextSecondary}" Text="{DynamicResource DicodeLoc.DicodeDownloadLabel}" />
+                        <TextBlock Text="{Binding DownloadTotal}" FontWeight="SemiBold" FlowDirection="LeftToRight" />
+                      </StackPanel>
+                    </Border>
+                    <Border Grid.Column="1" Padding="10,7" CornerRadius="10" Background="{DynamicResource DicodeSurfaceFinish}" BorderBrush="{DynamicResource DicodeBorder}" BorderThickness="1">
+                      <StackPanel Orientation="Horizontal" Spacing="6">
+                        <TextBlock Foreground="{DynamicResource DicodeTextSecondary}" Text="{DynamicResource DicodeLoc.DicodeUploadLabel}" />
+                        <TextBlock Text="{Binding UploadTotal}" FontWeight="SemiBold" FlowDirection="LeftToRight" />
+                      </StackPanel>
+                    </Border>
                   </Grid>
                 </StackPanel>
               </Border>

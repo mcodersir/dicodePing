@@ -5,11 +5,11 @@ native_root="$project_root/native-upstream/AndroidLibXrayLite"
 android_api=${DICODE_XRAY_ANDROID_API:-29}
 android_target=${DICODE_XRAY_ANDROID_TARGET:-android/arm,android/arm64,android/386,android/amd64}
 case "$android_api:$android_target" in
-    29:android/arm,android/arm64,android/386,android/amd64|28:android/arm64|28:android/amd64) ;;
+    29:android/arm,android/arm64,android/386,android/amd64|28:android/arm64|28:android/amd64|24:android/arm,android/arm64|24:android/arm64|24:android/arm) ;;
     *) echo "Unsupported Android Xray build target: $android_api:$android_target" >&2; exit 2 ;;
 esac
-wrapper_pin=${DICODE_ANDROID_XRAY_WRAPPER:-ff68169d2191455c0f93296d8a9867b9ae44fb1b}
-core_pin=${DICODE_ANDROID_XRAY_CORE:-40fd599029e19f439f192b77cf428ac500b3372a}
+wrapper_pin=${DICODE_ANDROID_XRAY_WRAPPER:-a274c105d2cdd0155780754c7242b5072a2aaf46}
+core_pin=${DICODE_ANDROID_XRAY_CORE:-6de03d0cd7fd487ba9744d0e6cb8ead686a0e7ca}
 git -C "$native_root" fetch --depth 1 origin "$wrapper_pin"
 git -C "$native_root" checkout --detach FETCH_HEAD
 test "$(git -C "$native_root" rev-parse HEAD)" = "$wrapper_pin"
@@ -25,10 +25,11 @@ cp "$project_root/scripts/patches/libv2ray_dicode_health_test.go.txt" "$native_r
 # directly, including before the UI has copied them into the user asset folder.
 python "$project_root/scripts/stage-android-geodata.py"
 cd "$native_root"
-if [ "$core_pin" = 15494e07126ff81ca9fbd898aabfeabb9690aa4e ]; then
+if [ "$core_pin" = 15494e07126ff81ca9fbd898aabfeabb9690aa4e ] || [ "$core_pin" = 6de03d0cd7fd487ba9744d0e6cb8ead686a0e7ca ]; then
+    xray_tag=$([ "$core_pin" = 6de03d0cd7fd487ba9744d0e6cb8ead686a0e7ca ] && echo v26.12.8 || echo v26.12.1)
     source_path=$(mktemp -d)
     trap 'rm -rf "$source_path"' EXIT
-    git clone --quiet --depth 1 --branch v26.12.1 https://github.com/patterniha/Xray-core.git "$source_path/xray"
+    git clone --quiet --depth 1 --branch "$xray_tag" https://github.com/patterniha/Xray-core.git "$source_path/xray"
     test "$(git -C "$source_path/xray" rev-parse HEAD)" = "$core_pin"
     git -C "$source_path/xray" apply "$project_root/scripts/patches/xray-legacy-config.patch"
     go mod edit -replace=github.com/xtls/xray-core="$source_path/xray"

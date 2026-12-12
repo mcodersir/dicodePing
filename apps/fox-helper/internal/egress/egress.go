@@ -227,6 +227,9 @@ func DialContext(ctx context.Context, network, address string) (net.Conn, error)
 // LookupNetIP resolves host as the system's resolver does; while a TUN
 // runs, by asking the physical network's DNS servers.
 func LookupNetIP(ctx context.Context, host string) ([]netip.Addr, error) {
+	if isLocalhost(host) {
+		return []netip.Addr{netip.MustParseAddr("127.0.0.1"), netip.IPv6Loopback()}, nil
+	}
 	r := net.DefaultResolver
 	if current.Load() != nil {
 		r = physicalResolver
@@ -272,4 +275,14 @@ func dialDNS(ctx context.Context, network, _ string) (net.Conn, error) {
 	server := servers[int(dnsTurn.Add(1))%len(servers)]
 	d := net.Dialer{Control: Control}
 	return d.DialContext(ctx, network, server.String())
+}
+
+// isLocalhost reports whether host is localhost or a name under it, which
+// is this computer and is never asked of a DNS server (RFC 6761, 6.3), as
+// the system's own resolver does too: Go's resolver reads the hosts file,
+// where Windows leaves localhost out, and then asks the network's DNS
+// servers, some of which answer that there is no such name.
+func isLocalhost(host string) bool {
+	host = strings.ToLower(strings.TrimSuffix(host, "."))
+	return host == "localhost" || strings.HasSuffix(host, ".localhost")
 }

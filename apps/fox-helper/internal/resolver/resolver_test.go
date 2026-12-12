@@ -388,3 +388,34 @@ func TestIsBlockPage(t *testing.T) {
 		}
 	}
 }
+
+// A lookup the servers all failed says whether turning the system's DNS on
+// could help: only when it is off.
+func TestServersOnlyFailure(t *testing.T) {
+	failing := func(fallback bool, system error) *Resolver {
+		return &Resolver{
+			servers:  []server{&fakeServer{}},
+			fallback: fallback,
+			cache:    make(map[string]cacheEntry),
+			system: func(context.Context, string) (Result, error) {
+				return Result{}, system
+			},
+		}
+	}
+	_, err := failing(false, nil).Lookup(context.Background(), "a.example")
+	if !errors.Is(err, ErrServersOnly) || !strings.Contains(err.Error(), "resolving a.example failed") {
+		t.Fatalf("servers alone: %v", err)
+	}
+	if _, err := failing(false, nil).LookupIPv6(context.Background(), "a.example"); !errors.Is(err, ErrServersOnly) {
+		t.Fatalf("servers alone, IPv6: %v", err)
+	}
+	_, err = failing(true, errors.New("no network")).Lookup(context.Background(), "a.example")
+	if err == nil || errors.Is(err, ErrServersOnly) {
+		t.Fatalf("with the system's DNS: %v", err)
+	}
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	if _, err := failing(false, nil).Lookup(ctx, "a.example"); errors.Is(err, ErrServersOnly) {
+		t.Fatalf("cancelled: %v", err)
+	}
+}

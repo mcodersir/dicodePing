@@ -56,6 +56,13 @@ type SOCKSServer struct {
 	handshakeTimeout time.Duration
 	idleTimeout      time.Duration
 	connSlots        chan struct{}
+	// failures collapses the identical warnings one outage produces, so the
+	// log shows the reason once with a count instead of once per connection.
+	failures repeatedFailures
+	// rejections does the same for clients refused at the connection limit:
+	// a browser whose connections pile up on a stalled session retries in a
+	// burst, hundreds within a second.
+	rejections repeatedFailures
 }
 
 func NewSOCKSServer(upstream tunnelOpener, handshakeTimeout, idleTimeout time.Duration, maxConns int) *SOCKSServer {
@@ -90,13 +97,30 @@ func (s *SOCKSServer) releaseConnSlot() {
 	<-s.connSlots
 }
 
+// rejectionQuiet is how long without a refusal at the connection limit
+// ends the burst of refusals.
+const rejectionQuiet = 10 * time.Second
+
 func (s *SOCKSServer) handleConn(conn net.Conn) {
 	start := time.Now()
 	clientAddr := logx.Addr(conn.RemoteAddr())
 	if !s.acquireConnSlot() {
-		logx.Warn("client rejected: connection limit reached client=%s", clientAddr)
+		logx.Debug("client rejected: connection limit reached client=%s", clientAddr)
+		if log, held := s.rejections.note("connection limit reached"); log {
+			more := ""
+			if held > 0 {
+				more = fmt.Sprintf(" (and %d more clients were refused before)", held)
+			}
+			logx.Warn("client rejected: connection limit reached limit=%d client=%s%s", cap(s.connSlots), clientAddr, more)
+		}
 		_ = conn.Close()
 		return
+	}
+	// A client getting in once refusals have stopped closes the account for
+	// the burst; at the limit, clients get in between refusals all the time,
+	// and each would start a new warning.
+	if _, held := s.rejections.settledQuiet(rejectionQuiet); held > 0 {
+		logx.Info("clients are accepted again; %d more were refused at the connection limit", held)
 	}
 	defer s.releaseConnSlot()
 	defer conn.Close()
@@ -435,9 +459,6 @@ func (s *SOCKSServer) ServeConn(conn net.Conn) { s.handleConn(conn) }
 // transient accept errors.
 func ServeSOCKS(ln net.Listener, server *SOCKSServer) {
 	if server.connSlots != nil {
-		// Bound admission before accepting more clients. Immediate closes at
-		// saturation cause VPN clients to redial in a tight loop. The kernel's
-		// backlog provides backpressure while existing transfers retain slots.
 		done := make(chan struct{})
 		var once sync.Once
 		for i := 0; i < cap(server.connSlots); i++ {
