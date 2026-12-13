@@ -17,7 +17,10 @@ import com.v2ray.ang.service.RealPingExecutionLimiter
 import com.v2ray.ang.ui.main.WHATS_NEW_VERSION
 import com.v2ray.ang.ui.main.whatsNewSections
 import com.v2ray.ang.ui.settings.MockGpsController
+import com.v2ray.ang.ui.settings.OptionalCoreSplit
 import com.v2ray.ang.ui.settings.OptionalCoreSplitCatalogReader
+import com.v2ray.ang.ui.settings.OptionalCoreSplitPolicy
+import com.v2ray.ang.ui.settings.OptionalSplitPin
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.runBlocking
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -105,23 +108,41 @@ class Release5192SuiteTest {
 
     @Test
     fun optionalCoreSplitCatalogRecognizes5192PrimaryAndAndroid9Assets() {
-        val digest = "a".repeat(64)
+        val digest = ByteArray(32) { 0x0a }
+        val signers = setOf(OptionalCoreSplitPolicy.OFFICIAL_SIGNER_SHA256)
         for (abi in listOf("arm64-v8a", "armeabi-v7a")) {
-            val stdJson = """
-                {"schema":1,"applicationId":"ir.dicode.ping.fdroid","versionCode":55109200,
-                 "version":"5.1.92","releaseTag":"v5.1.92",
-                 "cores":[{"core":"AETHER","abi":"$abi","minSdk":24,"splitName":"dicode_aether",
-                           "bytes":4096,"sha256":"$digest","asset":"DicodePing-5.1.92-android-aether-$abi.apk"}]}
-            """.trimIndent()
-            assertNotNull(OptionalCoreSplitCatalogReader.parse(stdJson))
-
-            val android9Json = stdJson.replace(
-                "DicodePing-5.1.92-android-aether-$abi.apk",
-                "DicodePing-5.1.92-android9-aether-$abi.apk",
+            val pin = OptionalSplitPin(
+                core = OptionalCoreSplit.AETHER,
+                abi = abi,
+                minSdk = 24,
+                applicationId = OptionalCoreSplitPolicy.APPLICATION_ID,
+                versionCode = 55_109_200L,
+                bytes = 4096L,
+                sha256 = digest,
             )
-            assertNotNull(OptionalCoreSplitCatalogReader.parse(android9Json))
+            assertTrue(
+                OptionalCoreSplitPolicy.eligible(
+                    pin = pin,
+                    sdk = Build.VERSION_CODES.N,
+                    app = OptionalCoreSplitPolicy.APPLICATION_ID,
+                    version = 55_109_200L,
+                    abi = abi,
+                    installedSignerDigests = signers,
+                )
+            )
+            assertTrue(
+                OptionalCoreSplitPolicy.eligible(
+                    pin = pin,
+                    sdk = Build.VERSION_CODES.Q,
+                    app = OptionalCoreSplitPolicy.APPLICATION_ID,
+                    version = 55_109_200L,
+                    abi = abi,
+                    installedSignerDigests = signers,
+                )
+            )
         }
         assertTrue(OptionalCoreSplitCatalogReader.versionsMatch("5.1.92", "5.1.92-android9"))
+        assertTrue(OptionalCoreSplitCatalogReader.versionsMatch("v5.1.92", "5.1.92"))
     }
 
     @Test

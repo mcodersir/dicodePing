@@ -11,9 +11,9 @@
     "aether-android-armv7.tar.gz": "15b30531c8357da2181f693cd4d5cc99f17db03b1b8c0f1f3493b41e73ea4581",
     "aether-android-x86_64.tar.gz": "5e821701ff77fb083f36101e3a7ed8417a38c407e204e5ff4b270c08221652df",
     "aether-linux-x86_64.tar.gz": "9568f2a608bc8807edd8e9730199905748b45cf4751d460570fa99045db74ca3",
-    "aether-macos-arm64.tar.gz": "5fc34b2d784584434363870ed80532a73c38ac408613cf664ebf42816158",
+    "aether-macos-arm64.tar.gz": "5fc34b2d784584434363870ed80532a73c075f9cb8408613cf664ebf42816158",
     "aether-macos-x86_64.tar.gz": "0658c11e825fa57c08476575c26ac6b8b612f9e122e863ff79dc4351796b69a4",
-    "aether-windows-x86_64.zip": "5e1200abf0c4ad0ed2667d4af8622b08aa4adb8005abd9bd28ed1e03102ed0e",
+    "aether-windows-x86_64.zip": "5e1200abf0c4ad0ed26677d4af8622b08aa4adb8005abd9bd28ed1e03102ed0e",
     "Xray-windows-32.zip": "3cefa4b4e6c85ce888e8b0a4a1f2394359b34b8c43adb992a16b4c8da3522070"
   },
   "fox": {

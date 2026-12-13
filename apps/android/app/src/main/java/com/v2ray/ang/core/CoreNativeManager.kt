@@ -66,7 +66,7 @@ object CoreNativeManager {
             Libv2ray.checkVersionX()
         } catch (t: Throwable) {
             if (t is CancellationException) throw t
-            LogUtil.e(AppConfig.TAG, "Failed to check V2Ray version", t)
+            runCatching { LogUtil.e(AppConfig.TAG, "Failed to check V2Ray version", t) }
             ""
         }
         return sanitizeLibVersion(raw)
@@ -97,7 +97,7 @@ object CoreNativeManager {
             NativeProbeLifetime.shared { Libv2ray.measureOutboundDelayInBatch(batch, config, testUrl) }
         } catch (t: Throwable) {
             if (t is CancellationException) throw t
-            LogUtil.e(AppConfig.TAG, "Failed to measure outbound delay", t)
+            runCatching { LogUtil.e(AppConfig.TAG, "Failed to measure outbound delay", t) }
             -1L
         }
     }
@@ -112,7 +112,7 @@ object CoreNativeManager {
             Libv2ray.cancelOutboundDelays(batch)
         } catch (t: Throwable) {
             if (t is CancellationException) throw t
-            LogUtil.e(AppConfig.TAG, "Failed to cancel outbound delays", t)
+            runCatching { LogUtil.e(AppConfig.TAG, "Failed to cancel outbound delays", t) }
         }
     }
 
@@ -146,7 +146,7 @@ object CoreNativeManager {
             Libv2ray.closeExit()
         } catch (t: Throwable) {
             if (t is CancellationException) throw t
-            LogUtil.e(AppConfig.TAG, "Failed to close the exit", t)
+            runCatching { LogUtil.e(AppConfig.TAG, "Failed to close the exit", t) }
         } finally { exitProbeLeases.poll()?.close() }
     }
 
