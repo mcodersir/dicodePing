@@ -30,7 +30,7 @@
     <PackageVersion Include="ReactiveUI" Version="28.0.0" />
     <PackageVersion Include="ReactiveUI.SourceGenerators" Version="7.1.0" />
     <PackageVersion Include="ReactiveUI.WPF" Version="28.0.0" />
-    <PackageVersion Include="Semi.Avalonia" Version="12.1.0.1" />
+    <PackageVersion Include="Semi.Avalonia" Version="12.1.0.2" />
     <PackageVersion Include="Semi.Avalonia.AvaloniaEdit" Version="12.0.0" />
     <PackageVersion Include="Semi.Avalonia.DataGrid" Version="12.1.0.1" />
     <PackageVersion Include="NLog" Version="6.2.2" />
