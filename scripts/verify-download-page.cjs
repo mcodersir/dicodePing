@@ -3,7 +3,7 @@ const fs=require('fs');const path=require('path');const http=require('http');con
 const assert=require('node:assert/strict');
 const tabs=page.locator('[role=tablist] [role=tab]');
 assert.deepEqual(await tabs.evaluateAll(els=>els.map(el=>el.id)),['desktop-tab','android-tab','cli-tab']);
-const expectedOptimized=['windows-x64-portable.zip','windows-x86-portable.zip','linux-x64-portable.zip','macos-arm64-portable.zip','macos-x64-portable.zip'];
+const expectedOptimized=['windows-x64-installer.exe','windows-x86-installer.exe','linux-x64.deb','macos-arm64.dmg','macos-x64.dmg'];
 const assets=await page.locator('[data-asset]').evaluateAll(els=>els.map(el=>el.dataset.asset));
 assert.equal(assets.length,34);assert.equal(new Set(assets).size,34);
 for(const language of ['fa','en']){
