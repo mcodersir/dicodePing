@@ -709,7 +709,7 @@ jobs:
         shell: pwsh
         run: |
           $installer = (Resolve-Path dist/DicodePing-5.1.92-windows-x64-installer.exe).Path
-          $target = Join-Path $env:RUNNER_TEMP 'DicodePing5191Install'
+          $target = Join-Path $env:RUNNER_TEMP 'DicodePing5192Install'
           $log = Join-Path $env:RUNNER_TEMP 'dicode-setup.log'
           $options = '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /DIR="' + $target + '" /LOG="' + $log + '"'
           $setup = Start-Process $installer -ArgumentList $options -Wait -PassThru
@@ -721,7 +721,7 @@ jobs:
             if (Test-Path (Join-Path $target $optional)) { throw "Optimized installer still includes $optional" }
           }
           $app = Get-Item (Join-Path $target 'DicodePing.exe')
-          if ($app.VersionInfo.ProductVersion -notmatch '^5\.1\.91(?:$|\+)') { throw "Installed executable has the wrong version: $($app.VersionInfo.ProductVersion)" }
+          if ($app.VersionInfo.ProductVersion -notmatch '^5\.1\.92(?:$|\+)') { throw "Installed executable has the wrong version: $($app.VersionInfo.ProductVersion)" }
           Write-Output 'PASS Windows 5.1.92 fresh installer'
       - name: Verify in-place Windows upgrade from ${{ matrix.baseline }} preserving data
         if: matrix.baseline != 'fresh'
