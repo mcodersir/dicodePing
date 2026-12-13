@@ -145,7 +145,7 @@ public static class EntryHopService
         return [primary];
     }
 
-    internal static string MapScanMode(string? scanMode) => scanMode?.Trim().ToLowerInvariant() switch
+    public static string MapScanMode(string? scanMode) => scanMode?.Trim().ToLowerInvariant() switch
     {
         "fast" or "turbo" => "turbo",
         "balanced" => "balanced",

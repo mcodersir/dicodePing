@@ -13,14 +13,15 @@ platforms = {"arm64-v8a": "android-arm64.tar.gz", "armeabi-v7a": "android-armv7.
 if not ns.android and "linux-x64" in platforms:
     platforms["linux-x64"] = "linux-x86_64.tar.gz"
 selected_abis = set(ns.abis) if ns.abis else {"arm64-v8a", "armeabi-v7a", "x86_64"}
-def build_x64_transports(target, work):
-    # The upstream ARM64 helpers already use 64 KB LOAD alignment. Its static
-    # x86_64 Go helpers use 4 KB; rebuild the same sources with 16 KB rounding.
+def build_16k_transports(abi, target, work):
+    # Static/PIE helpers lacking 16 KB LOAD alignment fail 16 KB Android page-size
+    # checks; rebuild the pinned sources for x86_64 and arm64-v8a with 16 KB rounding.
+    goarch = {"x86_64": "amd64", "arm64-v8a": "arm64"}[abi]
     source_pins = pins["android_transport_sources"]
     env = os.environ.copy()
     env.pop("GOROOT", None)
     env.pop("GOFLAGS", None)
-    env.update(GOOS="linux", GOARCH="amd64", CGO_ENABLED="0")
+    env.update(GOOS="linux", GOARCH=goarch, CGO_ENABLED="0")
     lyre = source_pins["lyrebird"]
     env["GOTOOLCHAIN"] = lyre["go"]
     module = json.loads(subprocess.check_output(
@@ -44,10 +45,13 @@ def build_x64_transports(target, work):
     for name in ("liblyrebird.so", "libpsiphon-tunnel-core.so"):
         binary = target/name
         binary.chmod(0o755)
-        verify_elf(binary.read_bytes(), "x86_64", str(binary))
-        smoke = subprocess.run([str(binary.resolve()), "-version"], check=True, capture_output=True, text=True, timeout=15)
-        if not smoke.stdout.strip(): raise RuntimeError("Transport version check returned no output: " + name)
-        print("Built and executed 16 KB Android transport:", name, flush=True)
+        verify_elf(binary.read_bytes(), abi, str(binary))
+        if abi == "x86_64":
+            smoke = subprocess.run([str(binary.resolve()), "-version"], check=True, capture_output=True, text=True, timeout=15)
+            if not smoke.stdout.strip(): raise RuntimeError("Transport version check returned no output: " + name)
+            print("Built and executed 16 KB Android transport:", name, flush=True)
+        else:
+            print("Built 16 KB Android transport:", abi, name, flush=True)
 
 for platform, suffix in platforms.items():
     if (ns.android and platform not in selected_abis) or (not ns.android and platform != ns.rid): continue
@@ -70,7 +74,7 @@ for platform, suffix in platforms.items():
                 if found is None: raise RuntimeError("Missing helper " + source + " in " + asset)
                 shutil.copy2(found, target / dest)
                 (target / dest).chmod(0o755)
-            if platform == "x86_64": build_x64_transports(target, folder)
+            if platform in ("x86_64", "arm64-v8a"): build_16k_transports(platform, target, folder)
             for binary in target.glob("*.so"):
                 verify_elf(binary.read_bytes(), platform, str(binary))
         else:
