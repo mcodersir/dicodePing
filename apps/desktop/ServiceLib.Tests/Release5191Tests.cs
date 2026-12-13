@@ -9,8 +9,8 @@ public class Release5191Tests
 {
     [Theory]
     [InlineData(ECoreType.sing_box, "sing-box version 1.15.0-alpha.18\nEnvironment: go1.25.0", "1.15.0-alpha.18")]
-    [InlineData(ECoreType.aether, "aether v2.4.0", "2.4.0")]
-    [InlineData(ECoreType.aether, "2.4", "2.4")]
+    [InlineData(ECoreType.aether, "aether v2.5.0", "2.5.0")]
+    [InlineData(ECoreType.aether, "2.5", "2.5")]
     [InlineData(ECoreType.usque, "usque version 4.2.1", "4.2.1")]
     [InlineData(ECoreType.Xray, "Xray 26.12.8 (Xray, Penetrates Everything.)", "26.12.8")]
     public void CoreRuntimeVersionParsesPrereleaseAndFallbackOutputs(ECoreType core, string output, string expected)

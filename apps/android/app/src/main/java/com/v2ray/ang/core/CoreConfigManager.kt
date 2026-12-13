@@ -84,7 +84,8 @@ object CoreConfigManager {
                     guid = guid,
                     errorMessage = "Failed to build config context"
                 )
-            if (configContext.isCustom || launch.managedFox != null) {
+            val primaryResolvedType = configContext.resolvedOutbounds.firstOrNull()?.resolvedType
+            if (configContext.isCustom || (launch.managedFox != null && primaryResolvedType != CoreResolvedType.PROXYCHAIN)) {
                 return buildV2rayCustomConfig(configContext, routeAether = true,
                     managedFox = launch.managedFox, modules = launch.modules, actualMode = smartMode)
             }
@@ -173,6 +174,7 @@ object CoreConfigManager {
                 withNodeContent(routed, node)
             }
             return toConfigResult(context, configContext, v2rayConfig, core).also { result ->
+                attachChainFoxMetadata(context, configContext, v2rayConfig, result, forTest = false)
                 if (result.status && smartMode != null) {
                     result.smartRuntime = smart
                     result.moduleRuntimeEvidence = moduleEvidence
@@ -209,7 +211,9 @@ object CoreConfigManager {
                     guid = guid,
                     errorMessage = "Failed to build config context"
                 )
-            if (configContext.isCustom || FoxAccounts.resolveProfile(context, MmkvManager.decodeServerConfig(configContext.guid)) != null) {
+            val primaryResolvedType = configContext.resolvedOutbounds.firstOrNull()?.resolvedType
+            val directFox = FoxAccounts.resolveProfile(context, MmkvManager.decodeServerConfig(configContext.guid))
+            if (configContext.isCustom || (directFox != null && primaryResolvedType != CoreResolvedType.PROXYCHAIN)) {
                 return buildV2rayCustomConfig(configContext, forTest = true)
             }
             // Only the primary outbound is measured, beside the fallback a group that is the primary names.
@@ -229,7 +233,9 @@ object CoreConfigManager {
             val core = (dependency as? AetherDependency.Single)?.core
             if (core != null && lacksChainHop(core, v2rayConfig.outbounds)) return chainHopFailure(context, guid)
             if (core != null) exitNodeProblem(core, v2rayConfig.outbounds)?.let { return exitNodeFailure(context, guid, core, it) }
-            return toConfigResult(context, configContext, v2rayConfig, core)
+            return toConfigResult(context, configContext, v2rayConfig, core).also { result ->
+                attachChainFoxMetadata(context, configContext, v2rayConfig, result, forTest = true)
+            }
         } catch (e: Exception) {
             LogUtil.e(AppConfig.TAG, "Failed to build DicodePing test config", e)
             return ConfigResult(
@@ -297,6 +303,16 @@ object CoreConfigManager {
         val dependency = AetherDependency.ofCustom(json)
         aetherFailure(context, configContext.guid, dependency)?.let { return it }
         if (dependency is AetherDependency.Single) result.aetherCore = dependency.core
+        if (fox != null && !forTest && result.aetherCore == null &&
+            FoxTelecomTransport.isWarpChainingEnabled() &&
+            FoxAutomaticWarpActivation.hasBundledWarpCores(context) &&
+            FoxWarpInstall.pinnedDigest(context) == null
+        ) {
+            FoxTelecomTransport.resolveUpstreamAetherCore(context, AetherCoreManager.socksPort)?.let { upstreamCore ->
+                result.aetherCore = upstreamCore
+                result.foxUpstreamSocksPort = upstreamCore.port
+            }
+        }
         // Live traffic is a core DicodePing status feature. Always keep the Xray
         // counters enabled, including for imported/custom JSON configurations.
         if (!json.has("stats")) {
@@ -349,7 +365,7 @@ object CoreConfigManager {
         fun serialized(): ConfigResult {
             applyFakeDnsRecovery(json)
             val core = result.aetherCore
-            if (routeAether && core != null) {
+            if (routeAether && core != null && result.foxUpstreamSocksPort == 0) {
                 val secondaryPort = AetherCoreManager.secondarySocksPort
                 when (val routing = AetherDependency.routeThroughXray(json, core, secondaryPort)) {
                     is AetherDependency.Routing.Routed -> result.aetherCore = routing.core
@@ -1004,6 +1020,62 @@ object CoreConfigManager {
             )
         )
         return core.through(port)
+    }
+
+    private fun attachChainFoxMetadata(
+        context: Context,
+        configContext: CoreConfigContext,
+        v2rayConfig: V2rayConfig,
+        result: ConfigResult,
+        forTest: Boolean,
+    ) {
+        if (!result.status) return
+        val primary = configContext.resolvedOutbounds.firstOrNull() ?: return
+        val profiles = primary.resolvedProfiles
+        val foxIdx = profiles.indexOfFirst { FoxAccounts.resolveProfile(context, it) != null }
+        if (foxIdx < 0) return
+        val foxProfile = FoxAccounts.resolveProfile(context, profiles[foxIdx]) ?: return
+        result.foxAccountId = foxProfile.accountId
+        result.foxCountry = foxProfile.country
+        result.foxPort = if (forTest) Utils.findRandomFreePort() else FoxAccounts.LOCAL_PORT
+
+        if (foxIdx < profiles.lastIndex) {
+            // Fox is the exit hop dialing through a preceding EntryHop in the chain (profiles[foxIdx + 1]).
+            val foxOutbound = v2rayConfig.outbounds.firstOrNull { ob ->
+                ob.protocol == "socks" &&
+                    ob.settings?.address?.toString() == AppConfig.LOOPBACK &&
+                    ob.settings?.port == FoxAccounts.LOCAL_PORT
+            }
+            val entryTag = foxOutbound?.streamSettings?.sockopt?.dialerProxy
+            if (foxOutbound != null) {
+                foxOutbound.streamSettings?.sockopt?.dialerProxy = null
+            }
+            val nextHop = profiles[foxIdx + 1]
+            val aetherCore = result.aetherCore
+            if (nextHop.configType == EConfigType.AETHER && aetherCore != null) {
+                result.foxUpstreamSocksPort = aetherCore.port
+            } else if (!forTest && !entryTag.isNullOrBlank()) {
+                val entryPort = Utils.findRandomFreePort()
+                v2rayConfig.inbounds.add(
+                    V2rayConfig.InboundBean(
+                        tag = "fox-entry-upstream",
+                        port = entryPort,
+                        protocol = "mixed",
+                        listen = AppConfig.LOOPBACK,
+                        settings = V2rayConfig.InboundBean.InSettingsBean(udp = true),
+                    )
+                )
+                v2rayConfig.routing.rules.add(
+                    0,
+                    V2rayConfig.RoutingBean.RulesBean(
+                        inboundTag = listOf("fox-entry-upstream"),
+                        outboundTag = entryTag,
+                    )
+                )
+                result.foxUpstreamSocksPort = entryPort
+            }
+            result.content = JsonUtil.toJsonPretty(v2rayConfig) ?: result.content
+        }
     }
 
     /** PattNG: a configuration with an inbound of its own on the secondary-socks [port], as a failure whose message is meant for the screen. */

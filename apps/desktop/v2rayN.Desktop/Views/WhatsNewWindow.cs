@@ -10,7 +10,7 @@ namespace v2rayN.Desktop.Views;
 
 internal sealed class WhatsNewWindow : Window
 {
-    internal const string CurrentVersion = "5.1.91";
+    internal const string CurrentVersion = "5.1.92";
 
     internal WhatsNewWindow()
     {
@@ -24,32 +24,30 @@ internal sealed class WhatsNewWindow : Window
         MinHeight = 360;
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
 
-        var bugFixes = isPersian
-            ? new (string Title, string Detail)[]
-            {
-                ("پایداری آپدیت هسته‌ها و برنامه", "حل مشکل خطای ۴۰۴ یا عدم وجود هش SHA-256 (مانند Aether و نسخه‌های آزمایشی sing-box)، مدیریت قفل پردازش‌های در حال اجرا در ویندوز و همگام‌سازی پس‌زمینهٔ GeoIP/GeoSite بدون باز شدن مودال مزاحم."),
-                ("رفع به هم‌ریختگی راست‌به‌چپ (RTL) و اعلان‌ها", "اصلاح نمایش معکوس و کشیدگی حروف در اعلان‌ها (Toast)، باکس‌های جست‌وجو، شمارنده‌های ترافیک، پنجره‌های روش اتصال و لیست‌های بازشو در تم‌های روشن مانند کویر."),
-                ("اصلاح چک‌باکس، فونت و پنجره‌های تنظیمات", "حذف پس‌زمینهٔ اضافی چک‌باکس‌ها، اعمال فوری و یکدست تغییر اندازهٔ فونت در کل برنامه و پاسخ‌گو شدن ویرایشگر سرور (AddServer) و صفحهٔ گزارش‌ها."),
-            }
-            : new (string Title, string Detail)[]
-            {
-                ("Reliable core & app updater", "Fixed 404/prerelease asset matching (e.g. Aether & sing-box), added sibling checksum & archive-integrity verification, safer Windows binary unlocking, and silent background GeoIP/GeoSite updates."),
-                ("RTL, BiDi, toast & Desert theme contrast", "Fixed mirrored toast notifications, RTL input alignment, isolated numeric traffic counters, and readable ComboBox hover/selection contrast on light themes like Desert."),
-                ("CheckBox, instant font sizing & responsive dialogs", "Cleaned up CheckBox styling, made font-size changes apply across the entire UI immediately, and fixed horizontal clipping in the server editor and Reports toolbar."),
-            };
-
         var newFeatures = isPersian
             ? new (string Title, string Detail)[]
             {
-                ("جعل موقعیت واقعی GPS در ماژول‌ها", "تطبیق خودکار مختصات موقعیت با IP خروج یا انتخاب شهر دلخواه روی نقشهٔ آفلاین با اعمال روی مرورگر داخلی و جلسات Chromium (CDP)."),
-                ("تنظیمات ساده‌شدهٔ MASQUE و IPv6", "چیدمان شفاف‌تر برای WARP/MASQUE/Aether با دامنهٔ SNI پیش‌فرض chatgpt.com، پشتیبانی IPv6 و واردکردن سریع کانفیگ JSON/URI."),
-                ("اعمال فوری سوئیچ‌های ماژول‌ها", "تغییر وضعیت ماژول‌ها بلافاصله ذخیره می‌شود و در صورت فعال بودن اتصال، بدون نیاز به تازه‌سازی دستی اعمال می‌گردد."),
+                ("هستهٔ Aether v2.5.0 و جادوگر ۳ مرحله‌ای لایهٔ ورودی", "پشتیبانی کامل از پروفایل‌های Noize، حالت‌های Opener، Handshake-Via، NAT64، چند دامنهٔ SNI و چیدمان گام‌به‌گام با پیش‌تنظیم‌های آماده برای ایرانسل و مخابرات."),
+                ("باز کردن یک‌کلیک Google Maps با GPS جعلی", "اجرای مستقیم مرورگر کروم/اج با پورت دیباگ CDP و همگام‌سازی خودکار مجوز و مختصات موقعیت در بخش ماژول‌ها و آزمایشگاه GPS."),
             }
             : new (string Title, string Detail)[]
             {
-                ("Real GPS Spoofing in Modules -> Tools", "Automatically sync browser geolocation with your Exit IP location or pick a custom city/offline map coordinate, enforced in embedded WebView and Chromium (CDP) sessions."),
-                ("Simplified MASQUE / WARP / Aether route setup", "Cleaner grouped layout with default chatgpt.com SNI (plus fallback), IPv6 preference, and quick MASQUE JSON/URI import."),
-                ("Instant module switching", "Module toggles now save and apply immediately (with live reload when connected) without requiring a manual status refresh."),
+                ("Aether v2.5.0 & 3-step EntryHop wizard", "Full support for Noize profiles, Opener modes, Handshake-Via, NAT64, multi-SNI lists, and a guided 3-step wizard with one-click presets."),
+                ("1-click spoofed GPS Google Maps launcher", "Launch Chrome/Edge/Brave with isolated CDP debugging, automatic geolocation permission grant, and live coordinate syncing."),
+            };
+
+        var bugFixes = isPersian
+            ? new (string Title, string Detail)[]
+            {
+                ("اصلاح آرگومان‌های Aether، زنجیره‌سازی Fox و تشخیص نسخه", "رفع پرچم‌های --version، --noize <profile>، --ech auto و مسیر aether-identity.toml همراه با سازگاری کامل با گره‌های Fox SOCKS و کانفیگ‌های سفارشی."),
+                ("رفع گیرکردن نوار پیشرفت GeoIP / GeoSite", "همگام‌سازی دقیق وضعیت پیشرفت در بروزرسانی هسته‌ها و قوانین تا نوار وضعیت پس از اتمام دانلود کاملاً پنهان شود."),
+                ("کاهش اسپم لاگ Xray و بهبود اعلان‌ها و راست‌به‌چپ", "محدودسازی بررسی پردازش به تانل، مسدودسازی SSDP/Multicast، پس‌زمینهٔ خوانا و فاصلهٔ صحیح اعلان‌ها، جداسازی برچسب [پروتکل] در RTL، ویرایشگر اشتراک پاسخ‌گو و رفع اسکرول اضافی تنظیمات."),
+            }
+            : new (string Title, string Detail)[]
+            {
+                ("Aether CLI flags, Fox chaining & version check", "Fixed --version, --noize <profile>, --ech auto, scan-mode mapping, and aether-identity.toml path, plus seamless Fox SOCKS & custom profile handling."),
+                ("Fixed stuck GeoIP / GeoSite progress bar", "Resolved async IProgress ordering races so completed or up-to-date core store rows always clear and hide their progress bars."),
+                ("Reduced Xray log spam, cleaner toasts & RTL polish", "Scoped TUN process lookups, blocked SSDP/multicast in System Proxy, added opaque toast surfaces with dynamic header clearance, isolated RTL [ConfigType] badges, and tightened Settings & SubEditWindow layouts."),
             };
 
         var stack = new StackPanel { Spacing = 10, Margin = new Thickness(18, 12) };

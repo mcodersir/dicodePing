@@ -274,7 +274,8 @@ internal sealed partial class ConnectionModulesView : UserControl
         var gpsSyncBtn = new Button { Name = "modulesGpsSyncIp", Content = FoxUi.T("همگام‌سازی با IP خروج", "Sync Exit IP") };
         var gpsPickBtn = new Button { Name = "modulesGpsPickCustom", Content = FoxUi.T("انتخاب شهر / نقشه", "Pick city / map") };
         var gpsVerifyBtn = new Button { Name = "modulesGpsQuickVerify", Content = FoxUi.T("بررسی سریع GPS", "Quick verify") };
-        var gpsActions = new WrapPanel { ItemSpacing = 6, LineSpacing = 6, Children = { gpsSyncBtn, gpsPickBtn, gpsVerifyBtn } };
+        var gpsLaunchMapsBtn = new Button { Name = "modulesGpsLaunchMaps", Content = FoxUi.T("باز کردن Google Maps با GPS جعلی", "Launch Browser with Spoofed GPS") };
+        var gpsActions = new WrapPanel { ItemSpacing = 6, LineSpacing = 6, Children = { gpsSyncBtn, gpsPickBtn, gpsVerifyBtn, gpsLaunchMapsBtn } };
         var gpsBody = new StackPanel { Spacing = 8, Children = { gpsToggle, gpsMode, gpsCoordsText, gpsActions } };
         var gpsSpoofingCard = Card("⌖", "تغییر موقعیت GPS مرورگرها", "Browser GPS Spoofing",
             "مختصات مکانی مرورگر داخلی و کروم/اج (با پورت دیباگ CDP) را با کشور IP یا شهر دلخواه هماهنگ می‌کند (مخصوص سایت‌های حساس به لوکیشن).",
@@ -355,6 +356,27 @@ internal sealed partial class ConnectionModulesView : UserControl
             if (TopLevel.GetTopLevel(this) is Window owner)
                 await _modules.OpenLocalLabAsync(submit => new LocationSimulationWindow(submit, autoPreviewActive: true).ShowDialog(owner));
             RenderGpsSpoofing();
+        };
+        gpsLaunchMapsBtn.Click += async (_, _) =>
+        {
+            gpsLaunchMapsBtn.IsEnabled = false;
+            try
+            {
+                if (string.Equals(_config.GuiItem.GpsSpoofingMode, "exit-ip", StringComparison.OrdinalIgnoreCase) && CoreManager.Instance.IsRunning)
+                    await DesktopGpsSpoofingService.SyncWithExitIpAsync(_config);
+                var result = await DesktopGpsSpoofingService.LaunchSpoofedMapsBrowserAsync(_config);
+                if (!result.Success)
+                {
+                    gpsCoordsText.Text = result.ErrorCode == "browser_not_found"
+                        ? FoxUi.T("مرورگر Chrome / Edge / Brave پیدا نشد.", "Chrome, Edge, or Brave browser was not found.")
+                        : FoxUi.T("اجرای مرورگر با خطا روبرو شد.", "Failed to launch browser.");
+                }
+                else
+                {
+                    RenderGpsSpoofing();
+                }
+            }
+            finally { gpsLaunchMapsBtn.IsEnabled = true; }
         };
         Action onGpsUpdated = () => Avalonia.Threading.Dispatcher.UIThread.Post(RenderGpsSpoofing);
         AttachedToVisualTree += (_, _) =>

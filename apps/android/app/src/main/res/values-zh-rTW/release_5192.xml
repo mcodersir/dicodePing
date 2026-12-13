@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="whats_new_5192_feature_aether_250">Aether 核心支援升級至 v2.5.0，新增 NAT64、Opener、Handshake-Via、TLS 驗證與 ECH/MASQUE-SNI 設定</string>
+    <string name="whats_new_5192_feature_entry_wizard">新增 3 步驟 Entry 與 WARP 設定精靈，支援端點掃描並一鍵串聯 Fox</string>
+    <string name="whats_new_5192_feature_real_gps">GPS 模擬升級為持久定位前景服務並支援 Fused Provider，適用於 Google Maps</string>
+    <string name="whats_new_5192_feature_split_routing">新增應用程式與站點分流快捷卡片，快速設定直連或永遠代理</string>
+    <string name="whats_new_5192_fix_realping_crash">修復 Real Ping 在 JNI 錯誤時的當機，並為 Custom 設定啟用序列保護</string>
+    <string name="whats_new_5192_fix_split_catalog">更新 5.1.92 核心目錄校驗，確保內建 Aether、Psiphon、Lyrebird 與 sing-box 正常就緒</string>
+    <string name="whats_new_5192_fix_fox_chain">修復 Fox 在 ProxyChain 及全架構下透過內建 WARP / EntryHop 串聯的問題</string>
+    <string name="whats_new_5192_fix_aether_cli">修復 Aether 命令列參數正規化（--version、--noize、--ech、--scan）</string>
+
+    <string name="entry_wizard_title">Entry 與 WARP 設定精靈</string>
+    <string name="entry_wizard_subtitle">3 步驟快速建立抗封鎖入口通道，並可選擇串聯至 Fox。</string>
+    <string name="entry_wizard_step1_short">1. 預設</string>
+    <string name="entry_wizard_step2_short">2. 掃描測試</string>
+    <string name="entry_wizard_step3_short">3. 套用</string>
+    <string name="entry_wizard_step1_title">步驟 1 · 選擇網路預設</string>
+    <string name="entry_wizard_preset_normal">一般 (MASQUE H3)</string>
+    <string name="entry_wizard_preset_strict_iran">嚴格封鎖環境 (MASQUE H3+H2)</string>
+    <string name="entry_wizard_preset_gool_nat64">Gool + NAT64</string>
+    <string name="entry_wizard_preset_warp_psiphon">WARP + Psiphon</string>
+    <string name="entry_wizard_show_advanced">顯示進階參數</string>
+    <string name="entry_wizard_hide_advanced">隱藏進階參數</string>
+    <string name="entry_wizard_step2_title">步驟 2 · 掃描並測試可用端點</string>
+    <string name="entry_wizard_test_button">掃描並測試端點</string>
+    <string name="entry_wizard_testing">正在掃描與測試…</string>
+    <string name="entry_wizard_test_ok">端點就緒 (%2$s) · %1$d ms</string>
+    <string name="entry_wizard_test_fail">測試失敗：%1$s</string>
+    <string name="entry_wizard_step3_title">步驟 3 · 套用並可選串聯 Fox</string>
+    <string name="entry_wizard_chain_fox_title">透過 WARP / EntryHop 串聯 Fox</string>
+    <string name="entry_wizard_chain_fox_summary">在所有支援的架構上透過內建 Aether/WARP 入口通道連線 Fox。</string>
+    <string name="entry_wizard_apply_button">套用設定</string>
+    <string name="entry_wizard_applied_toast">已套用 Entry 與 WARP 設定</string>
+
+    <string name="split_routing_card_title">應用程式與站點分流</string>
+    <string name="split_routing_apps_all_summary">目前所有應用程式皆透過代理。點擊下方設定應用程式或網域分流規則。</string>
+    <string name="split_routing_apps_bypass_summary">已啟用應用程式繞過：%1$d 個應用程式直連，其餘走代理。</string>
+    <string name="split_routing_apps_proxy_summary">已對 %1$d 個選取應用程式啟用永遠代理，其餘直連。</string>
+    <string name="split_routing_manage_apps">應用程式繞過 / 永遠代理</string>
+    <string name="split_routing_manage_sites">站點與網域規則</string>
+</resources>

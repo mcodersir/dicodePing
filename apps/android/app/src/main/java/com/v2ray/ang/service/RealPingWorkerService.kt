@@ -83,7 +83,7 @@ class RealPingWorkerService(
                     }
                 } catch (cancelled: CancellationException) {
                     throw cancelled
-                } catch (error: Exception) {
+                } catch (error: Throwable) {
                     com.v2ray.ang.util.LogUtil.e(com.v2ray.ang.AppConfig.TAG, "Profile probe failed", error)
                     if (scope.isActive) onEvent(RealPingEvent.Result(guid, -1))
                 } finally {
@@ -228,8 +228,6 @@ class RealPingWorkerService(
         // A direct TCP preflight is not the route under test. It rejects valid
         // chains, remote DNS and slow handshakes before the actual core can try.
 
-        if (config.configType == EConfigType.CUSTOM)
-            return measureConfiguration(config.configType, configResult.content, SettingsManager.getDelayTestUrl())
         return RealPingExecutionLimiter.run(config.configType) {
             measureConfiguration(config.configType, configResult.content, SettingsManager.getDelayTestUrl())
         }
@@ -237,10 +235,17 @@ class RealPingWorkerService(
 
     private fun measureConfiguration(type: EConfigType, content: String, url: String): Long {
         if (type != EConfigType.CUSTOM) return CoreNativeManager.measureOutboundDelay(content, url, batch)
-        return com.v2ray.ang.core.CustomXrayProbe().use { probe ->
-            helpers.add(probe)
-            try { scope.ensureActive(); probe.measure(content, url) }
-            finally { helpers.remove(probe) }
+        return try {
+            com.v2ray.ang.core.CustomXrayProbe().use { probe ->
+                helpers.add(probe)
+                try { scope.ensureActive(); probe.measure(content, url) }
+                finally { helpers.remove(probe) }
+            }
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (error: Throwable) {
+            com.v2ray.ang.util.LogUtil.e(com.v2ray.ang.AppConfig.TAG, "Custom profile probe failed", error)
+            -1L
         }
     }
 

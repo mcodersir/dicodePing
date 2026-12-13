@@ -66,6 +66,7 @@ public partial class MainWindow : WindowBase<MainWindowViewModel>
             mainBody.Margin = compact ? new Thickness(6,0,6,6) : new Thickness(16,0,16,16);
             pageHost.Margin = compact ? new Thickness(6,0,0,0) : new Thickness(14,0,0,0);
             navRail.Padding = compact ? new Thickness(4) : new Thickness(8);
+            UpdateNotificationClearance();
         };
         txtAboutVersion.Text = typeof(MainWindow).Assembly.GetName().Version?.ToString(3) ?? string.Empty;
 
@@ -113,14 +114,17 @@ public partial class MainWindow : WindowBase<MainWindowViewModel>
             MaxItems = 3,
             Position = FlowDirection == FlowDirection.RightToLeft ? NotificationPosition.TopLeft : NotificationPosition.TopRight,
             FlowDirection = FlowDirection,
-            Margin = new Avalonia.Thickness(20, 68, 20, 20),
+            Margin = new Avalonia.Thickness(20, 82, 20, 20),
             ClipToBounds = true,
         };
+        mainHeader.SizeChanged += (_, _) => UpdateNotificationClearance();
+        Opened += (_, _) => UpdateNotificationClearance();
         this.GetObservable(FlowDirectionProperty).Subscribe(flow =>
         {
             if (_manager is null) return;
             _manager.FlowDirection = flow;
             _manager.Position = flow == FlowDirection.RightToLeft ? NotificationPosition.TopLeft : NotificationPosition.TopRight;
+            UpdateNotificationClearance();
         });
 
         KeyDown += MainWindow_KeyDown;
@@ -338,6 +342,14 @@ public partial class MainWindow : WindowBase<MainWindowViewModel>
             DispatcherPriority.Default);
     }
 
+    private void UpdateNotificationClearance()
+    {
+        if (_manager is null) return;
+        var bottom = mainHeader.Bounds.Bottom;
+        var top = double.IsFinite(bottom) && bottom > 0 ? Math.Max(82, bottom + 12) : 82;
+        _manager.Margin = new Thickness(20, top, 20, 20);
+    }
+
     private Task DelegateSnackMsg(UserNotice notice)
     {
         var type = notice.Severity switch
@@ -355,6 +367,7 @@ public partial class MainWindow : WindowBase<MainWindowViewModel>
         {
             _manager.FlowDirection = FlowDirection;
             _manager.Position = FlowDirection == FlowDirection.RightToLeft ? NotificationPosition.TopLeft : NotificationPosition.TopRight;
+            UpdateNotificationClearance();
         }
         _manager?.Show(GlassNoticeContent.Create(notice.Content, type, width, FlowDirection), type,
             TimeSpan.FromSeconds(type is NotificationType.Error or NotificationType.Warning ? 8 : 5),

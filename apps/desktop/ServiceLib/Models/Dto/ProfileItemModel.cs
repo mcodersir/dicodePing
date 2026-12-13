@@ -77,7 +77,7 @@ public partial class ProfileItemModel : ReactiveObject
 
     public string GetSummary()
     {
-        var summary = $"[{ConfigType}] {Remarks}";
+        var summary = $"[\u2066{ConfigType}\u2069] {Remarks}";
         if (!ConfigType.IsComplexType())
         {
             summary += $"({Address}:{Port})";

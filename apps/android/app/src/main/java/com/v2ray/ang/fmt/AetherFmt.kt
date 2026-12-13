@@ -9,7 +9,9 @@ import com.v2ray.ang.dto.AetherRange
 import com.v2ray.ang.dto.entities.ProfileItem
 import com.v2ray.ang.enums.AetherFingerprint
 import com.v2ray.ang.enums.AetherIpVersion
+import com.v2ray.ang.enums.AetherNat64
 import com.v2ray.ang.enums.AetherObfuscation
+import com.v2ray.ang.enums.AetherOpener
 import com.v2ray.ang.enums.AetherProtocol
 import com.v2ray.ang.enums.AetherPsiphon
 import com.v2ray.ang.enums.AetherPsiphonCdnSet
@@ -64,13 +66,22 @@ object AetherFmt : FmtBase() {
         config.aetherFragment = queryParam["fragment"] == "1"
         config.aetherFragmentSize = AetherRange.parse(queryParam["fragment_size"], AetherRange.FRAGMENT_SIZE)?.toString()
         config.aetherFragmentDelay = AetherRange.parse(queryParam["fragment_delay"], AetherRange.FRAGMENT_DELAY)?.toString()
-        config.aetherEch = queryParam["ech"] == "1"
+        config.aetherEch = queryParam["ech"] == "1" || !queryParam["ech_config"].isNullOrBlank()
+        config.aetherEchConfig = queryParam["ech_config"]?.trim()?.takeIf { config.aetherEch == true && it.isNotEmpty() }
         // A value the core would not take is left out; the profile then follows the default.
         config.aetherEchDns = queryParam["ech_dns"]?.trim()?.takeIf { config.aetherEch == true && isEchDns(it) }
         config.aetherEchDomain = queryParam["ech_domain"]?.trim()?.takeIf { config.aetherEch == true && isEchDomain(it) }
         config.aetherFingerprint = queryParam["fingerprint"]?.let { AetherFingerprint.fromString(it).type }
         config.aetherDns = queryParam["dns"]
         config.aetherExitLoc = queryParam["exit_loc"]
+        config.aetherNat64 = AetherNat64.fromString(queryParam["nat64"])?.type
+        config.aetherHandshakeVia = queryParam["handshake_via"]?.trim()?.takeIf { it.isNotEmpty() && !it.startsWith('-') }
+        config.aetherOpener = AetherOpener.fromString(queryParam["opener"])?.type
+        config.aetherTlsVerify = when (queryParam["tls_verify"]) {
+            "1", "true" -> true
+            "0", "false" -> false
+            else -> null
+        }
         // A link from before the Aether listen port was one setting for every profile may name a port of its own, which counts no more.
         config.aetherPsiphon = AetherPsiphon.fromString(queryParam["psiphon"]).type.takeUnless { it == AetherPsiphon.OFF.type }
         config.aetherPsiphonMode = queryParam["psiphon_mode"]?.let { AetherPsiphonMode.fromString(it).type }
@@ -138,12 +149,21 @@ object AetherFmt : FmtBase() {
                 AetherTor.fromString(config.aetherTor) != AetherTor.ONLY
             if (config.aetherEch == true && warpUsed) {
                 query["ech"] = "1"
+                config.aetherEchConfig?.trim()?.takeIf { it.isNotEmpty() }?.let { query["ech_config"] = it }
                 config.aetherEchDns?.trim()?.takeIf { it.isNotEmpty() && isEchDns(it) }?.let { query["ech_dns"] = it }
                 config.aetherEchDomain?.trim()?.takeIf { it.isNotEmpty() && isEchDomain(it) }?.let { query["ech_domain"] = it }
             }
             // Chrome's is the default and needs no word.
             AetherFingerprint.fromString(config.aetherFingerprint).takeUnless { it == AetherFingerprint.CHROME }
                 ?.let { query["fingerprint"] = it.type }
+        }
+        AetherNat64.fromString(config.aetherNat64)?.let { query["nat64"] = it.type }
+        config.aetherHandshakeVia?.trim()?.takeIf { it.isNotEmpty() && !it.startsWith('-') }?.let { query["handshake_via"] = it }
+        AetherOpener.fromString(config.aetherOpener)?.let { query["opener"] = it.type }
+        when (config.aetherTlsVerify) {
+            true -> query["tls_verify"] = "1"
+            false -> query["tls_verify"] = "0"
+            null -> Unit
         }
         if (protocol.twoHops) {
             AetherEndpoint.parse(config.aetherWiwOuter)?.let { query["outer"] = it.toString() }
@@ -336,8 +356,14 @@ object AetherFmt : FmtBase() {
      * [CoreOutboundBuilder.isNetipAddress]. A label cannot start or end with '-' either, as for [isEchDomain].
      */
     internal fun isMasqueSni(value: String): Boolean {
-        val name = value.removeSuffix(".")
-        return !name.endsWith('.') && !CoreOutboundBuilder.isNetipAddress(name) && isEchDomain(name)
+        val trimmed = value.trim()
+        if (trimmed.equals("auto", ignoreCase = true)) return true
+        val parts = trimmed.split(',').map { it.trim() }
+        if (parts.isEmpty() || parts.any { it.isEmpty() }) return false
+        return parts.all { part ->
+            val name = part.removeSuffix(".")
+            !name.endsWith('.') && !CoreOutboundBuilder.isNetipAddress(name) && isEchDomain(name)
+        }
     }
 
     private fun normalizePsiphon(config: ProfileItem): Problem? {

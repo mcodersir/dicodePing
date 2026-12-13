@@ -1,6 +1,6 @@
 FROM --platform=$BUILDPLATFORM golang:1.27.3-alpine AS build
 ARG TARGETARCH
-ARG DICODE_ROUTER_VERSION=5.1.91
+ARG DICODE_ROUTER_VERSION=5.1.92
 RUN apk add --no-cache git
 WORKDIR /fox
 COPY apps/fox-helper/ .

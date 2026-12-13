@@ -11,6 +11,7 @@ import android.os.SystemClock
 import com.v2ray.ang.core.AndroidModuleCatalogPolicy514
 import com.v2ray.ang.handler.MmkvManager
 import com.v2ray.ang.handler.SpeedtestManager
+import com.v2ray.ang.service.MockGpsForegroundService
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -209,6 +210,18 @@ internal object MockGpsController {
     fun startCustom(context: Context, point: MockGpsPoint, label: String = "") {
         val app = context.applicationContext
         syncJob?.cancel()
+        if (!isMockAppSelected(app)) {
+            runCatching { MmkvManager.encodeSettings(PREF_ENABLED, false) }
+            _state.value = _state.value.copy(
+                enabled = false,
+                active = false,
+                mode = MockGpsMode.CUSTOM,
+                point = point,
+                label = label,
+                result = MockGpsSession.Result.SelectApp,
+            )
+            return
+        }
         runCatching {
             MmkvManager.encodeSettings(PREF_ENABLED, true)
             MmkvManager.encodeSettings(PREF_MODE, MockGpsMode.CUSTOM.prefValue)
@@ -229,6 +242,18 @@ internal object MockGpsController {
 
     fun startExitIpSync(context: Context) {
         val app = context.applicationContext
+        if (!isMockAppSelected(app)) {
+            runCatching { MmkvManager.encodeSettings(PREF_ENABLED, false) }
+            _state.value = _state.value.copy(
+                enabled = false,
+                active = false,
+                mode = MockGpsMode.EXIT_IP,
+                syncingExitIp = false,
+                exitIpSyncFailed = false,
+                result = MockGpsSession.Result.SelectApp,
+            )
+            return
+        }
         runCatching {
             MmkvManager.encodeSettings(PREF_ENABLED, true)
             MmkvManager.encodeSettings(PREF_MODE, MockGpsMode.EXIT_IP.prefValue)
@@ -310,11 +335,14 @@ internal object MockGpsController {
         return point to label
     }
 
-    fun stop(context: Context? = null) {
+    fun stop(context: Context? = null, stopService: Boolean = true) {
         syncJob?.cancel()
         loopJob?.cancel()
         loopJob = null
         runCatching { MmkvManager.encodeSettings(PREF_ENABLED, false) }
+        if (stopService) {
+            context?.applicationContext?.let(MockGpsForegroundService::stop)
+        }
         context?.applicationContext?.let(::removeTestProviders)
         _state.value = _state.value.copy(
             enabled = false,
@@ -338,14 +366,45 @@ internal object MockGpsController {
         false
     }
 
+    /**
+     * Providers mocked for real location spoofing.
+     * On API 31+ (Android 12+), Google Maps FusedLocationProviderClient consumes [LocationManager.FUSED_PROVIDER]
+     * (`"fused"`) in addition to `gps` and `network`.
+     */
+    internal fun targetProviders(sdkInt: Int = Build.VERSION.SDK_INT): List<String> = buildList {
+        add(LocationManager.GPS_PROVIDER)
+        add(LocationManager.NETWORK_PROVIDER)
+        if (sdkInt >= Build.VERSION_CODES.S) {
+            add("fused")
+        }
+    }
+
+    internal fun publishTickFromService(context: Context, point: MockGpsPoint): MockGpsSession.Result {
+        val outcome = pushLocation(context, point)
+        _state.value = _state.value.copy(
+            active = outcome == MockGpsSession.Result.Started,
+            enabled = outcome != MockGpsSession.Result.SelectApp && _state.value.enabled,
+            result = outcome,
+        )
+        return outcome
+    }
+
     private fun startLoop(app: Context, point: MockGpsPoint) {
         loopJob?.cancel()
+        val serviceStarted = MockGpsForegroundService.start(app)
+        if (serviceStarted) {
+            // Immediate push for instant feedback; MockGpsForegroundService continues 1s ticks in foreground.
+            loopJob = scope.launch {
+                publishTickFromService(app, point)
+            }
+            return
+        }
         loopJob = scope.launch {
             while (isActive && _state.value.enabled) {
                 val activePoint = _state.value.point ?: point
                 val outcome = pushLocation(app, activePoint)
                 _state.value = _state.value.copy(
-                    active = true,
+                    active = outcome == MockGpsSession.Result.Started,
                     result = outcome,
                 )
                 delay(1_000L)
@@ -355,16 +414,21 @@ internal object MockGpsController {
 
     @Suppress("DEPRECATION")
     private fun pushLocation(context: Context, point: MockGpsPoint): MockGpsSession.Result {
+        if (!isMockAppSelected(context)) {
+            testProviderInstalled = false
+            return MockGpsSession.Result.SelectApp
+        }
         val manager = context.getSystemService(LocationManager::class.java)
             ?: return MockGpsSession.Result.Unavailable
+        val providers = targetProviders()
         return try {
             if (!testProviderInstalled) {
-                installProvider(manager, LocationManager.GPS_PROVIDER)
-                runCatching { installProvider(manager, LocationManager.NETWORK_PROVIDER) }
+                installProvider(manager, providers.first())
+                providers.drop(1).forEach { provider -> runCatching { installProvider(manager, provider) } }
                 testProviderInstalled = true
             }
-            publishToProvider(manager, LocationManager.GPS_PROVIDER, point)
-            runCatching { publishToProvider(manager, LocationManager.NETWORK_PROVIDER, point) }
+            publishToProvider(manager, providers.first(), point)
+            providers.drop(1).forEach { provider -> runCatching { publishToProvider(manager, provider, point) } }
             MockGpsSession.Result.Started
         } catch (_: SecurityException) {
             testProviderInstalled = false
@@ -380,18 +444,19 @@ internal object MockGpsController {
     @Suppress("DEPRECATION")
     private fun installProvider(manager: LocationManager, provider: String) {
         runCatching { manager.removeTestProvider(provider) }
+        val requiresSatellite = provider == LocationManager.GPS_PROVIDER
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             manager.addTestProvider(
                 provider,
                 ProviderProperties.Builder()
-                    .setHasSatelliteRequirement(provider == LocationManager.GPS_PROVIDER)
+                    .setHasSatelliteRequirement(requiresSatellite)
                     .setPowerUsage(ProviderProperties.POWER_USAGE_LOW)
                     .setAccuracy(ProviderProperties.ACCURACY_FINE)
                     .build(),
             )
         } else {
             manager.addTestProvider(
-                provider, false, provider == LocationManager.GPS_PROVIDER, false, false, false, false, false,
+                provider, false, requiresSatellite, false, false, false, false, false,
                 ProviderProperties.POWER_USAGE_LOW, ProviderProperties.ACCURACY_FINE,
             )
         }
@@ -403,17 +468,26 @@ internal object MockGpsController {
         val location = Location(provider).apply {
             latitude = point.latitude
             longitude = point.longitude
-            accuracy = 8f
+            altitude = 42.0
+            bearing = 0f
+            speed = 0f
+            accuracy = 5f
             time = System.currentTimeMillis()
             elapsedRealtimeNanos = SystemClock.elapsedRealtimeNanos()
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                verticalAccuracyMeters = 5f
+                bearingAccuracyDegrees = 1f
+                speedAccuracyMetersPerSecond = 0.5f
+            }
         }
         manager.setTestProviderLocation(provider, location)
     }
 
     private fun removeTestProviders(context: Context) {
         val manager = context.getSystemService(LocationManager::class.java) ?: return
-        runCatching { manager.removeTestProvider(LocationManager.GPS_PROVIDER) }
-        runCatching { manager.removeTestProvider(LocationManager.NETWORK_PROVIDER) }
+        targetProviders().forEach { provider ->
+            runCatching { manager.removeTestProvider(provider) }
+        }
         testProviderInstalled = false
     }
 }

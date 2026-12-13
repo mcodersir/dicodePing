@@ -2581,4 +2581,5 @@ https://t.me/dicodeping</value>
   <data name="DicodeAppearanceSaveFailed" xml:space="preserve">
     <value>Nem sikerült menteni a felület stílusát.</value>
   </data>
+  <data name="DicodeFinalMaskXrayTlsRequired" xml:space="preserve"><value>A FinalMask felderítéséhez egyedi, Xray-t használó TLS-profil szükséges.</value></data>
 </root>

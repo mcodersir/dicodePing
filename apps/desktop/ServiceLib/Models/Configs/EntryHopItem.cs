@@ -15,9 +15,17 @@ public class EntryHopItem
     public string TransportPreference { get; set; } = "auto";
     public string ScanMode { get; set; } = "balanced";
     public string ObfuscationMode { get; set; } = "default";
+    public string NoizeProfile { get; set; } = "firewall";
+    public string HandshakeVia { get; set; } = "";
+    public string Nat64Spec { get; set; } = "auto";
+    public string OpenerMode { get; set; } = "auto";
+    public bool EnableTlsVerify { get; set; }
     public string PsiphonMode { get; set; } = "auto";
     public string MasqueSni { get; set; } = "chatgpt.com";
     public string Ipv6Mode { get; set; } = "auto";
-    public bool Applies(ProfileItem node) => Enabled && (ProfileId.IsNotEmpty() ? node.IndexId == ProfileId
-        : SubscriptionId.IsNotEmpty() ? node.Subid == SubscriptionId : true);
+    public bool Applies(ProfileItem node) => Enabled
+        && node.ConfigType != EConfigType.Custom
+        && !(node.ConfigType == EConfigType.SOCKS && node.GetProtocolExtra().FoxAccountId.IsNotEmpty())
+        && (ProfileId.IsNotEmpty() ? node.IndexId == ProfileId
+            : SubscriptionId.IsNotEmpty() ? node.Subid == SubscriptionId : true);
 }

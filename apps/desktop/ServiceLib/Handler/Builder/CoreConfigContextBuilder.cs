@@ -58,7 +58,7 @@ public class CoreConfigContextBuilder
         var context = new CoreConfigContext
         {
             Node = node,
-            UseEntryHop = config.EntryHopItem.Applies(node),
+            UseEntryHop = FoxProfiles.Read(node) is null && node.ConfigType != EConfigType.Custom && config.EntryHopItem.Applies(node),
             RunCoreType = runCoreType,
             AllProxiesMap = [],
             AppConfig = config,

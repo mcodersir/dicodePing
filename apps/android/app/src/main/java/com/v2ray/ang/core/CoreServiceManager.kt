@@ -305,25 +305,33 @@ object CoreServiceManager {
                     }
                 }
             }
-            result.foxAccountId?.let { id ->
-                val warpOwner = FoxAutomaticWarpActivation.owner(service, result.foxCountry)
-                val helper = FoxProcess(service, warpOwner); foxProcess = helper
-                MessageHelper.sendMsg2UI(service, AppConfig.MSG_STATE_CONNECTING, service.getString(R.string.fox_connecting))
-                NotificationManager.setStatusLine(service.getString(R.string.fox_connecting))
-                val boundPort = helper.start(id, result.foxCountry, result.foxPort) {
-                    mainExecutor.execute {
-                        if (foxProcess === helper && isServiceRunning()) {
-                            recordConnectionDiagnostic(ConnectionDiagnosticEvent.FOX_HELPER_EXITED)
-                            LogUtil.e(AppConfig.TAG, "Fox stopped; stopping VPN without a direct fallback")
-                            serviceControl?.get()?.stopService()
+            val foxUsesXrayEntryUpstream = result.foxAccountId != null && result.foxUpstreamSocksPort > 0 && aether == null
+            var aetherStartedEarly = false
+            if (result.foxAccountId != null && result.foxUpstreamSocksPort > 0 && aether != null) {
+                aetherExitHandled = false
+                AetherCoreManager.start(service, aether, afterProbes = !isReload) { onAetherExit(guid) }
+                aetherStartedEarly = true
+                kotlinx.coroutines.runBlocking { AetherCoreManager.awaitListening(AETHER_WARM_UP_MS) }
+            }
+            if (!foxUsesXrayEntryUpstream) {
+                result.foxAccountId?.let { id ->
+                    val upstreamPort = result.foxUpstreamSocksPort.takeIf { it > 0 }
+                    val warpOwner = if (upstreamPort == null) FoxAutomaticWarpActivation.owner(service, result.foxCountry) else null
+                    val helper = FoxProcess(service, warpOwner, upstreamPort); foxProcess = helper
+                    MessageHelper.sendMsg2UI(service, AppConfig.MSG_STATE_CONNECTING, service.getString(R.string.fox_connecting))
+                    NotificationManager.setStatusLine(service.getString(R.string.fox_connecting))
+                    val boundPort = helper.start(id, result.foxCountry, result.foxPort) {
+                        mainExecutor.execute {
+                            if (foxProcess === helper && isServiceRunning()) {
+                                recordConnectionDiagnostic(ConnectionDiagnosticEvent.FOX_HELPER_EXITED)
+                                LogUtil.e(AppConfig.TAG, "Fox stopped; stopping VPN without a direct fallback")
+                                serviceControl?.get()?.stopService()
+                            }
                         }
                     }
+                    result.content = updateFoxOutboundPort(result.content, result.foxPort, boundPort)
+                    result.foxPort = boundPort
                 }
-                val bridge = com.google.gson.JsonParser.parseString(result.content).asJsonObject
-                bridge.getAsJsonArray("outbounds").first { it.asJsonObject.get("tag")?.asString == "proxy" }
-                    .asJsonObject.getAsJsonObject("settings").getAsJsonArray("servers")[0].asJsonObject.addProperty("port", boundPort)
-                result.foxPort = boundPort
-                result.content = bridge.toString()
             }
 
             smartModuleRuntime = result.smartRuntime
@@ -336,7 +344,24 @@ object CoreServiceManager {
             launchNativeCore(
                 service, guid, config, aether, result.content, vpnInterface, isReload,
                 startVersion, coreLaunchStartedAt, automaticGeneration,
+                aetherAlreadyStarted = aetherStartedEarly,
             )
+            if (foxUsesXrayEntryUpstream) {
+                result.foxAccountId?.let { id ->
+                    val helper = FoxProcess(service, null, result.foxUpstreamSocksPort); foxProcess = helper
+                    MessageHelper.sendMsg2UI(service, AppConfig.MSG_STATE_CONNECTING, service.getString(R.string.fox_connecting))
+                    NotificationManager.setStatusLine(service.getString(R.string.fox_connecting))
+                    helper.start(id, result.foxCountry, result.foxPort, fixedListenPort = true) {
+                        mainExecutor.execute {
+                            if (foxProcess === helper && isServiceRunning()) {
+                                recordConnectionDiagnostic(ConnectionDiagnosticEvent.FOX_HELPER_EXITED)
+                                LogUtil.e(AppConfig.TAG, "Fox stopped; stopping VPN without a direct fallback")
+                                serviceControl?.get()?.stopService()
+                            }
+                        }
+                    }
+                }
+            }
             if (result.foxAccountId != null && foxProcess?.isAlive != true) throw StartFailure("Fox helper stopped during connection startup")
             foxProcess?.entryRoute?.let { FoxAutomaticWarpActivation.publishActiveRoute(service, it) }
             if (result.singBoxConfig != null && singBoxProcess?.isAlive != true) throw StartFailure("sing-box stopped during connection startup")
@@ -352,6 +377,31 @@ object CoreServiceManager {
         }
     }
 
+    private fun updateFoxOutboundPort(content: String, expectedPort: Int, boundPort: Int): String {
+        val bridge = com.google.gson.JsonParser.parseString(content).asJsonObject
+        val outbounds = bridge.getAsJsonArray("outbounds")
+        val target = outbounds.firstOrNull { elem ->
+            val ob = elem.asJsonObject
+            if (ob.get("protocol")?.asString != "socks") return@firstOrNull false
+            val settings = ob.getAsJsonObject("settings") ?: return@firstOrNull false
+            val directMatch = settings.get("address")?.asString == AppConfig.LOOPBACK &&
+                (settings.get("port")?.asInt == expectedPort || settings.get("port")?.asInt == 1080)
+            val serverMatch = settings.getAsJsonArray("servers")?.firstOrNull()?.asJsonObject?.let { s ->
+                s.get("address")?.asString == AppConfig.LOOPBACK &&
+                    (s.get("port")?.asInt == expectedPort || s.get("port")?.asInt == 1080)
+            } == true
+            directMatch || serverMatch
+        } ?: outbounds.firstOrNull { it.asJsonObject.get("tag")?.asString == "proxy" }
+        val settings = target?.asJsonObject?.getAsJsonObject("settings")
+        val servers = settings?.getAsJsonArray("servers")
+        if (servers != null && servers.size() > 0) {
+            servers.get(0).asJsonObject.addProperty("port", boundPort)
+        } else {
+            settings?.addProperty("port", boundPort)
+        }
+        return bridge.toString()
+    }
+
     @Throws(Exception::class)
     private fun launchNativeCore(
         service: Service,
@@ -364,6 +414,7 @@ object CoreServiceManager {
         startVersion: String,
         coreLaunchStartedAt: Long,
         automaticGeneration: String?,
+        aetherAlreadyStarted: Boolean = false,
     ) {
         currentConfig = config
         currentGuid = guid
@@ -391,7 +442,7 @@ object CoreServiceManager {
 
         // The Aether core dials out through an inbound of Xray, which listens once the start returns, so
         // the core starts after it rather than spending its first dials on a port nobody listens on yet.
-        if (aether != null) {
+        if (aether != null && !aetherAlreadyStarted) {
             // The tests were told to stop as this start began; the session's core waits for their cores to be gone.
             aetherExitHandled = false
             AetherCoreManager.start(service, aether, afterProbes = !isReload) { onAetherExit(guid) }
@@ -415,7 +466,7 @@ object CoreServiceManager {
             else -> {}
         }
 
-        if (aether != null) {
+        if (aether != null && !aetherAlreadyStarted) {
             announceAetherWarmUp(service, guid, isReload, startVersion, coreLaunchStartedAt, automaticGeneration)
         } else {
             announceStarted(service, isReload, guid, startVersion, coreLaunchStartedAt, automaticGeneration)

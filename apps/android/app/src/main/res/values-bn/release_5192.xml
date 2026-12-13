@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="whats_new_5192_feature_aether_250">Aether কোর সমর্থন v2.5.0-এ উন্নীত হয়েছে (NAT64, Opener, Handshake-Via, TLS যাচাই, ECH/MASQUE-SNI)</string>
+    <string name="whats_new_5192_feature_entry_wizard">৩ ধাপের Entry ও WARP সেটআপ উইজার্ড যোগ হয়েছে (স্ক্যান ও Fox চেইনিংসহ)</string>
+    <string name="whats_new_5192_feature_real_gps">Google Maps-এর জন্য Fused Provider সহ স্থায়ী Foreground GPS স্পুফিং যোগ হয়েছে</string>
+    <string name="whats_new_5192_feature_split_routing">অ্যাপ ও সাইট স্প্লিট রাউটিংয়ের দ্রুত নিয়ন্ত্রণ কার্ড যোগ হয়েছে</string>
+    <string name="whats_new_5192_fix_realping_crash">JNI ত্রুটিতে Real Ping ক্র্যাশ ঠিক করা হয়েছে ও Custom প্রোফাইল সিরিয়ালাইজ করা হয়েছে</string>
+    <string name="whats_new_5192_fix_split_catalog">5.1.92 সংস্করণের জন্য স্প্লিট ক্যাটালগ আপডেট হয়ে বিল্ট-ইন কোর নির্ভুলভাবে প্রস্তুত দেখায়</string>
+    <string name="whats_new_5192_fix_fox_chain">ProxyChain ও সব ABI-তে Fox + EntryHop / WARP চেইনিং ঠিক করা হয়েছে</string>
+    <string name="whats_new_5192_fix_aether_cli">ভুল ফ্ল্যাগ এড়াতে Aether কমান্ড-লাইন আর্গুমেন্ট (--version, --noize, --ech, --scan) ঠিক করা হয়েছে</string>
+
+    <string name="entry_wizard_title">Entry ও WARP সেটআপ উইজার্ড</string>
+    <string name="entry_wizard_subtitle">৩টি সহজ ধাপে এন্ট্রি টানেল সেট করুন এবং প্রয়োজনে Fox-এর সাথে চেইন করুন।</string>
+    <string name="entry_wizard_step1_short">১. প্রিসেট</string>
+    <string name="entry_wizard_step2_short">২. স্ক্যান ও টেস্ট</string>
+    <string name="entry_wizard_step3_short">৩. প্রয়োগ</string>
+    <string name="entry_wizard_step1_title">ধাপ ১ · নেটওয়ার্ক প্রিসেট বেছে নিন</string>
+    <string name="entry_wizard_preset_normal">স্বাভাবিক (MASQUE H3)</string>
+    <string name="entry_wizard_preset_strict_iran">কঠোর সীমাবদ্ধতা (MASQUE H3+H2)</string>
+    <string name="entry_wizard_preset_gool_nat64">Gool + NAT64</string>
+    <string name="entry_wizard_preset_warp_psiphon">WARP + Psiphon</string>
+    <string name="entry_wizard_show_advanced">উন্নত অপশন দেখান</string>
+    <string name="entry_wizard_hide_advanced">উন্নত অপশন লুকান</string>
+    <string name="entry_wizard_step2_title">ধাপ ২ · ক্লিন এন্ডপয়েন্ট স্ক্যান ও টেস্ট</string>
+    <string name="entry_wizard_test_button">স্ক্যান ও টেস্ট করুন</string>
+    <string name="entry_wizard_testing">স্ক্যান ও টেস্ট চলছে…</string>
+    <string name="entry_wizard_test_ok">এন্ডপয়েন্ট প্রস্তুত (%2$s) · %1$d ms</string>
+    <string name="entry_wizard_test_fail">টেস্ট ব্যর্থ: %1$s</string>
+    <string name="entry_wizard_step3_title">ধাপ ৩ · প্রয়োগ ও ঐচ্ছিক Fox চেইনিং</string>
+    <string name="entry_wizard_chain_fox_title">WARP / EntryHop দিয়ে Fox চেইন করুন</string>
+    <string name="entry_wizard_chain_fox_summary">সব সমর্থিত ABI-তে বিল্ট-ইন Aether/WARP কোরের মাধ্যমে Fox চালায়।</string>
+    <string name="entry_wizard_apply_button">কনফিগারেশন প্রয়োগ করুন</string>
+    <string name="entry_wizard_applied_toast">Entry ও WARP কনফিগারেশন প্রয়োগ হয়েছে</string>
+
+    <string name="split_routing_card_title">অ্যাপ ও সাইট স্প্লিট রাউটিং</string>
+    <string name="split_routing_apps_all_summary">সব অ্যাপ বর্তমানে প্রক্সি ব্যবহার করছে। বাইপাস বা প্রক্সি নিয়ম দিতে নিচে ট্যাপ করুন।</string>
+    <string name="split_routing_apps_bypass_summary">অ্যাপ বাইপাস চালু: %1$dটি অ্যাপ সরাসরি যাবে, বাকিগুলো প্রক্সিতে।</string>
+    <string name="split_routing_apps_proxy_summary">%1$dটি নির্বাচিত অ্যাপ সবসময় প্রক্সিতে চলবে; বাকিগুলো সরাসরি যাবে।</string>
+    <string name="split_routing_manage_apps">অ্যাপ বাইপাস / প্রক্সি</string>
+    <string name="split_routing_manage_sites">সাইট ও ডোমেইন নিয়ম</string>
+</resources>

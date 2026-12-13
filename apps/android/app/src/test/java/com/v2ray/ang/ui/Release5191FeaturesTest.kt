@@ -20,7 +20,7 @@ class Release5191FeaturesTest {
 
     @Test
     fun whatsNewDialogTargets5191WithSeparateFeaturesAndFixesSections() {
-        assertEquals("5.1.91", WHATS_NEW_VERSION)
+        assertEquals("5.1.92", WHATS_NEW_VERSION)
         assertEquals(2, whatsNewSections.size)
         assertEquals(R.string.whats_new_section_features, whatsNewSections[0].titleRes)
         assertEquals(R.string.whats_new_section_fixes, whatsNewSections[1].titleRes)
@@ -30,10 +30,10 @@ class Release5191FeaturesTest {
 
     @Test
     fun optionalSplitCatalogAndDeliverySupport5191AndGithubHosts() {
-        assertTrue(OptionalCoreSplitCatalogReader.versionsMatch("5.1.91", "5.1.91"))
-        assertTrue(OptionalCoreSplitCatalogReader.versionsMatch("5.1.91", "5.1.91-dev"))
-        assertTrue(OptionalCoreSplitCatalogReader.versionsMatch("v5.1.91", "5.1.91"))
-        assertFalse(OptionalCoreSplitCatalogReader.versionsMatch("5.1.91", "5.1.9"))
+        assertTrue(OptionalCoreSplitCatalogReader.versionsMatch("5.1.92", "5.1.92"))
+        assertTrue(OptionalCoreSplitCatalogReader.versionsMatch("5.1.92", "5.1.92-dev"))
+        assertTrue(OptionalCoreSplitCatalogReader.versionsMatch("v5.1.92", "5.1.92"))
+        assertFalse(OptionalCoreSplitCatalogReader.versionsMatch("5.1.92", "5.1.91"))
 
         assertTrue(
             OptionalCoreSplitDelivery.permitted(

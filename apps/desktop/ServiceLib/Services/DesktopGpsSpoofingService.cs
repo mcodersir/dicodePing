@@ -12,9 +12,16 @@ public sealed record GpsSpoofingCoordinates(
     string Label,
     string Source);
 
+public sealed record GpsBrowserLaunchResult(
+    bool Success,
+    string? BrowserPath,
+    string? ErrorCode);
+
 public static class DesktopGpsSpoofingService
 {
     public static event Action? SpoofingUpdated;
+    private static CancellationTokenSource? _browserWatcherCts;
+    private static Process? _managedBrowserProcess;
 
     private static readonly Dictionary<string, (double Lat, double Lon, string City)> CountryFallbacks = new(StringComparer.OrdinalIgnoreCase)
     {
@@ -239,6 +246,18 @@ public static class DesktopGpsSpoofingService
         {
             try
             {
+                if (config.GuiItem.GpsSpoofingEnabled)
+                {
+                    try
+                    {
+                        var versionJson = await http.GetStringAsync($"http://127.0.0.1:{port}/json/version", ct).ConfigureAwait(false);
+                        var browserWs = JsonNode.Parse(versionJson)?["webSocketDebuggerUrl"]?.GetValue<string>();
+                        if (!string.IsNullOrWhiteSpace(browserWs))
+                            await GrantCdpGeolocationPermissionAsync(browserWs, ct).ConfigureAwait(false);
+                    }
+                    catch { }
+                }
+
                 var json = await http.GetStringAsync($"http://127.0.0.1:{port}/json/list", ct).ConfigureAwait(false);
                 var targets = JsonNode.Parse(json)?.AsArray();
                 if (targets is null) continue;
@@ -260,6 +279,175 @@ public static class DesktopGpsSpoofingService
             }
         }
         return applied;
+    }
+
+    public static string? FindChromiumBrowserPath()
+    {
+        IEnumerable<string> candidates;
+        if (OperatingSystem.IsWindows())
+        {
+            var pf = Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles);
+            var pfx86 = Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86);
+            var local = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+            candidates =
+            [
+                Path.Combine(pf, "Google", "Chrome", "Application", "chrome.exe"),
+                Path.Combine(pfx86, "Google", "Chrome", "Application", "chrome.exe"),
+                Path.Combine(local, "Google", "Chrome", "Application", "chrome.exe"),
+                Path.Combine(pfx86, "Microsoft", "Edge", "Application", "msedge.exe"),
+                Path.Combine(pf, "Microsoft", "Edge", "Application", "msedge.exe"),
+                Path.Combine(pf, "BraveSoftware", "Brave-Browser", "Application", "brave.exe"),
+                Path.Combine(local, "BraveSoftware", "Brave-Browser", "Application", "brave.exe"),
+                Path.Combine(local, "Chromium", "Application", "chrome.exe"),
+            ];
+        }
+        else if (OperatingSystem.IsMacOS())
+        {
+            candidates =
+            [
+                "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+                "/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge",
+                "/Applications/Brave Browser.app/Contents/MacOS/Brave Browser",
+                "/Applications/Chromium.app/Contents/MacOS/Chromium",
+            ];
+        }
+        else
+        {
+            candidates =
+            [
+                "/usr/bin/google-chrome",
+                "/usr/bin/google-chrome-stable",
+                "/usr/bin/microsoft-edge",
+                "/usr/bin/brave-browser",
+                "/usr/bin/chromium",
+                "/usr/bin/chromium-browser",
+                "/snap/bin/chromium",
+            ];
+        }
+        return candidates.FirstOrDefault(File.Exists);
+    }
+
+    internal static IReadOnlyList<string> BuildGpsBrowserLaunchArgs(
+        string userDataDir,
+        int cdpPort,
+        int? activeSocksPort,
+        string url = "https://www.google.com/maps")
+    {
+        var args = new List<string>
+        {
+            $"--remote-debugging-port={cdpPort}",
+            $"--user-data-dir={userDataDir}",
+            "--no-first-run",
+            "--no-default-browser-check",
+        };
+        if (activeSocksPort is > 0 and <= 65535)
+            args.Add($"--proxy-server=socks5://127.0.0.1:{activeSocksPort.Value}");
+        args.Add(url);
+        return args;
+    }
+
+    public static async Task<GpsBrowserLaunchResult> LaunchSpoofedMapsBrowserAsync(
+        Config config,
+        string url = "https://www.google.com/maps",
+        CancellationToken ct = default)
+    {
+        var browserPath = FindChromiumBrowserPath();
+        if (string.IsNullOrWhiteSpace(browserPath))
+            return new GpsBrowserLaunchResult(false, null, "browser_not_found");
+
+        if (!config.GuiItem.GpsSpoofingEnabled)
+        {
+            config.GuiItem.GpsSpoofingEnabled = true;
+            await ConfigHandler.SaveConfig(config).ConfigureAwait(false);
+            SpoofingUpdated?.Invoke();
+        }
+
+        var userDataDir = Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+            "DicodePing",
+            "GpsBrowser");
+        Directory.CreateDirectory(userDataDir);
+
+        int? socksPort = CoreManager.Instance.IsRunning
+            ? (CoreManager.Instance.ActiveLocalPort > 0
+                ? CoreManager.Instance.ActiveLocalPort
+                : AppManager.Instance.GetLocalPort(EInboundProtocol.socks))
+            : null;
+
+        var startInfo = new ProcessStartInfo(browserPath)
+        {
+            UseShellExecute = false,
+            CreateNoWindow = false,
+        };
+        foreach (var arg in BuildGpsBrowserLaunchArgs(userDataDir, 9222, socksPort, url))
+            startInfo.ArgumentList.Add(arg);
+
+        var proc = Process.Start(startInfo);
+        if (proc is null)
+            return new GpsBrowserLaunchResult(false, browserPath, "launch_failed");
+
+        _managedBrowserProcess = proc;
+        StartCdpBrowserWatcher(config, proc);
+
+        using var ready = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        ready.CancelAfter(TimeSpan.FromSeconds(6));
+        while (!ready.IsCancellationRequested && !proc.HasExited)
+        {
+            var count = await TryApplyCdpGeolocationOverrideAsync(config, ready.Token).ConfigureAwait(false);
+            if (count > 0) break;
+            try { await Task.Delay(300, ready.Token).ConfigureAwait(false); }
+            catch (OperationCanceledException) { break; }
+        }
+
+        return new GpsBrowserLaunchResult(true, browserPath, null);
+    }
+
+    private static void StartCdpBrowserWatcher(Config config, Process proc)
+    {
+        _browserWatcherCts?.Cancel();
+        _browserWatcherCts?.Dispose();
+        var cts = new CancellationTokenSource();
+        _browserWatcherCts = cts;
+        var token = cts.Token;
+        _ = Task.Run(async () =>
+        {
+            try
+            {
+                while (!token.IsCancellationRequested && !proc.HasExited)
+                {
+                    await Task.Delay(TimeSpan.FromMilliseconds(1500), token).ConfigureAwait(false);
+                    if (proc.HasExited || token.IsCancellationRequested) break;
+                    await TryApplyCdpGeolocationOverrideAsync(config, token).ConfigureAwait(false);
+                }
+            }
+            catch (OperationCanceledException) { }
+            catch (Exception ex) { Logging.SaveLog("DesktopGpsSpoofingService.Watcher", ex); }
+        }, token);
+    }
+
+    private static async Task GrantCdpGeolocationPermissionAsync(string browserWsUrl, CancellationToken ct)
+    {
+        try
+        {
+            using var ws = new ClientWebSocket();
+            using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
+            timeout.CancelAfter(TimeSpan.FromSeconds(2));
+            await ws.ConnectAsync(new Uri(browserWsUrl), timeout.Token).ConfigureAwait(false);
+            var payload = JsonSerializer.Serialize(new
+            {
+                id = 1,
+                method = "Browser.grantPermissions",
+                @params = new
+                {
+                    permissions = new[] { "geolocation" },
+                }
+            });
+            await ws.SendAsync(Encoding.UTF8.GetBytes(payload), WebSocketMessageType.Text, true, timeout.Token).ConfigureAwait(false);
+            var buffer = new byte[1024];
+            _ = await ws.ReceiveAsync(buffer, timeout.Token).ConfigureAwait(false);
+            await ws.CloseAsync(WebSocketCloseStatus.NormalClosure, "done", CancellationToken.None).ConfigureAwait(false);
+        }
+        catch { }
     }
 
     private static List<int> GetCandidateCdpPorts()

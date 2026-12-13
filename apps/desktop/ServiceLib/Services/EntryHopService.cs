@@ -46,7 +46,7 @@ public static class EntryHopService
             var item = config.EntryHopItem;
             if (item.Port is < 1024 or > 65535) throw new InvalidOperationException("Invalid local proxy port");
             var network = NetworkKey();
-            var key = $"{item.Kind}:{item.Port}:{item.TransportPreference}:{item.ScanMode}:{item.ObfuscationMode}:{item.PsiphonMode}:{item.MasqueSni}:{item.Ipv6Mode}:{network}";
+            var key = $"{item.Kind}:{item.Port}:{item.TransportPreference}:{item.ScanMode}:{item.ObfuscationMode}:{item.NoizeProfile}:{item.HandshakeVia}:{item.Nat64Spec}:{item.OpenerMode}:{item.EnableTlsVerify}:{item.PsiphonMode}:{item.MasqueSni}:{item.Ipv6Mode}:{network}";
             if (!rescan && key == _activeKey && _process is { HasExited: false }) return;
             await StopProcessAsync();
             if (item.Kind == "external")
@@ -136,9 +136,98 @@ public static class EntryHopService
         var usesMasque = transport.StartsWith("masque", StringComparison.Ordinal) ||
                          transport.Contains("-masque-", StringComparison.Ordinal) ||
                          transport.StartsWith("mim-", StringComparison.Ordinal);
+        if (usesMasque && item.Kind != "usque" && (primary.Contains(',') || string.Equals(primary, "auto", StringComparison.OrdinalIgnoreCase)))
+            return [primary];
         if (usesMasque && string.Equals(primary, "chatgpt.com", StringComparison.OrdinalIgnoreCase))
             return [primary, "android.chat.openai.com"];
+        if (item.Kind == "usque" && primary.Contains(','))
+            return primary.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
         return [primary];
+    }
+
+    internal static string MapScanMode(string? scanMode) => scanMode?.Trim().ToLowerInvariant() switch
+    {
+        "fast" or "turbo" => "turbo",
+        "balanced" => "balanced",
+        "deep" or "thorough" => "thorough",
+        "verified" => "verified",
+        "ironclad" => "ironclad",
+        "off" => "off",
+        _ => "balanced",
+    };
+
+    internal static string BuildAetherArgs(
+        EntryHopItem item,
+        string transport,
+        string? sniOverride = null,
+        string? psiphonPath = null,
+        string? configPath = null)
+    {
+        var listener = item.Kind == "aether-psiphon" ? "--psiphon-bind" : item.Kind == "aether-tor" ? "--tor-bind" : "--bind";
+        var args = item.Kind == "psiphon" ? "--psiphon-only" : transport switch
+        {
+            "masque-h3" or "masque-h2" => "--masque",
+            "gool-classic" => "--gool-classic",
+            "gool-masque-h3" or "gool-masque-h2" => "--gool",
+            "mim-h3" or "mim-h2" => "--mim",
+            _ => "--wg"
+        };
+        if (item.Kind == "aether-psiphon") args += " --psiphon";
+        if (item.Kind == "aether-tor") args += " --tor";
+        if (item.Kind is "psiphon" or "aether-psiphon" && item.PsiphonMode is "direct" or "cdn")
+            args += $" --psiphon-mode {item.PsiphonMode}";
+        if (transport.StartsWith("masque", StringComparison.Ordinal) || transport.Contains("-masque-", StringComparison.Ordinal) || transport.StartsWith("mim-", StringComparison.Ordinal))
+        {
+            var sni = string.IsNullOrWhiteSpace(sniOverride)
+                ? (string.IsNullOrWhiteSpace(item.MasqueSni) ? "chatgpt.com" : item.MasqueSni.Trim())
+                : sniOverride.Trim();
+            args += $" --masque-sni {sni.AppendQuotes()}";
+        }
+        if (!string.IsNullOrWhiteSpace(item.HandshakeVia) && !transport.EndsWith("-h2", StringComparison.Ordinal))
+            args += $" --h3 --handshake-via {item.HandshakeVia.Trim().AppendQuotes()}";
+        if (transport is "gool-masque-h3" or "gool-masque-h2")
+        {
+            var nat64 = item.Nat64Spec?.Trim() is "auto" or "NL" or "GB" or "FI" or "US" or "off"
+                ? item.Nat64Spec.Trim()
+                : "auto";
+            args += $" --nat64 {nat64}";
+        }
+        var opener = item.OpenerMode?.Trim().ToLowerInvariant() is "auto" or "stun" or "quic-v2" or "off"
+            ? item.OpenerMode.Trim().ToLowerInvariant()
+            : "auto";
+        args += $" --opener {opener}";
+
+        var mappedScan = MapScanMode(item.ScanMode);
+        if (mappedScan != "off")
+            args += $" --scan {mappedScan}";
+
+        var noizeProfile = item.NoizeProfile?.Trim().ToLowerInvariant() is "off" or "light" or "firewall" or "balanced" or "gfw" or "aggressive"
+            ? item.NoizeProfile.Trim().ToLowerInvariant()
+            : "firewall";
+        if (item.ObfuscationMode is "noize" or "noize+ech")
+            args += $" --noize {noizeProfile}";
+        else
+            args += " --noize off";
+
+        if (item.ObfuscationMode is "fragment")
+            args += " --fragment";
+        if (item.ObfuscationMode is "ech" or "noize+ech")
+            args += " --ech auto --ech-dns udp://1.1.1.1 --ech-domain cloudflare-ech.com";
+
+        args += item.EnableTlsVerify ? " --tls-verify" : " --insecure";
+
+        if (!string.IsNullOrWhiteSpace(psiphonPath) && File.Exists(psiphonPath))
+            args += " --psiphon-bin " + psiphonPath.AppendQuotes();
+
+        var ipFlag = item.Ipv6Mode switch
+        {
+            "prefer" => " -6",
+            "ipv4" => " -4",
+            _ => ""
+        };
+        var identityConfig = configPath ?? Utils.GetConfigPath("aether-identity.toml");
+        args += $"{ipFlag} --quick-reconnect {listener} 127.0.0.1:{item.Port} --config {identityConfig.AppendQuotes()}";
+        return args;
     }
 
     private static async Task StartAsync(EntryHopItem item, string transport, string? sniOverride = null)
@@ -154,44 +243,8 @@ public static class EntryHopService
             foreach (var helper in Directory.EnumerateFiles(directory, "*", SearchOption.AllDirectories)
                 .Where(path => Path.GetFileName(path) is "aether" or "lyrebird" or "psiphon-tunnel-core")) Utils.SetUnixFileMode(helper);
         if (!File.Exists(binary)) throw new FileNotFoundException(ResUI.DicodeEntryFailed, binary);
-        var listener = item.Kind == "psiphon" ? "--bind" : item.Kind == "aether-tor" ? "--tor-bind" : "--bind";
-        var args = item.Kind == "psiphon" ? "--psiphon-only" : transport switch
-        {
-            "masque-h3" or "masque-h2" => "--masque",
-            "gool-classic" => "--gool-classic",
-            "gool-masque-h3" or "gool-masque-h2" => "--gool",
-            "mim-h3" or "mim-h2" => "--mim",
-            _ => "--wg"
-        };
-        if (item.Kind == "aether-psiphon") { args += " --psiphon"; listener = "--psiphon-bind"; }
-        if (item.Kind == "aether-tor") args += " --tor";
-        if (item.Kind is "psiphon" or "aether-psiphon" && item.PsiphonMode is "direct" or "cdn")
-            args += $" --psiphon-mode {item.PsiphonMode}";
-        if (transport.StartsWith("masque", StringComparison.Ordinal) || transport.Contains("-masque-", StringComparison.Ordinal) || transport.StartsWith("mim-", StringComparison.Ordinal))
-        {
-            var sni = string.IsNullOrWhiteSpace(sniOverride)
-                ? (string.IsNullOrWhiteSpace(item.MasqueSni) ? "chatgpt.com" : item.MasqueSni.Trim())
-                : sniOverride.Trim();
-            args += $" --masque-sni {sni.AppendQuotes()}";
-        }
-        if (item.ScanMode is "fast" or "balanced" or "deep")
-            args += $" --scan {item.ScanMode}";
-        if (item.ObfuscationMode is "noize" or "noize+ech")
-            args += " --noize";
-        if (item.ObfuscationMode is "fragment")
-            args += " --fragment";
-        if (item.ObfuscationMode is "ech" or "noize+ech")
-            args += " --ech --ech-dns udp://1.1.1.1 --ech-domain cloudflare-ech.com";
         var psiphon = Path.Combine(directory, "pt", Utils.GetExeName("psiphon-tunnel-core"));
-        if (File.Exists(psiphon)) args += " --psiphon-bin " + psiphon.AppendQuotes();
-        var ipFlag = item.Ipv6Mode switch
-        {
-            "prefer" => " -6",
-            "ipv4" => " -4",
-            _ => ""
-        };
-        args += $" --turbo{ipFlag} --quick-reconnect";
-        args += $" {listener} 127.0.0.1:{item.Port} --config {Utils.GetConfigPath("aether-identity.json").AppendQuotes()}";
+        var args = BuildAetherArgs(item, transport, sniOverride, psiphon);
         var environment = new Dictionary<string, string> {
             ["AETHER_MASQUE_HTTP2"] = transport.EndsWith("-h2", StringComparison.Ordinal) ? "1" : "0",
             ["HTTP_PROXY"] = "", ["HTTPS_PROXY"] = "", ["ALL_PROXY"] = "",

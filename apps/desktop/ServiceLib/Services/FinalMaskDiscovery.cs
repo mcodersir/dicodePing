@@ -6,7 +6,7 @@ public static class FinalMaskDiscovery
     public static async Task<long> DiscoverAsync(Config config, ProfileItem original, Func<string, Task> progress, CancellationToken token)
     {
         if (original.StreamSecurity != "tls" || AppManager.Instance.GetCoreType(original, original.ConfigType) != ECoreType.Xray || original.ConfigType.IsComplexType())
-            throw new NotSupportedException("FinalMask discovery requires an individual TLS profile using Xray");
+            throw new NotSupportedException(ResUI.DicodeFinalMaskXrayTlsRequired);
         var identity = ConfigHandler.ConnectionIdentity(original);
         var masks = new[] { original.Finalmask ?? "", SniBlockPreset.Fragment,
             SniBlockPreset.Fragment.Replace("[\"6\",\"98\",\"1\"]", "[\"10-30\"]").Replace("[\"0\"]", "[\"1-3\"]") }.Distinct().ToList();

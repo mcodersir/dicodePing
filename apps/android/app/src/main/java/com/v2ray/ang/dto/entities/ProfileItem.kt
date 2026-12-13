@@ -169,6 +169,21 @@ data class ProfileItem(
 
     /** The command line of this profile's core, written by hand in place of the one built from the settings; null follows the settings. */
     var aetherCommand: String? = null,
+
+    /** Aether v2.5.0: NAT64 translation mode (auto|NL|GB|FI|US|spec|off); null leaves the core default. */
+    var aetherNat64: String? = null,
+
+    /** Aether v2.5.0: Handshake-via relay country code or URL; null disables. */
+    var aetherHandshakeVia: String? = null,
+
+    /** Aether v2.5.0: NAT/firewall opener mode (auto|stun|quic-v2|off); null leaves the core default. */
+    var aetherOpener: String? = null,
+
+    /** Aether v2.5.0: Explicit TLS verification override; true emits --tls-verify, false emits --insecure, null leaves default. */
+    var aetherTlsVerify: Boolean? = null,
+
+    /** Aether v2.5.0: Optional base64 ECH config list when aetherEch == true; null/blank uses "auto". */
+    var aetherEchConfig: String? = null,
 ) {
 
     /** Migrate stored Hysteria 2 profiles without changing the historical serialized key. */

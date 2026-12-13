@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="whats_new_5192_feature_aether_250">ارتقای پشتیبانی هستهٔ Aether به نسخهٔ 2.5.0 همراه با NAT64، Opener، Handshake-Via، بررسی TLS و تنظیمات ECH/MASQUE-SNI</string>
+    <string name="whats_new_5192_feature_entry_wizard">افزودن راهنمای گام‌به‌گام سه‌مرحله‌ای تنظیم Entry و WARP با اسکن خودکار و زنجیره‌سازی با روباه</string>
+    <string name="whats_new_5192_feature_real_gps">ارتقای تغییر موقعیت GPS به سرویس پیش‌زمینهٔ پایدار با پشتیبانی از Fused Provider برای عملکرد واقعی در Google Maps</string>
+    <string name="whats_new_5192_feature_split_routing">افزودن دسترسی سریع تفکیک ترافیک برنامه‌ها و سایت‌ها (عبور مستقیم یا پروکسی دائمی)</string>
+    <string name="whats_new_5192_fix_realping_crash">رفع کرش در تست پینگ واقعی هنگام خطاهای JNI و اعمال صف‌بندی ایمن برای کانفیگ‌های Custom</string>
+    <string name="whats_new_5192_fix_split_catalog">به‌روزرسانی کاتالوگ هسته‌ها برای نسخهٔ 5.1.92 جهت شناسایی بی‌خطای هسته‌های داخلی Aether، سایفون، Lyrebird و sing-box</string>
+    <string name="whats_new_5192_fix_fox_chain">رفع مشکل زنجیره‌سازی روباه با EntryHop و WARP در ProxyChain و همهٔ معماری‌ها با استفاده از هسته‌های داخلی</string>
+    <string name="whats_new_5192_fix_aether_cli">اصلاح نرمال‌سازی دستورهای Aether (--version، --noize، --ech، --scan) برای جلوگیری از فلگ‌های نامعتبر</string>
+
+    <string name="entry_wizard_title">راهنمای گام‌به‌گام تنظیم Entry و WARP</string>
+    <string name="entry_wizard_subtitle">مسیر ورودی ضدسانسور را در ۳ مرحلهٔ ساده بسازید و در صورت نیاز زیر روباه زنجیره کنید.</string>
+    <string name="entry_wizard_step1_short">۱. پیش‌فرض</string>
+    <string name="entry_wizard_step2_short">۲. اسکن و تست</string>
+    <string name="entry_wizard_step3_short">۳. اعمال</string>
+    <string name="entry_wizard_step1_title">گام ۱ · انتخاب پروفایل شبکه</string>
+    <string name="entry_wizard_preset_normal">عادی (MASQUE H3)</string>
+    <string name="entry_wizard_preset_strict_iran">ایران سخت‌گیرانه (MASQUE H3+H2)</string>
+    <string name="entry_wizard_preset_gool_nat64">Gool + NAT64</string>
+    <string name="entry_wizard_preset_warp_psiphon">WARP + سایفون</string>
+    <string name="entry_wizard_show_advanced">نمایش گزینه‌های پیشرفته</string>
+    <string name="entry_wizard_hide_advanced">پنهان کردن گزینه‌های پیشرفته</string>
+    <string name="entry_wizard_step2_title">گام ۲ · اسکن و تست نقطهٔ اتصال تمیز</string>
+    <string name="entry_wizard_test_button">اسکن و تست اتصال</string>
+    <string name="entry_wizard_testing">در حال اسکن و تست…</string>
+    <string name="entry_wizard_test_ok">نقطهٔ اتصال آماده (%2$s) · %1$d ms</string>
+    <string name="entry_wizard_test_fail">تست ناموفق بود: %1$s</string>
+    <string name="entry_wizard_step3_title">گام ۳ · اعمال و زنجیره‌سازی اختیاری روباه</string>
+    <string name="entry_wizard_chain_fox_title">زنجیره‌سازی روباه از طریق WARP / EntryHop</string>
+    <string name="entry_wizard_chain_fox_summary">اتصال روباه را روی همهٔ معماری‌ها از طریق هستهٔ داخلی Aether/WARP عبور می‌دهد.</string>
+    <string name="entry_wizard_apply_button">اعمال تنظیمات</string>
+    <string name="entry_wizard_applied_toast">تنظیمات Entry و WARP اعمال شد</string>
+
+    <string name="split_routing_card_title">تفکیک ترافیک برنامه‌ها و سایت‌ها</string>
+    <string name="split_routing_apps_all_summary">همهٔ برنامه‌ها از پروکسی عبور می‌کنند. برای تنظیم عبور مستقیم یا پروکسی دائمی دکمه‌های زیر را بزنید.</string>
+    <string name="split_routing_apps_bypass_summary">عبور مستقیم فعال است: %1$d برنامه بدون پروکسی و بقیه از پروکسی عبور می‌کنند.</string>
+    <string name="split_routing_apps_proxy_summary">پروکسی دائمی برای %1$d برنامهٔ انتخاب‌شده فعال است و بقیه مستقیم متصل می‌شوند.</string>
+    <string name="split_routing_manage_apps">مدیریت برنامه‌ها (Bypass / Proxy)</string>
+    <string name="split_routing_manage_sites">قوانین سایت‌ها و دامنه‌ها</string>
+</resources>

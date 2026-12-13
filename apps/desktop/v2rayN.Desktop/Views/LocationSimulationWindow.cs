@@ -235,6 +235,7 @@ public sealed class LocationSimulationWindow : Window
         RefreshSelection();
 
         var applySpoof = new Button { Name = "applyGpsSpoofingButton", Content = FoxUi.T("اعمال به ماژول جعل GPS", "Apply to GPS spoofing") };
+        var launchMaps = new Button { Name = "launchSpoofedMapsButton", Content = FoxUi.T("باز کردن Google Maps با GPS جعلی", "Launch Browser with Spoofed GPS") };
         var place = new Button { IsEnabled = false, Content = FoxUi.T("آزمایش موقعیت", "Test location") };
         var clear = new Button { IsEnabled = false, Content = FoxUi.T("پاک‌کردن", "Clear") };
         var close = new Button { Name = "closeLocalLocationLab", Content = FoxUi.T("بستن", "Close") };
@@ -253,7 +254,7 @@ public sealed class LocationSimulationWindow : Window
                 },
                 new WrapPanel { ItemSpacing = 6, LineSpacing = 6, Children = { mapToggle, presetToggle, savedToggle } },
                 mapHolder, presetPicker, savedPanel, latitude, longitude, accuracy, favorite, storeStatus,
-                new WrapPanel { ItemSpacing = 6, LineSpacing = 6, Children = { applySpoof, place, clear, close } },
+                new WrapPanel { ItemSpacing = 6, LineSpacing = 6, Children = { applySpoof, launchMaps, place, clear, close } },
                 state, host,
             },
         };
@@ -286,6 +287,34 @@ public sealed class LocationSimulationWindow : Window
             state.Text = FoxUi.T(
                 $"مختصات سفارشی ذخیره و فعال شد: \u2066{point.Latitude:0.####}, {point.Longitude:0.####}\u2069",
                 $"Custom coordinates saved & active: {point.Latitude:0.####}, {point.Longitude:0.####}");
+        };
+        launchMaps.Click += async (_, _) =>
+        {
+            if (AppManager.Instance.Config is not { } cfg) return;
+            launchMaps.IsEnabled = false;
+            try
+            {
+                if (LocationSimulationPage.TryPoint(latitude.Text, longitude.Text, accuracy.Text, out var point) && point is not null)
+                {
+                    cfg.GuiItem.GpsSpoofingEnabled = true;
+                    cfg.GuiItem.GpsSpoofingMode = "custom";
+                    cfg.GuiItem.GpsLatitude = point.Latitude;
+                    cfg.GuiItem.GpsLongitude = point.Longitude;
+                    cfg.GuiItem.GpsAccuracyMeters = point.Accuracy;
+                    cfg.GuiItem.GpsLocationLabel = string.IsNullOrWhiteSpace(selectedLabel)
+                        ? $"{point.Latitude:0.####}, {point.Longitude:0.####}"
+                        : selectedLabel;
+                    await ConfigHandler.SaveConfig(cfg);
+                    DesktopGpsSpoofingService.NotifyUpdated();
+                }
+                var result = await DesktopGpsSpoofingService.LaunchSpoofedMapsBrowserAsync(cfg, "https://www.google.com/maps", _closing.Token);
+                state.Text = result.Success
+                    ? FoxUi.T("Google Maps در مرورگر با GPS جعلی باز شد.", "Launched Google Maps in Chromium with spoofed GPS.")
+                    : (result.ErrorCode == "browser_not_found"
+                        ? FoxUi.T("مرورگر Chrome / Edge / Brave پیدا نشد.", "Chrome, Edge, or Brave browser was not found.")
+                        : FoxUi.T("اجرای مرورگر با خطا روبرو شد.", "Failed to launch browser."));
+            }
+            finally { launchMaps.IsEnabled = true; }
         };
         place.Click += (_, _) =>
         {

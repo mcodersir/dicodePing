@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="whats_new_5192_feature_aether_250">Nâng cấp hỗ trợ lõi Aether lên v2.5.0 với NAT64, Opener, Handshake-Via, xác minh TLS và ECH/MASQUE-SNI</string>
+    <string name="whats_new_5192_feature_entry_wizard">Thêm trình hướng dẫn 3 bước thiết lập Entry &amp; WARP kèm quét điểm đầu và chuỗi hóa Fox</string>
+    <string name="whats_new_5192_feature_real_gps">Nâng cấp giả lập GPS lên Foreground Service vị trí với Fused Provider cho Google Maps</string>
+    <string name="whats_new_5192_feature_split_routing">Thêm thẻ điều khiển nhanh chia tuyến ứng dụng và trang web (bỏ qua hoặc luôn qua proxy)</string>
+    <string name="whats_new_5192_fix_realping_crash">Sửa lỗi sập Real Ping khi gặp lỗi JNI và đồng bộ hàng đợi cho cấu hình Custom</string>
+    <string name="whats_new_5192_fix_split_catalog">Cập nhật danh mục lõi cho phiên bản 5.1.92 giúp nhận diện chính xác các lõi tích hợp</string>
+    <string name="whats_new_5192_fix_fox_chain">Sửa lỗi nối chuỗi Fox + EntryHop / WARP trong ProxyChain trên mọi kiến trúc ABI</string>
+    <string name="whats_new_5192_fix_aether_cli">Sửa chuẩn hóa tham số dòng lệnh Aether (--version, --noize, --ech, --scan)</string>
+
+    <string name="entry_wizard_title">Trình hướng dẫn Entry &amp; WARP</string>
+    <string name="entry_wizard_subtitle">Thiết lập đường hầm chống kiểm duyệt trong 3 bước và tùy chọn nối chuỗi với Fox.</string>
+    <string name="entry_wizard_step1_short">1. Cấu hình</string>
+    <string name="entry_wizard_step2_short">2. Quét &amp; Thử</string>
+    <string name="entry_wizard_step3_short">3. Áp dụng</string>
+    <string name="entry_wizard_step1_title">Bước 1 · Chọn mẫu mạng</string>
+    <string name="entry_wizard_preset_normal">Bình thường (MASQUE H3)</string>
+    <string name="entry_wizard_preset_strict_iran">Hạn chế nghiêm ngặt (MASQUE H3+H2)</string>
+    <string name="entry_wizard_preset_gool_nat64">Gool + NAT64</string>
+    <string name="entry_wizard_preset_warp_psiphon">WARP + Psiphon</string>
+    <string name="entry_wizard_show_advanced">Hiện tham số nâng cao</string>
+    <string name="entry_wizard_hide_advanced">Ẩn tham số nâng cao</string>
+    <string name="entry_wizard_step2_title">Bước 2 · Quét &amp; kiểm tra điểm sạch</string>
+    <string name="entry_wizard_test_button">Quét &amp; Kiểm tra</string>
+    <string name="entry_wizard_testing">Đang quét &amp; kiểm tra…</string>
+    <string name="entry_wizard_test_ok">Điểm sẵn sàng (%2$s) · %1$d ms</string>
+    <string name="entry_wizard_test_fail">Kiểm tra thất bại: %1$s</string>
+    <string name="entry_wizard_step3_title">Bước 3 · Áp dụng &amp; nối chuỗi Fox</string>
+    <string name="entry_wizard_chain_fox_title">Nối chuỗi Fox qua WARP / EntryHop</string>
+    <string name="entry_wizard_chain_fox_summary">Định tuyến Fox qua lõi Aether/WARP tích hợp trên mọi kiến trúc ABI.</string>
+    <string name="entry_wizard_apply_button">Áp dụng cấu hình</string>
+    <string name="entry_wizard_applied_toast">Đã áp dụng cấu hình Entry &amp; WARP</string>
+
+    <string name="split_routing_card_title">Chia tuyến Ứng dụng &amp; Trang web</string>
+    <string name="split_routing_apps_all_summary">Tất cả ứng dụng hiện đi qua proxy. Nhấn bên dưới để đặt quy tắc bỏ qua hoặc luôn qua proxy.</string>
+    <string name="split_routing_apps_bypass_summary">Đang bỏ qua %1$d ứng dụng đã chọn; các ứng dụng còn lại đi qua proxy.</string>
+    <string name="split_routing_apps_proxy_summary">Luôn dùng proxy cho %1$d ứng dụng đã chọn; các ứng dụng còn lại đi trực tiếp.</string>
+    <string name="split_routing_manage_apps">Quy tắc Ứng dụng</string>
+    <string name="split_routing_manage_sites">Quy tắc Trang web &amp; Tên miền</string>
+</resources>

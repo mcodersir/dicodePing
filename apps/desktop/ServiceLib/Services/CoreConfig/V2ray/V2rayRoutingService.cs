@@ -21,12 +21,14 @@ public partial class CoreConfigV2rayService
                 {
                     _coreConfig.routing.rules.Add(new()
                     {
+                        inboundTag = ["tun"],
                         port = "53",
                         process = lstDirectExe,
                         outboundTag = Global.DnsOutboundTag,
                     });
                     _coreConfig.routing.rules.Add(new()
                     {
+                        inboundTag = ["tun"],
                         process = lstDirectExe,
                         outboundTag = Global.DirectTag,
                     });
@@ -166,17 +168,45 @@ public partial class CoreConfigV2rayService
                             outboundTag = Global.BlockTag,
                         });
                     }
+                    if (!_coreConfig.routing.rules.Any(rule =>
+                        rule.outboundTag == Global.BlockTag && rule.ip?.Contains("224.0.0.0/3") == true))
+                    {
+                        _coreConfig.routing.rules.Insert(0, new RulesItem4Ray
+                        {
+                            type = "field",
+                            ip = ["224.0.0.0/3", "239.255.255.250", "ff00::/8"],
+                            outboundTag = Global.BlockTag,
+                        });
+                    }
+                    if (!_coreConfig.routing.rules.Any(rule =>
+                        rule.outboundTag == Global.BlockTag && rule.network == "udp" && rule.port == "1900"))
+                    {
+                        _coreConfig.routing.rules.Insert(0, new RulesItem4Ray
+                        {
+                            type = "field",
+                            network = "udp",
+                            port = "1900",
+                            outboundTag = Global.BlockTag,
+                        });
+                    }
                 }
                 AddDomainFilterRules();
-                var processDirect = (JsonUtils.Deserialize<List<RulesItem>>(context.RoutingItem?.RuleSet ?? "[]") ?? [])
-                    .Where(x => x.Enabled && x.OutboundTag == Global.DirectTag && x.Process?.Count > 0)
-                    .Select(x => {
-                        var rule = JsonUtils.Deserialize<RulesItem4Ray>(JsonUtils.Serialize(x));
-                        rule.type = "field"; rule.domain = null; rule.ip = null;
-                        rule.process = ProcessRoutingPolicy.Normalize(x.Process!);
-                        return rule;
-                    }).ToList();
-                _coreConfig.routing.rules.InsertRange(0, processDirect);
+                if (context.IsTunEnabled)
+                {
+                    var processDirect = (JsonUtils.Deserialize<List<RulesItem>>(context.RoutingItem?.RuleSet ?? "[]") ?? [])
+                        .Where(x => x.Enabled && x.OutboundTag == Global.DirectTag && x.Process?.Count > 0)
+                        .Select(x => {
+                            var rule = JsonUtils.Deserialize<RulesItem4Ray>(JsonUtils.Serialize(x));
+                            rule.type = "field"; rule.domain = null; rule.ip = null;
+                            rule.process = ProcessRoutingPolicy.Normalize(x.Process!);
+                            if (rule.inboundTag is not { Count: > 0 }) rule.inboundTag = ["tun"];
+                            return rule;
+                        })
+                        .Where(r => r.process is { Count: > 0 })
+                        .ToList();
+                    if (processDirect.Count > 0)
+                        _coreConfig.routing.rules.InsertRange(0, processDirect);
+                }
                 var balancerTagList = _coreConfig.routing.balancers
                     ?.Select(p => p.tag)
                     .ToList() ?? [];
@@ -313,11 +343,15 @@ public partial class CoreConfigV2rayService
             }
             if (userRule.process?.Count > 0)
             {
-                var it = JsonUtils.DeepCopy(userRule);
-                it.domain = null;
-                it.ip = null;
-                it.type = "field";
-                _coreConfig.routing.rules.Add(it);
+                if (context.IsTunEnabled)
+                {
+                    var it = JsonUtils.DeepCopy(userRule);
+                    it.domain = null;
+                    it.ip = null;
+                    it.type = "field";
+                    if (it.inboundTag is not { Count: > 0 }) it.inboundTag = ["tun"];
+                    _coreConfig.routing.rules.Add(it);
+                }
                 hasDomainIp = true;
             }
             if (!hasDomainIp)

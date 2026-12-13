@@ -198,6 +198,15 @@ public partial class ThemeSettingViewModel : MyReactiveObject
         SetBrush(app, "DicodeActionBackground", dark ? "#B7B7B7" : "#4D4D4D");
         SetBrush(app, "DicodeActionForeground", dark ? "#1A1A1A" : "#F4F4F4");
         SetBrush(app, "DicodeMenuSurface", neutral ? (dark ? "#EC303030" : "#F2F1F1F1") : Tint(palette.Item3, "F2"));
+        var notificationSurface = themeName switch
+        {
+            nameof(ETheme.Desert) => "#FCF6F1E8",
+            nameof(ETheme.Aquatic) => "#F71B3035",
+            nameof(ETheme.Dusk) => "#F72C2436",
+            nameof(ETheme.NightSky) => "#F71E283C",
+            _ => dark ? "#F71E2430" : "#FCFFFFFF",
+        };
+        SetBrush(app, "DicodeNotificationSurface", notificationSurface);
         app.Resources["DicodeSelectionSurface"] = app.Resources["DicodeMenuSurface"];
         SetBrush(app, "DicodeSwitchTrack", dark ? "#424242" : "#DADADA");
         SetBrush(app, "DicodeSwitchActive", dark ? "#BFBFBF" : "#515151");

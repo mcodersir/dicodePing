@@ -482,8 +482,10 @@ public sealed class CoreStoreUpdateService
             try
             {
                 var stepBase = i * 50d;
-                var stepProgress = new Progress<CoreStoreProgress>(p =>
-                    progress?.Report(new(stepBase + p.Percent * 0.5, p.Verifying, $"{asset.FileName} · {p.Detail}")));
+                IProgress<CoreStoreProgress>? stepProgress = progress is null
+                    ? null
+                    : new InlineProgress<CoreStoreProgress>(p =>
+                        progress.Report(new(stepBase + p.Percent * 0.5, p.Verifying, $"{asset.FileName} · {p.Detail}")));
                 await DownloadAndVerifyFileAsync(http, asset.DownloadUrl, tempPath, asset.ExpectedSha256, asset.ExpectedSize, stepProgress, ct).ConfigureAwait(false);
                 var target = Utils.GetBinPath(asset.FileName);
                 File.Move(tempPath, target, overwrite: true);
@@ -1271,5 +1273,10 @@ public sealed class CoreStoreUpdateService
     private static void TryDeleteDirectory(string path)
     {
         try { if (Directory.Exists(path)) Directory.Delete(path, true); } catch { }
+    }
+
+    private sealed class InlineProgress<T>(Action<T> handler) : IProgress<T>
+    {
+        public void Report(T value) => handler(value);
     }
 }

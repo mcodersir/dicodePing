@@ -2609,4 +2609,5 @@ https://t.me/dicodeping</value>
   <data name="DicodeAppearanceSaveFailed" xml:space="preserve">
     <value>Не удалось сохранить стиль интерфейса.</value>
   </data>
+  <data name="DicodeFinalMaskXrayTlsRequired" xml:space="preserve"><value>Для обнаружения FinalMask требуется отдельный TLS-профиль на базе Xray.</value></data>
 </root>

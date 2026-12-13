@@ -1,7 +1,13 @@
 package com.v2ray.ang.ui.settings
 
+import android.Manifest
 import android.content.Intent
+import android.content.pm.PackageManager
+import android.os.Build
 import android.provider.Settings
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.content.ContextCompat
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -86,6 +92,32 @@ internal fun MockLocationPreference(icon: Painter? = null, summary: String? = nu
     var pointsRevision by remember { mutableIntStateOf(0) }
     var writeFailed by remember { mutableStateOf(false) }
     var mockAppSelected by remember { mutableStateOf(MockGpsController.isMockAppSelected(context)) }
+    var locationGranted by remember {
+        mutableStateOf(
+            Build.VERSION.SDK_INT < Build.VERSION_CODES.UPSIDE_DOWN_CAKE ||
+                ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED ||
+                ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
+        )
+    }
+    var pendingStartAfterPermission by remember { mutableStateOf(false) }
+    val locationPermissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestMultiplePermissions()
+    ) { grants ->
+        locationGranted = grants[Manifest.permission.ACCESS_FINE_LOCATION] == true ||
+            grants[Manifest.permission.ACCESS_COARSE_LOCATION] == true
+        if (locationGranted && pendingStartAfterPermission) {
+            pendingStartAfterPermission = false
+            if (selectedMode == MockGpsMode.EXIT_IP) {
+                MockGpsController.startExitIpSync(context)
+            } else {
+                MockGpsPoint.parse(latitude, longitude)?.let { point ->
+                    MockGpsController.startCustom(context, point, selectedLabel)
+                }
+            }
+        } else {
+            pendingStartAfterPermission = false
+        }
+    }
     val store = remember(context.applicationContext) { GpsLabStore(context.applicationContext) }
     val storageLock = remember { Mutex() }
     val scope = rememberCoroutineScope()
@@ -346,16 +378,33 @@ internal fun MockLocationPreference(icon: Painter? = null, summary: String? = nu
             TextButton(onClick = {
                 if (liveState.enabled) {
                     MockGpsController.stop(context)
-                } else if (selectedMode == MockGpsMode.EXIT_IP) {
-                    MockGpsController.startExitIpSync(context)
                 } else {
-                    val point = MockGpsPoint.parse(latitude, longitude)
-                    invalid = point == null
-                    unavailableSettings = false
-                    if (point != null) {
-                        MockGpsController.startCustom(context, point, selectedLabel)
-                        points?.recordSuccessfulTest(point)
-                        savePoints()
+                    mockAppSelected = MockGpsController.isMockAppSelected(context)
+                    if (!mockAppSelected) {
+                        MockGpsController.startCustom(context, MockGpsPoint.parse(latitude, longitude) ?: MockGpsPoint.create(35.6892, 51.3890)!!, selectedLabel)
+                        return@TextButton
+                    }
+                    if (!locationGranted && Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+                        pendingStartAfterPermission = true
+                        locationPermissionLauncher.launch(
+                            arrayOf(
+                                Manifest.permission.ACCESS_FINE_LOCATION,
+                                Manifest.permission.ACCESS_COARSE_LOCATION,
+                            )
+                        )
+                        return@TextButton
+                    }
+                    if (selectedMode == MockGpsMode.EXIT_IP) {
+                        MockGpsController.startExitIpSync(context)
+                    } else {
+                        val point = MockGpsPoint.parse(latitude, longitude)
+                        invalid = point == null
+                        unavailableSettings = false
+                        if (point != null) {
+                            MockGpsController.startCustom(context, point, selectedLabel)
+                            points?.recordSuccessfulTest(point)
+                            savePoints()
+                        }
                     }
                 }
             }) {

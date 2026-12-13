@@ -4,6 +4,7 @@ namespace ServiceLib.Tests;
 public class DesktopUpdateUrlTests
 {
     [Theory]
+    [InlineData("5.1.92")]
     [InlineData("5.1.91")]
     [InlineData("5.1.9")]
     [InlineData("5.0.0")]
@@ -35,8 +36,9 @@ public class DesktopUpdateUrlTests
             string.Format(usque.DownloadUrlWin32!, "v4.2.1", "4.2.1"));
 
         var aether = CoreInfoManager.Instance.GetCoreInfo(ECoreType.aether)!;
-        Assert.Equal("2.4.0", aether.PinnedVersion);
-        Assert.Equal("https://github.com/CluvexStudio/Aether/releases/download/v2.4.0/aether-windows-x86_64.zip",
-            string.Format(aether.DownloadUrlWin64!, "v2.4.0"));
+        Assert.Equal("2.5.0", aether.PinnedVersion);
+        Assert.Equal("--version", aether.VersionArg);
+        Assert.Equal("https://github.com/CluvexStudio/Aether/releases/download/v2.5.0/aether-windows-x86_64.zip",
+            string.Format(aether.DownloadUrlWin64!, "v2.5.0"));
     }
 }

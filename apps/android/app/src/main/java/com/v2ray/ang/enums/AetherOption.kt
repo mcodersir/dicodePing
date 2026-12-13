@@ -54,7 +54,12 @@ enum class AetherScanMode(val type: String) {
         /** The name the verified mode had before aether 2.1; profiles, links and configurations from then still carry it. */
         const val STEALTH = "stealth"
 
-        fun fromString(type: String?) = entries.find { it.type == type } ?: if (type == STEALTH) VERIFIED else BALANCED
+        fun fromString(type: String?) = entries.find { it.type == type } ?: when (type?.trim()?.lowercase(Locale.ROOT)) {
+            STEALTH -> VERIFIED
+            "fast" -> TURBO
+            "deep" -> THOROUGH
+            else -> BALANCED
+        }
     }
 }
 
@@ -290,5 +295,38 @@ enum class AetherFingerprint(val type: String, val ciphers: String, val grease: 
 
     companion object {
         fun fromString(type: String?) = entries.find { it.type == type } ?: CHROME
+    }
+}
+
+/** Aether v2.5.0 NAT64 translation modes for --nat64 / AETHER_NAT64. */
+enum class AetherNat64(val type: String) {
+    AUTO("auto"),
+    NL("NL"),
+    GB("GB"),
+    FI("FI"),
+    US("US"),
+    SPEC("spec"),
+    OFF("off");
+
+    companion object {
+        fun fromString(value: String?): AetherNat64? {
+            val trimmed = value?.trim()?.takeIf { it.isNotEmpty() } ?: return null
+            return entries.find { it.type.equals(trimmed, ignoreCase = true) }
+        }
+    }
+}
+
+/** Aether v2.5.0 opener modes for --opener / AETHER_OPENER. */
+enum class AetherOpener(val type: String) {
+    AUTO("auto"),
+    STUN("stun"),
+    QUIC_V2("quic-v2"),
+    OFF("off");
+
+    companion object {
+        fun fromString(value: String?): AetherOpener? {
+            val trimmed = value?.trim()?.takeIf { it.isNotEmpty() } ?: return null
+            return entries.find { it.type.equals(trimmed, ignoreCase = true) }
+        }
     }
 }

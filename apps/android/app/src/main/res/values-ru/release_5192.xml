@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="whats_new_5192_feature_aether_250">Обновлена поддержка ядра Aether до v2.5.0: NAT64, Opener, Handshake-Via, проверка TLS и ECH/MASQUE-SNI</string>
+    <string name="whats_new_5192_feature_entry_wizard">Добавлен пошаговый мастер настройки Entry и WARP со сканированием и цепочкой с Fox</string>
+    <string name="whats_new_5192_feature_real_gps">Подмена GPS перенесена в Foreground Service с поддержкой Fused Provider для Google Maps</string>
+    <string name="whats_new_5192_feature_split_routing">Добавлена быстрая карточка раздельного туннелирования приложений и сайтов</string>
+    <string name="whats_new_5192_fix_realping_crash">Исправлены вылеты Real Ping при ошибках JNI и добавлена сериализация для Custom-профилей</string>
+    <string name="whats_new_5192_fix_split_catalog">Обновлён каталог модулей для версии 5.1.92 для корректного определения встроенных ядер</string>
+    <string name="whats_new_5192_fix_fox_chain">Исправлена цепочка Fox + EntryHop / WARP в ProxyChain и на всех архитектурах через встроенный WARP</string>
+    <string name="whats_new_5192_fix_aether_cli">Исправлена нормализация аргументов Aether (--version, --noize, --ech, --scan)</string>
+
+    <string name="entry_wizard_title">Мастер настройки Entry и WARP</string>
+    <string name="entry_wizard_subtitle">Настройте входной туннель за 3 шага и при необходимости подключите его перед Fox.</string>
+    <string name="entry_wizard_step1_short">1. Профиль</string>
+    <string name="entry_wizard_step2_short">2. Сканирование</string>
+    <string name="entry_wizard_step3_short">3. Применить</string>
+    <string name="entry_wizard_step1_title">Шаг 1 · Выберите профиль сети</string>
+    <string name="entry_wizard_preset_normal">Обычный (MASQUE H3)</string>
+    <string name="entry_wizard_preset_strict_iran">Строгий режим (MASQUE H3+H2)</string>
+    <string name="entry_wizard_preset_gool_nat64">Gool + NAT64</string>
+    <string name="entry_wizard_preset_warp_psiphon">WARP + Psiphon</string>
+    <string name="entry_wizard_show_advanced">Показать расширенные параметры</string>
+    <string name="entry_wizard_hide_advanced">Скрыть расширенные параметры</string>
+    <string name="entry_wizard_step2_title">Шаг 2 · Сканирование и проверка</string>
+    <string name="entry_wizard_test_button">Сканировать и проверить</string>
+    <string name="entry_wizard_testing">Сканирование и проверка…</string>
+    <string name="entry_wizard_test_ok">Узел готов (%2$s) · %1$d мс</string>
+    <string name="entry_wizard_test_fail">Ошибка проверки: %1$s</string>
+    <string name="entry_wizard_step3_title">Шаг 3 · Применение и цепочка с Fox</string>
+    <string name="entry_wizard_chain_fox_title">Запускать Fox через WARP / EntryHop</string>
+    <string name="entry_wizard_chain_fox_summary">Маршрутизирует трафик Fox через встроенное ядро Aether/WARP на всех ABI.</string>
+    <string name="entry_wizard_apply_button">Применить настройки</string>
+    <string name="entry_wizard_applied_toast">Настройки Entry и WARP применены</string>
+
+    <string name="split_routing_card_title">Раздельное туннелирование</string>
+    <string name="split_routing_apps_all_summary">Все приложения идут через прокси. Настройте исключения для приложений и сайтов ниже.</string>
+    <string name="split_routing_apps_bypass_summary">Обход для %1$d выбранных приложений; остальные идут через прокси.</string>
+    <string name="split_routing_apps_proxy_summary">Прокси только для %1$d выбранных приложений; остальные идут напрямую.</string>
+    <string name="split_routing_manage_apps">Приложения (Обход / Прокси)</string>
+    <string name="split_routing_manage_sites">Правила сайтов и доменов</string>
+</resources>

@@ -12,7 +12,7 @@ public class Release420RegressionTests
     [InlineData(ECoreType.sing_box, "sing-box version 1.14.9\nEnvironment: go1.25.0", "1.14.9")]
     [InlineData(ECoreType.Xray, "Xray 26.12.8 (Xray, Penetrates Everything.)", "26.12.8")]
     [InlineData(ECoreType.usque, "usque version v4.2.1", "4.2.1")]
-    [InlineData(ECoreType.aether, "aether v2.4.0", "2.4.0")]
+    [InlineData(ECoreType.aether, "aether v2.5.0", "2.5.0")]
     public void RuntimeVersionUsesCoreVersionRatherThanCompilerVersion(ECoreType core, string output, string expected)
     {
         Assert.Equal(new SemanticVersion(expected), CoreRuntimeVersion.Parse(core, output));

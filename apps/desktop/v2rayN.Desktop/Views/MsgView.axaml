@@ -50,8 +50,9 @@
                         Text="{DynamicResource DicodeLoc.TbAutoRefresh}" />
                     <ToggleSwitch
                         x:Name="togAutoRefresh"
-                        IsChecked="True"
-                        Theme="{DynamicResource SimpleToggleSwitch}" />
+                        MinHeight="34"
+                        VerticalAlignment="Center"
+                        IsChecked="True" />
                 </StackPanel>
                 <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
                     <TextBlock
@@ -59,8 +60,9 @@
                         Text="{DynamicResource DicodeLoc.TbAutoScrollToEnd}" />
                     <ToggleSwitch
                         x:Name="togScrollToEnd"
-                        IsChecked="True"
-                        Theme="{DynamicResource SimpleToggleSwitch}" />
+                        MinHeight="34"
+                        VerticalAlignment="Center"
+                        IsChecked="True" />
                 </StackPanel>
             </WrapPanel>
         </Border>

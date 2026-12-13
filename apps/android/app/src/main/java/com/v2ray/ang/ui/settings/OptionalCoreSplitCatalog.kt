@@ -25,8 +25,11 @@ internal object OptionalCoreSplitCatalogReader {
     private val record = setOf("core", "abi", "minSdk", "splitName", "bytes", "sha256", "asset")
     private val versionPattern = Regex("""[0-9]+\.[0-9]+\.[0-9]+""")
     private val shaPattern = Regex("[0-9a-f]{64}")
-    private val nativeFiles = listOf("libaether.so", "libpsiphon-tunnel-core.so", "liblyrebird.so")
+    private val nativeFiles = listOf("libaether.so", "libpsiphon-tunnel-core.so", "liblyrebird.so", "libsingbox.so")
     private val localCoreFiles = listOf("libaether.so", "libusque.so")
+
+    private fun isBundledBinary(nativeDir: String, name: String): Boolean =
+        File(nativeDir, name).let { it.isFile && (it.canExecute() || it.length() > 0L) }
 
     @Suppress("DEPRECATION")
     fun choose(context: Context): OptionalCoreChoice {
@@ -45,9 +48,9 @@ internal object OptionalCoreSplitCatalogReader {
             return incompatible
         }
         // Re-query installer-owned metadata, not ApplicationInfo cached before a split update.
-        val nativeDir = app.applicationInfo?.nativeLibraryDir ?: return incompatible
-        if (nativeFiles.all { name -> File(nativeDir, name).let { it.isFile && it.canExecute() } } ||
-            localCoreFiles.any { name -> File(nativeDir, name).let { it.isFile && it.canExecute() } })
+        val nativeDir = app.applicationInfo?.nativeLibraryDir ?: context.applicationInfo?.nativeLibraryDir ?: return incompatible
+        if (nativeFiles.all { name -> isBundledBinary(nativeDir, name) } ||
+            localCoreFiles.any { name -> isBundledBinary(nativeDir, name) })
             return OptionalCoreChoice(OptionalCoreOffer.INSTALLED)
         val abi = listOf("libdicodefox.so", "libsingbox.so", "libgojni.so", "libaether.so", "libusque.so")
             .firstNotNullOfOrNull { elfName ->
@@ -105,12 +108,13 @@ internal object OptionalCoreSplitCatalogReader {
         val code = json.longExact("versionCode")
         require(code in 1..Int.MAX_VALUE)
         val tag = json.textExact("releaseTag")
+        val stable5192 = version == "5.1.92" && code == 55_109_200L && tag == "v5.1.92"
         val stable5191 = version == "5.1.91" && code == 55_109_100L && tag == "v5.1.91"
         val stable519 = version == "5.1.9" && code == 55_100_900L && tag == "v5.1.9"
         val stable515 = version == "5.1.5" && code == 55_100_500L && tag == "v5.1.5"
         val stable514 = version == "5.1.4" && code == 55_100_400L && tag == "v5.1.4"
         val matchingRc = Regex("v" + Regex.escape(version) + """-rc\.[1-9][0-9]{0,5}""").matches(tag)
-        require(stable5191 || stable519 || stable515 || stable514 || matchingRc)
+        require(stable5192 || stable5191 || stable519 || stable515 || stable514 || matchingRc)
         val entries = json.getJSONArray("cores")
         require(entries.length() in 1..OptionalCoreSplit.AETHER.supportedAbis.size)
         val seen = mutableSetOf<String>()
@@ -125,7 +129,11 @@ internal object OptionalCoreSplitCatalogReader {
             val minSdk = minSdkLong.toInt()
             require(item.textExact("core") == core.name && item.textExact("splitName") == core.splitName)
             val asset = item.textExact("asset")
-            require(asset == "DicodePing-${version}-android-aether-${abi}.apk")
+            require(
+                asset == "DicodePing-${version}-android-aether-${abi}.apk" ||
+                    asset == "DicodePing-${version}-android9-aether-${abi}.apk" ||
+                    asset == "DicodePing-${version}-android9-optimized-aether-${abi}.apk"
+            )
             val digest = item.textExact("sha256")
             require(shaPattern.matches(digest))
             val pin = OptionalSplitPin(core, abi, minSdk, app, code, item.longExact("bytes"),

@@ -2456,4 +2456,5 @@ https://t.me/dicodeping</value>
   <data name="DicodeStyleClassic" xml:space="preserve"><value>Classic</value></data>
   <data name="DicodeStyleGlass" xml:space="preserve"><value>Liquid Glass (beta)</value></data>
   <data name="DicodeAppearanceSaveFailed" xml:space="preserve"><value>Could not save the interface style.</value></data>
+  <data name="DicodeFinalMaskXrayTlsRequired" xml:space="preserve"><value>FinalMask discovery requires an individual TLS profile using Xray.</value></data>
 </root>

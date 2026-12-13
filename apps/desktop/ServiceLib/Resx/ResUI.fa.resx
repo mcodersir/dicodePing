@@ -803,7 +803,7 @@
     <value>پشتیبانی از DnsObject. برای مشاهده مستندات کلیک کنید</value>
   </data>
   <data name="SubUrlTips" xml:space="preserve">
-    <value>گروه لطفا اینجا را خالی بگذارید</value>
+    <value>برای گروه دستی این بخش را خالی بگذارید</value>
   </data>
   <data name="TipChangeRouting" xml:space="preserve">
     <value>تنظیمات مسیریابی تغییر کرده است</value>
@@ -2456,4 +2456,5 @@ https://t.me/dicodeping‏</value>
   <data name="DicodeStyleClassic" xml:space="preserve"><value>کلاسیک</value></data>
   <data name="DicodeStyleGlass" xml:space="preserve"><value>شیشهٔ مایع (بتا)</value></data>
   <data name="DicodeAppearanceSaveFailed" xml:space="preserve"><value>ذخیرهٔ سبک رابط کاربری انجام نشد.</value></data>
+  <data name="DicodeFinalMaskXrayTlsRequired" xml:space="preserve"><value>کشف FinalMask نیازمند یک پروفایل تکی TLS با هستهٔ Xray است.</value></data>
 </root>

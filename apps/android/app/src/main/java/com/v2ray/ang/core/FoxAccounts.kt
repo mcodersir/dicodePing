@@ -195,6 +195,7 @@ internal object FoxAccounts {
 internal class FoxProcess(
     context: Context,
     private val automaticWarpOwner: FoxAutomaticWarpOwner? = null,
+    private val upstreamSocksPort: Int? = null,
 ) : AutoCloseable {
     private val appContext = context.applicationContext
     @Volatile private var process: Process? = null
@@ -209,6 +210,17 @@ internal class FoxProcess(
         check(executable.isFile && executable.canExecute()) { "Fox helper is missing; install the full DicodePing APK" }
         val command = ProcessBuilder(executable.absolutePath).directory(appContext.cacheDir)
         listOf("HTTP_PROXY", "HTTPS_PROXY", "ALL_PROXY", "http_proxy", "https_proxy", "all_proxy").forEach { command.environment().remove(it) }
+        val upstreamPort = upstreamSocksPort?.takeIf { it in 1..65535 }
+        if (upstreamPort != null) {
+            val upstreamUri = "socks5://127.0.0.1:$upstreamPort"
+            command.environment()["ALL_PROXY"] = upstreamUri
+            command.environment()["all_proxy"] = upstreamUri
+            command.environment()["HTTPS_PROXY"] = upstreamUri
+            command.environment()["https_proxy"] = upstreamUri
+            command.environment()["HTTP_PROXY"] = upstreamUri
+            command.environment()["http_proxy"] = upstreamUri
+            request.put("upstream_proxy", upstreamUri)
+        }
         check(!stopped) { "Fox start cancelled" }
         operation = request.optString("operation")
         val child = command.start(); process = child
@@ -256,11 +268,12 @@ internal class FoxProcess(
     }
     fun execute(request: JSONObject): JSONObject = launch(request).use { response(it) }
     fun startSignInProxy(): String = response(launch(JSONObject().put("operation", "signin_proxy"))).getString("listen")
-    fun start(id: String, country: String, port: Int, onExit: (() -> Unit)? = null): Int {
+    fun start(id: String, country: String, port: Int, fixedListenPort: Boolean = false, onExit: (() -> Unit)? = null): Int {
         val account = FoxAccounts.get(appContext, id)
         // The child keeps the OS-assigned socket open. Probing a free port and
         // closing it before launch has a race with other apps and test workers.
-        val request = JSONObject().put("operation", "serve").put("state", account.state).put("country", country).put("listen", "127.0.0.1:0")
+        val listenAddress = if (fixedListenPort && port in 1..65535) "127.0.0.1:$port" else "127.0.0.1:0"
+        val request = JSONObject().put("operation", "serve").put("state", account.state).put("country", country).put("listen", listenAddress)
         if (automaticWarpOwner != null) request.put("automatic_warp", true)
         val reader = launch(request)
         return try {
@@ -285,7 +298,12 @@ internal class FoxProcess(
             if (input.readUnsignedByte() != 5 || input.readUnsignedByte() != 0) throw FoxError("helper", "Fox SOCKS handshake failed")
         }
         FoxAccounts.updateQuota(appContext, id)
-        entryRoute = if (automaticWarpOwner != null && !stopped) result.optString("entry_route") else null
+        entryRoute = when {
+            stopped -> null
+            automaticWarpOwner != null -> result.optString("entry_route")
+            upstreamSocksPort != null && upstreamSocksPort in 1..65535 -> "fox-via-warp"
+            else -> null
+        }
         thread(isDaemon = true, name = "FoxSessionEvents") {
             try {
                 drainFoxSessionEvents(reader, isStopped = { stopped }, onRejected = {

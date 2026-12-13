@@ -2606,4 +2606,5 @@ https://t.me/dicodeping</value>
   <data name="DicodeAppearanceSaveFailed" xml:space="preserve">
     <value>无法保存界面风格。</value>
   </data>
+  <data name="DicodeFinalMaskXrayTlsRequired" xml:space="preserve"><value>FinalMask 探测需要使用 Xray 的单个 TLS 配置。</value></data>
 </root>

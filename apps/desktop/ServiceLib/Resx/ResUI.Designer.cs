@@ -6809,6 +6809,7 @@ namespace ServiceLib.Resx {
         public static string DicodeStyleClassic => ResourceManager.GetString("DicodeStyleClassic", resourceCulture) ?? "Classic";
         public static string DicodeStyleGlass => ResourceManager.GetString("DicodeStyleGlass", resourceCulture) ?? "Liquid Glass (beta)";
         public static string DicodeAppearanceSaveFailed => ResourceManager.GetString("DicodeAppearanceSaveFailed", resourceCulture) ?? "Could not save the interface style.";
+        public static string DicodeFinalMaskXrayTlsRequired => ResourceManager.GetString("DicodeFinalMaskXrayTlsRequired", resourceCulture) ?? "FinalMask discovery requires an individual TLS profile using Xray.";
 
 }
 }

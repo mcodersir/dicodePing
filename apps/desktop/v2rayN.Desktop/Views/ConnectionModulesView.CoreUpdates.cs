@@ -221,17 +221,22 @@ internal sealed partial class ConnectionModulesView
 
         item.State = CoreStoreState.Downloading;
         item.ProgressPercent = 0;
+        item.StatusNote = null;
+        row.Progress.Value = 0;
         row.Progress.IsVisible = true;
         row.ProgressLabel.IsVisible = true;
         row.ProgressLabel.Text = FoxUi.T("در حال آماده‌سازی دانلود…", "Preparing download…");
         RenderStoreRow(item, row);
 
+        var active = 1;
         try
         {
             await _coreStore.InstallOrUpdateAsync(item, _config, new Progress<CoreStoreProgress>(p =>
             {
+                if (Volatile.Read(ref active) == 0) return;
                 Avalonia.Threading.Dispatcher.UIThread.Post(() =>
                 {
+                    if (Volatile.Read(ref active) == 0) return;
                     item.State = p.Verifying ? CoreStoreState.Verifying : CoreStoreState.Downloading;
                     item.ProgressPercent = p.Percent;
                     row.Progress.IsVisible = true;
@@ -244,17 +249,25 @@ internal sealed partial class ConnectionModulesView
                 });
             }), CancellationToken.None);
 
+            Interlocked.Exchange(ref active, 0);
+            item.State = CoreStoreState.UpToDate;
+            item.ProgressPercent = 0;
             row.Progress.IsVisible = false;
+            row.Progress.Value = 0;
             row.ProgressLabel.IsVisible = false;
+            row.ProgressLabel.Text = string.Empty;
             item.StatusNote = string.IsNullOrWhiteSpace(item.ExpectedSha256)
                 ? FoxUi.T("نصب و راستی‌آزمایی ساختار فایل با موفقیت انجام شد.", "Installed and verified archive integrity.")
                 : FoxUi.T("نصب و تأیید SHA-256 با موفقیت انجام شد.", "Installed and verified via SHA-256.");
         }
         catch (Exception ex)
         {
+            Interlocked.Exchange(ref active, 0);
             Logging.SaveLog($"CoreStore install failed ({item.Id})", ex);
             item.State = CoreStoreState.Error;
+            item.ProgressPercent = 0;
             row.Progress.IsVisible = false;
+            row.Progress.Value = 0;
             row.ProgressLabel.IsVisible = true;
             row.ProgressLabel.Text = string.IsNullOrWhiteSpace(ex.Message)
                 ? FoxUi.T("دریافت یا راستی‌آزمایی انجام نشد.", "Download or verification failed.")
@@ -308,6 +321,21 @@ internal sealed partial class ConnectionModulesView
             CoreStoreState.Error => FoxUi.T("خطا در نصب", "Install failed"),
             _ => "",
         };
+
+        if (item.State is CoreStoreState.UpToDate or CoreStoreState.UpdateAvailable or CoreStoreState.NotInstalled or CoreStoreState.Checking)
+        {
+            row.Progress.IsVisible = false;
+            row.Progress.Value = 0;
+            row.ProgressLabel.IsVisible = false;
+            row.ProgressLabel.Text = string.Empty;
+        }
+        else if (item.State == CoreStoreState.Error)
+        {
+            row.Progress.IsVisible = false;
+            row.Progress.Value = 0;
+            row.ProgressLabel.IsVisible = !string.IsNullOrWhiteSpace(item.StatusNote);
+            row.ProgressLabel.Text = item.StatusNote ?? string.Empty;
+        }
 
         row.ActionButton.IsEnabled = !_storeBusy && item.State is not (CoreStoreState.Downloading or CoreStoreState.Verifying or CoreStoreState.Checking);
         row.ActionButton.Content = item.State switch

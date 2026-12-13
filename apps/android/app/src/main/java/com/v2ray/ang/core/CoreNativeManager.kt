@@ -5,6 +5,7 @@ import com.v2ray.ang.AppConfig
 import com.v2ray.ang.util.LogUtil
 import com.v2ray.ang.util.Utils
 import go.Seq
+import kotlinx.coroutines.CancellationException
 import libv2ray.CoreCallbackHandler
 import libv2ray.CoreController
 import libv2ray.Libv2ray
@@ -34,10 +35,10 @@ object CoreNativeManager {
                 val deviceId = Utils.getDeviceIdForXUDPBaseKey()
                 Libv2ray.initCoreEnv(assetPath, deviceId)
                 LogUtil.i(AppConfig.TAG, "V2Ray core environment initialized successfully")
-            } catch (e: Exception) {
-                LogUtil.e(AppConfig.TAG, "Failed to initialize V2Ray core environment", e)
+            } catch (t: Throwable) {
+                LogUtil.e(AppConfig.TAG, "Failed to initialize V2Ray core environment", t)
                 initialized.set(false)
-                throw e
+                throw t
             }
         } else {
             LogUtil.d(AppConfig.TAG, "V2Ray core environment already initialized, skipping")
@@ -48,8 +49,9 @@ object CoreNativeManager {
         try {
             Libv2ray.reconcileBrowserDialer(dialerAddr)
             LogUtil.i(AppConfig.TAG, "Browser dialer reconciled successfully with address: $dialerAddr")
-        } catch (e: Exception) {
-            LogUtil.e(AppConfig.TAG, "Failed to reconcile browser dialer with address: $dialerAddr", e)
+        } catch (t: Throwable) {
+            if (t is CancellationException) throw t
+            LogUtil.e(AppConfig.TAG, "Failed to reconcile browser dialer with address: $dialerAddr", t)
         }
     }
 
@@ -62,8 +64,9 @@ object CoreNativeManager {
     fun getLibVersion(): String {
         val raw = try {
             Libv2ray.checkVersionX()
-        } catch (e: Exception) {
-            LogUtil.e(AppConfig.TAG, "Failed to check V2Ray version", e)
+        } catch (t: Throwable) {
+            if (t is CancellationException) throw t
+            LogUtil.e(AppConfig.TAG, "Failed to check V2Ray version", t)
             ""
         }
         return sanitizeLibVersion(raw)
@@ -92,8 +95,9 @@ object CoreNativeManager {
     fun measureOutboundDelay(config: String, testUrl: String, batch: String): Long {
         return try {
             NativeProbeLifetime.shared { Libv2ray.measureOutboundDelayInBatch(batch, config, testUrl) }
-        } catch (e: Exception) {
-            LogUtil.e(AppConfig.TAG, "Failed to measure outbound delay", e)
+        } catch (t: Throwable) {
+            if (t is CancellationException) throw t
+            LogUtil.e(AppConfig.TAG, "Failed to measure outbound delay", t)
             -1L
         }
     }
@@ -106,8 +110,9 @@ object CoreNativeManager {
     fun cancelOutboundDelays(batch: String) {
         try {
             Libv2ray.cancelOutboundDelays(batch)
-        } catch (e: Exception) {
-            LogUtil.e(AppConfig.TAG, "Failed to cancel outbound delays", e)
+        } catch (t: Throwable) {
+            if (t is CancellationException) throw t
+            LogUtil.e(AppConfig.TAG, "Failed to cancel outbound delays", t)
         }
     }
 
@@ -130,7 +135,7 @@ object CoreNativeManager {
             val port = Libv2ray.openExit(configuration).toInt()
             exitProbeLeases.add(lease)
             return port
-        } catch (e: Exception) { lease.close(); throw e }
+        } catch (t: Throwable) { lease.close(); throw t }
     }
 
     /**
@@ -139,8 +144,9 @@ object CoreNativeManager {
     fun closeExit() {
         try {
             Libv2ray.closeExit()
-        } catch (e: Exception) {
-            LogUtil.e(AppConfig.TAG, "Failed to close the exit", e)
+        } catch (t: Throwable) {
+            if (t is CancellationException) throw t
+            LogUtil.e(AppConfig.TAG, "Failed to close the exit", t)
         } finally { exitProbeLeases.poll()?.close() }
     }
 

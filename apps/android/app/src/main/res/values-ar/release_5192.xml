@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="whats_new_5192_feature_aether_250">ترقية دعم نواة Aether إلى v2.5.0 مع خيارات NAT64 وOpener وHandshake-Via والتحقق من TLS وECH/MASQUE-SNI</string>
+    <string name="whats_new_5192_feature_entry_wizard">إضافة معالج إعداد Entry وWARP من 3 خطوات مع فحص نقاط الاتصال والربط السريع مع Fox</string>
+    <string name="whats_new_5192_feature_real_gps">ترقية محاكاة GPS إلى خدمة أمامية للموقع مع دعم Fused Provider للعمل الفعلي في خرائط Google</string>
+    <string name="whats_new_5192_feature_split_routing">إضافة اختصارات سريعة لتوجيه التطبيقات والمواقع (استثناء مباشر أو وكيل دائم)</string>
+    <string name="whats_new_5192_fix_realping_crash">إصلاح الأعطال في اختبار Real Ping عند حدوث أخطاء JNI مع تطبيق التنظيم المتسلسل لملفات Custom</string>
+    <string name="whats_new_5192_fix_split_catalog">تحديث كتالوج النوى للإصدار 5.1.92 لتعرّف النوى المدمجة Aether وPsiphon وLyrebird وsing-box دون أخطاء</string>
+    <string name="whats_new_5192_fix_fox_chain">إصلاح ربط Fox مع EntryHop وWARP في سلاسل ProxyChain وعلى جميع المعماريات</string>
+    <string name="whats_new_5192_fix_aether_cli">إصلاح تطبيع أوامر Aether (--version و--noize و--ech و--scan) لمنع تمرير خيارات غير صالحة</string>
+
+    <string name="entry_wizard_title">معالج إعداد Entry وWARP</string>
+    <string name="entry_wizard_subtitle">أنشئ مسار دخول مقاوم للحجب في 3 خطوات بسيطة واربطه اختياريًا تحت Fox.</string>
+    <string name="entry_wizard_step1_short">1. الإعداد</string>
+    <string name="entry_wizard_step2_short">2. الفحص والاختبار</string>
+    <string name="entry_wizard_step3_short">3. التطبيق</string>
+    <string name="entry_wizard_step1_title">الخطوة 1 · اختر نمط الشبكة</string>
+    <string name="entry_wizard_preset_normal">عادي (MASQUE H3)</string>
+    <string name="entry_wizard_preset_strict_iran">تضييق مشدد (MASQUE H3+H2)</string>
+    <string name="entry_wizard_preset_gool_nat64">Gool + NAT64</string>
+    <string name="entry_wizard_preset_warp_psiphon">WARP + Psiphon</string>
+    <string name="entry_wizard_show_advanced">إظهار الإعدادات المتقدمة</string>
+    <string name="entry_wizard_hide_advanced">إخفاء الإعدادات المتقدمة</string>
+    <string name="entry_wizard_step2_title">الخطوة 2 · فحص واختبار نقطة نظيفة</string>
+    <string name="entry_wizard_test_button">فحص واختبار الاتصال</string>
+    <string name="entry_wizard_testing">جارٍ الفحص والاختبار…</string>
+    <string name="entry_wizard_test_ok">نقطة الاتصال جاهزة (%2$s) · %1$d ms</string>
+    <string name="entry_wizard_test_fail">فشل الاختبار: %1$s</string>
+    <string name="entry_wizard_step3_title">الخطوة 3 · التطبيق والربط الاختياري مع Fox</string>
+    <string name="entry_wizard_chain_fox_title">ربط Fox عبر WARP / EntryHop</string>
+    <string name="entry_wizard_chain_fox_summary">يمرّر اتصالات Fox عبر نواة Aether/WARP المدمجة على جميع المعماريات المدعومة.</string>
+    <string name="entry_wizard_apply_button">تطبيق الإعدادات</string>
+    <string name="entry_wizard_applied_toast">تم تطبيق إعدادات Entry وWARP</string>
+
+    <string name="split_routing_card_title">توجيه التطبيقات والمواقع</string>
+    <string name="split_routing_apps_all_summary">تمر جميع التطبيقات حاليًا عبر الوكيل النشط. اضغط أدناه لضبط قواعد التجاوز أو الوكيل الدائم.</string>
+    <string name="split_routing_apps_bypass_summary">تجاوز التطبيقات نشط: %1$d تطبيق يتصل مباشرة والبقية عبر الوكيل.</string>
+    <string name="split_routing_apps_proxy_summary">الوكيل الدائم نشط لـ %1$d تطبيق محدد والبقية تتجاوز النفق.</string>
+    <string name="split_routing_manage_apps">استثناء أو وكيل للتطبيقات</string>
+    <string name="split_routing_manage_sites">قواعد المواقع والنطاقات</string>
+</resources>

@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools" tools:locale="en">
+    <string name="whats_new_5192_feature_aether_250">Upgraded Aether core support to v2.5.0 with NAT64, Opener, Handshake-Via, TLS verify, and ECH/MASQUE-SNI controls</string>
+    <string name="whats_new_5192_feature_entry_wizard">Added a 3-step Entry, WARP &amp; Proxy Setup Wizard with live endpoint scanning and one-tap Fox chaining</string>
+    <string name="whats_new_5192_feature_real_gps">Upgraded GPS spoofing to a persistent location Foreground Service with Android Fused Provider support for Google Maps</string>
+    <string name="whats_new_5192_feature_split_routing">Added quick App &amp; Site Split Routing controls for per-app and domain bypass or always-proxy rules</string>
+    <string name="whats_new_5192_fix_realping_crash">Fixed crashes in Real Ping native delay measurement when JNI errors occur and enforced serialization for custom configs</string>
+    <string name="whats_new_5192_fix_split_catalog">Updated core split catalog for 5.1.92 so bundled Aether, Psiphon, Lyrebird, and sing-box cores report ready cleanly</string>
+    <string name="whats_new_5192_fix_fox_chain">Fixed Fox + EntryHop / WARP chaining across proxy chains and all architectures using bundled WARP/MASQUE cores</string>
+    <string name="whats_new_5192_fix_aether_cli">Fixed Aether CLI argument normalization (--version, --noize, --ech, --scan) to prevent invalid core flags</string>
+
+    <string name="entry_wizard_title">Entry &amp; WARP Setup Wizard</string>
+    <string name="entry_wizard_subtitle">Set up an anti-censorship entry tunnel in 3 quick steps and optionally chain it under Fox.</string>
+    <string name="entry_wizard_step1_short">1. Preset</string>
+    <string name="entry_wizard_step2_short">2. Scan &amp; Test</string>
+    <string name="entry_wizard_step3_short">3. Apply</string>
+    <string name="entry_wizard_step1_title">Step 1 · Choose network preset</string>
+    <string name="entry_wizard_preset_normal">Normal (MASQUE H3)</string>
+    <string name="entry_wizard_preset_strict_iran">Strict Iran (MASQUE H3+H2)</string>
+    <string name="entry_wizard_preset_gool_nat64">Gool + NAT64</string>
+    <string name="entry_wizard_preset_warp_psiphon">WARP + Psiphon</string>
+    <string name="entry_wizard_show_advanced">Show advanced parameters</string>
+    <string name="entry_wizard_hide_advanced">Hide advanced parameters</string>
+    <string name="entry_wizard_step2_title">Step 2 · Scan &amp; test clean endpoint</string>
+    <string name="entry_wizard_test_button">Scan &amp; Test Endpoint</string>
+    <string name="entry_wizard_testing">Scanning &amp; testing…</string>
+    <string name="entry_wizard_test_ok">Endpoint ready (%2$s) · %1$d ms</string>
+    <string name="entry_wizard_test_fail">Test failed: %1$s</string>
+    <string name="entry_wizard_step3_title">Step 3 · Apply &amp; optionally chain Fox</string>
+    <string name="entry_wizard_chain_fox_title">Chain Fox through WARP / EntryHop</string>
+    <string name="entry_wizard_chain_fox_summary">Routes Fox connections through your bundled Aether/WARP entry tunnel on all supported ABIs.</string>
+    <string name="entry_wizard_apply_button">Apply Configuration</string>
+    <string name="entry_wizard_applied_toast">Entry &amp; WARP configuration applied</string>
+
+    <string name="split_routing_card_title">App &amp; Site Split Routing</string>
+    <string name="split_routing_apps_all_summary">All apps are currently routed through the active proxy. Tap below to set app or site bypass rules.</string>
+    <string name="split_routing_apps_bypass_summary">Per-app bypass active: %1$d selected apps go direct while others use the proxy.</string>
+    <string name="split_routing_apps_proxy_summary">Always-proxy active for %1$d selected apps; remaining apps bypass the tunnel.</string>
+    <string name="split_routing_manage_apps">App Bypass / Always-Proxy</string>
+    <string name="split_routing_manage_sites">Site &amp; Domain Rules</string>
+</resources>

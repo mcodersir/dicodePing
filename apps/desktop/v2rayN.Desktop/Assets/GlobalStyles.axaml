@@ -269,7 +269,7 @@
         <Setter Property="MaxWidth" Value="340" />
         <Setter Property="FlowDirection" Value="{DynamicResource DicodeLoc.FlowDirection}" />
         <Setter Property="ClipToBounds" Value="True" />
-        <Setter Property="Background" Value="{DynamicResource DicodeMenuSurface}" />
+        <Setter Property="Background" Value="{DynamicResource DicodeNotificationSurface}" />
         <Setter Property="Foreground" Value="{DynamicResource DicodeTextPrimary}" />
         <Setter Property="BorderBrush" Value="{DynamicResource DicodeSurfaceEdge}" />
         <Setter Property="BorderThickness" Value="1" />

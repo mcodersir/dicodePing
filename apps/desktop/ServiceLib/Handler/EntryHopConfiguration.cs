@@ -5,7 +5,7 @@ public static class EntryHopConfiguration
     public const string Tag = "dicode-entry-hop";
     public static string Apply(string content, CoreConfigContext context)
     {
-        if (!context.UseEntryHop) return content;
+        if (!context.UseEntryHop || FoxProfiles.Read(context.Node) is not null) return content;
         if (context.Node.ConfigType == EConfigType.Custom)
             throw new InvalidOperationException(ResUI.DicodeEntryCustomUnsupported);
         var root = JsonNode.Parse(content) as JsonObject ?? throw new InvalidOperationException("Invalid generated configuration");

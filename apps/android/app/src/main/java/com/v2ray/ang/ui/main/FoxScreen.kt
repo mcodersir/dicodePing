@@ -28,6 +28,7 @@ import androidx.compose.ui.graphics.Color
 import com.v2ray.ang.core.FoxAccount
 import com.v2ray.ang.core.FoxAccounts
 import com.v2ray.ang.core.FoxAutomaticWarpActivation
+import com.v2ray.ang.core.FoxTelecomTransport
 import com.v2ray.ang.core.FoxWarpInstall
 import com.v2ray.ang.core.FoxWarpPreVpnGate
 import com.v2ray.ang.core.FoxError
@@ -52,6 +53,8 @@ internal fun FoxScreen(isRunning: Boolean, onDismiss: () -> Unit, onChanged: () 
     val locationCache = remember { context.getSharedPreferences("fox-locations", android.content.Context.MODE_PRIVATE) }
     var countries by remember { mutableStateOf((listOf("REC") + locationCache.getString("codes", "").orEmpty().split(',').filter { it.length == 2 } + runCatching { context.assets.open("fox-countries.json").bufferedReader().use { org.json.JSONArray(it.readText()) }.let { a -> (0 until a.length()).map { a.getString(it) } } }.getOrDefault(emptyList())).distinct()) }
     var warpAvailable by remember { mutableStateOf(false) }
+    var bundledWarpAvailable by remember { mutableStateOf(false) }
+    var bundledWarpChaining by remember { mutableStateOf(FoxTelecomTransport.isWarpChainingEnabled()) }
     var warpNeedsPreparation by remember { mutableStateOf(false) }
     var warpPreparing by remember { mutableStateOf(false) }
     var verifiedWarpPresentation by remember { mutableStateOf(FoxEntryPresentation.Idle) }
@@ -133,14 +136,16 @@ internal fun FoxScreen(isRunning: Boolean, onDismiss: () -> Unit, onChanged: () 
     LaunchedEffect(country, warpLocationsRevision) {
         warpAvailable = false
         while (true) {
-            val (available, optedIn, needsPreparation) = withContext(Dispatchers.IO) {
-                Triple(
+            val (available, optedIn, needsPreparation, hasBundled) = withContext(Dispatchers.IO) {
+                listOf(
                     FoxAutomaticWarpActivation.available(context, country),
                     FoxAutomaticWarpActivation.optedIn(context),
                     FoxWarpInstall.pinnedDigest(context) != null && !FoxAutomaticWarpActivation.validIdentity(context),
+                    FoxAutomaticWarpActivation.hasBundledWarpCores(context),
                 )
             }
             warpAvailable = available
+            bundledWarpAvailable = hasBundled
             warpNeedsPreparation = needsPreparation
             if (!savingWarpOption) warpEnabled = optedIn
             kotlinx.coroutines.delay(60_000)
@@ -236,20 +241,25 @@ internal fun FoxScreen(isRunning: Boolean, onDismiss: () -> Unit, onChanged: () 
                         }
                     }
                     if (ready) FoxAutomaticWarpCard(
-                        available = warpAvailable,
-                        enabled = warpEnabled,
+                        available = warpAvailable || bundledWarpAvailable,
+                        enabled = if (warpAvailable) warpEnabled else bundledWarpChaining,
                         status = verifiedWarpPresentation,
                         glass = glass,
                         onToggleForNextConnection = { enabled ->
-                            if (!savingWarpOption) {
-                                savingWarpOption = true
-                                scope.launch {
-                                    try {
-                                        if (withContext(Dispatchers.IO) { FoxAutomaticWarpActivation.setOptIn(context, enabled) }) {
-                                            warpEnabled = enabled
-                                        }
-                                    } finally { savingWarpOption = false }
+                            if (warpAvailable) {
+                                if (!savingWarpOption) {
+                                    savingWarpOption = true
+                                    scope.launch {
+                                        try {
+                                            if (withContext(Dispatchers.IO) { FoxAutomaticWarpActivation.setOptIn(context, enabled) }) {
+                                                warpEnabled = enabled
+                                            }
+                                        } finally { savingWarpOption = false }
+                                    }
                                 }
+                            } else {
+                                FoxTelecomTransport.setWarpChainingEnabled(enabled)
+                                bundledWarpChaining = enabled
                             }
                         },
                     )

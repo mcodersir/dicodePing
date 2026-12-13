@@ -418,8 +418,26 @@ class ModulesActivity : BaseComponentActivity() {
                         }
                     }
                 }
-                if ((showCheck && saved != null) || connExtra.isNotEmpty()) {
+                if ((showCheck && saved != null) || connExtra.isNotEmpty() || inAllOr("connection")) {
                     ModuleHeading(stringResource(R.string.module_cat_connection))
+                    if (inAllOr("connection") && moduleMatches(
+                            query,
+                            stringResource(R.string.entry_wizard_title),
+                            stringResource(R.string.entry_wizard_subtitle),
+                            "warp masque gool nat64 psiphon fox entry wizard",
+                        )
+                    ) {
+                        EntrySetupWizardCard()
+                    }
+                    if (inAllOr("connection") && moduleMatches(
+                            query,
+                            stringResource(R.string.split_routing_card_title),
+                            stringResource(R.string.split_routing_apps_all_summary),
+                            "bypass proxy apps sites domain split routing",
+                        )
+                    ) {
+                        SplitRoutingQuickCard()
+                    }
                     if (showCheck && saved != null) {
                         ModuleSwitchCard(checkModule, saved.get(checkModule.module), R.string.module_manager_next_ready, !saving) { saveForNextEvent(checkModule, it) }
                     }

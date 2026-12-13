@@ -30,6 +30,16 @@ internal object FoxTelecomTransport {
     private const val PREF_PSIPHON_MODE = "fox_telecom_psiphon_mode"
     private const val PREF_PSIPHON_CDN_SETS = "fox_telecom_psiphon_cdn_sets"
     private const val PREF_WARP_PROFILE_GUID = "fox_telecom_warp_profile_guid"
+    private const val PREF_WARP_CHAINING_ENABLED = "fox_telecom_warp_chaining_enabled"
+    private const val PREF_NAT64 = "fox_telecom_nat64"
+    private const val PREF_OPENER = "fox_telecom_opener"
+
+    enum class EntryPreset {
+        NORMAL,
+        STRICT_IRAN_MASQUE,
+        GOOL_NAT64,
+        WARP_PSIPHON,
+    }
 
     data class Capabilities(
         val usque: Boolean,
@@ -54,6 +64,8 @@ internal object FoxTelecomTransport {
             AetherPsiphonCdnSet.CLOUDFLARE,
             AetherPsiphonCdnSet.CLOUDFRONT,
         ),
+        val nat64: String? = null,
+        val opener: String? = null,
     )
 
     data class TestOutcome(
@@ -70,6 +82,61 @@ internal object FoxTelecomTransport {
         psiphon = AetherCoreManager.isPsiphonSupported(context),
         ownedWarp = FoxWarpInstall.pinnedDigest(context) != null,
     )
+
+    fun isWarpChainingEnabled(): Boolean =
+        MmkvManager.decodeSettingsBool(PREF_WARP_CHAINING_ENABLED, false)
+
+    fun setWarpChainingEnabled(enabled: Boolean) {
+        MmkvManager.encodeSettings(PREF_WARP_CHAINING_ENABLED, enabled)
+    }
+
+    fun optionsForPreset(preset: EntryPreset, caps: Capabilities): Options = when (preset) {
+        EntryPreset.NORMAL -> Options(
+            protocol = AetherProtocol.MASQUE,
+            transport = AetherTransport.HTTP3,
+            scanMode = AetherScanMode.TURBO,
+            obfuscation = AetherObfuscation.AUTO,
+            psiphon = AetherPsiphon.OFF,
+        )
+        EntryPreset.STRICT_IRAN_MASQUE -> Options(
+            protocol = AetherProtocol.MASQUE,
+            transport = if (caps.aether || caps.usque) AetherTransport.HTTP2 else AetherTransport.HTTP3,
+            scanMode = AetherScanMode.VERIFIED,
+            obfuscation = AetherObfuscation.FIREWALL,
+            psiphon = AetherPsiphon.OFF,
+            opener = "auto",
+        )
+        EntryPreset.GOOL_NAT64 -> Options(
+            protocol = if (caps.aether) AetherProtocol.WG_OVER_MASQUE else AetherProtocol.MASQUE,
+            transport = AetherTransport.HTTP3,
+            scanMode = AetherScanMode.BALANCED,
+            obfuscation = AetherObfuscation.GFW,
+            psiphon = AetherPsiphon.OFF,
+            nat64 = "auto",
+            opener = "auto",
+        )
+        EntryPreset.WARP_PSIPHON -> Options(
+            protocol = AetherProtocol.MASQUE,
+            transport = AetherTransport.HTTP2,
+            scanMode = AetherScanMode.BALANCED,
+            obfuscation = AetherObfuscation.FIREWALL,
+            psiphon = if (caps.psiphon) AetherPsiphon.REVERSE else AetherPsiphon.OFF,
+            psiphonMode = AetherPsiphonMode.CDN,
+        )
+    }
+
+    fun resolveUpstreamAetherCore(
+        context: Context,
+        listenPort: Int = AetherCoreManager.socksPort,
+    ): AetherCore? {
+        val caps = capabilities(context)
+        if (!caps.anyWarpOrMasque && !caps.psiphon) return null
+        val savedGuid = MmkvManager.decodeSettingsString(PREF_WARP_PROFILE_GUID)
+        val savedProfile = savedGuid?.let { MmkvManager.decodeServerConfig(it) }
+            ?.takeIf { it.configType == EConfigType.AETHER }
+        val profile = savedProfile ?: buildProfile(loadOptions(caps), caps)
+        return AetherCore.of(profile, listenPort)
+    }
 
     fun loadOptions(caps: Capabilities): Options {
         val defaultProtocol = if (caps.aether || caps.usque) AetherProtocol.MASQUE else AetherProtocol.WIREGUARD
@@ -96,6 +163,8 @@ internal object FoxTelecomTransport {
         } else {
             AetherPsiphonCdnSet.parse(savedSets).toSet()
         }
+        val nat64 = MmkvManager.decodeSettingsString(PREF_NAT64)?.takeIf { it.isNotBlank() }
+        val opener = MmkvManager.decodeSettingsString(PREF_OPENER)?.takeIf { it.isNotBlank() }
         return Options(
             protocol = protocol,
             transport = transport,
@@ -105,6 +174,8 @@ internal object FoxTelecomTransport {
             psiphon = psiphon,
             psiphonMode = psiphonMode,
             psiphonCdnSets = cdnSets,
+            nat64 = nat64,
+            opener = opener,
         )
     }
 
@@ -120,6 +191,8 @@ internal object FoxTelecomTransport {
             PREF_PSIPHON_CDN_SETS,
             AetherPsiphonCdnSet.join(options.psiphonCdnSets).orEmpty(),
         )
+        MmkvManager.encodeSettings(PREF_NAT64, options.nat64.orEmpty())
+        MmkvManager.encodeSettings(PREF_OPENER, options.opener.orEmpty())
     }
 
     fun buildProfile(options: Options, caps: Capabilities): ProfileItem {
@@ -150,6 +223,8 @@ internal object FoxTelecomTransport {
             aetherPsiphonMode = options.psiphonMode.type,
             aetherPsiphonCdnSets = cdnJoined,
             aetherPsiphonBundledList = true,
+            aetherNat64 = options.nat64,
+            aetherOpener = options.opener,
             aetherCommand = if (useUsqueOnly) {
                 buildList {
                     add("aether")

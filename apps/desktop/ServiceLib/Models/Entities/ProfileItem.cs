@@ -26,7 +26,7 @@ public class ProfileItem : EditorBindableModel
 
     public string GetSummary()
     {
-        var summary = $"[{ConfigType.ToString()}] ";
+        var summary = $"[\u2066{ConfigType.ToString()}\u2069] ";
         if (IsComplex())
         {
             summary += $"[{CoreType.ToString()}]{Remarks}";

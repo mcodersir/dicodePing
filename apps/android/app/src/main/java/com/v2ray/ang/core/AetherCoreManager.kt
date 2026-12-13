@@ -12,7 +12,9 @@ import com.v2ray.ang.dto.V2rayConfig
 import com.v2ray.ang.dto.entities.ProfileItem
 import com.v2ray.ang.enums.AetherFingerprint
 import com.v2ray.ang.enums.AetherIpVersion
+import com.v2ray.ang.enums.AetherNat64
 import com.v2ray.ang.enums.AetherObfuscation
+import com.v2ray.ang.enums.AetherOpener
 import com.v2ray.ang.enums.AetherProtocol
 import com.v2ray.ang.enums.AetherPsiphon
 import com.v2ray.ang.enums.AetherPsiphonCdnSet
@@ -143,6 +145,9 @@ object AetherCoreManager {
 
     /** Environment variable naming the directory the Psiphon client keeps its datastore in; see [psiphonStateDir]. */
     internal const val PSIPHON_DIR_ENV = "AETHER_PSIPHON_DIR"
+    internal const val NAT64_ENV = "AETHER_NAT64"
+    internal const val HANDSHAKE_VIA_ENV = "AETHER_HANDSHAKE_VIA"
+    internal const val OPENER_ENV = "AETHER_OPENER"
     private const val PSIPHON_STATE_DIR = "psiphon"
     private const val PSIPHON_PROBE_DIR = "psiphon-probe"
 
@@ -359,29 +364,41 @@ object AetherCoreManager {
                 // default named as well, so that the command shows what is sent; the HTTP host stays the core's.
                 if (protocol.overMasque) {
                     addAll(listOf("--masque-sni", settingValue(profile.aetherMasqueSni) ?: AppConfig.AETHER_MASQUE_SNI))
-                }
-                if (protocol.overMasque && transport == AetherTransport.HTTP2) {
-                    add("--h2")
-                    // The ClientHello of the MASQUE handshake, and of the calls to the WARP API the core makes for a
-                    // key it does not have; without the flag the core sends both whole.
-                    if (profile.aetherFragment == true) {
-                        add("--fragment")
-                        AetherRange.parse(profile.aetherFragmentSize, AetherRange.FRAGMENT_SIZE)
-                            ?.let { addAll(listOf("--fragment-size", it.toString())) }
-                        AetherRange.parse(profile.aetherFragmentDelay, AetherRange.FRAGMENT_DELAY)
-                            ?.let { addAll(listOf("--fragment-delay", it.toString())) }
+                    if (masqueOverHttp2(protocol, transport, tor, psiphon)) {
+                        add("--h2")
+                        // The ClientHello of the MASQUE handshake, and of the calls to the WARP API the core makes for a
+                        // key it does not have; without the flag the core sends both whole.
+                        if (transport == AetherTransport.HTTP2 && profile.aetherFragment == true) {
+                            add("--fragment")
+                            AetherRange.parse(profile.aetherFragmentSize, AetherRange.FRAGMENT_SIZE)
+                                ?.let { addAll(listOf("--fragment-size", it.toString())) }
+                            AetherRange.parse(profile.aetherFragmentDelay, AetherRange.FRAGMENT_DELAY)
+                                ?.let { addAll(listOf("--fragment-delay", it.toString())) }
+                        }
+                    } else {
+                        add("--h3")
                     }
                 }
                 // Encrypted Client Hello hides the server name of the MASQUE handshake, on either carrier and both hops,
                 // with the key of the HTTPS record of the ECH domain, asked of the ECH resolver.
                 if (protocol.overMasque && profile.aetherEch == true) {
-                    addAll(listOf("--ech", "auto"))
+                    val echValue = settingValue(profile.aetherEchConfig) ?: "auto"
+                    addAll(listOf("--ech", echValue))
                     addAll(listOf("--ech-dns", settingValue(profile.aetherEchDns) ?: AppConfig.AETHER_ECH_DNS))
                     addAll(listOf("--ech-domain", settingValue(profile.aetherEchDomain) ?: AppConfig.AETHER_ECH_DOMAIN))
                 }
                 // The ClientHello of the MASQUE handshakes, and of the WARP API calls and the ECH key lookup the core makes:
                 // over HTTP/3, which carries TLS 1.3 alone, only its GREASE shows.
                 if (protocol.overMasque) addAll(AetherFingerprint.fromString(profile.aetherFingerprint).arguments)
+
+                AetherNat64.fromString(profile.aetherNat64)?.let { addAll(listOf("--nat64", it.type)) }
+                settingValue(profile.aetherHandshakeVia)?.let { addAll(listOf("--handshake-via", it)) }
+                AetherOpener.fromString(profile.aetherOpener)?.let { addAll(listOf("--opener", it.type)) }
+                when (profile.aetherTlsVerify) {
+                    true -> add("--tls-verify")
+                    false -> add("--insecure")
+                    null -> Unit
+                }
 
                 if (protocol == AetherProtocol.WG_OVER_MASQUE) {
                     // The outer hop is a MASQUE gateway, which a scan looks for afresh. The inner one is the WireGuard
@@ -585,9 +602,10 @@ object AetherCoreManager {
         } else {
             null
         }
-        val useUsque = USQUE_FLAG in arguments || !File(context.applicationInfo.nativeLibraryDir, BINARY_NAME).let { it.isFile && it.canExecute() }
+        val normalizedArgs = normalizeV250Arguments(arguments)
+        val useUsque = USQUE_FLAG in normalizedArgs || !File(context.applicationInfo.nativeLibraryDir, BINARY_NAME).let { it.isFile && it.canExecute() }
         val executable = if (useUsque) usqueBinary(context) else binary(context)
-        val effectiveArgs = if (useUsque) buildUsqueProcessArguments(executable, keys, withoutOption(arguments, USQUE_FLAG)) else listOf(executable.absolutePath) + withShippedList(arguments, shippedList)
+        val effectiveArgs = if (useUsque) buildUsqueProcessArguments(executable, keys, withoutOption(normalizedArgs, USQUE_FLAG)) else listOf(executable.absolutePath) + withShippedList(normalizedArgs, shippedList)
         val builder = ProcessBuilder(effectiveArgs)
             .directory(workDir)
             .redirectErrorStream(true)
@@ -602,6 +620,9 @@ object AetherCoreManager {
             certificateDirectories(File::isDirectory)?.let { put(CERT_DIR_ENV, it) }
             psiphonOverlay(workDir)?.let { put(PSIPHON_CONFIG_ENV, it.absolutePath) }
             put(PSIPHON_DIR_ENV, (if (markSession) psiphonStateDir(context.filesDir, workDir) else psiphonProbeDir(context.filesDir)).absolutePath)
+            valueAfter(normalizedArgs, "--nat64")?.let { put(NAT64_ENV, it) }
+            valueAfter(normalizedArgs, "--handshake-via")?.let { put(HANDSHAKE_VIA_ENV, it) }
+            valueAfter(normalizedArgs, "--opener")?.let { put(OPENER_ENV, it) }
             put("HOME", workDir.absolutePath)
             put("TMPDIR", context.cacheDir.absolutePath)
             put("AETHER_CONFIG", File(workDir, AetherIdentityManager.BASE_FILE).absolutePath)
@@ -1273,6 +1294,76 @@ object AetherCoreManager {
     /** The value after the last [flag] in [argv]; the last one is the one the core keeps. */
     private fun valueAfter(argv: List<String>, flag: String): String? =
         argv.lastIndexOf(flag).takeIf { it >= 0 }?.let { argv.getOrNull(it + 1) }
+
+    /**
+     * Normalizes CLI arguments for Aether v2.5.0:
+     * - never passes bare `--noize` without a valid profile (`off|light|firewall|balanced|gfw|aggressive`)
+     * - never passes bare `--ech` without `auto` or a base64 config
+     * - maps legacy `--scan fast|deep` onto valid `--scan turbo|thorough`
+     */
+    internal fun normalizeV250Arguments(arguments: List<String>): List<String> {
+        val validNoize = setOf("off", "light", "firewall", "balanced", "gfw", "aggressive")
+        val out = ArrayList<String>(arguments.size + 2)
+        var i = 0
+        while (i < arguments.size) {
+            val arg = arguments[i]
+            val next = arguments.getOrNull(i + 1)
+            when (arg) {
+                "--noize" -> {
+                    if (next != null && !next.startsWith('-')) {
+                        val mapped = next.trim().lowercase(Locale.US)
+                        if (mapped in validNoize) {
+                            out.add("--noize")
+                            out.add(mapped)
+                        }
+                        i += 2
+                    } else {
+                        i += 1
+                    }
+                }
+                "--ech" -> {
+                    if (next != null && !next.startsWith('-') && next.isNotBlank()) {
+                        out.add("--ech")
+                        out.add(next.trim())
+                        i += 2
+                    } else {
+                        out.add("--ech")
+                        out.add("auto")
+                        i += 1
+                    }
+                }
+                "--scan" -> {
+                    out.add("--scan")
+                    if (next != null && !next.startsWith('-')) {
+                        out.add(AetherScanMode.fromString(next).type)
+                        i += 2
+                    } else {
+                        out.add(AetherScanMode.BALANCED.type)
+                        i += 1
+                    }
+                }
+                else -> {
+                    out.add(arg)
+                    i += 1
+                }
+            }
+        }
+        return out
+    }
+
+    /** Probe Aether core version using `--version` (never `-version`). */
+    internal fun versionProbeArguments(executable: File): List<String> =
+        listOf(executable.absolutePath, "--version")
+
+    fun probeVersion(context: Context): String? = runCatching {
+        val exe = binary(context)
+        if (!exe.isFile || !exe.canExecute()) return null
+        val proc = ProcessBuilder(versionProbeArguments(exe)).redirectErrorStream(true).start()
+        val out = proc.inputStream.bufferedReader().use { it.readText().trim() }
+        proc.waitFor(3, java.util.concurrent.TimeUnit.SECONDS)
+        if (proc.isAlive) proc.destroyForcibly()
+        out.takeIf { it.isNotBlank() }
+    }.getOrNull()
 
     internal fun ownerPid(environ: List<String>?): Int? =
         environ?.firstOrNull { it.startsWith("$OWNER_ENV=") }?.substringAfter('=')?.toIntOrNull()
