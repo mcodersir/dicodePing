@@ -21,7 +21,7 @@
     <PackageVersion Include="DialogHost.Avalonia" Version="0.12.4" />
     <PackageVersion Include="IPNetwork2" Version="5.0.2" />
     <PackageVersion Include="ReactiveUI.Avalonia" Version="12.1.9" />
-    <PackageVersion Include="CliWrap" Version="3.10.5" />
+    <PackageVersion Include="CliWrap" Version="3.12.0" />
     <PackageVersion Include="Downloader" Version="5.10.1" />
     <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="18.12.0" />
     <PackageVersion Include="H.NotifyIcon.Wpf" Version="2.4.1" />
