@@ -666,7 +666,9 @@ object AngConfigManager {
      * @return The number of subscriptions imported.
      */
     internal fun parseSafeUri(url: String): URI? =
-        runCatching { URI(Utils.fixIllegalUrl(url)) }.getOrNull()
+        runCatching { URI(Utils.fixIllegalUrl(url.trim())) }
+            .getOrNull()
+            ?.takeIf { !it.scheme.isNullOrBlank() && !it.host.isNullOrBlank() && !it.rawAuthority.orEmpty().contains("%20") }
 
     private fun importUrlAsSubscription(url: String): Int {
         val subscriptions = MmkvManager.decodeSubscriptions()

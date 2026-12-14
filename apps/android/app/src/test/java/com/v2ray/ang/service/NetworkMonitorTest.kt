@@ -20,7 +20,7 @@ class NetworkMonitorTest {
         val connectivity = mock<ConnectivityManager>()
         val request = mock<NetworkRequest>()
         val seen = mutableListOf<Network?>()
-        val monitor = NetworkMonitor(connectivity, { seen += it?.firstOrNull() }, {}, { request })
+        val monitor = NetworkMonitor(connectivity, { seen += it?.firstOrNull() }, {}, { request }, lostDebounceMs = 0L)
         monitor.register()
         val callbacks = argumentCaptor<ConnectivityManager.NetworkCallback>()
         verify(connectivity).requestNetwork(org.mockito.kotlin.eq(request), callbacks.capture())

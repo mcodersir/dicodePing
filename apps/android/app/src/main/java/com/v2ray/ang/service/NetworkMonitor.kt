@@ -34,6 +34,7 @@ class NetworkMonitor(
             .addCapability(NetworkCapabilities.NET_CAPABILITY_NOT_RESTRICTED)
             .build()
     },
+    private val lostDebounceMs: Long = LOST_DEBOUNCE_MS,
 ) {
     private companion object {
         const val HANDOVER_DEBOUNCE_MS = 1000L
@@ -176,9 +177,16 @@ class NetworkMonitor(
             handoverJob?.cancel()
             handoverJob = null
             lostGraceJob?.cancel()
+            lostGraceJob = null
+            if (lostDebounceMs <= 0L) {
+                if (registered && tracker.onLostGraceExpired(network)) {
+                    onUnderlyingNetworksChanged(null)
+                }
+                return
+            }
             lostGraceJob = CoroutineScope(Dispatchers.IO).launch {
                 try {
-                    delay(LOST_DEBOUNCE_MS)
+                    delay(lostDebounceMs)
                     if (registered && tracker.onLostGraceExpired(network)) {
                         onUnderlyingNetworksChanged(null)
                     }
