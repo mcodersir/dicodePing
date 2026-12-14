@@ -60,6 +60,10 @@ public class Release5193Tests
         var config = CoreConfigTestFactory.CreateConfig(core);
         config.EntryHopItem = new EntryHopItem { Enabled = true, Port = 61080, ChainRole = "standalone" };
         CoreConfigTestFactory.BindAppManagerConfig(config);
+        ServiceLib.Helper.SQLiteHelper.Instance.CreateTable<ProfileItem>();
+        ServiceLib.Helper.SQLiteHelper.Instance.CreateTable<RoutingItem>();
+        ServiceLib.Helper.SQLiteHelper.Instance.CreateTable<DNSItem>();
+        ServiceLib.Helper.SQLiteHelper.Instance.CreateTable<FullConfigTemplateItem>();
 
         var built = await CoreConfigContextBuilder.Build(config, new ProfileItem());
         Assert.True(built.Success);

@@ -82,6 +82,7 @@ def stage_android(usque_pins: dict, output: pathlib.Path, android_api: int, abis
             GOARCH=arch,
             CGO_ENABLED="1",
             GOARM="7",
+            GOTOOLCHAIN=usque_pins.get("go", "go1.27.5"),
             CC=str(ndk / "toolchains/llvm/prebuilt" / host / "bin" / f"{triple}{android_api}-clang"),
         )
         subprocess.run(
