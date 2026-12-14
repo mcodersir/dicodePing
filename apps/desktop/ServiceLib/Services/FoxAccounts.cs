@@ -140,9 +140,23 @@ public static class FoxAccounts
         if (!File.Exists(path)) throw new FoxException("missing_helper", "Fox helper is missing; install the complete DicodePing package");
         return new ProcessService(path, "", Path.GetDirectoryName(path)!, false, true, null, null, privateProtocol: true);
     }
+    private static void AttachWarpFallback(JsonObject request, bool forceEnabled = false, bool useStandardWarp = true)
+    {
+        var aetherPath = Utils.GetBinPath(Utils.GetExeName("aether"), "aether");
+        if (File.Exists(aetherPath)) request["warp_binary"] = aetherPath;
+        request["config_cache"] = Folder;
+        var autoWarp = forceEnabled || (AppManager.Instance.Config?.GuiItem.AutoWarpFallbackEnabled ?? true)
+            || (OperatingSystem.IsWindows() && FoxAutomaticWindowsWarpActivation.IsOptedIn());
+        if (autoWarp)
+        {
+            request["automatic_warp"] = true;
+            if (useStandardWarp) request["use_standard_warp"] = true;
+        }
+    }
     public static async Task<JsonObject> RequestAsync(JsonObject request, CancellationToken token = default)
     {
-        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(token); timeout.CancelAfter(TimeSpan.FromSeconds(request["operation"]?.ToString() == "browser_login" ? 910 : 100));
+        AttachWarpFallback(request, forceEnabled: AppManager.Instance.Config?.GuiItem.AutoWarpFallbackEnabled ?? true, useStandardWarp: true);
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(token); timeout.CancelAfter(TimeSpan.FromSeconds(request["operation"]?.ToString() == "browser_login" ? 910 : 150));
         using var process = Helper();
         try { return await process.StartPrivateProtocolAsync(request, null, timeout.Token); }
         finally { await process.StopAsync(); }
@@ -151,7 +165,9 @@ public static class FoxAccounts
     {
         var process = Helper();
         try {
-            var result = await process.StartPrivateProtocolAsync(new JsonObject { ["operation"] = "signin_proxy", ["bind_interface"] = PhysicalUplink.Find() }, null, token);
+            var request = new JsonObject { ["operation"] = "signin_proxy", ["bind_interface"] = PhysicalUplink.Find() };
+            AttachWarpFallback(request, forceEnabled: AppManager.Instance.Config?.GuiItem.AutoWarpFallbackEnabled ?? true, useStandardWarp: true);
+            var result = await process.StartPrivateProtocolAsync(request, null, token);
             var address = result["listen"]?.GetValue<string>() ?? throw new FoxException("helper", "Missing browser proxy address");
             if (!System.Net.IPEndPoint.TryParse(address, out var endpoint) || !System.Net.IPAddress.IsLoopback(endpoint.Address)) throw new FoxException("helper", "Invalid browser proxy address");
             return (process, address);
@@ -204,10 +220,7 @@ public static class FoxAccounts
         var account = await GetAsync(id); var process = Helper();
         try {
             var request = new JsonObject { ["operation"] = "serve", ["bind_interface"] = bindInterface.NullIfEmpty() ?? PhysicalUplink.Find(), ["state"] = account.State.DeepClone(), ["country"] = country, ["listen"] = "127.0.0.1:0" };
-            var aetherPath = Utils.GetBinPath(Utils.GetExeName("aether"), "aether");
-            if (File.Exists(aetherPath)) request["warp_binary"] = aetherPath;
-            if (automaticWarpOwner is not null || (OperatingSystem.IsWindows() && FoxAutomaticWindowsWarpActivation.IsOptedIn()))
-                request["automatic_warp"] = true;
+            AttachWarpFallback(request, forceEnabled: automaticWarpOwner is not null, useStandardWarp: automaticWarpOwner is null);
             var result = await process.StartPrivateProtocolAsync(request, async message => {
                 if (message["event"]?.ToString() == "state" && message["state"] is JsonObject state) { await UpdateSessionAsync(id, state); }
                 if (message["event"]?.ToString() == "quota" && message["account"] is JsonObject info) await UpdateQuotaAsync(id, info);

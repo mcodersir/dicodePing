@@ -1,7 +1,7 @@
-<?xml version="1.0" encoding="utf-8"?>
+<?xml version='1.0' encoding="utf-8"?>
 <resources>
     <string name="whats_new_title">%1$s 更新内容</string>
-    <string name="whats_new_intro">5.1.93 版本带来了更强的 WARP/MASQUE 预设、移动网络稳定性提升与核心可靠性修复：</string>
+    <string name="whats_new_intro">5.1.94 版本为 Fox 登录与账户请求新增自动 WARP 备援，并修复路由与安全问题：</string>
     <string name="whats_new_section_features">新增功能</string>
     <string name="whats_new_section_fixes">问题修复</string>
     <string name="whats_new_feature_font_scale">在外观设置中新增实时字体大小调节，无需重启即可生效</string>

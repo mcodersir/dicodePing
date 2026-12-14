@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="whats_new_5194_feature_fox_auto_warp">التحويل التلقائي عبر WARP أثناء تسجيل دخول موزيلا وطلبات Fox على الشبكات المقيدة</string>
+    <string name="whats_new_5194_fix_mozilla_signin_tunnel">إصلاح خطأ ERR_TUNNEL_CONNECTION_FAILED في صفحة تسجيل دخول موزيلا عبر دعم نطاقات التحقق وWARP</string>
+    <string name="whats_new_5194_fix_pending_intent_security">تشديد أمان مستقبل تثبيت النوى الاختيارية باستخدام مكون صريح (CodeQL)</string>
+</resources>

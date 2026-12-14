@@ -573,9 +573,20 @@ public static class ConfigHandler
     /// <returns>The default profile item or null if none exists</returns>
     public static async Task<ProfileItem?> GetDefaultServer(Config config)
     {
+        if (config.EntryHopItem.Enabled &&
+            (config.EntryHopItem.NormalizedChainRole == "standalone" ||
+             string.Equals(config.IndexId, EntryHopConfiguration.StandaloneNodeId, StringComparison.Ordinal)))
+        {
+            return EntryHopItem.CreateStandaloneProfile(config.EntryHopItem);
+        }
+
         var item = await AppManager.Instance.GetProfileItem(config.IndexId);
         if (item is null)
         {
+            if (config.EntryHopItem.Enabled)
+            {
+                return EntryHopItem.CreateStandaloneProfile(config.EntryHopItem);
+            }
             var item2 = await SQLiteHelper.Instance.TableAsync<ProfileItem>().FirstOrDefaultAsync();
             await SetDefaultServerIndex(config, item2?.IndexId);
             return item2;

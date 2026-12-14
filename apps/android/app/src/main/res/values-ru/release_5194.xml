@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="whats_new_5194_feature_fox_auto_warp">Автоматический резерв WARP при входе в Mozilla и запросах Fox на сетях с фильтрацией</string>
+    <string name="whats_new_5194_fix_mozilla_signin_tunnel">Исправлена ошибка ERR_TUNNEL_CONNECTION_FAILED на странице входа Mozilla (CDN/капча и туннелирование через WARP)</string>
+    <string name="whats_new_5194_fix_pending_intent_security">Усилена безопасность установщика модулей ядра за счёт явного компонента BroadcastReceiver</string>
+</resources>

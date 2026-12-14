@@ -14,18 +14,39 @@ public sealed class FoxBrowserWindow : Window
     public FoxBrowserWindow()
     {
         FoxUi.BindFlowDirection(this);
-        Title = FoxUi.T("ورود امن موزیلا", "Mozilla sign-in"); Width = 620; Height = 760; MinWidth = 320; MinHeight = 400;
+        Title = FoxUi.T("ورود امن موزیلا", "Mozilla sign-in"); Width = 620; Height = 740; MinWidth = 320; MinHeight = 400;
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
+        Opened += (_, _) =>
+        {
+            try
+            {
+                var screen = Screens.ScreenFromWindow(this) ?? Screens.Primary;
+                if (screen is null) return;
+                var scale = screen.Scaling > 0 ? screen.Scaling : 1.0;
+                var maxW = Math.Max(MinWidth, (screen.WorkingArea.Width / scale) - 32);
+                var maxH = Math.Max(MinHeight, (screen.WorkingArea.Height / scale) - 32);
+                if (Width > maxW) Width = maxW;
+                if (Height > maxH) Height = maxH;
+                var area = screen.WorkingArea;
+                var winW = (int)Math.Round(Width * scale);
+                var winH = (int)Math.Round(Height * scale);
+                var x = Math.Clamp(Position.X, area.X, Math.Max(area.X, area.Right - winW));
+                var y = Math.Clamp(Position.Y, area.Y, Math.Max(area.Y, area.Bottom - winH));
+                Position = new PixelPoint(x, y);
+            }
+            catch { }
+        };
         var cancellation = new CancellationTokenSource(); var nonce = Guid.NewGuid().ToString("N");
-        var status = new TextBlock { TextWrapping = TextWrapping.Wrap };
+        var status = new TextBlock { TextWrapping = TextWrapping.Wrap, HorizontalAlignment = HorizontalAlignment.Stretch };
         var retry = new Button { Content = FoxUi.T("تلاش دوباره", "Retry"), IsVisible = false };
         var installDeps = new Button { Content = FoxUi.T("نصب خودکار پیش‌نیازها", "Auto-Install Packages"), IsVisible = false };
         var close = new Button { Content = FoxUi.T("بازگشت", "Back") };
-        var host = new Grid();
-        var bar = new StackPanel { Margin = new Thickness(12), Spacing = 8, Children = {
-            new TextBlock { Text = "\u2066accounts.firefox.com\u2069", FontSize = 16 },
-            new TextBlock { Text = FoxUi.T("ورود، ساخت حساب و واردکردن کد تأیید را در صفحهٔ رسمی موزیلا کامل کنید.", "Complete sign-in, account creation and verification on Mozilla’s official page."), TextWrapping = TextWrapping.Wrap },
-            status, installDeps, retry, close } };
+        var actions = new WrapPanel { ItemSpacing = 8, LineSpacing = 8, HorizontalAlignment = HorizontalAlignment.Center, Children = { installDeps, retry, close } };
+        var host = new Grid { FlowDirection = FlowDirection.LeftToRight, HorizontalAlignment = HorizontalAlignment.Stretch, VerticalAlignment = VerticalAlignment.Stretch };
+        var bar = new StackPanel { Margin = new Thickness(14, 10), Spacing = 6, HorizontalAlignment = HorizontalAlignment.Stretch, Children = {
+            new TextBlock { Text = "accounts.firefox.com", FlowDirection = FlowDirection.LeftToRight, HorizontalAlignment = HorizontalAlignment.Stretch, TextWrapping = TextWrapping.Wrap, FontSize = 15, FontWeight = FontWeight.SemiBold },
+            new TextBlock { Text = FoxUi.T("ورود، ساخت حساب و واردکردن کد تأیید را در صفحهٔ رسمی موزیلا کامل کنید.", "Complete sign-in, account creation and verification on Mozilla’s official page."), HorizontalAlignment = HorizontalAlignment.Stretch, TextWrapping = TextWrapping.Wrap },
+            status, actions } };
         var layout = new Grid { RowDefinitions = new RowDefinitions("Auto,*") };
         layout.Children.Add(bar); Grid.SetRow(host, 1); layout.Children.Add(host); Content = layout;
         NativeWebView.Controls.NativeWebView? web = null; bool busy = false; bool initializing = false; bool disposed = false; bool browserReady = false; bool navigationFailed = false; bool attemptedWindowsBootstrap = false; (string Email, string Session)? pending = null;

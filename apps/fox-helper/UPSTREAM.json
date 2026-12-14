@@ -220,7 +220,8 @@
     "Desktop physical uplink socket control before upstream egress routing.",
     "Enable guarded HTTP/2 recovery for actual browser-session confirmation and renewal paths; preserve custom-route guard and original credentials.",
     "PR #79 browser fetch metadata on every control-plane and challenge call, guarded Mozilla origin headers and shared cookies API.",
-    "Upgrade internal proxy, evasion, guardian, and warp packages to Arman VPN v1.0.24 + PR #188 robustness while preserving DicodePing owned-entry hooks."
+    "Upgrade internal proxy, evasion, guardian, and warp packages to Arman VPN v1.0.24 + PR #188 robustness while preserving DicodePing owned-entry hooks.",
+    "5.1.94: Expand signinproxy allowed captcha/CDN domains and extend dialTimeout to 50s for lazy WARP fallback on filtered ISPs."
   ],
   "adapted_files": {
     "controlplane/client.go": "a00c6a465286d0e59b4f75e142d7d1d8eb0e73bd8991a63e202dca7415ac12b3",
@@ -240,7 +241,9 @@
     "proxy/upstream_h2.go": "f6c32ac6644d9b7b2e08c95c686cf99cf47e3230ec0dd4c86d53cca41d3218c7",
     "warp/gateways.go": "2ffa182643379a8504939402f87a9b07dc1bff4603e9f7100c9a61074682ed80",
     "warp/gateways_test.go": "2bf8a5bb4ca9be59565d4b362836752565c513c0cff367afe4832cba27463dac",
-    "warp/sni.go": "f403ec476066bdba0f070ccf1b80844a61f2ff115f089ead5d6e63622689aedb"
+    "warp/sni.go": "f403ec476066bdba0f070ccf1b80844a61f2ff115f089ead5d6e63622689aedb",
+    "signinproxy/signinproxy.go": "e8051c35fb65c0c508e90b0f6fae8407301bd8139dd023b444974045d8f20606",
+    "signinproxy/signinproxy_test.go": "6a85c00de680f943701bb8d4cf7eae5898d0c7676796fb80c1aabef74e36124c"
   },
   "excluded_files": {
     "proxy/socks_udp_test.go": "Tests upstream TUN integration, which DicodePing supplies through its Android/desktop native VPN instead."

@@ -222,8 +222,8 @@ class Release5193SuiteTest {
         assertTrue(FoxTelecomTransport.optionsForPreset(FoxTelecomTransport.EntryPreset.TLS_FRAGMENT_SNI, caps).fragment)
         assertEquals(true, FoxTelecomTransport.optionsForPreset(FoxTelecomTransport.EntryPreset.PROTON_WARP_CHAIN, caps).chainFox)
 
-        assertEquals("5.1.93", WHATS_NEW_VERSION)
+        assertEquals("5.1.94", WHATS_NEW_VERSION)
         assertEquals(2, whatsNewSections.size)
-        assertTrue(OptionalCoreSplitCatalogReader.versionsMatch("5.1.93", "5.1.93-android9"))
+        assertTrue(OptionalCoreSplitCatalogReader.versionsMatch("5.1.94", "5.1.94-android9"))
     }
 }

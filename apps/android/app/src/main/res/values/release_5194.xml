@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="whats_new_5194_feature_fox_auto_warp">Automatic WARP fallback during Mozilla sign-in and account API calls on filtered mobile/landline ISPs (Mokhaberat &amp; Irancell)</string>
+    <string name="whats_new_5194_fix_mozilla_signin_tunnel">Fixed ERR_TUNNEL_CONNECTION_FAILED during Mozilla sign-in by expanding allowed CDN/captcha hosts and tunneling retries through WARP</string>
+    <string name="whats_new_5194_fix_pending_intent_security">Hardened optional-core package installer callback with an explicit BroadcastReceiver component</string>
+</resources>

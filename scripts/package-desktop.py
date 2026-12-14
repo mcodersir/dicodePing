@@ -32,7 +32,7 @@ def desktop_bundle(root: pathlib.Path, platform: str, output: pathlib.Path, vers
             'CFBundleName': 'DicodePing', 'CFBundleDisplayName': 'DicodePing',
             'CFBundleIdentifier': 'ir.dicode.ping.desktop', 'CFBundlePackageType': 'APPL',
             'CFBundleExecutable': 'DicodePing', 'CFBundleShortVersionString': version,
-            'CFBundleVersion': {'5.1.2': '501000', '5.1.3': '501003', '5.1.4': '501004', '5.1.5': '501005', '5.1.9': '501009', '5.1.91': '501091', '5.1.92': '501092', '5.1.93': '501093'}[version], 'NSHighResolutionCapable': True,
+            'CFBundleVersion': {'5.1.2': '501000', '5.1.3': '501003', '5.1.4': '501004', '5.1.5': '501005', '5.1.9': '501009', '5.1.91': '501091', '5.1.92': '501092', '5.1.93': '501093', '5.1.94': '501094'}[version], 'NSHighResolutionCapable': True,
             'LSMinimumSystemVersion': '12.0',
         }))
         subprocess.run(['codesign', '--force', '--deep', '--sign', '-', str(app)], check=True)
@@ -181,14 +181,14 @@ def package(root: pathlib.Path, archive: pathlib.Path, windows: bool, cli: bool 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
-    parser.add_argument("--version", choices=["5.1.2", "5.1.3", "5.1.4", "5.1.5", "5.1.9", "5.1.91", "5.1.92", "5.1.93"], default="5.1.2")
+    parser.add_argument("--version", choices=["5.1.2", "5.1.3", "5.1.4", "5.1.5", "5.1.9", "5.1.91", "5.1.92", "5.1.93", "5.1.94"], default="5.1.2")
     parser.add_argument("--root", default="publish", type=pathlib.Path)
     parser.add_argument("--platform", required=True, choices=["windows-x64", "windows-x86", "linux-x64", "macos-x64", "macos-arm64"])
     parser.add_argument("--output", default="dist", type=pathlib.Path)
     parser.add_argument("--edition", choices=["desktop", "cli"], default="desktop")
     parser.add_argument("--owned-warp-sha256")
     args = parser.parse_args()
-    versioned = args.version in ("5.1.3", "5.1.4", "5.1.5", "5.1.9", "5.1.91", "5.1.92", "5.1.93")
+    versioned = args.version in ("5.1.3", "5.1.4", "5.1.5", "5.1.9", "5.1.91", "5.1.92", "5.1.93", "5.1.94")
     is_windows = args.platform.startswith("windows")
     if args.owned_warp_sha256 and args.version != "5.1.3":
         parser.error("owned WARP approval applies only to 5.1.3 desktop")

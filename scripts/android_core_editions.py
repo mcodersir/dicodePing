@@ -34,6 +34,8 @@ STABLE_5192 = "5.1.92"
 STABLE_5192_CODE = 55_109_200
 STABLE_5193 = "5.1.93"
 STABLE_5193_CODE = 55_109_300
+STABLE_5194 = "5.1.94"
+STABLE_5194_CODE = 55_109_400
 STABLE_CODES = {
     STABLE_514: STABLE_514_CODE,
     STABLE_515: STABLE_515_CODE,
@@ -41,6 +43,7 @@ STABLE_CODES = {
     STABLE_5191: STABLE_5191_CODE,
     STABLE_5192: STABLE_5192_CODE,
     STABLE_5193: STABLE_5193_CODE,
+    STABLE_5194: STABLE_5194_CODE,
 }
 
 
@@ -52,7 +55,7 @@ def stable_514_main_assets(version: str) -> frozenset[str]:
 
 def validate_primary_target(version: str, code: int, primary: bool, *, complete_matrix: bool) -> None:
     if primary and version not in ("5.1.3", *STABLE_CODES):
-        raise ValueError("Primary optimized APKs are supported only for 5.1.3, 5.1.4, 5.1.5, 5.1.9, 5.1.91, 5.1.92, and 5.1.93")
+        raise ValueError("Primary optimized APKs are supported only for 5.1.3, 5.1.4, 5.1.5, 5.1.9, 5.1.91, 5.1.92, 5.1.93, and 5.1.94")
     if version in STABLE_CODES and (code != STABLE_CODES[version] or not primary or not complete_matrix):
         raise ValueError(f"{version} requires code {STABLE_CODES[version]} and all eight primary phone/TV APKs")
 

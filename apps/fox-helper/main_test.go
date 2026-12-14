@@ -8,9 +8,11 @@ import (
  "dicodeping/fox/internal/guardian"
 	"encoding/base64"
 	"encoding/json"
+	"errors"
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"path/filepath"
 	"strings"
 	"testing"
 )
@@ -118,4 +120,20 @@ func TestUnlimitedAllowanceIsPreservedInThePrivateProtocol(t *testing.T) {
     limited := accountUsage(&guardian.ProxyUsage{Limit: 100, Remaining: 40})
     if limited.QuotaUnlimited == nil || *limited.QuotaUnlimited || *limited.QuotaRemaining != 40 { t.Fatal("limited allowance was changed") }
     if accountUsage(nil).QuotaUnlimited != nil { t.Fatal("an unknown allowance was silently declared unlimited") }
+}
+
+func TestShouldRetryWithWarpAndPersistentDir(t *testing.T) {
+	if !shouldRetryWithWarp(errors.New("dial tcp timeout")) {
+		t.Fatal("network errors must trigger automatic WARP fallback")
+	}
+	if shouldRetryWithWarp(&ProviderError{Code: "credentials", Message: "bad password"}) {
+		t.Fatal("credential errors must not retry via WARP")
+	}
+	if shouldRetryWithWarp(fxa.ErrChallengeBlocked) || shouldRetryWithWarp(guardian.ErrQuotaExceeded) {
+		t.Fatal("account policy errors must not retry via WARP")
+	}
+	dir := persistentWarpDir(Request{ConfigCache: "/tmp/dicode-cache"})
+	if !strings.HasSuffix(filepath.ToSlash(dir), "/tmp/dicode-cache/dicode-fox-warp") {
+		t.Fatalf("unexpected persistent WARP dir %q", dir)
+	}
 }

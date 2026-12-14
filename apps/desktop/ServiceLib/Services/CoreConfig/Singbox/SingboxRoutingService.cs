@@ -8,7 +8,9 @@ public partial class CoreConfigSingboxService
         {
             var manager = DesktopModuleManager.Instance;
             var modules = manager.QualifiedRules(context, out var filterExceptions);
-            var domainFilterMode = _config.RoutingBasicItem.DomainFilterMode;
+            var rawDomainFilterMode = _config.RoutingBasicItem.DomainFilterMode;
+            var filterRule = BuildDomainFilterRule(_config.RoutingBasicItem.DomainFilterList);
+            var domainFilterMode = rawDomainFilterMode == "only" && filterRule is null ? "off" : rawDomainFilterMode;
             _coreConfig.route.final = domainFilterMode == "only" ? Global.DirectTag : Global.ProxyTag;
             var simpleDnsItem = context.SimpleDnsItem;
 
@@ -382,74 +384,11 @@ public partial class CoreConfigSingboxService
                     });
                 }
             }
-            var filterDomains = _config.RoutingBasicItem.DomainFilterList;
-            if (filterDomains is { Count: > 0 } && domainFilterMode != "off")
+            if (filterRule is not null && domainFilterMode != "off")
             {
-                // Plain entries mean the domain and its subdomains. Pasted URLs are
-                // reduced to their host, and every v2ray-style prefix (full:, regexp:,
-                // geosite:, keyword:) is mapped to its sing-box counterpart instead of
-                // being treated as a literal suffix that can never match.
-                var filterRule = new Rule4Sbox();
-                foreach (var raw in filterDomains)
-                {
-                    var entry = raw.Trim();
-                    if (Uri.TryCreate(entry, UriKind.Absolute, out var uri) && uri.Host.IsNotEmpty())
-                    {
-                        entry = uri.Host;
-                    }
-                    entry = entry.Trim().Trim('.').TrimEnd('/');
-                    if (entry.IsNullOrEmpty())
-                    {
-                        continue;
-                    }
-
-                    // A plain entry in the UI means the domain and its subdomains
-                    // (domain_suffix). Every v2ray-style prefix maps to its sing-box
-                    // counterpart instead of being treated as a literal suffix that
-                    // can never match.
-                    if (entry.StartsWith("domain:", StringComparison.OrdinalIgnoreCase))
-                    {
-                        filterRule.domain_suffix ??= [];
-                        filterRule.domain_suffix.Add(entry[7..]);
-                    }
-                    else if (entry.StartsWith("full:", StringComparison.OrdinalIgnoreCase))
-                    {
-                        filterRule.domain ??= [];
-                        filterRule.domain.Add(entry[5..]);
-                    }
-                    else if (entry.StartsWith("regexp:", StringComparison.OrdinalIgnoreCase))
-                    {
-                        filterRule.domain_regex ??= [];
-                        filterRule.domain_regex.Add(entry[7..]);
-                    }
-                    else if (entry.StartsWith("geosite:", StringComparison.OrdinalIgnoreCase))
-                    {
-                        filterRule.geosite ??= [];
-                        filterRule.geosite.Add(entry[8..]);
-                    }
-                    else if (entry.StartsWith("keyword:", StringComparison.OrdinalIgnoreCase))
-                    {
-                        filterRule.domain_keyword ??= [];
-                        filterRule.domain_keyword.Add(entry[8..]);
-                    }
-                    else
-                    {
-                        filterRule.domain_suffix ??= [];
-                        filterRule.domain_suffix.Add(entry);
-                    }
-                }
-
-                var hasAny = (filterRule.domain?.Count ?? 0)
-                    + (filterRule.domain_suffix?.Count ?? 0)
-                    + (filterRule.domain_keyword?.Count ?? 0)
-                    + (filterRule.domain_regex?.Count ?? 0)
-                    + (filterRule.geosite?.Count ?? 0) > 0;
-                if (hasAny)
-                {
-                    filterRule.outbound = domainFilterMode == "only" ? Global.ProxyTag : Global.DirectTag;
-                    var sniffIndex = _coreConfig.route.rules.FindIndex(rule => rule.action == "sniff");
-                    _coreConfig.route.rules.Insert(sniffIndex >= 0 ? sniffIndex + 1 : 0, filterRule);
-                }
+                filterRule.outbound = domainFilterMode == "only" ? Global.ProxyTag : Global.DirectTag;
+                var sniffIndex = _coreConfig.route.rules.FindIndex(rule => rule.action == "sniff");
+                _coreConfig.route.rules.Insert(sniffIndex >= 0 ? sniffIndex + 1 : 0, filterRule);
             }
             if (_config.RoutingBasicItem.DomainStrategy == Global.IPIfNonMatch)
             {
@@ -464,6 +403,58 @@ public partial class CoreConfigSingboxService
         {
             Logging.SaveLog(_tag, ex);
         }
+    }
+
+    private static Rule4Sbox? BuildDomainFilterRule(List<string>? filterDomains)
+    {
+        if (filterDomains is not { Count: > 0 }) return null;
+        var filterRule = new Rule4Sbox();
+        foreach (var raw in filterDomains)
+        {
+            var entry = raw.Trim();
+            if (Uri.TryCreate(entry, UriKind.Absolute, out var uri) && uri.Host.IsNotEmpty())
+                entry = uri.Host;
+            entry = entry.Trim().Trim('.').TrimEnd('/');
+            if (entry.IsNullOrEmpty()) continue;
+
+            if (entry.StartsWith("domain:", StringComparison.OrdinalIgnoreCase))
+            {
+                filterRule.domain_suffix ??= [];
+                filterRule.domain_suffix.Add(entry[7..]);
+            }
+            else if (entry.StartsWith("full:", StringComparison.OrdinalIgnoreCase))
+            {
+                filterRule.domain ??= [];
+                filterRule.domain.Add(entry[5..]);
+            }
+            else if (entry.StartsWith("regexp:", StringComparison.OrdinalIgnoreCase))
+            {
+                filterRule.domain_regex ??= [];
+                filterRule.domain_regex.Add(entry[7..]);
+            }
+            else if (entry.StartsWith("geosite:", StringComparison.OrdinalIgnoreCase))
+            {
+                filterRule.geosite ??= [];
+                filterRule.geosite.Add(entry[8..]);
+            }
+            else if (entry.StartsWith("keyword:", StringComparison.OrdinalIgnoreCase))
+            {
+                filterRule.domain_keyword ??= [];
+                filterRule.domain_keyword.Add(entry[8..]);
+            }
+            else
+            {
+                filterRule.domain_suffix ??= [];
+                filterRule.domain_suffix.Add(entry);
+            }
+        }
+
+        var hasAny = (filterRule.domain?.Count ?? 0)
+            + (filterRule.domain_suffix?.Count ?? 0)
+            + (filterRule.domain_keyword?.Count ?? 0)
+            + (filterRule.domain_regex?.Count ?? 0)
+            + (filterRule.geosite?.Count ?? 0) > 0;
+        return hasAny ? filterRule : null;
     }
 
     private static string ToSingleAddressPrefix(string address)

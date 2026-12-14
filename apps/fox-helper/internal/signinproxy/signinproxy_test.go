@@ -16,21 +16,39 @@ import (
 
 func TestAllowed(t *testing.T) {
 	for host, want := range map[string]bool{
-		"accounts.firefox.com":      true,
-		"api.accounts.firefox.com":  true,
-		"API.Accounts.Firefox.com.": true,
-		"firefox.com":               true,
-		"cdn.mozilla.net":           true,
-		"accounts.google.com":       true,
-		"appleid.apple.com":         true,
-		"notfirefox.com":            false,
-		"firefox.com.example.net":   false,
-		"storage.googleapis.com":    false,
-		"example.com":               false,
-		"127.0.0.1":                 false,
-		"151.101.129.91":            false,
-		"::1":                       false,
-		"":                          false,
+		"accounts.firefox.com":               true,
+		"api.accounts.firefox.com":           true,
+		"API.Accounts.Firefox.com.":          true,
+		"firefox.com":                        true,
+		"cdn.mozilla.net":                    true,
+		"accounts.google.com":                true,
+		"appleid.apple.com":                  true,
+		"firefoxusercontent.com":             true,
+		"profile.firefoxusercontent.com":     true,
+		"mozillausercontent.com":             true,
+		"assets.mozillausercontent.com":      true,
+		"challenges.cloudflare.com":          true,
+		"hcaptcha.com":                       true,
+		"newassets.hcaptcha.com":             true,
+		"recaptcha.net":                      true,
+		"www.recaptcha.net":                  true,
+		"cloudflareinsights.com":             true,
+		"static.cloudflareinsights.com":      true,
+		"notfirefox.com":                     false,
+		"firefox.com.example.net":            false,
+		"storage.googleapis.com":             false,
+		"cloudflare.com":                     false,
+		"dash.cloudflare.com":                false,
+		"challenges.cloudflare.com.evil.net": false,
+		"evil-hcaptcha.com":                  false,
+		"hcaptcha.com.evil.net":              false,
+		"notrecaptcha.net":                   false,
+		"example.com":                        false,
+		"1.1.1.1":                            false,
+		"127.0.0.1":                          false,
+		"151.101.129.91":                     false,
+		"::1":                                false,
+		"":                                   false,
 	} {
 		if got := Allowed(host); got != want {
 			t.Errorf("Allowed(%q) = %v, want %v", host, got, want)
@@ -104,15 +122,71 @@ func TestServesSignInHostsOnlyWhileArmed(t *testing.T) {
 		t.Fatalf("tunnel echo = %q, %v", buf, err)
 	}
 
-	for _, target := range []string{"example.com:443", "accounts.firefox.com:80", "127.0.0.1:10820"} {
+	for _, target := range []string{
+		"example.com:443",
+		"dash.cloudflare.com:443",
+		"accounts.firefox.com:80",
+		"challenges.cloudflare.com:80",
+		"127.0.0.1:10820",
+	} {
 		if code, _, _ := connect(t, s.Addr(), target); code != http.StatusForbidden {
 			t.Errorf("%s: status %d, want 403", target, code)
 		}
+	}
+	for _, target := range []string{
+		"challenges.cloudflare.com:443",
+		"newassets.hcaptcha.com:443",
+		"profile.firefoxusercontent.com:443",
+		"www.recaptcha.net:443",
+		"static.cloudflareinsights.com:443",
+	} {
+		code, conn, _ := connect(t, s.Addr(), target)
+		if code != http.StatusOK {
+			t.Errorf("%s: status %d, want 200", target, code)
+			continue
+		}
+		if got := <-asked; got != target {
+			t.Errorf("dialed %q, want %q", got, target)
+		}
+		conn.Close()
 	}
 	select {
 	case got := <-asked:
 		t.Fatalf("dialed %q for a refused destination", got)
 	default:
+	}
+}
+
+func TestDialFallbackOnDirectFailure(t *testing.T) {
+	asked := make(chan string, 2)
+	s, err := Listen(0, func(ctx context.Context, network, address string) (net.Conn, error) {
+		asked <- "direct:" + address
+		// Simulate direct dial failure followed by fallback dial success.
+		client, server := net.Pipe()
+		go func() {
+			defer server.Close()
+			io.Copy(server, server)
+		}()
+		return client, nil
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer s.Close()
+	s.Arm()
+	code, c, br := connect(t, s.Addr(), "challenges.cloudflare.com:443")
+	if code != http.StatusOK {
+		t.Fatalf("status %d, want 200", code)
+	}
+	if got := <-asked; got != "direct:challenges.cloudflare.com:443" {
+		t.Fatalf("dialed %q", got)
+	}
+	if _, err := io.WriteString(c, "ping"); err != nil {
+		t.Fatal(err)
+	}
+	buf := make([]byte, 4)
+	if _, err := io.ReadFull(br, buf); err != nil || string(buf) != "ping" {
+		t.Fatalf("tunnel echo = %q, %v", buf, err)
 	}
 }
 

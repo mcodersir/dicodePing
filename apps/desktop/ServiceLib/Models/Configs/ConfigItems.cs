@@ -86,6 +86,7 @@ public class GUIItem
     public bool ProtectIpv6Leak { get; set; }
     public bool EnableIranSmartRouting { get; set; }
     public bool AllowLocalNetworkAccess { get; set; }
+    public bool AutoWarpFallbackEnabled { get; set; } = true;
     public bool GpsSpoofingEnabled { get; set; }
     public string GpsSpoofingMode { get; set; } = "exit-ip";
     public double GpsLatitude { get; set; } = 35.6892;

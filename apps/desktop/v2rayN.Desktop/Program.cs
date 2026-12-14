@@ -14,6 +14,9 @@ internal class Program
     [STAThread]
     public static void Main(string[] args)
     {
+        if (ServiceLib.Services.WindowsSystemLocationService.TryHandleCommandLineArgs(args))
+            return;
+
         if (OperatingSystem.IsWindows())
         {
             var webView2Dir = Path.Combine(

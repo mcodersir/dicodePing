@@ -834,10 +834,42 @@ public partial class ProfilesViewModel : MyReactiveObject
         if (!IsConnectionRequestCurrent(requestVersion)) return;
         // A failed or untested server is never presented as the best route.
         var best = ProfileItems.FirstOrDefault(item => item.IndexId == candidates.BestId);
-        if (best is null) { NoticeManager.Instance.Enqueue(ResUI.DicodeNoReachable); return; }
+        if (best is null)
+        {
+            if (TryPrepareAutoWarpFallback())
+            {
+                NoticeManager.Instance.Enqueue(string.Equals((ResUI.Culture ?? System.Globalization.CultureInfo.CurrentUICulture).TwoLetterISOLanguageName, "fa", StringComparison.OrdinalIgnoreCase)
+                    ? "سرورها در دسترس نبودند؛ در حال اتصال خودکار با WARP (مخابرات و ایرانسل)…"
+                    : "Servers unreachable; auto-connecting via WARP fallback…");
+                await ConnectProfileExclusiveAsync(EntryHopConfiguration.StandaloneNodeId, requestVersion);
+                return;
+            }
+            NoticeManager.Instance.Enqueue(ResUI.DicodeNoReachable);
+            return;
+        }
         SelectedProfile = best;
         await ConnectProfileExclusiveAsync(best.IndexId, requestVersion);
         } finally { _connectGate.Release(); }
+    }
+
+    internal bool TryPrepareAutoWarpFallback()
+    {
+        if (!_config.GuiItem.AutoWarpFallbackEnabled) return false;
+        var hasAether = File.Exists(Utils.GetBinPath(Utils.GetExeName("aether"), "aether"));
+        var hasUsque = File.Exists(Utils.GetBinPath(Utils.GetExeName("usque"), "usque"));
+        if (!hasAether && !hasUsque) return false;
+
+        _config.EntryHopItem.Enabled = true;
+        _config.EntryHopItem.ChainRole = "standalone";
+        if (_config.EntryHopItem.Kind is not ("aether" or "usque" or "aether-psiphon"))
+            _config.EntryHopItem.Kind = hasAether ? "aether" : "usque";
+        else if (_config.EntryHopItem.Kind == "aether" && !hasAether && hasUsque)
+            _config.EntryHopItem.Kind = "usque";
+        if (string.IsNullOrWhiteSpace(_config.EntryHopItem.MasqueSni))
+            _config.EntryHopItem.MasqueSni = "android.chat.openai.com,chatgpt.com,grok.com,openai.com";
+        if (string.IsNullOrWhiteSpace(_config.EntryHopItem.TransportPreference))
+            _config.EntryHopItem.TransportPreference = "auto";
+        return true;
     }
 
     public async Task ConnectProfileAsync(string? indexId)
@@ -853,13 +885,19 @@ public partial class ProfilesViewModel : MyReactiveObject
         try
         {
             if (!IsConnectionRequestCurrent(requestVersion)) return;
+            var isStandaloneEntryHop = string.Equals(indexId, EntryHopConfiguration.StandaloneNodeId, StringComparison.Ordinal)
+                || (_config.EntryHopItem.Enabled && (indexId.IsNullOrEmpty()
+                    || string.Equals(_config.EntryHopItem.NormalizedChainRole, "standalone", StringComparison.OrdinalIgnoreCase)));
+            if (isStandaloneEntryHop)
+                indexId = EntryHopConfiguration.StandaloneNodeId;
+
             if (CoreManager.Instance.IsRunning && indexId == CoreManager.Instance.ActiveProfileId)
             {
                 if (StopConnection is not null) await StopConnection();
                 else ConnectionStopRequested.Publish();
                 return;
             }
-            if (indexId.IsNullOrEmpty() || await AppManager.Instance.GetProfileItem(indexId) is null)
+            if (!isStandaloneEntryHop && (indexId.IsNullOrEmpty() || await AppManager.Instance.GetProfileItem(indexId) is null))
             { NoticeManager.Instance.Enqueue(ResUI.PleaseSelectServer); return; }
             if (!IsConnectionRequestCurrent(requestVersion)) return;
             _config.TunModeItem.EnableTun = !_config.TunModeItem.UseSystemProxyMode;

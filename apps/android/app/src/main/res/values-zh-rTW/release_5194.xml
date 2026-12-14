@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="whats_new_5194_feature_fox_auto_warp">在受限網路下為 Mozilla 登入與 Fox 帳戶請求自動啟用 WARP 備援通道</string>
+    <string name="whats_new_5194_fix_mozilla_signin_tunnel">擴充驗證網域並結合 WARP 重試，修復 Mozilla 登入頁 ERR_TUNNEL_CONNECTION_FAILED 錯誤</string>
+    <string name="whats_new_5194_fix_pending_intent_security">為可選核心安裝回呼改用顯式 BroadcastReceiver 元件，符合 CodeQL 安全規範</string>
+</resources>

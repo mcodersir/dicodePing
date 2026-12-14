@@ -1,7 +1,7 @@
-<?xml version="1.0" encoding="utf-8"?>
+<?xml version='1.0' encoding="utf-8"?>
 <resources>
     <string name="whats_new_title">%1$s-এ নতুন কী আছে</string>
-    <string name="whats_new_intro">সংস্করণ ৫.১.৯৩ আরও শক্তিশালী WARP/MASQUE প্রিসেট, সেলুলার স্থিতিশীলতা এবং গুরুত্বপূর্ণ ত্রুটি সমাধান নিয়ে এসেছে:</string>
+    <string name="whats_new_intro">5.1.94 সংস্করণে সীমাবদ্ধ নেটওয়ার্কে Fox অটো-WARP, নিরাপত্তা ও রাউটিং সংশোধন যুক্ত হয়েছে:</string>
     <string name="whats_new_section_features">নতুন ফিচার</string>
     <string name="whats_new_section_fixes">বাগ ফিক্স</string>
     <string name="whats_new_feature_font_scale">অ্যাপ রিস্টার্ট ছাড়াই অ্যাপেরিয়ারেন্স সেটিংসে লাইভ ফন্ট সাইজ স্কেলিং যুক্ত হয়েছে</string>

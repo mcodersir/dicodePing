@@ -40,17 +40,27 @@ const (
 	ArmFor = 30 * time.Minute
 	// requestTimeout bounds reading a CONNECT request.
 	requestTimeout = 15 * time.Second
-	// dialTimeout bounds connecting to a sign-in host.
-	dialTimeout = 30 * time.Second
+	// dialTimeout bounds connecting to a sign-in host (allows direct fast
+	// attempt plus lazy WARP fallback startup on filtered ISPs).
+	dialTimeout = 50 * time.Second
 )
 
 // allowedDomains are the domains whose hosts a sign-in on
 // accounts.firefox.com uses, the domain itself included.
-var allowedDomains = []string{"firefox.com", "mozilla.com", "mozilla.org", "mozilla.net"}
+var allowedDomains = []string{
+	"firefox.com",
+	"mozilla.com",
+	"mozilla.org",
+	"mozilla.net",
+	"firefoxusercontent.com",
+	"mozillausercontent.com",
+	"hcaptcha.com",
+	"recaptcha.net",
+	"cloudflareinsights.com",
+}
 
-// allowedHosts are the pages of the Google and Apple sign-ins that
-// accounts.firefox.com offers ("Continue with Google", "Continue with
-// Apple"); accounts made with them have no password.
+// allowedHosts are the pages of the Google and Apple sign-ins and
+// challenge/captcha endpoints that accounts.firefox.com offers.
 var allowedHosts = map[string]bool{
 	"accounts.google.com":       true,
 	"accounts.youtube.com":      true,
@@ -67,6 +77,7 @@ var allowedHosts = map[string]bool{
 	"idmsa.apple.com":           true,
 	"iforgot.apple.com":         true,
 	"www.apple.com":             true,
+	"challenges.cloudflare.com": true,
 }
 
 // Allowed reports whether host is one the sign-in uses. Addresses are

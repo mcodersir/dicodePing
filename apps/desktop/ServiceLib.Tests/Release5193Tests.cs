@@ -10,7 +10,7 @@ public class Release5193Tests
     [Fact]
     public void CoreInfoManagerPins5193Versions()
     {
-        Assert.Equal("5.1.93", CoreInfoManager.Instance.GetCoreInfo(ECoreType.v2rayN)!.PinnedVersion);
+        Assert.Equal("5.1.94", CoreInfoManager.Instance.GetCoreInfo(ECoreType.v2rayN)!.PinnedVersion);
         Assert.Equal("26.12.14", CoreInfoManager.Instance.GetCoreInfo(ECoreType.Xray)!.PinnedVersion);
         Assert.Equal("1.19.35", CoreInfoManager.Instance.GetCoreInfo(ECoreType.mihomo)!.PinnedVersion);
         Assert.Equal("5.0.0", CoreInfoManager.Instance.GetCoreInfo(ECoreType.usque)!.PinnedVersion);
@@ -144,7 +144,7 @@ public class Release5193Tests
 
         var runArgs = EntryHopService.BuildAetherArgs(item, "masque-h2");
         Assert.Contains("--h2", runArgs);
-        Assert.Contains("--handshake-via \"socks5://127.0.0.1:61089\"", runArgs);
+        Assert.Contains("--upstream \"socks5://127.0.0.1:61089\"", runArgs);
         Assert.DoesNotContain("--masque-sni \"auto\"", runArgs);
 
         var env = EntryHopService.BuildAetherEnvironment(item, "masque-h2");

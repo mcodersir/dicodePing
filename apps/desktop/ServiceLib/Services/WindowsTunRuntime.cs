@@ -15,6 +15,14 @@ public static class WindowsTunRuntime
         && (message.Contains("referenced by other objects", StringComparison.OrdinalIgnoreCase)
             || message.Contains("0x8032000a", StringComparison.OrdinalIgnoreCase));
 
+    public static bool IsTunnelCreationFailure(string message) =>
+        message.Contains("tunnel creation failed", StringComparison.OrdinalIgnoreCase)
+        || message.Contains("failed to configure tun", StringComparison.OrdinalIgnoreCase)
+        || (message.Contains("wintun", StringComparison.OrdinalIgnoreCase)
+            && (message.Contains("already exists", StringComparison.OrdinalIgnoreCase)
+                || message.Contains("element not found", StringComparison.OrdinalIgnoreCase)
+                || message.Contains("cannot find the file", StringComparison.OrdinalIgnoreCase)));
+
     public static bool PrepareRetry(string configPath)
     {
         var root = JsonNode.Parse(File.ReadAllText(configPath))?.AsObject();

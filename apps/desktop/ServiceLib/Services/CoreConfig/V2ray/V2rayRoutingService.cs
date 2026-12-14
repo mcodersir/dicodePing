@@ -80,7 +80,11 @@ public partial class CoreConfigV2rayService
 
                 var routing = context.RoutingItem;
                 var isManagedFox = DesktopModuleManager.IsManagedFox(context.Node);
-                if (isManagedFox && _config.RoutingBasicItem.DomainFilterMode != "only")
+                var hasOnlyDomainFilter = _config.RoutingBasicItem.DomainFilterMode == "only"
+                    && (_config.RoutingBasicItem.DomainFilterList?
+                        .Select(NormalizeDomainFilterEntry)
+                        .Any(x => x.IsNotEmpty()) ?? false);
+                if (isManagedFox && !hasOnlyDomainFilter)
                 {
                     _coreConfig.routing.rules.Add(new()
                     {

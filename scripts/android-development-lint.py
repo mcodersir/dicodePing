@@ -76,7 +76,7 @@ def run(root: Path, tracked: set[str]) -> int:
             "--init-script", str(scripts / "android-development-lint.init.gradle"),
             *(f"lint{variant}" for variant in VARIANTS),
             "--continue", "--no-daemon",
-            "-PdicodeVersion=5.1.93-dev", "-PdicodeDebugVersionCode=501093",
+            "-PdicodeVersion=5.1.94-dev", "-PdicodeDebugVersionCode=501094",
         ],
         cwd=android,
         check=False,

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="whats_new_5194_feature_fox_auto_warp">Tự động dự phòng WARP khi đăng nhập Mozilla và gọi API Fox trên các nhà mạng bị hạn chế</string>
+    <string name="whats_new_5194_fix_mozilla_signin_tunnel">Sửa lỗi ERR_TUNNEL_CONNECTION_FAILED khi đăng nhập Mozilla nhờ mở rộng máy chủ xác minh và chuyển qua WARP</string>
+    <string name="whats_new_5194_fix_pending_intent_security">Tăng cường bảo mật bộ cài lõi mở rộng với BroadcastReceiver chỉ định tường minh</string>
+</resources>

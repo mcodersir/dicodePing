@@ -126,7 +126,9 @@ public static class DesktopGpsSpoofingService
             await ConfigHandler.SaveConfig(config).ConfigureAwait(false);
 
             if (config.GuiItem.GpsSpoofingEnabled)
-                await TryApplyCdpGeolocationOverrideAsync(config, ct).ConfigureAwait(false);
+            {
+                await ApplyAllOverridesAsync(config, promptElevationIfNeeded: false, ct).ConfigureAwait(false);
+            }
 
             SpoofingUpdated?.Invoke();
             return resolved;
@@ -501,6 +503,40 @@ public static class DesktopGpsSpoofingService
         {
             return false;
         }
+    }
+
+    public static async Task<SystemLocationApplyResult> ApplyAllOverridesAsync(
+        Config config,
+        bool promptElevationIfNeeded = false,
+        CancellationToken ct = default)
+    {
+        var coords = GetEffectiveCoordinates(config);
+        await TryApplyCdpGeolocationOverrideAsync(config, ct).ConfigureAwait(false);
+        SystemLocationApplyResult result;
+        if (config.GuiItem.GpsSpoofingEnabled)
+        {
+            result = await WindowsSystemLocationService.ApplyCoordinatesAsync(
+                coords.Latitude, coords.Longitude, coords.AccuracyMeters, promptElevationIfNeeded, ct).ConfigureAwait(false);
+        }
+        else
+        {
+            result = WindowsSystemLocationService.ClearOverrides(promptElevationIfNeeded);
+        }
+        SpoofingUpdated?.Invoke();
+        return result;
+    }
+
+    public static async Task<SystemLocationConsentStatus> GrantSystemLocationAccessAsync(Config config, CancellationToken ct = default)
+    {
+        var consent = await WindowsSystemLocationService.RequestLocationAccessAsync(ct).ConfigureAwait(false);
+        if (config.GuiItem.GpsSpoofingEnabled)
+        {
+            var coords = GetEffectiveCoordinates(config);
+            await WindowsSystemLocationService.ApplyCoordinatesAsync(
+                coords.Latitude, coords.Longitude, coords.AccuracyMeters, promptElevationIfNeeded: true, ct).ConfigureAwait(false);
+        }
+        SpoofingUpdated?.Invoke();
+        return consent;
     }
 
     public static void NotifyUpdated() => SpoofingUpdated?.Invoke();

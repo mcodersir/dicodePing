@@ -19,6 +19,7 @@ import java.net.Proxy
 import java.net.URI
 import java.security.MessageDigest
 import java.util.UUID
+import java.util.concurrent.ConcurrentHashMap
 import javax.net.ssl.HttpsURLConnection
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -28,6 +29,25 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 
 internal enum class OptionalCoreInstallOutcome { INSTALLED, DECLINED, FAILED }
+
+internal class OptionalCoreInstallReceiver : BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: Intent) {
+        val action = intent.action ?: return
+        channels[action]?.trySend(intent)
+    }
+
+    companion object {
+        private val channels = ConcurrentHashMap<String, Channel<Intent>>()
+
+        fun register(action: String, channel: Channel<Intent>) {
+            channels[action] = channel
+        }
+
+        fun unregister(action: String) {
+            channels.remove(action)
+        }
+    }
+}
 
 internal object OptionalCoreSplitDelivery {
     private const val REPO_ORIGIN = "https://github.com/mcodersir/dicodePing/releases/download/"
@@ -179,24 +199,17 @@ internal object OptionalCoreSplitDelivery {
         val app = activity.applicationContext
         val nonce = UUID.randomUUID().toString()
         val action = app.packageName + ".OPTIONAL_CORE_RESULT." + nonce
-        // Mutable by necessity (PackageInstaller fills result extras). This is
-        // package-explicit, nonce-scoped and received only by this private receiver.
-        val callbackIntent = Intent(action).setPackage(app.packageName)
+        // Explicit BroadcastReceiver component satisfies Android explicit-PendingIntent hardening
+        // while keeping FLAG_MUTABLE on API 31+ so PackageInstaller can fill status extras.
+        val callbackIntent = Intent(app, OptionalCoreInstallReceiver::class.java).setAction(action)
         val mutableFlag = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) PendingIntent.FLAG_MUTABLE else 0
         val pending = PendingIntent.getBroadcast(app, 0, callbackIntent,
             PendingIntent.FLAG_CANCEL_CURRENT or mutableFlag)
         val results = Channel<Intent>(capacity = 8)
-        val receiver = object : BroadcastReceiver() {
-            override fun onReceive(context: Context, intent: Intent) {
-                if (intent.action == action) results.trySend(intent)
-            }
-        }
+        OptionalCoreInstallReceiver.register(action, results)
         var sessionId: Int? = null
-        var registered = false
         var finished = false
         try {
-            ContextCompat.registerReceiver(app, receiver, IntentFilter(action), ContextCompat.RECEIVER_NOT_EXPORTED)
-            registered = true
             val outcome = withTimeoutOrNull(120_000L) installFlow@ {
                 val id = OptionalCoreSplitInstaller.submitApprovedSplit(app, artifact.pin, file::inputStream,
                     mayPrompt, pending.intentSender) ?: return@installFlow OptionalCoreInstallOutcome.FAILED
@@ -245,7 +258,7 @@ internal object OptionalCoreSplitDelivery {
         } catch (_: Exception) {
             return OptionalCoreInstallOutcome.FAILED
         } finally {
-            if (registered) runCatching { app.unregisterReceiver(receiver) }
+            OptionalCoreInstallReceiver.unregister(action)
             pending.cancel()
             results.close()
             if (!finished) sessionId?.let { runCatching { app.packageManager.packageInstaller.abandonSession(it) } }

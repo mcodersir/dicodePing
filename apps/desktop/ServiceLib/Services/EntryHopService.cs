@@ -26,6 +26,7 @@ public static class EntryHopService
     public static IReadOnlyList<string> Candidates(EntryHopItem item)
     {
         var preferH2 = string.Equals(item.ObfuscationMode, "fragment", StringComparison.OrdinalIgnoreCase)
+                       || string.Equals(item.TransportPreference, "auto", StringComparison.OrdinalIgnoreCase)
                        || item.ConsecutiveFailures > 0
                        || item.LastTransport?.EndsWith("-h2", StringComparison.Ordinal) == true;
 
@@ -100,7 +101,7 @@ public static class EntryHopService
                     {
                         await StartAsync(item, candidate, sni, handshakeViaOverride);
                         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(overall.Token);
-                        timeout.CancelAfter(TimeSpan.FromSeconds(20));
+                        timeout.CancelAfter(TimeSpan.FromSeconds(45));
                         long delay = -1;
                         while (_process is { HasExited: false })
                         {
@@ -220,11 +221,28 @@ public static class EntryHopService
             if (!string.IsNullOrWhiteSpace(sni))
                 args += $" --masque-sni {sni.AppendQuotes()}";
         }
-        var effectiveVia = !string.IsNullOrWhiteSpace(handshakeViaOverride) ? handshakeViaOverride.Trim() : item.HandshakeVia?.Trim();
-        if (!string.IsNullOrWhiteSpace(effectiveVia))
-            args += $" --handshake-via {effectiveVia.AppendQuotes()}";
-        args += item.EnableTlsVerify ? " --tls-verify" : " --insecure";
-        return args;
+            var mappedScan = MapScanMode(item.ScanMode);
+            if (mappedScan != "off")
+                args += $" --scan {mappedScan}";
+            else
+                args += " --scan turbo";
+            if (item.ObfuscationMode is "fragment")
+                args += " --fragment";
+            if (!string.IsNullOrWhiteSpace(sniOverride) || UsesMasqueSni(transport))
+            {
+                // Pre-register already checked SNI; fragmenting ClientHello improves strict ISP API calls too.
+            }
+            var effectiveVia = !string.IsNullOrWhiteSpace(handshakeViaOverride) ? handshakeViaOverride.Trim() : item.HandshakeVia?.Trim();
+            if (!string.IsNullOrWhiteSpace(effectiveVia))
+            {
+                if (effectiveVia.Contains("://", StringComparison.Ordinal))
+                    args += $" --upstream {effectiveVia.AppendQuotes()}";
+                else if (transport.EndsWith("-h3", StringComparison.Ordinal))
+                    args += $" --handshake-via {effectiveVia.AppendQuotes()}";
+            }
+            if (item.EnableTlsVerify)
+                args += " --tls-verify";
+            return args;
     }
 
     internal static Dictionary<string, string> BuildAetherEnvironment(EntryHopItem item, string transport) => new()
@@ -289,7 +307,12 @@ public static class EntryHopService
         {
             args += " --h2";
             if (!string.IsNullOrWhiteSpace(effectiveVia))
-                args += $" --handshake-via {effectiveVia.AppendQuotes()}";
+            {
+                if (effectiveVia.Contains("://", StringComparison.Ordinal))
+                    args += $" --upstream {effectiveVia.AppendQuotes()}";
+                else
+                    args += $" --handshake-via {effectiveVia.AppendQuotes()}";
+            }
         }
         else if (transport.EndsWith("-h3", StringComparison.Ordinal))
         {
@@ -299,7 +322,10 @@ public static class EntryHopService
         }
         else if (!string.IsNullOrWhiteSpace(effectiveVia))
         {
-            args += $" --handshake-via {effectiveVia.AppendQuotes()}";
+            if (effectiveVia.Contains("://", StringComparison.Ordinal))
+                args += $" --upstream {effectiveVia.AppendQuotes()}";
+            else
+                args += $" --handshake-via {effectiveVia.AppendQuotes()}";
         }
         if (transport is "gool-masque-h3" or "gool-masque-h2")
         {
@@ -384,10 +410,18 @@ public static class EntryHopService
             foreach (var pair in environment)
                 reg.StartInfo.Environment[pair.Key] = pair.Value;
             reg.Start();
-            using var regCts = new CancellationTokenSource(TimeSpan.FromSeconds(25));
-            await reg.WaitForExitAsync(regCts.Token);
-            if (reg.ExitCode != 0 || !File.Exists(identityConfig) || new FileInfo(identityConfig).Length == 0)
-                throw new InvalidOperationException($"Aether {GetAetherRegisterProtocol(transport)} registration failed.");
+            using var regCts = new CancellationTokenSource(TimeSpan.FromSeconds(35));
+            try
+            {
+                await reg.WaitForExitAsync(regCts.Token);
+                if (reg.ExitCode != 0 || !File.Exists(identityConfig) || new FileInfo(identityConfig).Length == 0)
+                    Logging.SaveLog($"Entry hop: pre-registration deferred ({GetAetherRegisterProtocol(transport)} exit={reg.ExitCode}); continuing with runtime tunnel registration.");
+            }
+            catch (OperationCanceledException)
+            {
+                try { reg.Kill(true); } catch { }
+                Logging.SaveLog("Entry hop: pre-registration timed out; continuing with runtime tunnel registration.");
+            }
         }
 
         var psiphon = Path.Combine(directory, "pt", Utils.GetExeName("psiphon-tunnel-core"));

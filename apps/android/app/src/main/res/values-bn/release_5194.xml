@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="whats_new_5194_feature_fox_auto_warp">সীমাবদ্ধ মোবাইল ও ব্রডব্যান্ড নেটওয়ার্কে Mozilla সাইন-ইন ও Fox কলগুলোতে স্বয়ংক্রিয় WARP ফলব্যাক</string>
+    <string name="whats_new_5194_fix_mozilla_signin_tunnel">ক্যাপচা/CDN হোস্ট অনুমোদন এবং WARP পুনঃচেষ্টার মাধ্যমে Mozilla সাইন-ইনের ERR_TUNNEL_CONNECTION_FAILED ত্রুটি সমাধান</string>
+    <string name="whats_new_5194_fix_pending_intent_security">অপশনাল কোর ইনস্টলার রিসিভারকে সুস্পষ্ট BroadcastReceiver কম্পোনেন্টে রূপান্তর করে CodeQL নিরাপত্তা নিশ্চিতকরণ</string>
+</resources>

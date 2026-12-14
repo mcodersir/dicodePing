@@ -737,8 +737,8 @@ public class CoreManager
 
             try { return await RunProcessNormal(fileName, coreInfo, configPath, displayLog, isTunLaunch, fence); }
             catch (Exception startup) when (Utils.IsWindows() && isTunLaunch
-                && ((coreInfo.CoreType == ECoreType.sing_box && WindowsTunRuntime.IsMissingInterfaceFailure(startup.Message))
-                    || (coreInfo.CoreType == ECoreType.Xray && WindowsTunRuntime.IsWfpObjectInUseFailure(startup.Message)))) {
+                && ((coreInfo.CoreType == ECoreType.sing_box && (WindowsTunRuntime.IsMissingInterfaceFailure(startup.Message) || WindowsTunRuntime.IsTunnelCreationFailure(startup.Message)))
+                    || (coreInfo.CoreType == ECoreType.Xray && (WindowsTunRuntime.IsWfpObjectInUseFailure(startup.Message) || WindowsTunRuntime.IsTunnelCreationFailure(startup.Message))))) {
                 // RunProcessNormal has already stopped and disposed the failed process.
                 // Allow BFE to release its dynamic objects before ONE clean restart.
                 // Keep strict-route/WFP protection intact; a persistent failure remains an error.

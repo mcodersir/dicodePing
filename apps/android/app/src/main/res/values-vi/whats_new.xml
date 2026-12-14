@@ -1,7 +1,7 @@
-<?xml version="1.0" encoding="utf-8"?>
+<?xml version='1.0' encoding="utf-8"?>
 <resources>
     <string name="whats_new_title">Có gì mới trong %1$s</string>
-    <string name="whats_new_intro">Phiên bản 5.1.93 mang đến cấu hình WARP/MASQUE nhanh, ổn định mạng di động và các bản sửa lỗi quan trọng:</string>
+    <string name="whats_new_intro">Phiên bản 5.1.94 bổ sung tự động WARP cho đăng nhập Fox và các bản vá bảo mật, định tuyến:</string>
     <string name="whats_new_section_features">Tính năng mới</string>
     <string name="whats_new_section_fixes">Sửa lỗi</string>
     <string name="whats_new_feature_font_scale">Thêm tùy chỉnh cỡ chữ trực tiếp trong Giao diện không cần khởi động lại ứng dụng</string>

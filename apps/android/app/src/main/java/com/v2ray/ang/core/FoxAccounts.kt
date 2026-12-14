@@ -232,6 +232,20 @@ internal class FoxProcess(
         } } } }
         request.put("ca_bundle", FoxAccounts.roots() + "\n" + appContext.assets.open("mozilla_roots.pem").bufferedReader().use { it.readText() })
         request.put("config_cache", File(appContext.filesDir, "foxy_config.json").absolutePath)
+        val bundledAether = File(appContext.applicationInfo.nativeLibraryDir, "libaether.so")
+        val extractedAether = File(appContext.filesDir, "optional-cores/aether/libaether.so")
+        val aetherBinary = when {
+            bundledAether.isFile && bundledAether.canExecute() -> bundledAether
+            extractedAether.isFile && extractedAether.canExecute() -> extractedAether
+            else -> null
+        }
+        if (aetherBinary != null) {
+            request.put("warp_binary", aetherBinary.absolutePath)
+        }
+        if (automaticWarpOwner == null) {
+            request.put("automatic_warp", true)
+            request.put("use_standard_warp", true)
+        }
         child.outputStream.bufferedWriter().apply { write(request.toString()); newLine(); flush() }
         return child.inputStream.bufferedReader()
     }

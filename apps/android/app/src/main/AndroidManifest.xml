@@ -411,6 +411,10 @@
         </activity>
 
         <receiver
+            android:name=".ui.settings.OptionalCoreInstallReceiver"
+            android:exported="false" />
+
+        <receiver
             android:name=".receiver.TaskerReceiver"
             android:exported="false"
             android:process=":daemon">

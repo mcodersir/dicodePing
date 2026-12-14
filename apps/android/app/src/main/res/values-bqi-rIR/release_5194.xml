@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="whats_new_5194_feature_fox_auto_warp">اتصال خودکار WARP در زمان ورود به حساب موزیلا و درخواست‌های روباه روی اینترنت‌های مخابرات و ایرانسل</string>
+    <string name="whats_new_5194_fix_mozilla_signin_tunnel">رفع خطای ERR_TUNNEL_CONNECTION_FAILED در صفحهٔ ورود موزیلا با افزودن هاست‌های کپچا/CDN و مسیر پشتیبان WARP</string>
+    <string name="whats_new_5194_fix_pending_intent_security">ایمن‌سازی گیرندهٔ نصب هسته‌های اختیاری با استفاده از BroadcastReceiver صریح برای استانداردهای CodeQL</string>
+</resources>

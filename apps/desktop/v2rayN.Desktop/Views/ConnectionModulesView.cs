@@ -226,6 +226,24 @@ internal sealed partial class ConnectionModulesView : UserControl
                 : FoxUi.T("خاموش · حالت پیش‌فرض TUN", "Off · Default TUN mode");
         }
         UpdateSystemProxyBadge();
+        var autoWarpSwitch = new ToggleSwitch { Name = "modulesAutoWarpFallback", IsChecked = _config.GuiItem.AutoWarpFallbackEnabled };
+        var autoWarpBadge = new TextBlock { Name = "modulesAutoWarpFallbackBadge", TextWrapping = TextWrapping.Wrap, FontSize = 11.5, Opacity = 0.78 };
+        void UpdateAutoWarpBadge() => autoWarpBadge.Text = _config.GuiItem.AutoWarpFallbackEnabled
+            ? FoxUi.T("روشن · در مخابرات و ایرانسل هنگام اختلال، روباه و اتصال هوشمند خودکار از WARP استفاده می‌کنند",
+                "On · Fox sign-in, Fox VPN & Smart Connect automatically use WARP when direct routes are blocked")
+            : FoxUi.T("خاموش · فقط مسیر مستقیم یا سرور انتخابی", "Off · Direct route or selected profile only");
+        UpdateAutoWarpBadge();
+        autoWarpSwitch.IsCheckedChanged += async (_, _) =>
+        {
+            if (_syncing) return;
+            _config.GuiItem.AutoWarpFallbackEnabled = autoWarpSwitch.IsChecked == true;
+            UpdateAutoWarpBadge();
+            await ConfigHandler.SaveConfig(_config);
+        };
+        var autoWarpCard = Card("⛨", "اتصال خودکار WARP (مخابرات و ایرانسل)", "Auto-WARP Fallback",
+            "هنگام اختلال در روباه یا در دسترس نبودن سرورها، به‌صورت خودکار مسیر امن WARP را فعال می‌کند.",
+            "Automatically switches Fox sign-in, Fox VPN, and Smart Connect to WARP fallback on strict ISPs.",
+            new StackPanel { Spacing = 6, Children = { autoWarpSwitch, autoWarpBadge } });
         var warpEntryButton = new Button
         {
             Name = "modulesWarpEntry",
@@ -274,12 +292,13 @@ internal sealed partial class ConnectionModulesView : UserControl
         var gpsSyncBtn = new Button { Name = "modulesGpsSyncIp", Content = FoxUi.T("همگام‌سازی با IP خروج", "Sync Exit IP") };
         var gpsPickBtn = new Button { Name = "modulesGpsPickCustom", Content = FoxUi.T("انتخاب شهر / نقشه", "Pick city / map") };
         var gpsVerifyBtn = new Button { Name = "modulesGpsQuickVerify", Content = FoxUi.T("بررسی سریع GPS", "Quick verify") };
+        var gpsGrantAccessBtn = new Button { Name = "modulesGpsGrantAccess", Content = FoxUi.T("درخواست دسترسی و اعمال به GPS سیستم", "Grant & Apply System GPS") };
         var gpsLaunchMapsBtn = new Button { Name = "modulesGpsLaunchMaps", Content = FoxUi.T("باز کردن Google Maps با GPS جعلی", "Launch Browser with Spoofed GPS") };
-        var gpsActions = new WrapPanel { ItemSpacing = 6, LineSpacing = 6, Children = { gpsSyncBtn, gpsPickBtn, gpsVerifyBtn, gpsLaunchMapsBtn } };
+        var gpsActions = new WrapPanel { ItemSpacing = 6, LineSpacing = 6, Children = { gpsSyncBtn, gpsPickBtn, gpsGrantAccessBtn, gpsVerifyBtn, gpsLaunchMapsBtn } };
         var gpsBody = new StackPanel { Spacing = 8, Children = { gpsToggle, gpsMode, gpsCoordsText, gpsActions } };
-        var gpsSpoofingCard = Card("⌖", "تغییر موقعیت GPS مرورگرها", "Browser GPS Spoofing",
-            "مختصات مکانی مرورگر داخلی و کروم/اج (با پورت دیباگ CDP) را با کشور IP یا شهر دلخواه هماهنگ می‌کند (مخصوص سایت‌های حساس به لوکیشن).",
-            "Overrides geolocation in the built-in browser and Chromium/Edge (CDP) to match your exit IP or a chosen city.",
+        var gpsSpoofingCard = Card("⌖", "تغییر موقعیت GPS سیستم و مرورگرها", "System & Browser GPS Spoofing",
+            "موقعیت پیش‌فرض ویندوز، فایرفاکس، مرورگر داخلی و مرورگرهای کرومیوم را با کشور IP یا شهر دلخواه شما جایگزین می‌کند.",
+            "Replaces Windows Default Location, Firefox, embedded browser & Chromium geolocation with your exit IP or custom city.",
             gpsBody);
 
         void RenderGpsSpoofing()
@@ -292,15 +311,21 @@ internal sealed partial class ConnectionModulesView : UserControl
             }
             finally { _syncing = false; }
             var coords = DesktopGpsSpoofingService.GetEffectiveCoordinates(_config);
+            var consent = WindowsSystemLocationService.GetConsentStatus();
             var statusLabel = _config.GuiItem.GpsSpoofingEnabled
                 ? FoxUi.T("فعال", "Active")
                 : FoxUi.T("غیرفعال", "Off");
             var modeLabel = coords.Source == "custom"
                 ? FoxUi.T("شهر سفارشی", "Custom")
                 : FoxUi.T("IP خروج", "Exit IP");
+            var osAccessText = consent.Supported
+                ? (consent.UserConsentAllowed && consent.SystemConsentAllowed
+                    ? FoxUi.T("دسترسی موقعیت ویندوز: مجاز", "Windows Location access: Allowed")
+                    : FoxUi.T("دسترسی موقعیت ویندوز: نیازمند مجوز (دکمهٔ دسترسی را بزنید)", "Windows Location access: Needs permission"))
+                : FoxUi.T("پوشش مرورگرها و پروفایل فایرفاکس", "Browsers & Firefox profiles covered");
             gpsCoordsText.Text = FoxUi.T(
-                $"وضعیت: {statusLabel} ({modeLabel}) · {coords.Label} · \u2066{coords.Latitude:0.####}, {coords.Longitude:0.####}\u2069",
-                $"Status: {statusLabel} ({modeLabel}) · {coords.Label} · {coords.Latitude:0.####}, {coords.Longitude:0.####}");
+                $"وضعیت: {statusLabel} ({modeLabel}) · {coords.Label} · \u2066{coords.Latitude:0.####}, {coords.Longitude:0.####}\u2069\n{osAccessText}",
+                $"Status: {statusLabel} ({modeLabel}) · {coords.Label} · {coords.Latitude:0.####}, {coords.Longitude:0.####}\n{osAccessText}");
             gpsSyncBtn.IsEnabled = CoreManager.Instance.IsRunning;
         }
 
@@ -313,7 +338,7 @@ internal sealed partial class ConnectionModulesView : UserControl
             if (next && string.Equals(_config.GuiItem.GpsSpoofingMode, "exit-ip", StringComparison.OrdinalIgnoreCase) && CoreManager.Instance.IsRunning)
                 await DesktopGpsSpoofingService.SyncWithExitIpAsync(_config);
             else
-                await DesktopGpsSpoofingService.TryApplyCdpGeolocationOverrideAsync(_config);
+                await DesktopGpsSpoofingService.ApplyAllOverridesAsync(_config, promptElevationIfNeeded: next);
             RenderGpsSpoofing();
         };
         gpsMode.SelectionChanged += async (_, _) =>
@@ -326,8 +351,24 @@ internal sealed partial class ConnectionModulesView : UserControl
             if (_config.GuiItem.GpsSpoofingEnabled && mode == "exit-ip" && CoreManager.Instance.IsRunning)
                 await DesktopGpsSpoofingService.SyncWithExitIpAsync(_config);
             else if (_config.GuiItem.GpsSpoofingEnabled)
-                await DesktopGpsSpoofingService.TryApplyCdpGeolocationOverrideAsync(_config);
+                await DesktopGpsSpoofingService.ApplyAllOverridesAsync(_config, promptElevationIfNeeded: false);
             RenderGpsSpoofing();
+        };
+        gpsGrantAccessBtn.Click += async (_, _) =>
+        {
+            gpsGrantAccessBtn.IsEnabled = false;
+            try
+            {
+                if (!_config.GuiItem.GpsSpoofingEnabled)
+                {
+                    _config.GuiItem.GpsSpoofingEnabled = true;
+                    await ConfigHandler.SaveConfig(_config);
+                }
+                await DesktopGpsSpoofingService.GrantSystemLocationAccessAsync(_config);
+                await DesktopGpsSpoofingService.ApplyAllOverridesAsync(_config, promptElevationIfNeeded: true);
+                RenderGpsSpoofing();
+            }
+            finally { gpsGrantAccessBtn.IsEnabled = true; }
         };
         gpsSyncBtn.Click += async (_, _) =>
         {
@@ -419,6 +460,7 @@ internal sealed partial class ConnectionModulesView : UserControl
         stack.Children.Add(routeHeading);
         foreach (var card in route) stack.Children.Add(card.Card);
         stack.Children.Add(systemProxyCard);
+        stack.Children.Add(autoWarpCard);
         stack.Children.Add(warpEntryCard);
         foreach (var card in extraRoute) stack.Children.Add(card.Card);
         stack.Children.Add(coreUpdatesHeading);
@@ -540,6 +582,10 @@ internal sealed partial class ConnectionModulesView : UserControl
                 (filters.SelectedIndex != 2 || _config.TunModeItem.UseSystemProxyMode) &&
                 (query.Length == 0 || SearchKey("پروکسی سیستم tun بدون ادمین روت لینوکس system proxy root admin linux")
                     .Contains(query, StringComparison.OrdinalIgnoreCase));
+            autoWarpCard.IsVisible = InCat("connection") &&
+                (filters.SelectedIndex != 2 || _config.GuiItem.AutoWarpFallbackEnabled) &&
+                (query.Length == 0 || SearchKey("وارپ خودکار مخابرات ایرانسل روباه پشتیبان auto warp fallback fox mokhaberat irancell")
+                    .Contains(query, StringComparison.OrdinalIgnoreCase));
             warpEntryCard.IsVisible = InCat("connection") &&
                 (filters.SelectedIndex != 2 || _config.EntryHopItem.Enabled) &&
                 (query.Length == 0 || SearchKey("warp aether masque h3 h2 psiphon cdn fronting obfs scan سایفون وارپ")
@@ -551,7 +597,7 @@ internal sealed partial class ConnectionModulesView : UserControl
                 (query.Length == 0 || SearchKey("استثناهای مسدودسازی تبلیغات و ردیاب‌ها filter exceptions advertising trackers")
                     .Contains(query, StringComparison.OrdinalIgnoreCase));
             privacyHeading.IsVisible = exceptions.IsVisible || privacy.Any(item => item.Card.IsVisible) || extraPrivacy.Any(item => item.Card.IsVisible);
-            routeHeading.IsVisible = systemProxyCard.IsVisible || warpEntryCard.IsVisible || route.Any(item => item.Card.IsVisible) || extraRoute.Any(item => item.Card.IsVisible);
+            routeHeading.IsVisible = systemProxyCard.IsVisible || autoWarpCard.IsVisible || warpEntryCard.IsVisible || route.Any(item => item.Card.IsVisible) || extraRoute.Any(item => item.Card.IsVisible);
             coreUpdatesCard.IsVisible = InCat("updates") && filters.SelectedIndex != 2 &&
                 (query.Length == 0 || SearchKey("بروزرسانی هسته xray sing-box aether usque mihomo geoip geosite core updates routing").Contains(query, StringComparison.OrdinalIgnoreCase));
             coreUpdatesHeading.IsVisible = coreUpdatesCard.IsVisible;
