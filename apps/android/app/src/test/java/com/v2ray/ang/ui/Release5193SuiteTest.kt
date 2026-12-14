@@ -189,7 +189,7 @@ class Release5193SuiteTest {
             log = V2rayConfig.LogBean(),
             inbounds = arrayListOf(),
             outbounds = arrayListOf(hop, dangling, validChain),
-            routing = V2rayConfig.RoutingBean(rules = arrayListOf()),
+            routing = V2rayConfig.RoutingBean(domainStrategy = "IPIfNonMatch", rules = arrayListOf()),
         )
 
         CoreConfigManager.trimLiteSpeedtestConfig(config)

@@ -721,7 +721,7 @@ jobs:
             if (Test-Path (Join-Path $target $optional)) { throw "Optimized installer still includes $optional" }
           }
           $app = Get-Item (Join-Path $target 'DicodePing.exe')
-          if ($app.VersionInfo.ProductVersion -notmatch '^5\.1\.92(?:$|\+)') { throw "Installed executable has the wrong version: $($app.VersionInfo.ProductVersion)" }
+          if ($app.VersionInfo.ProductVersion -notmatch '^5\.1\.93(?:$|\+)') { throw "Installed executable has the wrong version: $($app.VersionInfo.ProductVersion)" }
           Write-Output 'PASS Windows 5.1.93 fresh installer'
       - name: Verify in-place Windows upgrade from ${{ matrix.baseline }} preserving data
         if: matrix.baseline != 'fresh'
