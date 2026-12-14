@@ -562,14 +562,14 @@ jobs:
         echo '${{ secrets.ANDROID_KEYSTORE_BASE64 }}' | base64 --decode > dicodeping-release.jks
         export DICODE_KEYSTORE_PATH="$PWD/dicodeping-release.jks"
         chmod +x gradlew
-        for attempt in 1 2 3; do
+        for attempt in 1 2 3 4; do
           refresh=""
           [ "$attempt" -gt 1 ] && refresh="--refresh-dependencies"
           if ./gradlew help --no-daemon $refresh -PdicodeAndroid9Release=true -PdicodeVersion=5.1.94 "-PABI_FILTERS=arm64-v8a;armeabi-v7a" >/dev/null; then
             break
           fi
-          test "$attempt" -lt 3
-          sleep $((attempt * 5))
+          test "$attempt" -lt 4
+          sleep $((attempt * 10))
         done
         ./gradlew :app:assembleFdroidRelease --no-daemon -PdicodeAndroid9Release=true -PdicodeVersion=5.1.94 "-PABI_FILTERS=arm64-v8a;armeabi-v7a"
     - name: Verify signed Android 7-9 packages and stage checksums
@@ -709,7 +709,7 @@ jobs:
         shell: pwsh
         run: |
           $installer = (Resolve-Path dist/DicodePing-5.1.94-windows-x64-installer.exe).Path
-          $target = Join-Path $env:RUNNER_TEMP 'DicodePing5193Install'
+          $target = Join-Path $env:RUNNER_TEMP 'DicodePing5194Install'
           $log = Join-Path $env:RUNNER_TEMP 'dicode-setup.log'
           $options = '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /DIR="' + $target + '" /LOG="' + $log + '"'
           $setup = Start-Process $installer -ArgumentList $options -Wait -PassThru
@@ -721,7 +721,7 @@ jobs:
             if (Test-Path (Join-Path $target $optional)) { throw "Optimized installer still includes $optional" }
           }
           $app = Get-Item (Join-Path $target 'DicodePing.exe')
-          if ($app.VersionInfo.ProductVersion -notmatch '^5\.1\.93(?:$|\+)') { throw "Installed executable has the wrong version: $($app.VersionInfo.ProductVersion)" }
+          if ($app.VersionInfo.ProductVersion -notmatch '^5\.1\.94(?:$|\+)') { throw "Installed executable has the wrong version: $($app.VersionInfo.ProductVersion)" }
           Write-Output 'PASS Windows 5.1.94 fresh installer'
       - name: Verify in-place Windows upgrade from ${{ matrix.baseline }} preserving data
         if: matrix.baseline != 'fresh'
