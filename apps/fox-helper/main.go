@@ -581,17 +581,13 @@ func run(ctx context.Context, req Request, reader *json.Decoder, cancel context.
 		info := accountUsage(usage)
 		result.Account = &info
 	case "serve":
-		var (
-			fresh     string
-			pass      *guardian.ProxyPass
-			countries []serverlist.Country
-		)
-		if err := runWithWarpFallback(func() error {
-			auth := proxy.DicodeAuth(e.auth(), time.Now(), e.save)
-			var perr error
-			fresh, pass, perr = proxy.DicodePass(opctx, guardian.DefaultEndpoint, auth)
-			return perr
-		}); err != nil {
+		fresh, pass, err := proxy.DicodePass(opctx, guardian.DefaultEndpoint, proxy.DicodeAuth(e.auth(), time.Now(), e.save))
+		if err != nil && req.AutomaticWARP && shouldRetryWithWarp(err) {
+			if _, werr := warpCtrl.ensure(opctx); werr == nil {
+				fresh, pass, err = proxy.DicodePass(opctx, guardian.DefaultEndpoint, proxy.DicodeAuth(e.auth(), time.Now(), e.save))
+			}
+		}
+		if err != nil {
 			return err
 		}
 		info := accountUsage(pass.Usage)
@@ -599,6 +595,7 @@ func run(ctx context.Context, req Request, reader *json.Decoder, cancel context.
 			result.Account = &info
 			break
 		}
+		var countries []serverlist.Country
 		if err := runWithWarpFallback(func() error {
 			var cerr error
 			countries, cerr = serverlist.Fetch(opctx)

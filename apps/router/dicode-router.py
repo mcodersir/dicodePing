@@ -491,8 +491,8 @@ def doctor():
 def upgrade_info():
     print("To upgrade the RouterOS container without losing login or routes:")
     print("1. Ensure /data mount points to disk1/dicode-fox-data.")
-    print("2. Download the matching 5.1.93 TAR + DicodePing-5.1.93-WinBox-Upgrade.rsc from the site.")
-    print("3. Run /import file-name=DicodePing-5.1.93-WinBox-Upgrade.rsc verbose=yes in Safe Mode, or stop the old container, recreate it pointing to the same dicode-fox-veth + dicode-fox-data mount, and start it.")
+    print("2. Download the matching 5.1.94 TAR + DicodePing-5.1.94-WinBox-Upgrade.rsc from the site.")
+    print("3. Run /import file-name=DicodePing-5.1.94-WinBox-Upgrade.rsc verbose=yes in Safe Mode, or stop the old container, recreate it pointing to the same dicode-fox-veth + dicode-fox-data mount, and start it.")
     return 0
 
 
