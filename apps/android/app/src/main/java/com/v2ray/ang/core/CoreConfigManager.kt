@@ -934,9 +934,24 @@ object CoreConfigManager {
      * resolver, outside the tunnel the test measures.
      */
     internal fun trimOutboundsForSpeedtest(outbounds: List<V2rayConfig.OutboundBean>) {
+        val validTags = outbounds.mapNotNull { it.tag?.takeIf(String::isNotBlank) }.toSet()
         outbounds.forEach { outbound ->
             outbound.mux = null
             outbound.targetStrategy = null
+            outbound.streamSettings?.sockopt?.let { sockopt ->
+                sockopt.dialMode = null
+                val target = sockopt.dialerProxy
+                if (target != null && (target.isBlank() || target == outbound.tag || target !in validTags)) {
+                    sockopt.dialerProxy = null
+                }
+            }
+            outbound.streamSettings?.tlsSettings?.echSockopt?.let { echSockopt ->
+                echSockopt.dialMode = null
+                val target = echSockopt.dialerProxy
+                if (target != null && (target.isBlank() || target == outbound.tag || target !in validTags)) {
+                    echSockopt.dialerProxy = null
+                }
+            }
         }
     }
 

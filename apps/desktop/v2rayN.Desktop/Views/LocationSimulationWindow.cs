@@ -239,6 +239,8 @@ public sealed class LocationSimulationWindow : Window
         var place = new Button { IsEnabled = false, Content = FoxUi.T("آزمایش موقعیت", "Test location") };
         var clear = new Button { IsEnabled = false, Content = FoxUi.T("پاک‌کردن", "Clear") };
         var close = new Button { Name = "closeLocalLocationLab", Content = FoxUi.T("بستن", "Close") };
+        var installDeps = new Button { Name = "installEmbeddedBrowserDepsButton", Content = FoxUi.T("نصب خودکار پیش‌نیازها", "Auto-Install Packages"), IsVisible = false };
+        var retryBrowser = new Button { Name = "retryEmbeddedBrowserButton", Content = FoxUi.T("تلاش دوباره", "Retry"), IsVisible = false };
         var state = new TextBlock { TextWrapping = TextWrapping.Wrap, Text = FoxUi.T("در حال آماده‌سازی مرورگر آزمایش…", "Preparing the test browser…") };
         var host = new Border { MinHeight = 210, CornerRadius = new CornerRadius(14), ClipToBounds = true };
         var controls = new StackPanel
@@ -255,7 +257,9 @@ public sealed class LocationSimulationWindow : Window
                 new WrapPanel { ItemSpacing = 6, LineSpacing = 6, Children = { mapToggle, presetToggle, savedToggle } },
                 mapHolder, presetPicker, savedPanel, latitude, longitude, accuracy, favorite, storeStatus,
                 new WrapPanel { ItemSpacing = 6, LineSpacing = 6, Children = { applySpoof, launchMaps, place, clear, close } },
-                state, host,
+                state,
+                new WrapPanel { ItemSpacing = 6, LineSpacing = 6, Children = { installDeps, retryBrowser } },
+                host,
             },
         };
         Content = new ScrollViewer { Content = controls, Padding = new Thickness(18) };
@@ -346,11 +350,31 @@ public sealed class LocationSimulationWindow : Window
             _allowedPage = null;
             _closing.Dispose();
         };
-        Opened += (_, _) => _ = HydrateAsync();
-        Opened += async (_, _) =>
+        var attemptedWindowsBootstrap = false;
+        var initializingBrowser = false;
+
+        async Task InitializeEmbeddedBrowserAsync()
         {
+            if (initializingBrowser || _closed) return;
+            initializingBrowser = true;
+            installDeps.IsVisible = false;
+            retryBrowser.IsVisible = false;
             try
             {
+                if (OperatingSystem.IsWindows() && !EmbeddedBrowserBootstrapper.IsWindowsWebView2Installed() && !attemptedWindowsBootstrap)
+                {
+                    attemptedWindowsBootstrap = true;
+                    await EmbeddedBrowserBootstrapper.EnsureWindowsWebView2Async(
+                        msg => Dispatcher.UIThread.Post(() => { if (!_closed) state.Text = msg; }),
+                        _closing.Token);
+                }
+
+                if (_closed) return;
+                state.Text = FoxUi.T("در حال آماده‌سازی مرورگر آزمایش…", "Preparing the test browser…");
+                host.Child = null;
+                _web?.Dispose();
+                _web = null;
+
                 if (OperatingSystem.IsWindows()) NativeWebView.Platform.Windows.NativeWebViewPlatformWindowsModule.RegisterDefault();
                 else if (OperatingSystem.IsMacOS()) NativeWebView.Platform.macOS.NativeWebViewPlatformMacOSModule.RegisterDefault();
                 else if (OperatingSystem.IsLinux()) NativeWebView.Platform.Linux.NativeWebViewPlatformLinuxModule.RegisterDefault();
@@ -389,16 +413,72 @@ public sealed class LocationSimulationWindow : Window
                     ShowPoint(null);
             }
             catch (OperationCanceledException) { }
-            catch (Exception)
+            catch (Exception ex)
             {
                 if (_closed) return;
+                Logging.SaveLog("Location lab browser initialization", ex);
                 host.Child = null;
                 _web?.Dispose();
                 _web = null;
-                state.Text = FoxUi.T("مرورگر داخلی آماده نشد. WebView2 در ویندوز یا WebKitGTK 4.1 در لینوکس را بررسی کنید.",
-                    "The embedded browser did not start. Check WebView2 on Windows or WebKitGTK 4.1 on Linux.");
+                if (OperatingSystem.IsWindows() && !attemptedWindowsBootstrap)
+                {
+                    attemptedWindowsBootstrap = true;
+                    initializingBrowser = false;
+                    var installed = await EmbeddedBrowserBootstrapper.EnsureWindowsWebView2Async(
+                        msg => Dispatcher.UIThread.Post(() => { if (!_closed) state.Text = msg; }),
+                        _closing.Token);
+                    if (installed && !_closed)
+                    {
+                        await InitializeEmbeddedBrowserAsync();
+                        return;
+                    }
+                }
+                if (OperatingSystem.IsLinux()) installDeps.IsVisible = true;
+                retryBrowser.IsVisible = true;
+                state.Text = EmbeddedBrowserBootstrapper.GetFailureHint();
+            }
+            finally
+            {
+                initializingBrowser = false;
+            }
+        }
+
+        installDeps.Click += async (_, _) =>
+        {
+            if (initializingBrowser || _closed) return;
+            installDeps.IsEnabled = false;
+            retryBrowser.IsEnabled = false;
+            try
+            {
+                var ok = await EmbeddedBrowserBootstrapper.InstallLinuxDependenciesAsync(
+                    msg => Dispatcher.UIThread.Post(() => { if (!_closed) state.Text = msg; }),
+                    _closing.Token);
+                if (_closed) return;
+                if (ok)
+                {
+                    installDeps.IsVisible = false;
+                    await InitializeEmbeddedBrowserAsync();
+                }
+                else
+                {
+                    state.Text = EmbeddedBrowserBootstrapper.GetFailureHint();
+                    retryBrowser.IsVisible = true;
+                }
+            }
+            catch (OperationCanceledException) { }
+            finally
+            {
+                if (!_closed)
+                {
+                    installDeps.IsEnabled = true;
+                    retryBrowser.IsEnabled = true;
+                }
             }
         };
+        retryBrowser.Click += async (_, _) => await InitializeEmbeddedBrowserAsync();
+
+        Opened += (_, _) => _ = HydrateAsync();
+        Opened += async (_, _) => await InitializeEmbeddedBrowserAsync();
 
         TextBox Input(string fa, string en, string value)
         {

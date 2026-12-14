@@ -324,7 +324,11 @@ object NotificationManager {
                 "$totalUplink,$totalDownlink"
             )
         }
-        TrafficStatsManager.record(MmkvManager.getSelectServer(), proxyUplink + directUplink, proxyDownlink + directDownlink)
+        TrafficStatsManager.record(
+            CoreServiceManager.currentSessionGuid() ?: MmkvManager.getSelectServer(),
+            proxyUplink + directUplink,
+            proxyDownlink + directDownlink,
+        )
         val zeroSpeed = proxyTotal + directTotal == 0L
         if (!zeroSpeed || !lastZeroSpeed) {
             val text = StringBuilder()

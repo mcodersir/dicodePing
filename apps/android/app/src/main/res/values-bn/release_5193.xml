@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools" tools:locale="bn">
+    <string name="whats_new_5193_feature_bare_warp_presets">এক-ট্যাপ Standalone Bare WARP (H2), Non-root TLS Fragment / SNI-Spoof এবং Proton + WARP / Usque Chain প্রিসেট যুক্ত হয়েছে ও Strict Iran HTTP/2-তে সমন্বিত হয়েছে</string>
+    <string name="whats_new_5193_feature_sni_chips">Entry Wizard ও Aether এডিটরে দ্রুত MASQUE SNI চিপ (chatgpt.com Irancell, grok.com MCI, android.chat.openai.com, openai.com) যুক্ত হয়েছে</string>
+    <string name="whats_new_5193_feature_log_disable">Log Level সেটিংসে সম্পূর্ণ লগ Disable অপশন যুক্ত হয়েছে যা ডায়াগনস্টিক আর্কাইভ লেখাও তাৎক্ষণিক বন্ধ করে</string>
+    <string name="whats_new_5193_fix_warp_android16">Android 16 (API 36)-এ SSL_CERT_DIR সরবরাহ, usque-config.json যাচাই এবং কী না থাকলে স্বয়ংক্রিয় --register চালিয়ে WARP / Usque ও Aether নিবন্ধন ঠিক করা হয়েছে</string>
+    <string name="whats_new_5193_fix_cellular_dropoff">অপরিবর্তিত NetworkMonitor কলব্যাক উপেক্ষা, ক্ষণস্থায়ী সেলুলার ড্রপ ডিবউন্স এবং রিলোডে AetherCore চালু রেখে দ্রুত সংযোগ বিচ্ছিন্ন হওয়া ঠিক করা হয়েছে</string>
+    <string name="whats_new_5193_fix_real_ping_stats">স্পিডটেস্টের সময় অসামঞ্জস্যপূর্ণ dialMode/dialerProxy বাদ দিয়ে Real Ping -1 ত্রুটি ঠিক করা হয়েছে এবং বন্ধ হওয়ার আগে চূড়ান্ত ট্রাফিক সংরক্ষণ করা হয়েছে</string>
+    <string name="whats_new_5193_fix_scanner_urls_routing">1024px ডাউনস্যাম্পলিং ও কনফিগ পরিবর্তনে অবস্থা সংরক্ষণের মাধ্যমে QR OOM সমাধান, ত্রুটিপূর্ণ URL সুরক্ষা এবং রাউটিং ইমপোর্ট ত্রুটি প্রদর্শন যুক্ত হয়েছে</string>
+
+    <string name="entry_wizard_preset_bare_warp">Standalone Bare WARP</string>
+    <string name="entry_wizard_preset_tls_fragment">TLS Fragment / SNI</string>
+    <string name="entry_wizard_preset_proton_chain">Proton + WARP / Usque Chain</string>
+    <string name="aether_sni_chip_irancell">chatgpt.com (Irancell)</string>
+    <string name="aether_sni_chip_mci">grok.com (MCI)</string>
+    <string name="aether_sni_chip_android_openai">android.chat.openai.com</string>
+    <string name="aether_sni_chip_openai">openai.com</string>
+    <string name="aether_preset_bare_warp_h2">Bare WARP (H2)</string>
+    <string name="aether_preset_tls_fragment">TLS Fragment / SNI-Spoof</string>
+    <string name="core_loglevel_disable">নিষ্ক্রিয়</string>
+</resources>

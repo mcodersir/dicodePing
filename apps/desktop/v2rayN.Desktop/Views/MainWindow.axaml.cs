@@ -635,7 +635,7 @@ public partial class MainWindow : WindowBase<MainWindowViewModel>
         }
         else
         {
-            if (Utils.IsLinux() && _config.UiItem.Hide2TrayWhenClose == false)
+            if (ShouldMinimizeInsteadOfHideOnLinux())
             {
                 WindowState = WindowState.Minimized;
                 return;
@@ -649,6 +649,26 @@ public partial class MainWindow : WindowBase<MainWindowViewModel>
         }
 
         AppManager.Instance.ShowInTaskbar = bl;
+    }
+
+    private bool ShouldMinimizeInsteadOfHideOnLinux()
+    {
+        if (!Utils.IsLinux())
+            return false;
+
+        if (_config.UiItem.Hide2TrayWhenClose == false)
+            return true;
+
+        var hasActiveTray = Application.Current is { } app
+            && TrayIcon.GetIcons(app)?.Any(icon => icon.IsVisible) == true;
+        if (!hasActiveTray)
+            return true;
+
+        var isHyprland = !string.IsNullOrEmpty(Environment.GetEnvironmentVariable("HYPRLAND_INSTANCE_SIGNATURE"));
+        if (isHyprland)
+            return true;
+
+        return false;
     }
 
     protected override void OnLoaded(object? sender, RoutedEventArgs e)

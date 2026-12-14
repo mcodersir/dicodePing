@@ -7,11 +7,11 @@ namespace ServiceLib.Tests;
 public class Release420RegressionTests
 {
     [Theory]
-    [InlineData(ECoreType.mihomo, "Mihomo Meta v1.19.34 linux amd64", "1.19.34")]
+    [InlineData(ECoreType.mihomo, "Mihomo Meta v1.19.35 linux amd64", "1.19.35")]
     [InlineData(ECoreType.mihomo, "Mihomo v1.19.32 linux amd64 with go1.25.0", "1.19.32")]
     [InlineData(ECoreType.sing_box, "sing-box version 1.14.9\nEnvironment: go1.25.0", "1.14.9")]
-    [InlineData(ECoreType.Xray, "Xray 26.12.8 (Xray, Penetrates Everything.)", "26.12.8")]
-    [InlineData(ECoreType.usque, "usque version v4.2.1", "4.2.1")]
+    [InlineData(ECoreType.Xray, "Xray 26.12.14 (Xray, Penetrates Everything.)", "26.12.14")]
+    [InlineData(ECoreType.usque, "usque version v5.0.0", "5.0.0")]
     [InlineData(ECoreType.aether, "aether v2.5.0", "2.5.0")]
     public void RuntimeVersionUsesCoreVersionRatherThanCompilerVersion(ECoreType core, string output, string expected)
     {

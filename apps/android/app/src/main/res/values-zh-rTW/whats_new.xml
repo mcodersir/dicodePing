@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="whats_new_title">%1$s 更新內容</string>
-    <string name="whats_new_intro">5.1.92 版本帶來更可靠的更新機制、更流暢的字體縮放與更強的隱私保護：</string>
+    <string name="whats_new_intro">5.1.93 版本帶來更強的 WARP/MASQUE 預設、行動網路穩定性提升與核心可靠性修復：</string>
     <string name="whats_new_section_features">新增功能</string>
     <string name="whats_new_section_fixes">問題修復</string>
     <string name="whats_new_feature_font_scale">在外觀設定中新增即時字體大小調整，無需重新啟動即可生效</string>

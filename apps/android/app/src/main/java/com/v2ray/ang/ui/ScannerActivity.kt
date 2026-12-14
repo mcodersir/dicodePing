@@ -82,7 +82,22 @@ class ScannerActivity : HelperBaseComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        startScan()
+        val restored = savedInstanceState?.getString(KEY_SCANNER_UI_STATE)?.let {
+            runCatching { ScannerUiState.valueOf(it) }.getOrNull()
+        }
+        if (restored != null) {
+            uiState.value = restored
+            if (restored == ScannerUiState.ACTIVE) {
+                startScan()
+            }
+        } else {
+            startScan()
+        }
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putString(KEY_SCANNER_UI_STATE, uiState.value.name)
     }
 
     @Composable
@@ -117,20 +132,47 @@ class ScannerActivity : HelperBaseComponentActivity() {
     private fun showFileChooser() {
         launchFileChooser("image/*") { uri ->
             if (uri == null) return@launchFileChooser
+            var bitmap: android.graphics.Bitmap? = null
             try {
-                val inputStream = contentResolver.openInputStream(uri)
-                val bitmap = BitmapFactory.decodeStream(inputStream)
-                inputStream?.close()
-                val text = QRCodeDecoder.syncDecodeQRCode(bitmap)
+                val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                contentResolver.openInputStream(uri)?.use { stream ->
+                    BitmapFactory.decodeStream(stream, null, bounds)
+                }
+                val sampleSize = calculateSampleSize(bounds.outWidth, bounds.outHeight, MAX_QR_BITMAP_DIMENSION)
+                val decodeOpts = BitmapFactory.Options().apply { inSampleSize = sampleSize }
+                bitmap = contentResolver.openInputStream(uri)?.use { stream ->
+                    BitmapFactory.decodeStream(stream, null, decodeOpts)
+                }
+                val decodedBitmap = bitmap
+                val text = if (decodedBitmap != null) QRCodeDecoder.syncDecodeQRCode(decodedBitmap) else null
                 if (text.isNullOrEmpty()) {
                     toast(R.string.toast_decoding_failed)
                 } else {
                     finished(text)
                 }
+            } catch (e: OutOfMemoryError) {
+                LogUtil.e(AppConfig.TAG, "OOM decoding QR code from file", e)
+                toast(R.string.toast_decoding_failed)
             } catch (e: Exception) {
                 LogUtil.e(AppConfig.TAG, "Failed to decode QR code from file", e)
                 toast(R.string.toast_decoding_failed)
+            } finally {
+                bitmap?.recycle()
             }
+        }
+    }
+
+    companion object {
+        private const val KEY_SCANNER_UI_STATE = "scanner_ui_state"
+        internal const val MAX_QR_BITMAP_DIMENSION = 1024
+
+        internal fun calculateSampleSize(width: Int, height: Int, maxDimension: Int = MAX_QR_BITMAP_DIMENSION): Int {
+            if (width <= 0 || height <= 0 || maxDimension <= 0) return 1
+            var sampleSize = 1
+            while ((width / sampleSize) > maxDimension || (height / sampleSize) > maxDimension) {
+                sampleSize *= 2
+            }
+            return sampleSize
         }
     }
 }

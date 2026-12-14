@@ -33,10 +33,23 @@ internal object FoxTelecomTransport {
     private const val PREF_WARP_CHAINING_ENABLED = "fox_telecom_warp_chaining_enabled"
     private const val PREF_NAT64 = "fox_telecom_nat64"
     private const val PREF_OPENER = "fox_telecom_opener"
+    private const val PREF_FRAGMENT = "fox_telecom_fragment"
+    private const val PREF_FRAGMENT_SIZE = "fox_telecom_fragment_size"
+    private const val PREF_FRAGMENT_DELAY = "fox_telecom_fragment_delay"
+
+    val CURATED_MASQUE_SNIS = listOf(
+        "chatgpt.com",
+        "grok.com",
+        "android.chat.openai.com",
+        "openai.com",
+    )
 
     enum class EntryPreset {
         NORMAL,
         STRICT_IRAN_MASQUE,
+        BARE_WARP,
+        TLS_FRAGMENT_SNI,
+        PROTON_WARP_CHAIN,
         GOOL_NAT64,
         WARP_PSIPHON,
     }
@@ -66,6 +79,10 @@ internal object FoxTelecomTransport {
         ),
         val nat64: String? = null,
         val opener: String? = null,
+        val fragment: Boolean = false,
+        val fragmentSize: String? = null,
+        val fragmentDelay: String? = null,
+        val chainFox: Boolean? = null,
     )
 
     data class TestOutcome(
@@ -100,11 +117,42 @@ internal object FoxTelecomTransport {
         )
         EntryPreset.STRICT_IRAN_MASQUE -> Options(
             protocol = AetherProtocol.MASQUE,
-            transport = if (caps.aether || caps.usque) AetherTransport.HTTP2 else AetherTransport.HTTP3,
+            transport = AetherTransport.HTTP2,
             scanMode = AetherScanMode.VERIFIED,
             obfuscation = AetherObfuscation.FIREWALL,
+            masqueSni = AppConfig.AETHER_MASQUE_SNI,
             psiphon = AetherPsiphon.OFF,
             opener = "auto",
+        )
+        EntryPreset.BARE_WARP -> Options(
+            protocol = AetherProtocol.MASQUE,
+            transport = AetherTransport.HTTP2,
+            scanMode = AetherScanMode.TURBO,
+            obfuscation = AetherObfuscation.FIREWALL,
+            masqueSni = AppConfig.AETHER_MASQUE_SNI,
+            psiphon = AetherPsiphon.OFF,
+            chainFox = false,
+        )
+        EntryPreset.TLS_FRAGMENT_SNI -> Options(
+            protocol = AetherProtocol.MASQUE,
+            transport = AetherTransport.HTTP2,
+            scanMode = AetherScanMode.VERIFIED,
+            obfuscation = AetherObfuscation.FIREWALL,
+            masqueSni = AppConfig.AETHER_MASQUE_SNI,
+            psiphon = AetherPsiphon.OFF,
+            opener = "auto",
+            fragment = true,
+            fragmentSize = "10-50",
+            fragmentDelay = "10-20",
+        )
+        EntryPreset.PROTON_WARP_CHAIN -> Options(
+            protocol = AetherProtocol.MASQUE,
+            transport = AetherTransport.HTTP2,
+            scanMode = AetherScanMode.BALANCED,
+            obfuscation = AetherObfuscation.FIREWALL,
+            masqueSni = AppConfig.AETHER_MASQUE_SNI,
+            psiphon = AetherPsiphon.OFF,
+            chainFox = caps.fox,
         )
         EntryPreset.GOOL_NAT64 -> Options(
             protocol = if (caps.aether) AetherProtocol.WG_OVER_MASQUE else AetherProtocol.MASQUE,
@@ -165,6 +213,9 @@ internal object FoxTelecomTransport {
         }
         val nat64 = MmkvManager.decodeSettingsString(PREF_NAT64)?.takeIf { it.isNotBlank() }
         val opener = MmkvManager.decodeSettingsString(PREF_OPENER)?.takeIf { it.isNotBlank() }
+        val fragment = MmkvManager.decodeSettingsBool(PREF_FRAGMENT, false)
+        val fragmentSize = MmkvManager.decodeSettingsString(PREF_FRAGMENT_SIZE)?.takeIf { it.isNotBlank() }
+        val fragmentDelay = MmkvManager.decodeSettingsString(PREF_FRAGMENT_DELAY)?.takeIf { it.isNotBlank() }
         return Options(
             protocol = protocol,
             transport = transport,
@@ -176,6 +227,9 @@ internal object FoxTelecomTransport {
             psiphonCdnSets = cdnSets,
             nat64 = nat64,
             opener = opener,
+            fragment = fragment,
+            fragmentSize = fragmentSize,
+            fragmentDelay = fragmentDelay,
         )
     }
 
@@ -193,6 +247,9 @@ internal object FoxTelecomTransport {
         )
         MmkvManager.encodeSettings(PREF_NAT64, options.nat64.orEmpty())
         MmkvManager.encodeSettings(PREF_OPENER, options.opener.orEmpty())
+        MmkvManager.encodeSettings(PREF_FRAGMENT, options.fragment)
+        MmkvManager.encodeSettings(PREF_FRAGMENT_SIZE, options.fragmentSize.orEmpty())
+        MmkvManager.encodeSettings(PREF_FRAGMENT_DELAY, options.fragmentDelay.orEmpty())
     }
 
     fun buildProfile(options: Options, caps: Capabilities): ProfileItem {
@@ -225,6 +282,9 @@ internal object FoxTelecomTransport {
             aetherPsiphonBundledList = true,
             aetherNat64 = options.nat64,
             aetherOpener = options.opener,
+            aetherFragment = if (options.fragment) true else null,
+            aetherFragmentSize = if (options.fragment) options.fragmentSize else null,
+            aetherFragmentDelay = if (options.fragment) options.fragmentDelay else null,
             aetherCommand = if (useUsqueOnly) {
                 buildList {
                     add("aether")

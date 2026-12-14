@@ -13,23 +13,43 @@ public sealed class FoxBrowserWindow : Window
     }
     public FoxBrowserWindow()
     {
+        FoxUi.BindFlowDirection(this);
         Title = FoxUi.T("ورود امن موزیلا", "Mozilla sign-in"); Width = 620; Height = 760; MinWidth = 320; MinHeight = 400;
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
         var cancellation = new CancellationTokenSource(); var nonce = Guid.NewGuid().ToString("N");
         var status = new TextBlock { TextWrapping = TextWrapping.Wrap };
         var retry = new Button { Content = FoxUi.T("تلاش دوباره", "Retry"), IsVisible = false };
+        var installDeps = new Button { Content = FoxUi.T("نصب خودکار پیش‌نیازها", "Auto-Install Packages"), IsVisible = false };
         var close = new Button { Content = FoxUi.T("بازگشت", "Back") };
         var host = new Grid();
         var bar = new StackPanel { Margin = new Thickness(12), Spacing = 8, Children = {
-            new TextBlock { Text = "accounts.firefox.com", FontSize = 16 },
+            new TextBlock { Text = "\u2066accounts.firefox.com\u2069", FontSize = 16 },
             new TextBlock { Text = FoxUi.T("ورود، ساخت حساب و واردکردن کد تأیید را در صفحهٔ رسمی موزیلا کامل کنید.", "Complete sign-in, account creation and verification on Mozilla’s official page."), TextWrapping = TextWrapping.Wrap },
-            status, retry, close } };
+            status, installDeps, retry, close } };
         var layout = new Grid { RowDefinitions = new RowDefinitions("Auto,*") };
         layout.Children.Add(bar); Grid.SetRow(host, 1); layout.Children.Add(host); Content = layout;
-        NativeWebView.Controls.NativeWebView? web = null; bool busy = false; bool initializing = false; bool disposed = false; bool browserReady = false; bool navigationFailed = false; (string Email, string Session)? pending = null;
+        NativeWebView.Controls.NativeWebView? web = null; bool busy = false; bool initializing = false; bool disposed = false; bool browserReady = false; bool navigationFailed = false; bool attemptedWindowsBootstrap = false; (string Email, string Session)? pending = null;
         ServiceLib.Services.ProcessService? signInProxy = null;
         close.Click += (_, _) => Close();
         Closed += async (_, _) => { disposed = true; pending = null; cancellation.Cancel(); web?.Dispose(); if (signInProxy is not null) { await signInProxy.StopAsync(); signInProxy.Dispose(); } };
+        installDeps.Click += async (_, _) => {
+            if (busy || initializing || disposed) return;
+            installDeps.IsEnabled = false; retry.IsEnabled = false;
+            try {
+                var ok = await EmbeddedBrowserBootstrapper.InstallLinuxDependenciesAsync(
+                    msg => Dispatcher.UIThread.Post(() => { if (!disposed) status.Text = msg; }),
+                    cancellation.Token);
+                if (disposed) return;
+                if (ok) {
+                    installDeps.IsVisible = false;
+                    await InitializeBrowserAsync();
+                } else {
+                    status.Text = EmbeddedBrowserBootstrapper.GetFailureHint();
+                    retry.IsVisible = true;
+                }
+            } catch (OperationCanceledException) { }
+            finally { if (!disposed) { installDeps.IsEnabled = true; retry.IsEnabled = true; } }
+        };
         retry.Click += async (_, _) => {
             if (busy || initializing || disposed) return;
             try {
@@ -49,7 +69,13 @@ public sealed class FoxBrowserWindow : Window
             if (initializing || disposed) return;
             initializing = true;
             try {
-                retry.IsVisible = false; browserReady = false; navigationFailed = false;
+                retry.IsVisible = false; installDeps.IsVisible = false; browserReady = false; navigationFailed = false;
+                if (OperatingSystem.IsWindows() && !EmbeddedBrowserBootstrapper.IsWindowsWebView2Installed() && !attemptedWindowsBootstrap) {
+                    attemptedWindowsBootstrap = true;
+                    await EmbeddedBrowserBootstrapper.EnsureWindowsWebView2Async(
+                        msg => Dispatcher.UIThread.Post(() => { if (!disposed) status.Text = msg; }),
+                        cancellation.Token);
+                }
                 status.Text = FoxUi.T("در حال آماده‌سازی مرورگر امن…", "Preparing the secure browser…");
                 web?.Dispose(); web = null; host.Children.Clear();
                 if (signInProxy is not null) { await signInProxy.StopAsync(); signInProxy.Dispose(); signInProxy = null; }
@@ -146,9 +172,21 @@ public sealed class FoxBrowserWindow : Window
             } catch (OperationCanceledException) { }
             catch (Exception error) {
                 if (disposed) return;
-                browserReady = false; retry.IsVisible = true;
                 Logging.SaveLog("Fox browser initialization", error);
-                status.Text = FoxUi.T("مرورگر داخلی آماده نشد. در ویندوز Microsoft Edge WebView2 Runtime و در لینوکس بسته‌های WebKitGTK 4.1 و XWayland را نصب/به‌روز کنید (Arch: webkit2gtk-4.1 و xorg-xwayland؛ Debian: libwebkit2gtk-4.1-0 و xwayland) و دوباره تلاش کنید.", "The embedded browser could not start. Install/update Microsoft Edge WebView2 Runtime on Windows, or WebKitGTK 4.1 and XWayland on Linux, then retry.");
+                if (OperatingSystem.IsWindows() && !attemptedWindowsBootstrap) {
+                    attemptedWindowsBootstrap = true;
+                    initializing = false;
+                    var installed = await EmbeddedBrowserBootstrapper.EnsureWindowsWebView2Async(
+                        msg => Dispatcher.UIThread.Post(() => { if (!disposed) status.Text = msg; }),
+                        cancellation.Token);
+                    if (installed && !disposed) {
+                        await InitializeBrowserAsync();
+                        return;
+                    }
+                }
+                browserReady = false; retry.IsVisible = true;
+                if (OperatingSystem.IsLinux()) installDeps.IsVisible = true;
+                status.Text = EmbeddedBrowserBootstrapper.GetFailureHint();
             } finally { initializing = false; }
         }
         Opened += async (_, _) => await InitializeBrowserAsync();

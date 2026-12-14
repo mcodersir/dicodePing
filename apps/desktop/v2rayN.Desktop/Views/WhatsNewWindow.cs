@@ -10,7 +10,7 @@ namespace v2rayN.Desktop.Views;
 
 internal sealed class WhatsNewWindow : Window
 {
-    internal const string CurrentVersion = "5.1.92";
+    internal const string CurrentVersion = "5.1.93";
 
     internal WhatsNewWindow()
     {
@@ -27,27 +27,27 @@ internal sealed class WhatsNewWindow : Window
         var newFeatures = isPersian
             ? new (string Title, string Detail)[]
             {
-                ("هستهٔ Aether v2.5.0 و جادوگر ۳ مرحله‌ای لایهٔ ورودی", "پشتیبانی کامل از پروفایل‌های Noize، حالت‌های Opener، Handshake-Via، NAT64، چند دامنهٔ SNI و چیدمان گام‌به‌گام با پیش‌تنظیم‌های آماده برای ایرانسل و مخابرات."),
-                ("باز کردن یک‌کلیک Google Maps با GPS جعلی", "اجرای مستقیم مرورگر کروم/اج با پورت دیباگ CDP و همگام‌سازی خودکار مجوز و مختصات موقعیت در بخش ماژول‌ها و آزمایشگاه GPS."),
+                ("حالت مستقل WARP و زنجیرهٔ خروج (Proton + WARP)", "پشتیبانی کامل از حالت مستقل بدون سرور خارجی، انتخاب نقش زنجیره (ورودی / خروجی / مستقل) و پیش‌تنظیم‌های ایرانسل، همراه اول و زنجیرهٔ خروجی."),
+                ("نصب خودکار WebView2 و پیش‌نیازهای مرورگر داخلی", "بررسی خودکار رجیستری و دانلود مستقیم Microsoft Edge WebView2 در ویندوز به همراه دکمهٔ نصب یک‌کلیک WebKitGTK/XWayland در لینوکس."),
+                ("بروزرسانی هسته‌های پایه", "ارتقای نسخه‌های پین‌شدهٔ Xray (\u206626.12.14\u2069)، Mihomo (\u20661.19.35\u2069)، Usque (\u20665.0.0\u2069) و Aether (\u20662.5.0\u2069)."),
             }
             : new (string Title, string Detail)[]
             {
-                ("Aether v2.5.0 & 3-step EntryHop wizard", "Full support for Noize profiles, Opener modes, Handshake-Via, NAT64, multi-SNI lists, and a guided 3-step wizard with one-click presets."),
-                ("1-click spoofed GPS Google Maps launcher", "Launch Chrome/Edge/Brave with isolated CDP debugging, automatic geolocation permission grant, and live coordinate syncing."),
+                ("Standalone Bare WARP & WARP-as-Exit Chaining", "Added standalone WARP mode (no external server required), selectable Chain Role (entry / exit / standalone), and Proton + WARP / operator presets."),
+                ("Auto-Install WebView2 & Embedded Browser Bootstrapper", "Automatically detects, downloads, and installs Microsoft Edge WebView2 on Windows, with one-click pkexec WebKitGTK/XWayland setup on Linux."),
+                ("Core Runtime Pin Updates", "Updated pinned versions for Xray (26.12.14), Mihomo (1.19.35), Usque (5.0.0), and Aether (2.5.0)."),
             };
 
         var bugFixes = isPersian
             ? new (string Title, string Detail)[]
             {
-                ("اصلاح آرگومان‌های Aether، زنجیره‌سازی Fox و تشخیص نسخه", "رفع پرچم‌های --version، --noize <profile>، --ech auto و مسیر aether-identity.toml همراه با سازگاری کامل با گره‌های Fox SOCKS و کانفیگ‌های سفارشی."),
-                ("رفع گیرکردن نوار پیشرفت GeoIP / GeoSite", "همگام‌سازی دقیق وضعیت پیشرفت در بروزرسانی هسته‌ها و قوانین تا نوار وضعیت پس از اتمام دانلود کاملاً پنهان شود."),
-                ("کاهش اسپم لاگ Xray و بهبود اعلان‌ها و راست‌به‌چپ", "محدودسازی بررسی پردازش به تانل، مسدودسازی SSDP/Multicast، پس‌زمینهٔ خوانا و فاصلهٔ صحیح اعلان‌ها، جداسازی برچسب [پروتکل] در RTL، ویرایشگر اشتراک پاسخ‌گو و رفع اسکرول اضافی تنظیمات."),
+                ("رفع خطای اتصال مستقیم WARP، ثبت‌نام Aether/Usque و SNIها", "حل خطای «No terminal proxy outbound for entry hop»، ثبت هویت خودکار Aether، پوشهٔ کاری قابل‌نوشتن، پذیرش خودکار قوانین Usque، ترمیم JSON خراب و بسط SNIهای چندگانه و اولویت H2."),
+                ("پایداری مسیر داده، بستن پنجره در Wayland و ایمنی SQLite/قوانین", "ثبات مسیر داده در ویندوز با دسترسی ادمین، کمینه‌سازی امن در Wayland بدون تری، اعتبارسنجی نام فایل‌های .srs، پارامتری‌کردن کوئری‌های SQLite و بهینه‌سازی پروکسی macOS/RAS."),
             }
             : new (string Title, string Detail)[]
             {
-                ("Aether CLI flags, Fox chaining & version check", "Fixed --version, --noize <profile>, --ech auto, scan-mode mapping, and aether-identity.toml path, plus seamless Fox SOCKS & custom profile handling."),
-                ("Fixed stuck GeoIP / GeoSite progress bar", "Resolved async IProgress ordering races so completed or up-to-date core store rows always clear and hide their progress bars."),
-                ("Reduced Xray log spam, cleaner toasts & RTL polish", "Scoped TUN process lookups, blocked SSDP/multicast in System Proxy, added opaque toast surfaces with dynamic header clearance, isolated RTL [ConfigType] badges, and tightened Settings & SubEditWindow layouts."),
+                ("Fixed Bare WARP, Aether/Usque Registration & SNI Expansion", "Resolved 'No terminal proxy outbound for entry hop', added writable working dirs, Aether --register flow, Usque --accept-tos & corrupt JSON recovery, explicit --h2/--h3, and comma/auto SNI expansion."),
+                ("Data Directory Stability, Wayland Close & Security Hardening", "Consistent LocalAppData path when elevated on Windows, safe minimize on Wayland without tray, .srs path traversal protection, parameterized SQLite queries, and cleaner RAS/macOS proxy updates."),
             };
 
         var stack = new StackPanel { Spacing = 10, Margin = new Thickness(18, 12) };

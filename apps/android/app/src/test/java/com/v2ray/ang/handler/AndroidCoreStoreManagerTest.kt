@@ -95,7 +95,7 @@ class AndroidCoreStoreManagerTest {
 
         assertFalse(AndroidCoreStorePolicy.isValidNonZeroVersion("0.0.0"))
         assertFalse(AndroidCoreStorePolicy.isValidNonZeroVersion("Prerelease-Alpha"))
-        assertTrue(AndroidCoreStorePolicy.isValidNonZeroVersion("1.19.34"))
+        assertTrue(AndroidCoreStorePolicy.isValidNonZeroVersion("1.19.35"))
         assertEquals(
             CoreStoreState.BUNDLED_READY,
             AndroidCoreStorePolicy.evaluateBundledCoreState(true, "5.1.9", "0.0.0"),

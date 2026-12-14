@@ -2,25 +2,25 @@
   "desktop_geodata": [
     {
       "name": "geoip.dat",
-      "url": "https://github.com/FDeghy/Iran-v2ray-rules/releases/download/202612112118/geoip.dat",
-      "sha256": "26f809024acf3cd529095761e73e1357a40e76e6cc3c0cba57fd181cad042ce3"
+      "url": "https://github.com/FDeghy/Iran-v2ray-rules/releases/download/202612131926/geoip.dat",
+      "sha256": "2103e8e396e89a6d2befcb3284fffd0eeb3f20782296a2f139e272f44f2deb91"
     },
     {
       "name": "geosite.dat",
-      "url": "https://github.com/FDeghy/Iran-v2ray-rules/releases/download/202612112118/geosite.dat",
-      "sha256": "6f7a5ff4e09059edab16bc54072011b637a2082c0fe28a12ef6b714dcbc97733"
+      "url": "https://github.com/FDeghy/Iran-v2ray-rules/releases/download/202612131926/geosite.dat",
+      "sha256": "43b337da3b8d6b3551c85197fa800caa6b22ff41d53465a541321a3b7ec751d4"
     }
   ],
   "android_geodata": [
     {
       "name": "geoip.dat",
-      "url": "https://github.com/FDeghy/Iran-v2ray-rules/releases/download/202612112118/geoip.dat",
-      "sha256": "26f809024acf3cd529095761e73e1357a40e76e6cc3c0cba57fd181cad042ce3"
+      "url": "https://github.com/FDeghy/Iran-v2ray-rules/releases/download/202612131926/geoip.dat",
+      "sha256": "2103e8e396e89a6d2befcb3284fffd0eeb3f20782296a2f139e272f44f2deb91"
     },
     {
       "name": "geosite.dat",
-      "url": "https://github.com/FDeghy/Iran-v2ray-rules/releases/download/202612112118/geosite.dat",
-      "sha256": "6f7a5ff4e09059edab16bc54072011b637a2082c0fe28a12ef6b714dcbc97733"
+      "url": "https://github.com/FDeghy/Iran-v2ray-rules/releases/download/202612131926/geosite.dat",
+      "sha256": "43b337da3b8d6b3551c85197fa800caa6b22ff41d53465a541321a3b7ec751d4"
     },
     {
       "name": "geoip-only-cn-private.dat",

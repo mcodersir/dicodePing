@@ -967,11 +967,18 @@ public partial class MainWindowViewModel : MyReactiveObject
                 ? await DesktopRecoveryIntake.ReadExactSelectedProfileAsync(scopedReceipt, RetryStillCurrent,
                     () => AppManager.Instance.Config, AppManager.Instance.GetProfileItem)
                 : await ConfigHandler.GetDefaultServer(_config);
-            if (retry.HasValue && (!RetryStillCurrent() || profileItem is null)) return;
+            if (retry.HasValue && (!RetryStillCurrent() || (profileItem is null && !_config.EntryHopItem.Enabled))) return;
             if (profileItem == null)
             {
-                NoticeManager.Instance.Enqueue(ResUI.CheckServerSettings);
-                return;
+                if (_config.EntryHopItem.Enabled)
+                {
+                    profileItem = EntryHopItem.CreateStandaloneProfile(_config.EntryHopItem);
+                }
+                else
+                {
+                    NoticeManager.Instance.Enqueue(ResUI.CheckServerSettings);
+                    return;
+                }
             }
             if (!await StatusBarViewModel.EnsureTunPermissionAsync()) return;
             if (retry.HasValue && !RetryStillCurrent()) return;

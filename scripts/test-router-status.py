@@ -85,6 +85,23 @@ class RouterStatusTest(unittest.TestCase):
         with patch.object(router.shutil, "which", return_value=None):
             self.assertEqual(router.status(), 2)
 
+    def test_route_and_tune_build_transparent_and_ssl_safe_singbox_config(self):
+        self.configure()
+        router.route_command(["add-direct", "bank.ir"])
+        router.route_command(["add-direct", "192.168.50.0/24"])
+        router.tune_command(["--country", "DE", "--mode", "both", "--iran-direct", "on", "--block-quic", "on", "--warp", "on"])
+        saved = json.loads(router.SETTINGS.read_text())
+        self.assertEqual(saved["country"], "DE")
+        self.assertTrue(saved["warp_auto"])
+        self.assertIn("bank.ir", saved["routes"]["direct_domains"])
+        self.assertIn("192.168.50.0/24", saved["routes"]["direct_cidrs"])
+        cfg = router.build_singbox_config(saved)
+        inbounds = {item["type"]: item["listen_port"] for item in cfg["inbounds"]}
+        self.assertEqual(inbounds, {"mixed": 10810, "redirect": 10812})
+        self.assertTrue(any(r.get("protocol") == ["quic"] and r.get("outbound") == "block" for r in cfg["route"]["rules"]))
+        self.assertTrue(any(r.get("domain_suffix") == [".ir"] and r.get("outbound") == "direct" for r in cfg["route"]["rules"]))
+        self.assertNotIn("sentinel", self.output.getvalue())
+
 
 if __name__ == "__main__":
     unittest.main()

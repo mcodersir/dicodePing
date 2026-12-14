@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:tools="http://schemas.android.com/tools" tools:locale="en">
     <string name="whats_new_title">What\'s New in %1$s</string>
-    <string name="whats_new_intro">Version 5.1.92 brings reliable updates, smoother scaling, and stronger privacy tools:</string>
+    <string name="whats_new_intro">Version 5.1.93 brings stronger WARP/MASQUE presets, cellular stability, and core reliability fixes:</string>
     <string name="whats_new_section_features">New Features</string>
     <string name="whats_new_section_fixes">Bug Fixes</string>
     <string name="whats_new_feature_font_scale">Added live Font Size scaling in Appearance settings without restarting the app</string>

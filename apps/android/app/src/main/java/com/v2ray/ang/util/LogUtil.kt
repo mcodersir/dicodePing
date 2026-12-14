@@ -48,13 +48,21 @@ object LogUtil {
         }
     }
 
-    private fun isEnabled(priority: Int): Boolean {
+    internal fun isEnabled(priority: Int): Boolean {
         return priority >= minPriority()
     }
 
+    internal fun setLogLevelForTesting(level: String?) {
+        cachedMinPriority = parsePriority(level)
+    }
+
+    internal fun resetLogLevelForTesting() {
+        cachedMinPriority = CACHE_UNSET
+    }
+
     private fun log(priority: Int, tag: String, message: String, throwable: Throwable? = null) {
-        if (priority >= Log.INFO) DiagnosticArchive.append("$priority $tag $message" + (throwable?.let { "\n" + it.stackTraceToString() } ?: ""))
         if (!isEnabled(priority)) return
+        if (priority >= Log.INFO) DiagnosticArchive.append("$priority $tag $message" + (throwable?.let { "\n" + it.stackTraceToString() } ?: ""))
 
         when {
             throwable == null -> Log.println(priority, tag, message)

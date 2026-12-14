@@ -29,13 +29,18 @@ object HttpUtil {
      * @return The URL string with the domain part converted to ASCII-compatible (Punycode) format.
      */
     fun toIdnUrl(str: String): String {
-        val url = URL(str)
-        val host = url.host
-        val asciiHost = IDN.toASCII(url.host, IDN.ALLOW_UNASSIGNED)
-        if (host != asciiHost) {
-            return str.replace(host, asciiHost)
-        } else {
-            return str
+        return try {
+            val url = URL(str)
+            val host = url.host
+            if (host.isNullOrEmpty()) return str
+            val asciiHost = IDN.toASCII(host, IDN.ALLOW_UNASSIGNED)
+            if (host != asciiHost) {
+                str.replace(host, asciiHost)
+            } else {
+                str
+            }
+        } catch (_: Exception) {
+            str
         }
     }
 
@@ -58,7 +63,7 @@ object HttpUtil {
         }
 
         // Otherwise, convert to ASCII using IDN
-        return IDN.toASCII(domain, IDN.ALLOW_UNASSIGNED)
+        return runCatching { IDN.toASCII(domain, IDN.ALLOW_UNASSIGNED) }.getOrDefault(domain)
     }
 
     /**

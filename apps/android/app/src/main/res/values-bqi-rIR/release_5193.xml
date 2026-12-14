@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools" tools:locale="bqi-rIR">
+    <string name="whats_new_5193_feature_bare_warp_presets">افزودن پیش‌تنظیم‌های تک‌لمسی Bare WARP مستقل (H2)، فرگمنت TLS بدون روت / جعل SNI و زنجیرهٔ Proton + WARP / Usque همراه با هم‌ترازی حالت سخت‌گیرانهٔ ایران روی HTTP/2</string>
+    <string name="whats_new_5193_feature_sni_chips">افزودن چیپ‌های آمادهٔ SNI (chatgpt.com ایرانسل، grok.com همراه اول، android.chat.openai.com و openai.com) در ویزارد ورودی و ویرایشگر Aether</string>
+    <string name="whats_new_5193_feature_log_disable">افزودن گزینهٔ غیرفعال‌سازی کامل گزارش در سطح لاگ که نوشتن در بایگانی عیب‌یابی را هم فوراً متوقف می‌کند</string>
+    <string name="whats_new_5193_fix_warp_android16">رفع خطای ثبت‌نام WARP / Usque و Aether در اندروید ۱۶ (API 36) با ارسال SSL_CERT_DIR، اعتبارسنجی usque-config.json و اجرای خودکار --register هنگام نبود کلیدها</string>
+    <string name="whats_new_5193_fix_cellular_dropoff">رفع قطعی‌های سریع شبکهٔ همراه با نادیده گرفتن رویدادهای تکراری NetworkMonitor، مهار نوسان کوتاه آنتن و زنده نگه‌داشتن AetherCore هنگام بارگذاری مجدد</string>
+    <string name="whats_new_5193_fix_real_ping_stats">رفع خطای پینگ واقعی ‎-1 با حذف dialMode/dialerProxy ناسازگار در تست سرعت و ثبت نهایی آمار ترافیک پیش از توقف هسته</string>
+    <string name="whats_new_5193_fix_scanner_urls_routing">رفع خطای حافظهٔ اسکنر QR با کاهش ابعاد تصویر به 1024px و حفظ وضعیت در چرخش صفحه، محافظت در برابر نشانی‌های خراب و نمایش خطای درون‌ریزی مسیریابی</string>
+
+    <string name="entry_wizard_preset_bare_warp">Bare WARP مستقل</string>
+    <string name="entry_wizard_preset_tls_fragment">TLS Fragment / SNI</string>
+    <string name="entry_wizard_preset_proton_chain">زنجیره Proton + WARP / Usque</string>
+    <string name="aether_sni_chip_irancell">chatgpt.com (ایرانسل)</string>
+    <string name="aether_sni_chip_mci">grok.com (همراه اول)</string>
+    <string name="aether_sni_chip_android_openai">android.chat.openai.com</string>
+    <string name="aether_sni_chip_openai">openai.com</string>
+    <string name="aether_preset_bare_warp_h2">Bare WARP (H2)</string>
+    <string name="aether_preset_tls_fragment">TLS Fragment / جعل SNI</string>
+    <string name="core_loglevel_disable">غیرفعال</string>
+</resources>

@@ -15,16 +15,36 @@ public static class EntryHopService
         NetworkInterface.GetAllNetworkInterfaces().Where(x => x.OperationalStatus == OperationalStatus.Up)
             .Select(x => x.Id + ":" + string.Join(",", x.GetIPProperties().GatewayAddresses.Select(g => g.Address))).Order()))));
 
+    internal static readonly string[] DefaultMasqueSnis =
+    [
+        "android.chat.openai.com",
+        "chatgpt.com",
+        "grok.com",
+        "openai.com",
+    ];
+
     public static IReadOnlyList<string> Candidates(EntryHopItem item)
     {
+        var preferH2 = string.Equals(item.ObfuscationMode, "fragment", StringComparison.OrdinalIgnoreCase)
+                       || item.ConsecutiveFailures > 0
+                       || item.LastTransport?.EndsWith("-h2", StringComparison.Ordinal) == true;
+
         var list = (item.Kind switch
         {
             "external" => new[] { "external" },
-            "usque" => new[] { "masque-h3", "masque-h2", "l4-masque-h3", "l4-masque-h2" },
+            "usque" => preferH2
+                ? new[] { "masque-h2", "l4-masque-h2", "masque-h3", "l4-masque-h3" }
+                : new[] { "masque-h3", "masque-h2", "l4-masque-h3", "l4-masque-h2" },
             "psiphon" => new[] { "psiphon-auto" },
-            "aether-psiphon" => new[] { "masque-h3", "masque-h2", "wireguard" },
-            "aether-tor" => new[] { "masque-h3", "masque-h2", "wireguard" },
-            _ => new[] { "masque-h3", "masque-h2", "wireguard", "gool-classic", "gool-masque-h3", "gool-masque-h2", "mim-h3", "mim-h2" },
+            "aether-psiphon" => preferH2
+                ? new[] { "masque-h2", "masque-h3", "wireguard" }
+                : new[] { "masque-h3", "masque-h2", "wireguard" },
+            "aether-tor" => preferH2
+                ? new[] { "masque-h2", "masque-h3", "wireguard" }
+                : new[] { "masque-h3", "masque-h2", "wireguard" },
+            _ => preferH2
+                ? new[] { "masque-h2", "gool-masque-h2", "mim-h2", "masque-h3", "wireguard", "gool-classic", "gool-masque-h3", "mim-h3" }
+                : new[] { "masque-h3", "masque-h2", "wireguard", "gool-classic", "gool-masque-h3", "gool-masque-h2", "mim-h3", "mim-h2" },
         }).ToList();
 
         if (!string.IsNullOrEmpty(item.TransportPreference) && item.TransportPreference != "auto" && list.Remove(item.TransportPreference))
@@ -35,10 +55,15 @@ public static class EntryHopService
     public static async Task EnsureReadyAsync(CoreConfigContext context, CancellationToken token = default)
     {
         if (!context.UseEntryHop) return;
-        await EnsureReadyAsync(context.AppConfig, false, token);
+        var handshakeViaOverride = context.ExitUpstreamPort is >= 1024 and <= 65535
+                                   && context.AppConfig.EntryHopItem.NormalizedChainRole == "exit"
+                                   && string.IsNullOrWhiteSpace(context.AppConfig.EntryHopItem.HandshakeVia)
+            ? $"socks5://127.0.0.1:{context.ExitUpstreamPort}"
+            : null;
+        await EnsureReadyAsync(context.AppConfig, false, token, handshakeViaOverride);
     }
 
-    public static async Task EnsureReadyAsync(Config config, bool rescan = false, CancellationToken token = default)
+    public static async Task EnsureReadyAsync(Config config, bool rescan = false, CancellationToken token = default, string? handshakeViaOverride = null)
     {
         await Gate.WaitAsync(token);
         try
@@ -46,7 +71,8 @@ public static class EntryHopService
             var item = config.EntryHopItem;
             if (item.Port is < 1024 or > 65535) throw new InvalidOperationException("Invalid local proxy port");
             var network = NetworkKey();
-            var key = $"{item.Kind}:{item.Port}:{item.TransportPreference}:{item.ScanMode}:{item.ObfuscationMode}:{item.NoizeProfile}:{item.HandshakeVia}:{item.Nat64Spec}:{item.OpenerMode}:{item.EnableTlsVerify}:{item.PsiphonMode}:{item.MasqueSni}:{item.Ipv6Mode}:{network}";
+            var effectiveVia = !string.IsNullOrWhiteSpace(handshakeViaOverride) ? handshakeViaOverride.Trim() : item.HandshakeVia?.Trim() ?? "";
+            var key = $"{item.Kind}:{item.NormalizedChainRole}:{item.Port}:{item.TransportPreference}:{item.ScanMode}:{item.ObfuscationMode}:{item.NoizeProfile}:{effectiveVia}:{item.Nat64Spec}:{item.OpenerMode}:{item.EnableTlsVerify}:{item.PsiphonMode}:{item.MasqueSni}:{item.Ipv6Mode}:{network}";
             if (!rescan && key == _activeKey && _process is { HasExited: false }) return;
             await StopProcessAsync();
             if (item.Kind == "external")
@@ -60,7 +86,7 @@ public static class EntryHopService
                 throw new InvalidOperationException(ResUI.DicodeEntryPortBusy);
             var candidates = Candidates(item).ToList();
             if (!rescan && item.ConsecutiveFailures < item.RescanAfterFailures && item.NetworkKey == network && candidates.Remove(item.LastTransport)) candidates.Insert(0, item.LastTransport);
-            var successes = new List<(string Transport, long Delay)>();
+            var successes = new List<(string Transport, string? Sni, long Delay)>();
             using var overall = CancellationTokenSource.CreateLinkedTokenSource(token);
             overall.CancelAfter(TimeSpan.FromMinutes(3));
             foreach (var candidate in candidates)
@@ -72,9 +98,9 @@ public static class EntryHopService
                     if (overall.IsCancellationRequested) { token.ThrowIfCancellationRequested(); break; }
                     try
                     {
-                        await StartAsync(item, candidate, sni);
+                        await StartAsync(item, candidate, sni, handshakeViaOverride);
                         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(overall.Token);
-                        timeout.CancelAfter(TimeSpan.FromSeconds(40));
+                        timeout.CancelAfter(TimeSpan.FromSeconds(20));
                         long delay = -1;
                         while (_process is { HasExited: false })
                         {
@@ -84,7 +110,7 @@ public static class EntryHopService
                             catch { await Task.Delay(700, timeout.Token); }
                         }
                         if (delay < 0) throw new InvalidOperationException("Entry-hop process exited before readiness");
-                        successes.Add((candidate, delay));
+                        successes.Add((candidate, sni, delay));
                         Logging.SaveLog($"Entry hop: {candidate} (sni={sni}) validated through SOCKS ({delay} ms)");
                         if (item.Policy != "best") break;
                     }
@@ -95,13 +121,13 @@ public static class EntryHopService
                 if (successes.Count > 0 && item.Policy != "best") break;
             }
             if (successes.Count == 0) { item.ConsecutiveFailures++; throw new InvalidOperationException(ResUI.DicodeEntryFailed); }
-            var winner = successes.OrderBy(x => x.Delay).First().Transport;
-            if (_process is null || _process.HasExited || successes.Last().Transport != winner)
+            var best = successes.OrderBy(x => x.Delay).First();
+            if (_process is null || _process.HasExited || successes.Last().Transport != best.Transport || successes.Last().Sni != best.Sni)
             {
                 await StopProcessAsync();
-                await StartAsync(item, winner, GetCandidateSnis(item, winner).FirstOrDefault());
+                await StartAsync(item, best.Transport, best.Sni, handshakeViaOverride);
                 using var ready = CancellationTokenSource.CreateLinkedTokenSource(token);
-                ready.CancelAfter(TimeSpan.FromSeconds(40));
+                ready.CancelAfter(TimeSpan.FromSeconds(30));
                 while (true)
                 {
                     try { await ProbeAsync(item.Port, config.SpeedTestItem.SpeedPingTestUrl, ready.Token); break; }
@@ -109,7 +135,7 @@ public static class EntryHopService
                     catch { await Task.Delay(700, ready.Token); }
                 }
             }
-            item.LastTransport = winner;
+            item.LastTransport = best.Transport;
             item.NetworkKey = network;
             item.ConsecutiveFailures = 0;
             _activeKey = key;
@@ -130,19 +156,91 @@ public static class EntryHopService
         return Math.Max(1, watch.ElapsedMilliseconds);
     }
 
-    private static IReadOnlyList<string> GetCandidateSnis(EntryHopItem item, string transport)
+    internal static bool UsesMasqueSni(string transport) =>
+        transport.StartsWith("masque", StringComparison.Ordinal) ||
+        transport.Contains("-masque-", StringComparison.Ordinal) ||
+        transport.StartsWith("mim-", StringComparison.Ordinal);
+
+    internal static IReadOnlyList<string> GetCandidateSnis(EntryHopItem item, string transport)
     {
-        var primary = string.IsNullOrWhiteSpace(item.MasqueSni) ? "chatgpt.com" : item.MasqueSni.Trim();
-        var usesMasque = transport.StartsWith("masque", StringComparison.Ordinal) ||
-                         transport.Contains("-masque-", StringComparison.Ordinal) ||
-                         transport.StartsWith("mim-", StringComparison.Ordinal);
-        if (usesMasque && item.Kind != "usque" && (primary.Contains(',') || string.Equals(primary, "auto", StringComparison.OrdinalIgnoreCase)))
-            return [primary];
-        if (usesMasque && string.Equals(primary, "chatgpt.com", StringComparison.OrdinalIgnoreCase))
-            return [primary, "android.chat.openai.com"];
-        if (item.Kind == "usque" && primary.Contains(','))
-            return primary.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
-        return [primary];
+        if (!UsesMasqueSni(transport))
+            return [string.Empty];
+
+        var raw = string.IsNullOrWhiteSpace(item.MasqueSni) ? "auto" : item.MasqueSni.Trim();
+        var expanded = new List<string>();
+        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+        void AddUnique(string candidate)
+        {
+            if (!string.IsNullOrWhiteSpace(candidate) && seen.Add(candidate))
+                expanded.Add(candidate);
+        }
+
+        foreach (var token in raw.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+        {
+            if (string.Equals(token, "auto", StringComparison.OrdinalIgnoreCase))
+            {
+                foreach (var def in DefaultMasqueSnis) AddUnique(def);
+            }
+            else
+            {
+                AddUnique(token);
+            }
+        }
+
+        return expanded.Count > 0 ? expanded : DefaultMasqueSnis;
+    }
+
+    internal static string GetAetherRegisterProtocol(string transport) => transport switch
+    {
+        "wireguard" => "wg",
+        "gool-classic" or "gool-masque-h3" or "gool-masque-h2" => "gool",
+        "mim-h3" or "mim-h2" => "mim",
+        _ => "masque",
+    };
+
+    internal static string GetAetherWorkDir() => Utils.GetConfigPath("aether");
+    internal static string GetUsqueWorkDir() => Utils.GetConfigPath("usque");
+
+    internal static string GetAetherIdentityPath(string transport) =>
+        Path.Combine(GetAetherWorkDir(), $"aether-{GetAetherRegisterProtocol(transport)}-identity.toml");
+
+    internal static string BuildAetherRegisterArgs(
+        EntryHopItem item,
+        string transport,
+        string configPath,
+        string? sniOverride = null,
+        string? handshakeViaOverride = null)
+    {
+        var proto = GetAetherRegisterProtocol(transport);
+        var args = $"--register {proto} --config {configPath.AppendQuotes()}";
+        if (proto is "masque" or "gool" or "mim")
+        {
+            var sni = ResolveSingleSni(item, transport, sniOverride);
+            if (!string.IsNullOrWhiteSpace(sni))
+                args += $" --masque-sni {sni.AppendQuotes()}";
+        }
+        var effectiveVia = !string.IsNullOrWhiteSpace(handshakeViaOverride) ? handshakeViaOverride.Trim() : item.HandshakeVia?.Trim();
+        if (!string.IsNullOrWhiteSpace(effectiveVia))
+            args += $" --handshake-via {effectiveVia.AppendQuotes()}";
+        args += item.EnableTlsVerify ? " --tls-verify" : " --insecure";
+        return args;
+    }
+
+    internal static Dictionary<string, string> BuildAetherEnvironment(EntryHopItem item, string transport) => new()
+    {
+        ["AETHER_MASQUE_HTTP2"] = transport.EndsWith("-h2", StringComparison.Ordinal) ? "1" : "0",
+        ["AETHER_MASQUE_MTU"] = "1280",
+        ["AETHER_MASQUE_H2_FRAGMENT_SNI"] = item.ObfuscationMode is "fragment" or "noize" or "ech" or "noize+ech" ? "1" : "0",
+        ["HTTP_PROXY"] = "", ["HTTPS_PROXY"] = "", ["ALL_PROXY"] = "",
+        ["http_proxy"] = "", ["https_proxy"] = "", ["all_proxy"] = "", ["NO_PROXY"] = "*", ["no_proxy"] = "*"
+    };
+
+    private static string ResolveSingleSni(EntryHopItem item, string transport, string? sniOverride)
+    {
+        if (!string.IsNullOrWhiteSpace(sniOverride) && !string.Equals(sniOverride.Trim(), "auto", StringComparison.OrdinalIgnoreCase))
+            return sniOverride.Trim();
+        return GetCandidateSnis(item, transport).FirstOrDefault(s => !string.IsNullOrWhiteSpace(s)) ?? DefaultMasqueSnis[0];
     }
 
     public static string MapScanMode(string? scanMode) => scanMode?.Trim().ToLowerInvariant() switch
@@ -161,7 +259,8 @@ public static class EntryHopService
         string transport,
         string? sniOverride = null,
         string? psiphonPath = null,
-        string? configPath = null)
+        string? configPath = null,
+        string? handshakeViaOverride = null)
     {
         var listener = item.Kind == "aether-psiphon" ? "--psiphon-bind" : item.Kind == "aether-tor" ? "--tor-bind" : "--bind";
         var args = item.Kind == "psiphon" ? "--psiphon-only" : transport switch
@@ -176,15 +275,32 @@ public static class EntryHopService
         if (item.Kind == "aether-tor") args += " --tor";
         if (item.Kind is "psiphon" or "aether-psiphon" && item.PsiphonMode is "direct" or "cdn")
             args += $" --psiphon-mode {item.PsiphonMode}";
-        if (transport.StartsWith("masque", StringComparison.Ordinal) || transport.Contains("-masque-", StringComparison.Ordinal) || transport.StartsWith("mim-", StringComparison.Ordinal))
+        if (UsesMasqueSni(transport))
         {
-            var sni = string.IsNullOrWhiteSpace(sniOverride)
-                ? (string.IsNullOrWhiteSpace(item.MasqueSni) ? "chatgpt.com" : item.MasqueSni.Trim())
-                : sniOverride.Trim();
+            var sni = !string.IsNullOrWhiteSpace(sniOverride) && !string.Equals(sniOverride.Trim(), "auto", StringComparison.OrdinalIgnoreCase)
+                ? sniOverride.Trim()
+                : (string.IsNullOrWhiteSpace(item.MasqueSni) || string.Equals(item.MasqueSni.Trim(), "auto", StringComparison.OrdinalIgnoreCase)
+                    ? string.Join(",", DefaultMasqueSnis)
+                    : item.MasqueSni.Trim());
             args += $" --masque-sni {sni.AppendQuotes()}";
         }
-        if (!string.IsNullOrWhiteSpace(item.HandshakeVia) && !transport.EndsWith("-h2", StringComparison.Ordinal))
-            args += $" --h3 --handshake-via {item.HandshakeVia.Trim().AppendQuotes()}";
+        var effectiveVia = !string.IsNullOrWhiteSpace(handshakeViaOverride) ? handshakeViaOverride.Trim() : item.HandshakeVia?.Trim();
+        if (transport.EndsWith("-h2", StringComparison.Ordinal))
+        {
+            args += " --h2";
+            if (!string.IsNullOrWhiteSpace(effectiveVia))
+                args += $" --handshake-via {effectiveVia.AppendQuotes()}";
+        }
+        else if (transport.EndsWith("-h3", StringComparison.Ordinal))
+        {
+            args += " --h3";
+            if (!string.IsNullOrWhiteSpace(effectiveVia))
+                args += $" --handshake-via {effectiveVia.AppendQuotes()}";
+        }
+        else if (!string.IsNullOrWhiteSpace(effectiveVia))
+        {
+            args += $" --handshake-via {effectiveVia.AppendQuotes()}";
+        }
         if (transport is "gool-masque-h3" or "gool-masque-h2")
         {
             var nat64 = item.Nat64Spec?.Trim() is "auto" or "NL" or "GB" or "FI" or "US" or "off"
@@ -225,12 +341,12 @@ public static class EntryHopService
             "ipv4" => " -4",
             _ => ""
         };
-        var identityConfig = configPath ?? Utils.GetConfigPath("aether-identity.toml");
+        var identityConfig = configPath ?? GetAetherIdentityPath(transport);
         args += $"{ipFlag} --quick-reconnect {listener} 127.0.0.1:{item.Port} --config {identityConfig.AppendQuotes()}";
         return args;
     }
 
-    private static async Task StartAsync(EntryHopItem item, string transport, string? sniOverride = null)
+    private static async Task StartAsync(EntryHopItem item, string transport, string? sniOverride = null, string? handshakeViaOverride = null)
     {
         if (item.Kind == "usque")
         {
@@ -243,42 +359,22 @@ public static class EntryHopService
             foreach (var helper in Directory.EnumerateFiles(directory, "*", SearchOption.AllDirectories)
                 .Where(path => Path.GetFileName(path) is "aether" or "lyrebird" or "psiphon-tunnel-core")) Utils.SetUnixFileMode(helper);
         if (!File.Exists(binary)) throw new FileNotFoundException(ResUI.DicodeEntryFailed, binary);
-        var psiphon = Path.Combine(directory, "pt", Utils.GetExeName("psiphon-tunnel-core"));
-        var args = BuildAetherArgs(item, transport, sniOverride, psiphon);
-        var environment = new Dictionary<string, string> {
-            ["AETHER_MASQUE_HTTP2"] = transport.EndsWith("-h2", StringComparison.Ordinal) ? "1" : "0",
-            ["HTTP_PROXY"] = "", ["HTTPS_PROXY"] = "", ["ALL_PROXY"] = "",
-            ["http_proxy"] = "", ["https_proxy"] = "", ["all_proxy"] = "", ["NO_PROXY"] = "*", ["no_proxy"] = "*"
-        };
-        _process = new ProcessService(binary, args, directory, true, false, environment,
-            (_, line) => { Logging.SaveLog("Entry hop: " + line); return Task.CompletedTask; });
-        _process.Exited += exitCode => { if (!_stopping && _activeKey.IsNotEmpty()) { _activeKey = ""; if (Failed is { } failed) _ = failed(); } };
-        await _process.StartAsync();
-    }
 
-    private static async Task StartUsqueAsync(EntryHopItem item, string transport, string? sniOverride = null)
-    {
-        var directory = Utils.GetBinPath("", "usque");
-        var binary = Path.Combine(directory, Utils.GetExeName("usque"));
-        if (!OperatingSystem.IsWindows() && File.Exists(binary))
-            Utils.SetUnixFileMode(binary);
-        if (!File.Exists(binary))
-            throw new FileNotFoundException(ResUI.DicodeEntryFailed, binary);
+        var workDir = GetAetherWorkDir();
+        Directory.CreateDirectory(workDir);
+        var identityConfig = GetAetherIdentityPath(transport);
+        var environment = BuildAetherEnvironment(item, transport);
 
-        var configPath = Utils.GetConfigPath("usque-identity.json");
-        var environment = new Dictionary<string, string>
+        if (!File.Exists(identityConfig) || new FileInfo(identityConfig).Length == 0)
         {
-            ["HTTP_PROXY"] = "", ["HTTPS_PROXY"] = "", ["ALL_PROXY"] = "",
-            ["http_proxy"] = "", ["https_proxy"] = "", ["all_proxy"] = "", ["NO_PROXY"] = "*", ["no_proxy"] = "*",
-        };
-        if (!File.Exists(configPath))
-        {
-            Directory.CreateDirectory(Path.GetDirectoryName(configPath)!);
+            if (File.Exists(identityConfig))
+                File.Delete(identityConfig);
+            var regArgs = BuildAetherRegisterArgs(item, transport, identityConfig, sniOverride, handshakeViaOverride);
             using var reg = new Process
             {
-                StartInfo = new ProcessStartInfo(binary, $"-c {configPath.AppendQuotes()} register -n DicodePing")
+                StartInfo = new ProcessStartInfo(binary, regArgs)
                 {
-                    WorkingDirectory = directory,
+                    WorkingDirectory = workDir,
                     UseShellExecute = false,
                     CreateNoWindow = true,
                     RedirectStandardOutput = true,
@@ -290,10 +386,45 @@ public static class EntryHopService
             reg.Start();
             using var regCts = new CancellationTokenSource(TimeSpan.FromSeconds(25));
             await reg.WaitForExitAsync(regCts.Token);
-            if (reg.ExitCode != 0 || !File.Exists(configPath))
-                throw new InvalidOperationException("Usque WARP registration failed.");
+            if (reg.ExitCode != 0 || !File.Exists(identityConfig) || new FileInfo(identityConfig).Length == 0)
+                throw new InvalidOperationException($"Aether {GetAetherRegisterProtocol(transport)} registration failed.");
         }
 
+        var psiphon = Path.Combine(directory, "pt", Utils.GetExeName("psiphon-tunnel-core"));
+        var args = BuildAetherArgs(item, transport, sniOverride, psiphon, identityConfig, handshakeViaOverride);
+        _process = new ProcessService(binary, args, workDir, true, false, environment,
+            (_, line) => { Logging.SaveLog("Entry hop: " + line); return Task.CompletedTask; });
+        _process.Exited += exitCode => { if (!_stopping && _activeKey.IsNotEmpty()) { _activeKey = ""; if (Failed is { } failed) _ = failed(); } };
+        await _process.StartAsync();
+    }
+
+    internal static bool IsValidUsqueIdentityFile(string configPath)
+    {
+        if (!File.Exists(configPath)) return false;
+        try
+        {
+            if (new FileInfo(configPath).Length == 0) return false;
+            var raw = File.ReadAllText(configPath);
+            if (string.IsNullOrWhiteSpace(raw)) return false;
+            var obj = JsonNode.Parse(raw) as JsonObject;
+            if (obj is null || obj.Count == 0) return false;
+            return obj["private_key"] is not null
+                   || obj["id"] is not null
+                   || obj["license_key"] is not null
+                   || obj["endpoint_v4"] is not null
+                   || obj["endpoint_v6"] is not null;
+        }
+        catch
+        {
+            return false;
+        }
+    }
+
+    internal static string BuildUsqueRegisterArgs(string configPath) =>
+        $"-c {configPath.AppendQuotes()} register --accept-tos -n DicodePing";
+
+    internal static string BuildUsqueRunArgs(EntryHopItem item, string transport, string configPath, string? sniOverride = null)
+    {
         var isL4 = transport.StartsWith("l4-", StringComparison.Ordinal);
         var args = $"-c {configPath.AppendQuotes()} {(isL4 ? "l4-socks" : "socks")} -b 127.0.0.1 -p {item.Port}";
         if (item.Ipv6Mode == "prefer")
@@ -303,13 +434,61 @@ public static class EntryHopService
             args += " --always-reconnect";
             if (transport.EndsWith("-h2", StringComparison.Ordinal))
                 args += " --http2";
-            var sni = string.IsNullOrWhiteSpace(sniOverride)
-                ? (string.IsNullOrWhiteSpace(item.MasqueSni) ? "chatgpt.com" : item.MasqueSni.Trim())
-                : sniOverride.Trim();
+            var sni = ResolveSingleSni(item, transport, sniOverride);
             args += $" --sni-address {sni.AppendQuotes()}";
         }
+        return args;
+    }
 
-        _process = new ProcessService(binary, args, directory, true, false, environment,
+    private static async Task StartUsqueAsync(EntryHopItem item, string transport, string? sniOverride = null)
+    {
+        var directory = Utils.GetBinPath("", "usque");
+        var binary = Path.Combine(directory, Utils.GetExeName("usque"));
+        if (!OperatingSystem.IsWindows() && File.Exists(binary))
+            Utils.SetUnixFileMode(binary);
+        if (!File.Exists(binary))
+            throw new FileNotFoundException(ResUI.DicodeEntryFailed, binary);
+
+        var workDir = GetUsqueWorkDir();
+        Directory.CreateDirectory(workDir);
+        var configPath = Path.Combine(workDir, "usque-identity.json");
+        var legacyPath = Utils.GetConfigPath("usque-identity.json");
+        if (!File.Exists(configPath) && IsValidUsqueIdentityFile(legacyPath))
+            File.Copy(legacyPath, configPath, overwrite: true);
+
+        var environment = new Dictionary<string, string>
+        {
+            ["HTTP_PROXY"] = "", ["HTTPS_PROXY"] = "", ["ALL_PROXY"] = "",
+            ["http_proxy"] = "", ["https_proxy"] = "", ["all_proxy"] = "", ["NO_PROXY"] = "*", ["no_proxy"] = "*",
+        };
+        if (File.Exists(configPath) && !IsValidUsqueIdentityFile(configPath))
+        {
+            File.Delete(configPath);
+        }
+        if (!File.Exists(configPath))
+        {
+            using var reg = new Process
+            {
+                StartInfo = new ProcessStartInfo(binary, BuildUsqueRegisterArgs(configPath))
+                {
+                    WorkingDirectory = workDir,
+                    UseShellExecute = false,
+                    CreateNoWindow = true,
+                    RedirectStandardOutput = true,
+                    RedirectStandardError = true,
+                },
+            };
+            foreach (var pair in environment)
+                reg.StartInfo.Environment[pair.Key] = pair.Value;
+            reg.Start();
+            using var regCts = new CancellationTokenSource(TimeSpan.FromSeconds(25));
+            await reg.WaitForExitAsync(regCts.Token);
+            if (reg.ExitCode != 0 || !IsValidUsqueIdentityFile(configPath))
+                throw new InvalidOperationException("Usque WARP registration failed.");
+        }
+
+        var args = BuildUsqueRunArgs(item, transport, configPath, sniOverride);
+        _process = new ProcessService(binary, args, workDir, true, false, environment,
             (_, line) => { Logging.SaveLog("Entry hop (usque): " + line); return Task.CompletedTask; });
         _process.Exited += exitCode => { if (!_stopping && _activeKey.IsNotEmpty()) { _activeKey = ""; if (Failed is { } failed) _ = failed(); } };
         await _process.StartAsync();

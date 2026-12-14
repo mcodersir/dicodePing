@@ -37,11 +37,104 @@ class NetworkMonitor(
 ) {
     private companion object {
         const val HANDOVER_DEBOUNCE_MS = 1000L
+        const val LOST_DEBOUNCE_MS = 2500L
+
+        private val TRACKED_TRANSPORTS = intArrayOf(
+            NetworkCapabilities.TRANSPORT_CELLULAR,
+            NetworkCapabilities.TRANSPORT_WIFI,
+            NetworkCapabilities.TRANSPORT_BLUETOOTH,
+            NetworkCapabilities.TRANSPORT_ETHERNET,
+            NetworkCapabilities.TRANSPORT_VPN,
+            NetworkCapabilities.TRANSPORT_WIFI_AWARE,
+            NetworkCapabilities.TRANSPORT_LOWPAN,
+            NetworkCapabilities.TRANSPORT_USB,
+        )
+
+        fun transportsMask(capabilities: NetworkCapabilities?): Int {
+            if (capabilities == null) return 0
+            var mask = 0
+            for (transport in TRACKED_TRANSPORTS) {
+                if (capabilities.hasTransport(transport)) {
+                    mask = mask or (1 shl transport)
+                }
+            }
+            return mask
+        }
+
+        fun isValidated(capabilities: NetworkCapabilities?): Boolean =
+            capabilities?.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED) == true
     }
 
-    private var upstream: Network? = null
-    private var hadUpstream = false
+    internal data class UpstreamSignature<out N>(
+        val network: N,
+        val validated: Boolean,
+        val transportsMask: Int,
+    )
+
+    internal data class AvailableOutcome(
+        val dispatchUnderlying: Boolean,
+        val triggerHandover: Boolean,
+    )
+
+    internal class UpstreamTracker<N : Any> {
+        private var upstream: N? = null
+        private var lostPendingNetwork: N? = null
+        private var hadUpstream = false
+        private var lastDispatched: UpstreamSignature<N>? = null
+
+        @Synchronized
+        fun currentUpstream(): N? = upstream
+
+        @Synchronized
+        fun onAvailable(network: N, validated: Boolean, transportsMask: Int): AvailableOutcome {
+            val previousEffective = upstream ?: lostPendingNetwork
+            upstream = network
+            lostPendingNetwork = null
+            val sig = UpstreamSignature(network, validated, transportsMask)
+            val dispatchUnderlying = sig != lastDispatched
+            if (dispatchUnderlying) lastDispatched = sig
+            val triggerHandover = hadUpstream && previousEffective != null && previousEffective != network
+            hadUpstream = true
+            return AvailableOutcome(dispatchUnderlying, triggerHandover)
+        }
+
+        @Synchronized
+        fun onCapabilitiesChanged(network: N, validated: Boolean, transportsMask: Int): Boolean {
+            if (network != upstream) return false
+            val sig = UpstreamSignature(network, validated, transportsMask)
+            if (sig == lastDispatched) return false
+            lastDispatched = sig
+            return true
+        }
+
+        @Synchronized
+        fun onLost(network: N): Boolean {
+            if (network != upstream) return false
+            lostPendingNetwork = network
+            upstream = null
+            return true
+        }
+
+        @Synchronized
+        fun onLostGraceExpired(network: N): Boolean {
+            if (upstream != null || lostPendingNetwork != network) return false
+            lostPendingNetwork = null
+            lastDispatched = null
+            return true
+        }
+
+        @Synchronized
+        fun reset() {
+            upstream = null
+            lostPendingNetwork = null
+            hadUpstream = false
+            lastDispatched = null
+        }
+    }
+
+    private val tracker = UpstreamTracker<Network>()
     private var handoverJob: Job? = null
+    private var lostGraceJob: Job? = null
     private var registered = false
 
     /**
@@ -58,25 +151,43 @@ class NetworkMonitor(
 
     private val callback = object : ConnectivityManager.NetworkCallback() {
         override fun onAvailable(network: Network) {
-            val previous = upstream
-            upstream = network
-            onUnderlyingNetworksChanged(arrayOf(network))
-            if (hadUpstream && previous != network) {
+            lostGraceJob?.cancel()
+            lostGraceJob = null
+            val caps = runCatching { connectivity.getNetworkCapabilities(network) }.getOrNull()
+            if (caps != null && !caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_VPN)) return
+            val outcome = tracker.onAvailable(network, isValidated(caps), transportsMask(caps))
+            if (outcome.dispatchUnderlying) {
+                onUnderlyingNetworksChanged(arrayOf(network))
+            }
+            if (outcome.triggerHandover) {
                 scheduleHandover(network)
             }
-            hadUpstream = true
         }
 
         override fun onCapabilitiesChanged(network: Network, networkCapabilities: NetworkCapabilities) {
-            if (network == upstream && networkCapabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_VPN))
+            if (!networkCapabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_VPN)) return
+            if (tracker.onCapabilitiesChanged(network, isValidated(networkCapabilities), transportsMask(networkCapabilities))) {
                 onUnderlyingNetworksChanged(arrayOf(network))
+            }
         }
 
         override fun onLost(network: Network) {
-            if (network != upstream) return
-            upstream = null
+            if (!tracker.onLost(network)) return
             handoverJob?.cancel()
-            onUnderlyingNetworksChanged(null)
+            handoverJob = null
+            lostGraceJob?.cancel()
+            lostGraceJob = CoroutineScope(Dispatchers.IO).launch {
+                try {
+                    delay(LOST_DEBOUNCE_MS)
+                    if (registered && tracker.onLostGraceExpired(network)) {
+                        onUnderlyingNetworksChanged(null)
+                    }
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    LogUtil.e(AppConfig.TAG, "NetworkMonitor: Failed to handle lost network", e)
+                }
+            }
         }
     }
 
@@ -99,8 +210,9 @@ class NetworkMonitor(
     fun unregister() {
         handoverJob?.cancel()
         handoverJob = null
-        upstream = null
-        hadUpstream = false
+        lostGraceJob?.cancel()
+        lostGraceJob = null
+        tracker.reset()
         if (!registered) return
         registered = false
         try {
@@ -116,7 +228,7 @@ class NetworkMonitor(
         handoverJob = CoroutineScope(Dispatchers.IO).launch {
             try {
                 delay(HANDOVER_DEBOUNCE_MS)
-                if (upstream == network && registered) onHandover()
+                if (tracker.currentUpstream() == network && registered) onHandover()
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {

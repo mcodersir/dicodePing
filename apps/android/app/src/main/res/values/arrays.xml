@@ -106,6 +106,14 @@
         <item>none</item>
     </string-array>
 
+    <string-array name="core_loglevel_entries" translatable="false">
+        <item>debug</item>
+        <item>info</item>
+        <item>warning</item>
+        <item>error</item>
+        <item>@string/core_loglevel_disable</item>
+    </string-array>
+
     <string-array name="mode_value" translatable="false">
         <item>VPN</item>
         <item>Proxy only</item>

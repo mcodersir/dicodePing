@@ -81,8 +81,17 @@ object SettingsManager {
      * @param type The routing preset type.
      */
     fun resetRoutingRulesetsFromPresets(context: Context, type: RoutingType): Boolean {
-        val rulesetList = getPresetRoutingRulesets(context, type) ?: return false
-        return resetRoutingRulesetsCommon(rulesetList)
+        return try {
+            val rulesetList = getPresetRoutingRulesets(context, type)
+            if (rulesetList.isNullOrEmpty()) {
+                LogUtil.e(AppConfig.TAG, "SettingsManager: preset routing rulesets unavailable for ${type.fileName}")
+                return false
+            }
+            resetRoutingRulesetsCommon(rulesetList)
+        } catch (e: Exception) {
+            LogUtil.e(AppConfig.TAG, "Failed to reset routing rulesets from preset ${type.fileName}", e)
+            false
+        }
     }
 
     /**

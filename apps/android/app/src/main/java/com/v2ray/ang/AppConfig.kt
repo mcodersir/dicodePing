@@ -225,7 +225,7 @@ object AppConfig {
      * another; the core's own default as well. The HTTP host of the CONNECT request stays the core's.
      */
     const val AETHER_MASQUE_SNI = "chatgpt.com"
-    val AETHER_MASQUE_SNI_FALLBACKS = listOf("chatgpt.com", "android.chat.openai.com")
+    val AETHER_MASQUE_SNI_FALLBACKS = listOf("chatgpt.com", "grok.com", "android.chat.openai.com", "openai.com")
 
     /** PattNG: where the Aether core sends the calls to the WARP API, which register and enroll the keys, unless told otherwise. */
     const val AETHER_ENROLL_ADDRESS = "api.cloudflareclient.com"

@@ -255,8 +255,14 @@ public class CoreManager
         await CoreStopExclusive(keepEntryHop: true);
         try {
         fence?.CheckAfterRetiringPrimary();
-        await EntryHopService.EnsureReadyAsync(mainContext);
-        await Task.Delay(250);
+        var startEntryHopAfterCore = mainContext.UseEntryHop
+                                     && mainContext.AppConfig.EntryHopItem.NormalizedChainRole == "exit"
+                                     && mainContext.ExitUpstreamPort > 0;
+        if (!startEntryHopAfterCore)
+        {
+            await EntryHopService.EnsureReadyAsync(mainContext);
+            await Task.Delay(250);
+        }
         fence?.CheckAfterRetiringPrimary();
 
         if (fox is not null) {
@@ -292,6 +298,12 @@ public class CoreManager
         fence?.CheckAfterRetiringPrimary();
         if (_processService is null) { await CoreStopExclusive(); return; }
         if (_foxProcess is { HasExited: true }) { await CoreStopExclusive(); throw new FoxException("helper", "Firefox proxy stopped during startup"); }
+        if (startEntryHopAfterCore)
+        {
+            await EntryHopService.EnsureReadyAsync(mainContext);
+            await Task.Delay(250);
+            fence?.CheckAfterRetiringPrimary();
+        }
         await WaitForProxyPort(preContext);
         fence?.CheckAfterRetiringPrimary();
         await CoreStartPreService(preContext, fence);

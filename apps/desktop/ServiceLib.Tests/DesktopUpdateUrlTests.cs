@@ -4,6 +4,7 @@ namespace ServiceLib.Tests;
 public class DesktopUpdateUrlTests
 {
     [Theory]
+    [InlineData("5.1.93")]
     [InlineData("5.1.92")]
     [InlineData("5.1.91")]
     [InlineData("5.1.9")]
@@ -22,8 +23,8 @@ public class DesktopUpdateUrlTests
     public void PinnedCoreVersionsAndLegacyWin32UrlsMatch519()
     {
         var xray = CoreInfoManager.Instance.GetCoreInfo(ECoreType.Xray)!;
-        Assert.Equal("26.12.8", xray.PinnedVersion);
-        Assert.EndsWith("/download/v26.12.8/Xray-windows-32.zip", string.Format(xray.DownloadUrlWin32!, "v26.12.8"));
+        Assert.Equal("26.12.14", xray.PinnedVersion);
+        Assert.EndsWith("/download/v26.12.14/Xray-windows-32.zip", string.Format(xray.DownloadUrlWin32!, "v26.12.14"));
 
         var singbox = CoreInfoManager.Instance.GetCoreInfo(ECoreType.sing_box)!;
         Assert.Equal("1.14.9", singbox.PinnedVersion);
@@ -31,9 +32,9 @@ public class DesktopUpdateUrlTests
             string.Format(singbox.DownloadUrlWin32!, "v1.14.9", "1.14.9"));
 
         var usque = CoreInfoManager.Instance.GetCoreInfo(ECoreType.usque)!;
-        Assert.Equal("4.2.1", usque.PinnedVersion);
-        Assert.Equal("https://github.com/Diniboy1123/usque/releases/download/v4.2.1/usque_4.2.1_windows_386.zip",
-            string.Format(usque.DownloadUrlWin32!, "v4.2.1", "4.2.1"));
+        Assert.Equal("5.0.0", usque.PinnedVersion);
+        Assert.Equal("https://github.com/Diniboy1123/usque/releases/download/v5.0.0/usque_5.0.0_windows_386.zip",
+            string.Format(usque.DownloadUrlWin32!, "v5.0.0", "5.0.0"));
 
         var aether = CoreInfoManager.Instance.GetCoreInfo(ECoreType.aether)!;
         Assert.Equal("2.5.0", aether.PinnedVersion);

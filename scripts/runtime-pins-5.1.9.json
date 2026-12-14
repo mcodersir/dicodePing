@@ -1,12 +1,12 @@
 {
-  "xray": "v26.12.8",
+  "xray": "v26.12.14",
   "android": "v26.12.8",
   "aether": "v2.5.0",
   "assets": {
-    "Xray-linux-64.zip": "b1f477ae5755a8bf7ba1a2b67f356892da85daf7422822803de5ed24ccb50c21",
-    "Xray-macos-64.zip": "2a0dce2b5bdd4e8c688c69f3614d2a131ff327380bfa35b94c2f381671ad6485",
-    "Xray-macos-arm64-v8a.zip": "31f28d98ec0f2172bfc6312a9a5f7a29d4a9acf8b17e01f298c6f33859c7193f",
-    "Xray-windows-64.zip": "c0d2d605b91e4b1ce0c88416303e8725e7bc36caf7309ca23a5ab8ced4e5f639",
+    "Xray-linux-64.zip": "f230e3be8fd2ba3c06d945f8d4bf7baecf403c721a0767de1e20490ff859a049",
+    "Xray-macos-64.zip": "75172843cb76eb44930c0b542fbad27d184de464365076d5d710cc201818497c",
+    "Xray-macos-arm64-v8a.zip": "b9a3d516d964576e92d5ed8e375fa9b622d21a245612549b16db545ca4678b4",
+    "Xray-windows-64.zip": "3866b82e2ea041346b1473f647d1017ab09430dad012ea2cde087d83626100b5",
     "aether-android-arm64.tar.gz": "24e5ada7cab528da4c876c6686c3b67f3500a70e4a146139f18a620800c12c5f",
     "aether-android-armv7.tar.gz": "15b30531c8357da2181f693cd4d5cc99f17db03b1b8c0f1f3493b41e73ea4581",
     "aether-android-x86_64.tar.gz": "5e821701ff77fb083f36101e3a7ed8417a38c407e204e5ff4b270c08221652df",
@@ -14,7 +14,7 @@
     "aether-macos-arm64.tar.gz": "5fc34b2d784584434363870ed80532a73c075f9cb8408613cf664ebf42816158",
     "aether-macos-x86_64.tar.gz": "0658c11e825fa57c08476575c26ac6b8b612f9e122e863ff79dc4351796b69a4",
     "aether-windows-x86_64.zip": "5e1200abf0c4ad0ed26677d4af8622b08aa4adb8005abd9bd28ed1e03102ed0e",
-    "Xray-windows-32.zip": "3cefa4b4e6c85ce888e8b0a4a1f2394359b34b8c43adb992a16b4c8da3522070"
+    "Xray-windows-32.zip": "d15d0eb0eb0f1219281ed1ac8b6d09799fadaf0ef6aa051924ac7ce672090ec0"
   },
   "fox": {
     "version": "5.1.9",
@@ -42,13 +42,13 @@
   "android_geodata": [
     {
       "name": "geoip.dat",
-      "url": "https://github.com/FDeghy/Iran-v2ray-rules/releases/download/202612112118/geoip.dat",
-      "sha256": "26f809024acf3cd529095761e73e1357a40e76e6cc3c0cba57fd181cad042ce3"
+      "url": "https://github.com/FDeghy/Iran-v2ray-rules/releases/download/202612131926/geoip.dat",
+      "sha256": "2103e8e396e89a6d2befcb3284fffd0eeb3f20782296a2f139e272f44f2deb91"
     },
     {
       "name": "geosite.dat",
-      "url": "https://github.com/FDeghy/Iran-v2ray-rules/releases/download/202612112118/geosite.dat",
-      "sha256": "6f7a5ff4e09059edab16bc54072011b637a2082c0fe28a12ef6b714dcbc97733"
+      "url": "https://github.com/FDeghy/Iran-v2ray-rules/releases/download/202612131926/geosite.dat",
+      "sha256": "43b337da3b8d6b3551c85197fa800caa6b22ff41d53465a541321a3b7ec751d4"
     },
     {
       "name": "geoip-only-cn-private.dat",
@@ -56,7 +56,7 @@
       "sha256": "e0c0f181e5ecea6e9d8cdf35ed555d30ee0da1d80502e5ee69c89c814d5b9da5"
     }
   ],
-  "mihomo": "v1.19.34",
+  "mihomo": "v1.19.35",
   "reference_sources": {
     "android": {
       "tag": "2.4.5-P81",
@@ -81,27 +81,27 @@
       "go": "go1.26.10"
     }
   },
-  "mihomo_version": "v1.19.34",
+  "mihomo_version": "v1.19.35",
   "mihomo_assets": {
     "win-x64": {
-      "name": "mihomo-windows-amd64-v1-v1.19.34.zip",
-      "url": "https://github.com/MetaCubeX/mihomo/releases/download/v1.19.34/mihomo-windows-amd64-v1-v1.19.34.zip",
-      "sha256": "703e325bfeee582f874b06d054eaae55ab7c194645d1835411685aafa85da5ea"
+      "name": "mihomo-windows-amd64-v1-v1.19.35.zip",
+      "url": "https://github.com/MetaCubeX/mihomo/releases/download/v1.19.35/mihomo-windows-amd64-v1-v1.19.35.zip",
+      "sha256": "41c6bb95874d4975a4438e7afbebbb148cfc3167bf81d421a7243ceb9a338962"
     },
     "linux-x64": {
-      "name": "mihomo-linux-amd64-v1-v1.19.34.gz",
-      "url": "https://github.com/MetaCubeX/mihomo/releases/download/v1.19.34/mihomo-linux-amd64-v1-v1.19.34.gz",
-      "sha256": "0c07340a01408d033dda4088ea2a4c1e4d82aeed7b2f84f7c046e93b6ff3290c"
+      "name": "mihomo-linux-amd64-v1-v1.19.35.gz",
+      "url": "https://github.com/MetaCubeX/mihomo/releases/download/v1.19.35/mihomo-linux-amd64-v1-v1.19.35.gz",
+      "sha256": "9380a643f794c115f4ac25ee6a78267e88992290222dea2b3e3523ae5e622ccb"
     },
     "osx-x64": {
-      "name": "mihomo-darwin-amd64-v1-v1.19.34.gz",
-      "url": "https://github.com/MetaCubeX/mihomo/releases/download/v1.19.34/mihomo-darwin-amd64-v1-v1.19.34.gz",
-      "sha256": "84af3a9ffd4699e02f14b89859c58b4fc380f6a2135037c6e88e6822347ae657"
+      "name": "mihomo-darwin-amd64-v1-v1.19.35.gz",
+      "url": "https://github.com/MetaCubeX/mihomo/releases/download/v1.19.35/mihomo-darwin-amd64-v1-v1.19.35.gz",
+      "sha256": "567882f7d0d037947046a572c5c89e647f9e1fb4d66274f6ecb3d31e880acc4d"
     },
     "osx-arm64": {
-      "name": "mihomo-darwin-arm64-v1.19.34.gz",
-      "url": "https://github.com/MetaCubeX/mihomo/releases/download/v1.19.34/mihomo-darwin-arm64-v1.19.34.gz",
-      "sha256": "1a7a20eca63fbbaec90137717465bfde488d0db2a3a79b8fadebf9b2545b6e4c"
+      "name": "mihomo-darwin-arm64-v1.19.35.gz",
+      "url": "https://github.com/MetaCubeX/mihomo/releases/download/v1.19.35/mihomo-darwin-arm64-v1.19.35.gz",
+      "sha256": "82964a173f0c8741e22cf361dd9b78da1e8840c02ec0a1af6b5aa849a684aed7"
     }
   },
   "singbox": {
@@ -158,13 +158,13 @@
   "desktop_geodata": [
     {
       "name": "geoip.dat",
-      "url": "https://github.com/FDeghy/Iran-v2ray-rules/releases/download/202612112118/geoip.dat",
-      "sha256": "26f809024acf3cd529095761e73e1357a40e76e6cc3c0cba57fd181cad042ce3"
+      "url": "https://github.com/FDeghy/Iran-v2ray-rules/releases/download/202612131926/geoip.dat",
+      "sha256": "2103e8e396e89a6d2befcb3284fffd0eeb3f20782296a2f139e272f44f2deb91"
     },
     {
       "name": "geosite.dat",
-      "url": "https://github.com/FDeghy/Iran-v2ray-rules/releases/download/202612112118/geosite.dat",
-      "sha256": "6f7a5ff4e09059edab16bc54072011b637a2082c0fe28a12ef6b714dcbc97733"
+      "url": "https://github.com/FDeghy/Iran-v2ray-rules/releases/download/202612131926/geosite.dat",
+      "sha256": "43b337da3b8d6b3551c85197fa800caa6b22ff41d53465a541321a3b7ec751d4"
     }
   ],
   "base": {
@@ -177,33 +177,33 @@
     "commit": "9b62ddf9e8bc83432d4b0bcf8be4c963bc8cb300"
   },
   "usque": {
-    "version": "4.2.1",
-    "source_commit": "6aa03fc97d12848dce34eedbd187fb1077b5d1ea",
+    "version": "5.0.0",
+    "source_commit": "671805cc9fd54748ace416710c886d556fb33bd0",
     "assets": {
       "win-x64": {
-        "name": "usque_4.2.1_windows_amd64.zip",
-        "url": "https://github.com/Diniboy1123/usque/releases/download/v4.2.1/usque_4.2.1_windows_amd64.zip",
-        "sha256": "f6f7f0a1a2bc9bcc15cf563ec1f892d00690a92c086b23ed3211b802209099e7"
+        "name": "usque_5.0.0_windows_amd64.zip",
+        "url": "https://github.com/Diniboy1123/usque/releases/download/v5.0.0/usque_5.0.0_windows_amd64.zip",
+        "sha256": "0d0f9d9083386a3e73922839d9ade8bcdd1347d12534a5b944e1850865484dd3"
       },
       "win-x86": {
-        "name": "usque_4.2.1_windows_386.zip",
-        "url": "https://github.com/Diniboy1123/usque/releases/download/v4.2.1/usque_4.2.1_windows_386.zip",
-        "sha256": "be50fb3d9970d5356733ad41ab2a33b932eb1a1b7582062ddc40b5f6e95e1167"
+        "name": "usque_5.0.0_windows_386.zip",
+        "url": "https://github.com/Diniboy1123/usque/releases/download/v5.0.0/usque_5.0.0_windows_386.zip",
+        "sha256": "674511e54a3ea8217119bb0d97d5dc03953385e36891f7ae4a77b66224dda052"
       },
       "linux-x64": {
-        "name": "usque_4.2.1_linux_amd64.zip",
-        "url": "https://github.com/Diniboy1123/usque/releases/download/v4.2.1/usque_4.2.1_linux_amd64.zip",
-        "sha256": "4117e20695078af9c11edecd1a826c009bbc7ea0b7f64458612b4198910bc313"
+        "name": "usque_5.0.0_linux_amd64.zip",
+        "url": "https://github.com/Diniboy1123/usque/releases/download/v5.0.0/usque_5.0.0_linux_amd64.zip",
+        "sha256": "5a59df1db181e4bb3b8f362534c033d5a547477656c231b6bea906b01ce7be72"
       },
       "osx-x64": {
-        "name": "usque_4.2.1_darwin_amd64.zip",
-        "url": "https://github.com/Diniboy1123/usque/releases/download/v4.2.1/usque_4.2.1_darwin_amd64.zip",
-        "sha256": "1eb41e34bf4cd0b81e06222ef844cea75eb56229a62fe29c07cf8e7bd253357d"
+        "name": "usque_5.0.0_darwin_amd64.zip",
+        "url": "https://github.com/Diniboy1123/usque/releases/download/v5.0.0/usque_5.0.0_darwin_amd64.zip",
+        "sha256": "c8e9e9aafdda82d3c38a1a18032dc59d47fcd520e280e88bd9aa599e34a495a9"
       },
       "osx-arm64": {
-        "name": "usque_4.2.1_darwin_arm64.zip",
-        "url": "https://github.com/Diniboy1123/usque/releases/download/v4.2.1/usque_4.2.1_darwin_arm64.zip",
-        "sha256": "762e2dc875669566207a3c776a53dc6bb50770da25f90e1ab69fbc53e91f8da1"
+        "name": "usque_5.0.0_darwin_arm64.zip",
+        "url": "https://github.com/Diniboy1123/usque/releases/download/v5.0.0/usque_5.0.0_darwin_arm64.zip",
+        "sha256": "839cf55b34e16ea3b5746c5a097b569f3f89302681cd1cf293e42d5928ec6fa0"
       }
     }
   }

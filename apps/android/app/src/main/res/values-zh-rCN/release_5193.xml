@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools" tools:locale="zh-rCN">
+    <string name="whats_new_5193_feature_bare_warp_presets">新增一键预设：独立 Bare WARP (H2)、免 Root TLS 分片 / SNI 伪装，以及 Proton + WARP / Usque 链式预设，并将伊朗严格模式对齐为 HTTP/2</string>
+    <string name="whats_new_5193_feature_sni_chips">在入口向导与 Aether 编辑器中新增精选 SNI 快捷标签（chatgpt.com Irancell、grok.com MCI、android.chat.openai.com、openai.com）</string>
+    <string name="whats_new_5193_feature_log_disable">在日志级别设置中提供“禁用”选项，立即停止写入诊断日志归档</string>
+    <string name="whats_new_5193_fix_warp_android16">修复 Android 16 (API 36) 下 WARP / Usque 与 Aether 注册失败：传入 SSL_CERT_DIR、校验 usque-config.json 并在缺少密钥时自动执行 --register</string>
+    <string name="whats_new_5193_fix_cellular_dropoff">修复移动网络快速掉线：过滤未变化的 NetworkMonitor 回调、防抖瞬断，并在上游未变时保持 AetherCore 运行</string>
+    <string name="whats_new_5193_fix_real_ping_stats">修复真连接延迟 -1：测速裁剪时移除不兼容的 dialMode/dialerProxy，并在停止核心前刷新最终流量统计</string>
+    <string name="whats_new_5193_fix_scanner_urls_routing">修复二维码图片解码 OOM（限制 1024px 采样）并保留旋转状态，拦截异常订阅 URL 崩溃并提示路由导入错误</string>
+
+    <string name="entry_wizard_preset_bare_warp">独立 Bare WARP</string>
+    <string name="entry_wizard_preset_tls_fragment">TLS 分片 / SNI</string>
+    <string name="entry_wizard_preset_proton_chain">Proton + WARP / Usque 链</string>
+    <string name="aether_sni_chip_irancell">chatgpt.com (Irancell)</string>
+    <string name="aether_sni_chip_mci">grok.com (MCI)</string>
+    <string name="aether_sni_chip_android_openai">android.chat.openai.com</string>
+    <string name="aether_sni_chip_openai">openai.com</string>
+    <string name="aether_preset_bare_warp_h2">Bare WARP (H2)</string>
+    <string name="aether_preset_tls_fragment">TLS 分片 / SNI 伪装</string>
+    <string name="core_loglevel_disable">禁用</string>
+</resources>

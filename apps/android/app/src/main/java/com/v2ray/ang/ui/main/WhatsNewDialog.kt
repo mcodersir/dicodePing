@@ -21,7 +21,7 @@ import com.v2ray.ang.handler.MmkvManager
 import com.v2ray.ang.ui.compose.GlassAlertDialog
 import com.v2ray.ang.ui.compose.ToastType
 
-internal const val WHATS_NEW_VERSION = "5.1.92"
+internal const val WHATS_NEW_VERSION = "5.1.93"
 
 internal data class WhatsNewSection(val titleRes: Int, val items: List<Int>)
 
@@ -29,19 +29,18 @@ internal val whatsNewSections = listOf(
     WhatsNewSection(
         titleRes = R.string.whats_new_section_features,
         items = listOf(
-            R.string.whats_new_5192_feature_aether_250,
-            R.string.whats_new_5192_feature_entry_wizard,
-            R.string.whats_new_5192_feature_real_gps,
-            R.string.whats_new_5192_feature_split_routing,
+            R.string.whats_new_5193_feature_bare_warp_presets,
+            R.string.whats_new_5193_feature_sni_chips,
+            R.string.whats_new_5193_feature_log_disable,
         ),
     ),
     WhatsNewSection(
         titleRes = R.string.whats_new_section_fixes,
         items = listOf(
-            R.string.whats_new_5192_fix_realping_crash,
-            R.string.whats_new_5192_fix_split_catalog,
-            R.string.whats_new_5192_fix_fox_chain,
-            R.string.whats_new_5192_fix_aether_cli,
+            R.string.whats_new_5193_fix_warp_android16,
+            R.string.whats_new_5193_fix_cellular_dropoff,
+            R.string.whats_new_5193_fix_real_ping_stats,
+            R.string.whats_new_5193_fix_scanner_urls_routing,
         ),
     ),
 )

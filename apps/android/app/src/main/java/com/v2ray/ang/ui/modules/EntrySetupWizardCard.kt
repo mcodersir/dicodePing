@@ -123,9 +123,12 @@ internal fun EntrySetupWizardCard(
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
                 verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
-                listOf(
+                listOfNotNull(
                     EntryPreset.NORMAL to R.string.entry_wizard_preset_normal,
                     EntryPreset.STRICT_IRAN_MASQUE to R.string.entry_wizard_preset_strict_iran,
+                    EntryPreset.BARE_WARP to R.string.entry_wizard_preset_bare_warp,
+                    EntryPreset.TLS_FRAGMENT_SNI to R.string.entry_wizard_preset_tls_fragment,
+                    (EntryPreset.PROTON_WARP_CHAIN to R.string.entry_wizard_preset_proton_chain).takeIf { caps.fox },
                     EntryPreset.GOOL_NAT64 to R.string.entry_wizard_preset_gool_nat64,
                     EntryPreset.WARP_PSIPHON to R.string.entry_wizard_preset_warp_psiphon,
                 ).forEach { (preset, labelRes) ->
@@ -133,10 +136,33 @@ internal fun EntrySetupWizardCard(
                         selected = selectedPreset == preset,
                         onClick = {
                             selectedPreset = preset
-                            options = FoxTelecomTransport.optionsForPreset(preset, caps)
+                            val nextOptions = FoxTelecomTransport.optionsForPreset(preset, caps)
+                            options = nextOptions
+                            nextOptions.chainFox?.let { shouldChain ->
+                                chainFox = shouldChain
+                                FoxTelecomTransport.setWarpChainingEnabled(shouldChain)
+                            }
                             outcome = null
                             step = 2
                         },
+                        label = { Text(stringResource(labelRes), maxLines = 1) },
+                    )
+                }
+            }
+
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                listOf(
+                    "chatgpt.com" to R.string.aether_sni_chip_irancell,
+                    "grok.com" to R.string.aether_sni_chip_mci,
+                    "android.chat.openai.com" to R.string.aether_sni_chip_android_openai,
+                    "openai.com" to R.string.aether_sni_chip_openai,
+                ).forEach { (sniValue, labelRes) ->
+                    FilterChip(
+                        selected = options.masqueSni.equals(sniValue, ignoreCase = true),
+                        onClick = { options = options.copy(masqueSni = sniValue) },
                         label = { Text(stringResource(labelRes), maxLines = 1) },
                     )
                 }

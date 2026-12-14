@@ -584,14 +584,43 @@ public class UpdateService(Config config, Func<bool, string, Task> updateFunc)
         }
     }
 
+    internal static string? ResolveSafeSrsTargetPath(string type, string srsName)
+    {
+        if (string.IsNullOrWhiteSpace(type) || string.IsNullOrWhiteSpace(srsName))
+            return null;
+
+        if (srsName.Contains('/') || srsName.Contains('\\') || srsName.Contains("..", StringComparison.Ordinal) ||
+            type.Contains('/') || type.Contains('\\') || type.Contains("..", StringComparison.Ordinal))
+        {
+            return null;
+        }
+
+        var fileName = $"{type}-{srsName}.srs";
+        if (fileName.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0)
+            return null;
+
+        var rootDir = Path.GetFullPath(Utils.GetBinPath("srss"))
+            .TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+        var rootPrefix = rootDir + Path.DirectorySeparatorChar;
+        var targetPath = Path.GetFullPath(Path.Combine(rootDir, fileName));
+        var comparison = Utils.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
+        return targetPath.StartsWith(rootPrefix, comparison) ? targetPath : null;
+    }
+
     private async Task UpdateSrsFile(string type, string srsName)
     {
+        var targetPath = ResolveSafeSrsTargetPath(type, srsName);
+        if (targetPath is null)
+        {
+            Logging.SaveLog($"Rejected unsafe rule-set name: {type}/{srsName}");
+            return;
+        }
+
         var srsUrl = string.IsNullOrEmpty(_config.ConstItem.SrsSourceUrl)
                         ? Global.SingboxRulesetUrl
                         : _config.ConstItem.SrsSourceUrl;
 
-        var fileName = $"{type}-{srsName}.srs";
-        var targetPath = Path.Combine(Utils.GetBinPath("srss"), fileName);
+        var fileName = Path.GetFileName(targetPath);
         var url = string.Format(srsUrl, type, $"{type}-{srsName}", srsName);
 
         await DownloadGeoFile(url, fileName, targetPath);

@@ -20,7 +20,7 @@ class Release5191FeaturesTest {
 
     @Test
     fun whatsNewDialogTargets5191WithSeparateFeaturesAndFixesSections() {
-        assertEquals("5.1.92", WHATS_NEW_VERSION)
+        assertEquals("5.1.93", WHATS_NEW_VERSION)
         assertEquals(2, whatsNewSections.size)
         assertEquals(R.string.whats_new_section_features, whatsNewSections[0].titleRes)
         assertEquals(R.string.whats_new_section_fixes, whatsNewSections[1].titleRes)

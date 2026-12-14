@@ -33,7 +33,7 @@ public class ProfileExManager
 
     private async Task InitData()
     {
-        await SQLiteHelper.Instance.ExecuteAsync($"delete from ProfileExItem where indexId not in ( select indexId from ProfileItem )");
+        await SQLiteHelper.Instance.ExecuteAsync("delete from ProfileExItem where indexId not in ( select indexId from ProfileItem )");
 
         _lstProfileEx = new(await SQLiteHelper.Instance.TableAsync<ProfileExItem>().ToListAsync());
         _profileIndex.Clear();
@@ -141,7 +141,7 @@ public class ProfileExManager
 
     public async Task ClearAll()
     {
-        await SQLiteHelper.Instance.ExecuteAsync($"delete from ProfileExItem ");
+        await SQLiteHelper.Instance.ExecuteAsync("delete from ProfileExItem");
         _lstProfileEx = [];
         _profileIndex.Clear();
     }

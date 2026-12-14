@@ -12,6 +12,7 @@ import com.v2ray.ang.dto.V2rayConfig
 import com.v2ray.ang.dto.entities.ProfileItem
 import com.v2ray.ang.enums.AetherFingerprint
 import com.v2ray.ang.enums.AetherIpVersion
+import com.v2ray.ang.enums.AetherKeyKind
 import com.v2ray.ang.enums.AetherNat64
 import com.v2ray.ang.enums.AetherObfuscation
 import com.v2ray.ang.enums.AetherOpener
@@ -605,31 +606,107 @@ object AetherCoreManager {
         val normalizedArgs = normalizeV250Arguments(arguments)
         val useUsque = USQUE_FLAG in normalizedArgs || !File(context.applicationInfo.nativeLibraryDir, BINARY_NAME).let { it.isFile && it.canExecute() }
         val executable = if (useUsque) usqueBinary(context) else binary(context)
-        val effectiveArgs = if (useUsque) buildUsqueProcessArguments(executable, keys, withoutOption(normalizedArgs, USQUE_FLAG)) else listOf(executable.absolutePath) + withShippedList(normalizedArgs, shippedList)
+        val effectiveArgs = if (useUsque) buildUsqueProcessArguments(executable, keys, withoutOption(normalizedArgs, USQUE_FLAG), cacheDir = context.cacheDir) else listOf(executable.absolutePath) + withShippedList(normalizedArgs, shippedList)
+        val envMap = buildCoreEnvironment(context, workDir, keys, normalizedArgs, markSession, exitKey)
+        if (!useUsque) {
+            buildAetherRegisterArguments(executable, workDir, keys, normalizedArgs)?.let { registerArgs ->
+                runRegistrationProcess(registerArgs, workDir, envMap, "Aether")
+            }
+        }
         val builder = ProcessBuilder(effectiveArgs)
             .directory(workDir)
             .redirectErrorStream(true)
-        builder.environment().apply {
-            put(OWNER_ENV, android.os.Process.myPid().toString())
-            if (markSession) put(SESSION_ENV, "1")
-            exitKey?.let { put(EXIT_ENV, it) }
-            psiphonBinary(context).takeIf { it.canExecute() }?.let { put(PSIPHON_BIN_ENV, it.absolutePath) }
-            transportBinary(context).takeIf { it.canExecute() }?.let { transport ->
-                put(TOR_PT_ENV, torTransports.joinToString(";") { "$it=${transport.absolutePath}" })
-            }
-            certificateDirectories(File::isDirectory)?.let { put(CERT_DIR_ENV, it) }
-            psiphonOverlay(workDir)?.let { put(PSIPHON_CONFIG_ENV, it.absolutePath) }
-            put(PSIPHON_DIR_ENV, (if (markSession) psiphonStateDir(context.filesDir, workDir) else psiphonProbeDir(context.filesDir)).absolutePath)
-            valueAfter(normalizedArgs, "--nat64")?.let { put(NAT64_ENV, it) }
-            valueAfter(normalizedArgs, "--handshake-via")?.let { put(HANDSHAKE_VIA_ENV, it) }
-            valueAfter(normalizedArgs, "--opener")?.let { put(OPENER_ENV, it) }
-            put("HOME", workDir.absolutePath)
-            put("TMPDIR", context.cacheDir.absolutePath)
-            put("AETHER_CONFIG", File(workDir, AetherIdentityManager.BASE_FILE).absolutePath)
-            put("AETHER_MASQUE_CONFIG", File(keys, AetherIdentityManager.MASQUE_FILE).absolutePath)
-            put("AETHER_WG_CONFIG", File(keys, AetherIdentityManager.WIREGUARD_FILE).absolutePath)
-        }
+        builder.environment().putAll(envMap)
         return builder.start()
+    }
+
+    private fun buildCoreEnvironment(
+        context: Context,
+        workDir: File,
+        keys: File,
+        normalizedArgs: List<String>,
+        markSession: Boolean,
+        exitKey: String?,
+    ): Map<String, String> = buildMap {
+        putAll(goTlsEnvironment(workDir, context.cacheDir))
+        put(OWNER_ENV, android.os.Process.myPid().toString())
+        if (markSession) put(SESSION_ENV, "1")
+        exitKey?.let { put(EXIT_ENV, it) }
+        psiphonBinary(context).takeIf { it.canExecute() }?.let { put(PSIPHON_BIN_ENV, it.absolutePath) }
+        transportBinary(context).takeIf { it.canExecute() }?.let { transport ->
+            put(TOR_PT_ENV, torTransports.joinToString(";") { "$it=${transport.absolutePath}" })
+        }
+        psiphonOverlay(workDir)?.let { put(PSIPHON_CONFIG_ENV, it.absolutePath) }
+        put(PSIPHON_DIR_ENV, (if (markSession) psiphonStateDir(context.filesDir, workDir) else psiphonProbeDir(context.filesDir)).absolutePath)
+        valueAfter(normalizedArgs, "--nat64")?.let { put(NAT64_ENV, it) }
+        valueAfter(normalizedArgs, "--handshake-via")?.let { put(HANDSHAKE_VIA_ENV, it) }
+        valueAfter(normalizedArgs, "--opener")?.let { put(OPENER_ENV, it) }
+        put("AETHER_CONFIG", File(workDir, AetherIdentityManager.BASE_FILE).absolutePath)
+        put("AETHER_MASQUE_CONFIG", File(keys, AetherIdentityManager.MASQUE_FILE).absolutePath)
+        put("AETHER_WG_CONFIG", File(keys, AetherIdentityManager.WIREGUARD_FILE).absolutePath)
+    }
+
+    internal fun goTlsEnvironment(workDir: File, cacheDir: File? = null): Map<String, String> = mapOf(
+        CERT_DIR_ENV to (certificateDirectories(File::isDirectory) ?: androidCertificateDirectories.joinToString(":")),
+        "HOME" to workDir.absolutePath,
+        "TMPDIR" to (cacheDir ?: workDir).absolutePath,
+    )
+
+    internal fun buildAetherRegisterArguments(
+        executable: File,
+        workDir: File,
+        keysDir: File,
+        arguments: List<String>,
+    ): List<String>? {
+        if ("--register" in arguments) return null
+        val needed = AetherIdentityManager.filesNeededBy(arguments)
+        if (needed.isEmpty() || AetherIdentityManager.missing(keysDir, needed).isEmpty()) return null
+        val which = AetherKeyKind.fromString(protocolOf(arguments).type).register
+        val configPath = File(workDir, AetherIdentityManager.BASE_FILE).absolutePath
+        return buildList {
+            add(executable.absolutePath)
+            add("--register")
+            add(which)
+            add("--config")
+            add(configPath)
+            valueAfter(arguments, UPSTREAM)?.trim()?.takeIf { it.isNotEmpty() }?.let {
+                add(UPSTREAM)
+                add(it)
+            }
+        }
+    }
+
+    private fun runRegistrationProcess(
+        args: List<String>,
+        workDir: File,
+        env: Map<String, String>,
+        label: String,
+    ): Boolean {
+        return try {
+            workDir.mkdirs()
+            val reg = ProcessBuilder(args)
+                .directory(workDir)
+                .redirectErrorStream(true)
+                .apply { environment().putAll(env) }
+                .start()
+            val output = reg.inputStream.bufferedReader().use { it.readText().trim() }
+            val finished = reg.waitFor(20, java.util.concurrent.TimeUnit.SECONDS)
+            if (!finished) {
+                reg.destroyForcibly()
+                LogUtil.w(AppConfig.TAG, "AetherCore: $label registration timed out")
+                false
+            } else {
+                val exit = reg.exitValue()
+                if (exit != 0) {
+                    val snippet = output.lines().takeLast(4).joinToString(" | ").take(300)
+                    LogUtil.w(AppConfig.TAG, "AetherCore: $label registration exited with $exit: $snippet")
+                }
+                exit == 0
+            }
+        } catch (e: Exception) {
+            LogUtil.w(AppConfig.TAG, "AetherCore: $label registration attempt failed", e)
+            false
+        }
     }
 
     /**
@@ -1399,25 +1476,58 @@ object AetherCoreManager {
     internal fun usqueBinary(context: Context): File =
         File(context.applicationInfo.nativeLibraryDir, USQUE_BINARY_NAME)
 
-    internal fun buildUsqueProcessArguments(executable: File, keysDir: File, arguments: List<String>): List<String> {
+    internal fun isValidUsqueConfig(configFile: File): Boolean {
+        if (!configFile.isFile || configFile.length() == 0L) return false
+        return runCatching {
+            val parsed = com.google.gson.JsonParser.parseString(configFile.readText())
+            parsed.isJsonObject && parsed.asJsonObject.size() > 0
+        }.getOrDefault(false)
+    }
+
+    internal fun expandMasqueSniCandidates(raw: String?): List<String> {
+        val trimmed = raw?.trim()?.takeIf { it.isNotEmpty() } ?: return emptyList()
+        if (trimmed.equals("auto", ignoreCase = true)) {
+            return AppConfig.AETHER_MASQUE_SNI_FALLBACKS
+        }
+        return trimmed.split(',')
+            .map { it.trim() }
+            .filter { it.isNotEmpty() && !it.equals("auto", ignoreCase = true) }
+    }
+
+    internal fun buildUsqueProcessArguments(
+        executable: File,
+        keysDir: File,
+        arguments: List<String>,
+        cacheDir: File? = null,
+    ): List<String> {
+        keysDir.mkdirs()
         val configFile = File(keysDir, USQUE_CONFIG_FILE)
-        if (!configFile.isFile || configFile.length() == 0L) {
-            try {
-                val reg = ProcessBuilder(
-                    listOf(executable.absolutePath, "-c", configFile.absolutePath, "register", "-n", "DicodePing", "--accept-tos"),
-                ).directory(keysDir).redirectErrorStream(true).start()
-                reg.waitFor(15, java.util.concurrent.TimeUnit.SECONDS)
-                if (reg.isAlive) reg.destroyForcibly()
-            } catch (e: Exception) {
-                LogUtil.w(AppConfig.TAG, "AetherCore: Usque registration attempt failed", e)
+        if (!isValidUsqueConfig(configFile)) {
+            if (configFile.exists()) configFile.delete()
+            val regArgs = listOf(executable.absolutePath, "-c", configFile.absolutePath, "register", "-n", "DicodePing", "--accept-tos")
+            val ok = runRegistrationProcess(regArgs, keysDir, goTlsEnvironment(keysDir, cacheDir), "Usque")
+            if (!ok && configFile.exists() && !isValidUsqueConfig(configFile)) {
+                configFile.delete()
             }
         }
         val bindRaw = valueAfter(arguments, "--bind") ?: "${AppConfig.LOOPBACK}:$socksPort"
         val host = bindRaw.substringBeforeLast(':', AppConfig.LOOPBACK).ifBlank { AppConfig.LOOPBACK }
         val port = bindRaw.substringAfterLast(':', socksPort.toString()).ifBlank { socksPort.toString() }
-        val sni = valueAfter(arguments, "--masque-sni")?.trim()?.takeIf { it.isNotEmpty() }
+        val sniCandidates = expandMasqueSniCandidates(valueAfter(arguments, "--masque-sni"))
         val peer = valueAfter(arguments, "--peer")?.trim()?.takeIf { it.isNotEmpty() }?.substringBeforeLast(':')
-        val http2 = "--h2" in arguments
+        val upstream = valueAfter(arguments, UPSTREAM)?.trim()?.takeIf { it.isNotEmpty() }
+        val http2 = "--h2" in arguments || "--http2" in arguments
+        val ipFlag = when {
+            "-4" in arguments -> "-4"
+            "-6" in arguments -> "-6"
+            "--dual" in arguments -> "--dual"
+            else -> when (valueAfter(arguments, "--ip")?.trim()?.lowercase(Locale.US)) {
+                "v4", "4", "ipv4" -> "-4"
+                "v6", "6", "ipv6" -> "-6"
+                "both", "dual" -> "--dual"
+                else -> null
+            }
+        }
         return buildList {
             add(executable.absolutePath)
             add("-c")
@@ -1429,7 +1539,9 @@ object AetherCoreManager {
             add(port)
             add("--always-reconnect")
             if (http2) add("--http2")
-            if (sni != null) addAll(listOf("--sni-address", sni))
+            if (ipFlag != null) add(ipFlag)
+            if (upstream != null) addAll(listOf(UPSTREAM, upstream))
+            sniCandidates.forEach { addAll(listOf("--sni-address", it)) }
             if (peer != null) addAll(listOf("-l", peer))
         }
     }

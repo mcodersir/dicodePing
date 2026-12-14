@@ -67,7 +67,8 @@ public sealed class AppManager
 
     public bool InitApp()
     {
-        if (Utils.HasWritePermission() == false)
+        if (string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("DICODE_DATA_DIR")) &&
+            (Utils.IsInstalledProgramFilesDeployment() || Utils.HasWritePermission() == false))
         {
             Environment.SetEnvironmentVariable(Global.LocalAppData, "1", EnvironmentVariableTarget.Process);
         }
@@ -214,7 +215,7 @@ public sealed class AppManager
 
     public async Task<List<ProfileItemModel>?> ProfileModels(string subid, string filter)
     {
-        var sql = @$"select a.IndexId
+        var sql = @"select a.IndexId
                            ,a.ConfigType
                            ,a.Remarks
                            ,a.Address
@@ -226,20 +227,21 @@ public sealed class AppManager
                         from ProfileItem a
                         left join SubItem b on a.subid = b.id
                         where 1=1 ";
+        var parameters = new List<object>();
         if (subid.IsNotEmpty())
         {
-            sql += $" and a.subid = '{subid}'";
+            sql += " and a.subid = ?";
+            parameters.Add(subid);
         }
         if (filter.IsNotEmpty())
         {
-            if (filter.Contains('\''))
-            {
-                filter = filter.Replace("'", "");
-            }
-            sql += string.Format(" and (a.remarks like '%{0}%' or a.address like '%{0}%') ", filter);
+            var pattern = $"%{filter}%";
+            sql += " and (a.remarks like ? or a.address like ?) ";
+            parameters.Add(pattern);
+            parameters.Add(pattern);
         }
 
-        return await SQLiteHelper.Instance.QueryAsync<ProfileItemModel>(sql);
+        return await SQLiteHelper.Instance.QueryAsync<ProfileItemModel>(sql, [.. parameters]);
     }
 
     public async Task<ProfileItem?> GetProfileItem(string indexId)
@@ -354,11 +356,13 @@ public sealed class AppManager
 
         while (true)
         {
-            var sql = $"SELECT * FROM ProfileItem " +
-                $"WHERE ConfigVersion < 3 " +
-                $"AND ConfigType NOT IN ({(int)EConfigType.PolicyGroup}, {(int)EConfigType.ProxyChain}) " +
-                $"LIMIT {pageSize} OFFSET {offset}";
-            var batch = await SQLiteHelper.Instance.QueryAsync<ProfileItem>(sql);
+            var sql = "SELECT * FROM ProfileItem WHERE ConfigVersion < 3 AND ConfigType NOT IN (?, ?) LIMIT ? OFFSET ?";
+            var batch = await SQLiteHelper.Instance.QueryAsync<ProfileItem>(
+                sql,
+                (int)EConfigType.PolicyGroup,
+                (int)EConfigType.ProxyChain,
+                pageSize,
+                offset);
             if (batch is null || batch.Count == 0)
             {
                 break;
@@ -381,8 +385,8 @@ public sealed class AppManager
 
         while (true)
         {
-            var sql = $"SELECT * FROM ProfileItem WHERE ConfigVersion = 3 LIMIT {pageSize} OFFSET {offset}";
-            var batch = await SQLiteHelper.Instance.QueryAsync<ProfileItem>(sql);
+            var sql = "SELECT * FROM ProfileItem WHERE ConfigVersion = 3 LIMIT ? OFFSET ?";
+            var batch = await SQLiteHelper.Instance.QueryAsync<ProfileItem>(sql, pageSize, offset);
             if (batch is null || batch.Count == 0)
             {
                 break;
@@ -590,8 +594,11 @@ public sealed class AppManager
         var list = await SQLiteHelper.Instance.TableAsync<ProfileGroupItem>().ToListAsync();
         var groupItems = new ConcurrentDictionary<string, ProfileGroupItem>(list.Where(t => !string.IsNullOrEmpty(t.IndexId)).ToDictionary(t => t.IndexId!));
 
-        var sql = $"SELECT * FROM ProfileItem WHERE ConfigVersion < 3 AND ConfigType IN ({(int)EConfigType.PolicyGroup}, {(int)EConfigType.ProxyChain})";
-        var items = await SQLiteHelper.Instance.QueryAsync<ProfileItem>(sql);
+        var sql = "SELECT * FROM ProfileItem WHERE ConfigVersion < 3 AND ConfigType IN (?, ?)";
+        var items = await SQLiteHelper.Instance.QueryAsync<ProfileItem>(
+            sql,
+            (int)EConfigType.PolicyGroup,
+            (int)EConfigType.ProxyChain);
 
         if (items is null || items.Count == 0)
         {

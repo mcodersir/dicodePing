@@ -1235,14 +1235,76 @@ public class Utils
 
     public static string StartupPath()
     {
-        var explicitData = Environment.GetEnvironmentVariable("DICODE_DATA_DIR");
-        if (!string.IsNullOrWhiteSpace(explicitData)) return Path.GetFullPath(explicitData);
-        if (Environment.GetEnvironmentVariable(Global.LocalAppData) == "1")
+        return ResolveStartupPath(
+            Environment.GetEnvironmentVariable("DICODE_DATA_DIR"),
+            Environment.GetEnvironmentVariable(Global.LocalAppData),
+            GetBaseDirectory(),
+            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+            IsInstalledProgramFilesDeployment());
+    }
+
+    internal static bool IsInstalledProgramFilesDeployment(string? baseDirectory = null)
+    {
+        if (!IsWindows())
+            return false;
+
+        return IsUnderProgramFiles(
+            baseDirectory ?? GetBaseDirectory(),
+            Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles),
+            Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86),
+            Environment.GetEnvironmentVariable("ProgramW6432"));
+    }
+
+    internal static bool IsUnderProgramFiles(string? baseDirectory, params string?[] programFilesRoots)
+    {
+        if (string.IsNullOrWhiteSpace(baseDirectory))
+            return false;
+
+        string normalizedBase;
+        try
         {
-            return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "DicodePing");
+            normalizedBase = Path.GetFullPath(baseDirectory)
+                .TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar) + Path.DirectorySeparatorChar;
+        }
+        catch
+        {
+            return false;
         }
 
-        return GetBaseDirectory();
+        foreach (var root in programFilesRoots)
+        {
+            if (string.IsNullOrWhiteSpace(root))
+                continue;
+
+            try
+            {
+                var normalizedRoot = Path.GetFullPath(root)
+                    .TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar) + Path.DirectorySeparatorChar;
+                if (normalizedBase.StartsWith(normalizedRoot, StringComparison.OrdinalIgnoreCase))
+                    return true;
+            }
+            catch
+            {
+            }
+        }
+
+        return false;
+    }
+
+    internal static string ResolveStartupPath(
+        string? explicitDataDir,
+        string? localAppDataFlag,
+        string baseDirectory,
+        string localAppDataRoot,
+        bool isProgramFilesDeployment)
+    {
+        if (!string.IsNullOrWhiteSpace(explicitDataDir))
+            return Path.GetFullPath(explicitDataDir);
+
+        if (localAppDataFlag == "1" || isProgramFilesDeployment)
+            return Path.Combine(localAppDataRoot, "DicodePing");
+
+        return baseDirectory;
     }
 
     public static string GetTempPath(string filename = "")

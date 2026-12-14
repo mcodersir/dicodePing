@@ -93,11 +93,12 @@ object CoreNativeManager {
         measureOutboundDelay(config, testUrl, java.util.UUID.randomUUID().toString())
 
     fun measureOutboundDelay(config: String, testUrl: String, batch: String): Long {
+        if (config.isBlank() || testUrl.isBlank()) return -1L
         return try {
             NativeProbeLifetime.shared { Libv2ray.measureOutboundDelayInBatch(batch, config, testUrl) }
         } catch (t: Throwable) {
             if (t is CancellationException) throw t
-            runCatching { LogUtil.e(AppConfig.TAG, "Failed to measure outbound delay", t) }
+            runCatching { LogUtil.e(AppConfig.TAG, "Failed to measure outbound delay (${t.javaClass.simpleName}): ${t.message}") }
             -1L
         }
     }

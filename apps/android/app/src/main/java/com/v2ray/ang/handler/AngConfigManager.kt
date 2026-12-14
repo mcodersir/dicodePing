@@ -665,6 +665,9 @@ object AngConfigManager {
      * @param url The URL.
      * @return The number of subscriptions imported.
      */
+    internal fun parseSafeUri(url: String): URI? =
+        runCatching { URI(Utils.fixIllegalUrl(url)) }.getOrNull()
+
     private fun importUrlAsSubscription(url: String): Int {
         val subscriptions = MmkvManager.decodeSubscriptions()
         subscriptions.forEach {
@@ -672,7 +675,10 @@ object AngConfigManager {
                 return 0
             }
         }
-        val uri = URI(Utils.fixIllegalUrl(url))
+        val uri = parseSafeUri(url) ?: run {
+            LogUtil.w(AppConfig.TAG, "Skipped malformed subscription URL")
+            return 0
+        }
         val subItem = SubscriptionItem()
         subItem.remarks = uri.fragment ?: "import sub"
         subItem.url = url

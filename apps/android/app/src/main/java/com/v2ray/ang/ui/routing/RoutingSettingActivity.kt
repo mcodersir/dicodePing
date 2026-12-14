@@ -135,15 +135,16 @@ class RoutingSettingActivity : HelperBaseComponentActivity() {
 
     private fun importPredefined(type: RoutingType) {
         lifecycleScope.launch(Dispatchers.IO) {
-            try {
-                val stored = SettingsManager.resetRoutingRulesetsFromPresets(this@RoutingSettingActivity, type)
-                launch(Dispatchers.Main) {
-                    viewModel.reload()
-                    // PattNG: a preset the storage refused is told.
-                    if (stored) toastSuccess(R.string.toast_success) else toastError(R.string.toast_failure)
-                }
+            val stored = try {
+                SettingsManager.resetRoutingRulesetsFromPresets(this@RoutingSettingActivity, type)
             } catch (e: Exception) {
                 LogUtil.e(AppConfig.TAG, "Failed to import predefined ruleset", e)
+                false
+            }
+            withContext(Dispatchers.Main) {
+                viewModel.reload()
+                // A preset that failed to load or that storage refused is always surfaced to the user.
+                if (stored) toastSuccess(R.string.toast_success) else toastError(R.string.toast_failure)
             }
         }
     }
@@ -156,7 +157,12 @@ class RoutingSettingActivity : HelperBaseComponentActivity() {
             return
         }
         lifecycleScope.launch(Dispatchers.IO) {
-            val result = SettingsManager.resetRoutingRulesets(clipboard)
+            val result = try {
+                SettingsManager.resetRoutingRulesets(clipboard)
+            } catch (e: Exception) {
+                LogUtil.e(AppConfig.TAG, "Failed to import routing rulesets from clipboard", e)
+                false
+            }
             withContext(Dispatchers.Main) {
                 if (result) {
                     viewModel.reload()
@@ -172,7 +178,12 @@ class RoutingSettingActivity : HelperBaseComponentActivity() {
         launchQRCodeScanner { scanResult ->
             if (scanResult != null) {
                 lifecycleScope.launch(Dispatchers.IO) {
-                    val result = SettingsManager.resetRoutingRulesets(scanResult)
+                    val result = try {
+                        SettingsManager.resetRoutingRulesets(scanResult)
+                    } catch (e: Exception) {
+                        LogUtil.e(AppConfig.TAG, "Failed to import routing rulesets from QR", e)
+                        false
+                    }
                     withContext(Dispatchers.Main) {
                         if (result) {
                             viewModel.reload()

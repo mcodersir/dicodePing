@@ -1,5 +1,46 @@
 #!/bin/bash
 
+# Helper to check whether a proxy getter already matches desired state
+is_proxy_matching() {
+    local GET_CMD=$1
+    local SERVICE=$2
+    local EXPECTED_ENABLED=$3
+    local EXPECTED_IP=${4:-}
+    local EXPECTED_PORT=${5:-}
+
+    local INFO
+    INFO=$(networksetup "$GET_CMD" "$SERVICE" 2>/dev/null) || return 1
+    local ENABLED
+    ENABLED=$(echo "$INFO" | awk -F': ' '/^Enabled:/ {print $2; exit}')
+    if [ "$ENABLED" != "$EXPECTED_ENABLED" ]; then
+        return 1
+    fi
+    if [ "$EXPECTED_ENABLED" == "Yes" ]; then
+        local SERVER PORT
+        SERVER=$(echo "$INFO" | awk -F': ' '/^Server:/ {print $2; exit}')
+        PORT=$(echo "$INFO" | awk -F': ' '/^Port:/ {print $2; exit}')
+        if [ "$SERVER" != "$EXPECTED_IP" ] || [ "$PORT" != "$EXPECTED_PORT" ]; then
+            return 1
+        fi
+    fi
+    return 0
+}
+
+is_bypass_matching() {
+    local SERVICE=$1
+    shift
+    local EXPECTED="$*"
+    local CURRENT
+    CURRENT=$(networksetup -getproxybypassdomains "$SERVICE" 2>/dev/null) || return 1
+    if echo "$CURRENT" | grep -q "There aren't any bypass domains set"; then
+        CURRENT=""
+    else
+        CURRENT=$(echo "$CURRENT" | tr '\n' ' ' | xargs)
+    fi
+    EXPECTED=$(echo "$EXPECTED" | xargs)
+    [ "$CURRENT" == "$EXPECTED" ]
+}
+
 # Function to set proxy
 set_proxy() {
     PROXY_IP=$1
@@ -12,47 +53,56 @@ set_proxy() {
         BYPASS_DOMAINS=("")
     fi
 
-    # Get all network service names
-    SERVICES=$(networksetup -listallnetworkservices | grep -v '*')
+    # Get all enabled network service names
+    SERVICES=$(networksetup -listallnetworkservices | tail -n +2 | grep -v '^*')
 
     # Loop through each network service
-    echo "$SERVICES" | while read -r SERVICE; do
-        echo "Setting proxy for network service '$SERVICE'..."
-        # Set HTTP proxy
-        networksetup -setwebproxy "$SERVICE" "$PROXY_IP" "$PROXY_PORT"
+    while IFS= read -r SERVICE; do
+        [ -z "$SERVICE" ] && continue
+        echo "Checking proxy for network service '$SERVICE'..."
+        if ! is_proxy_matching "-getwebproxy" "$SERVICE" "Yes" "$PROXY_IP" "$PROXY_PORT"; then
+            networksetup -setwebproxy "$SERVICE" "$PROXY_IP" "$PROXY_PORT"
+        fi
 
-        # Set HTTPS proxy
-        networksetup -setsecurewebproxy "$SERVICE" "$PROXY_IP" "$PROXY_PORT"
+        if ! is_proxy_matching "-getsecurewebproxy" "$SERVICE" "Yes" "$PROXY_IP" "$PROXY_PORT"; then
+            networksetup -setsecurewebproxy "$SERVICE" "$PROXY_IP" "$PROXY_PORT"
+        fi
 
-        # Set SOCKS proxy
-        networksetup -setsocksfirewallproxy "$SERVICE" "$PROXY_IP" "$PROXY_PORT"
+        if ! is_proxy_matching "-getsocksfirewallproxy" "$SERVICE" "Yes" "$PROXY_IP" "$PROXY_PORT"; then
+            networksetup -setsocksfirewallproxy "$SERVICE" "$PROXY_IP" "$PROXY_PORT"
+        fi
 
-        # Set bypass domains
-        networksetup -setproxybypassdomains "$SERVICE" "${BYPASS_DOMAINS[@]}"
-        echo "Proxy for network service '$SERVICE' has been set to $PROXY_IP:$PROXY_PORT"
-    done
+        if ! is_bypass_matching "$SERVICE" "${BYPASS_DOMAINS[@]}"; then
+            networksetup -setproxybypassdomains "$SERVICE" "${BYPASS_DOMAINS[@]}"
+        fi
+        echo "Proxy for network service '$SERVICE' is aligned to $PROXY_IP:$PROXY_PORT"
+    done <<< "$SERVICES"
     echo "Proxy settings for all network services are complete!"
 }
 
 # Function to disable proxy
 clear_proxy() {
-    # Get all network service names
-    SERVICES=$(networksetup -listallnetworkservices | grep -v '*')
+    # Get all enabled network service names
+    SERVICES=$(networksetup -listallnetworkservices | tail -n +2 | grep -v '^*')
 
     # Loop through each network service
-    echo "$SERVICES" | while read -r SERVICE; do
-        echo "Disabling proxy and clearing bypass domains for network service '$SERVICE'..."
-        # Disable HTTP proxy
-        networksetup -setwebproxystate "$SERVICE" off
+    while IFS= read -r SERVICE; do
+        [ -z "$SERVICE" ] && continue
+        echo "Checking proxy state for network service '$SERVICE'..."
+        if ! is_proxy_matching "-getwebproxy" "$SERVICE" "No"; then
+            networksetup -setwebproxystate "$SERVICE" off
+        fi
 
-        # Disable HTTPS proxy
-        networksetup -setsecurewebproxystate "$SERVICE" off
+        if ! is_proxy_matching "-getsecurewebproxy" "$SERVICE" "No"; then
+            networksetup -setsecurewebproxystate "$SERVICE" off
+        fi
 
-        # Disable SOCKS proxy
-        networksetup -setsocksfirewallproxystate "$SERVICE" off
+        if ! is_proxy_matching "-getsocksfirewallproxy" "$SERVICE" "No"; then
+            networksetup -setsocksfirewallproxystate "$SERVICE" off
+        fi
 
-        echo "Proxy for network service '$SERVICE' has been disabled"
-    done
+        echo "Proxy for network service '$SERVICE' is disabled"
+    done <<< "$SERVICES"
     echo "Proxy for all network services has been disabled!"
 }
 

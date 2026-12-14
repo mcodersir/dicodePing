@@ -156,7 +156,13 @@ class CoreVpnService : VpnService(), ServiceControl {
         return protect(socket)
     }
 
+    @Volatile
+    private var lastUnderlyingNetworks: List<Network>? = null
+
     override fun setUnderlyingNetworks(networks: Array<Network>?): Boolean {
+        val next = networks?.toList()
+        if (next == lastUnderlyingNetworks) return true
+        lastUnderlyingNetworks = next
         return super<VpnService>.setUnderlyingNetworks(networks)
     }
 
@@ -414,6 +420,7 @@ class CoreVpnService : VpnService(), ServiceControl {
 
         tun2SocksService?.stopTun2Socks()
         tun2SocksService = null
+        lastUnderlyingNetworks = null
 
         RootLanSharing.stopClientSharing(this)
 

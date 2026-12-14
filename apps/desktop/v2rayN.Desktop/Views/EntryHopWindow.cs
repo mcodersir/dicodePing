@@ -77,6 +77,19 @@ public sealed class EntryHopWindow : Window
             HorizontalAlignment = HorizontalAlignment.Stretch,
             HorizontalContentAlignment = HorizontalAlignment.Stretch,
         };
+        var chainRoles = new[] { "entry", "exit", "standalone" };
+        var chainRole = new ComboBox
+        {
+            ItemsSource = new[]
+            {
+                FoxUi.T("ورودی — عبور سرور از روی WARP (پیش‌فرض)", "Entry — Tunnel server via WARP (Default)"),
+                FoxUi.T("خروجی — WARP به عنوان خروج نهایی (زنجیرهٔ Proton + WARP)", "Exit — WARP as final exit (Proton + WARP chain)"),
+                FoxUi.T("مستقل — اتصال مستقیم WARP بدون نیاز به سرور خارجی", "Standalone — Bare WARP without external server"),
+            },
+            SelectedIndex = Math.Max(0, Array.IndexOf(chainRoles, item.NormalizedChainRole)),
+            HorizontalAlignment = HorizontalAlignment.Stretch,
+            HorizontalContentAlignment = HorizontalAlignment.Stretch,
+        };
         var policy = new ComboBox
         {
             ItemsSource = new[] { ResUI.DicodeEntryFirst, ResUI.DicodeEntryBest },
@@ -218,8 +231,8 @@ public sealed class EntryHopWindow : Window
         };
         var masqueSni = new TextBox
         {
-            Text = string.IsNullOrWhiteSpace(item.MasqueSni) ? "chatgpt.com" : item.MasqueSni,
-            PlaceholderText = "chatgpt.com,www.cloudflare.com  |  auto",
+            Text = string.IsNullOrWhiteSpace(item.MasqueSni) ? "android.chat.openai.com,chatgpt.com,grok.com,openai.com" : item.MasqueSni,
+            PlaceholderText = "android.chat.openai.com,chatgpt.com,grok.com,openai.com  |  auto",
             FlowDirection = FlowDirection.LeftToRight,
         };
         var failures = new NumericUpDown
@@ -265,10 +278,11 @@ public sealed class EntryHopWindow : Window
         var scan = new Button { Name = "EntryHopTestButton", Content = FoxUi.T("تست زندهٔ مسیر ورود", "Live test entry hop"), HorizontalAlignment = HorizontalAlignment.Stretch };
         var discover = new Button { Name = "EntryHopDiscoverButton", Content = ResUI.DicodeDiscoverMask, HorizontalAlignment = HorizontalAlignment.Stretch };
 
-        void ApplyPreset(string presetName, string targetKind, string targetTransport, string targetScan, string targetObfs, string targetNoize, string targetOpener, string targetHandshake, string targetNat64, string targetSni)
+        void ApplyPreset(string presetName, string targetKind, string targetRole, string targetTransport, string targetScan, string targetObfs, string targetNoize, string targetOpener, string targetHandshake, string targetNat64, string targetSni)
         {
             enabled.IsChecked = true;
             kind.SelectedIndex = Math.Max(0, Array.IndexOf(kinds, targetKind));
+            chainRole.SelectedIndex = Math.Max(0, Array.IndexOf(chainRoles, targetRole));
             transport.SelectedIndex = Math.Max(0, Array.IndexOf(transports, targetTransport));
             scanMode.SelectedIndex = Math.Max(0, Array.IndexOf(scanModes, targetScan));
             obfsMode.SelectedIndex = Math.Max(0, Array.IndexOf(obfsModes, targetObfs));
@@ -281,29 +295,38 @@ public sealed class EntryHopWindow : Window
                 $"Preset \"{presetName}\" applied. Review Step 2 or proceed to Step 3 to test.");
         }
 
-        var presetIrancell = new Button { Content = FoxUi.T("ایرانسل / مخابرات (MASQUE H3 + STUN + GFW)", "Irancell / TCI (MASQUE H3 + STUN + GFW)") };
-        presetIrancell.Click += (_, _) => ApplyPreset("Irancell/TCI", "aether", "masque-h3", "thorough", "noize+ech", "gfw", "stun", "", "auto", "chatgpt.com,www.cloudflare.com");
+        var presetIrancell = new Button { Content = FoxUi.T("ایرانسل (MASQUE H2 + chatgpt.com)", "Irancell (MASQUE H2 + chatgpt.com)") };
+        presetIrancell.Click += (_, _) => ApplyPreset("Irancell", "aether", "entry", "masque-h2", "thorough", "noize+ech", "gfw", "stun", "", "auto", "chatgpt.com");
+
+        var presetMci = new Button { Content = FoxUi.T("همراه اول (MASQUE H2 + grok.com)", "MCI (MASQUE H2 + grok.com)") };
+        presetMci.Click += (_, _) => ApplyPreset("MCI", "aether", "entry", "masque-h2", "thorough", "noize+ech", "gfw", "stun", "", "auto", "grok.com");
+
+        var presetStandalone = new Button { Content = FoxUi.T("WARP مستقل (بدون سرور خارجی)", "Bare WARP (Standalone)") };
+        presetStandalone.Click += (_, _) => ApplyPreset("Bare WARP", "aether", "standalone", "masque-h2", "balanced", "noize", "firewall", "auto", "", "auto", "android.chat.openai.com,chatgpt.com,grok.com,openai.com");
+
+        var presetProtonWarp = new Button { Content = FoxUi.T("زنجیرهٔ Proton + WARP (خروجی)", "Proton + WARP Chain (Exit)") };
+        presetProtonWarp.Click += (_, _) => ApplyPreset("Proton + WARP", "aether", "exit", "masque-h2", "balanced", "noize", "firewall", "auto", "", "auto", "android.chat.openai.com,chatgpt.com,grok.com,openai.com");
 
         var presetForeign = new Button { Content = FoxUi.T("خروج خارجی (H3 Handshake-Via DE)", "Foreign Exit (H3 Handshake-Via DE)") };
-        presetForeign.Click += (_, _) => ApplyPreset("Foreign Exit DE", "aether", "masque-h3", "balanced", "noize", "firewall", "auto", "DE", "auto", "chatgpt.com");
+        presetForeign.Click += (_, _) => ApplyPreset("Foreign Exit DE", "aether", "entry", "masque-h3", "balanced", "noize", "firewall", "auto", "DE", "auto", "android.chat.openai.com,chatgpt.com,grok.com,openai.com");
 
         var presetGool = new Button { Content = FoxUi.T("Gool NAT64 (دوطبقه + NAT64)", "Gool NAT64") };
-        presetGool.Click += (_, _) => ApplyPreset("Gool NAT64", "aether", "gool-masque-h3", "balanced", "noize", "firewall", "auto", "", "auto", "chatgpt.com");
+        presetGool.Click += (_, _) => ApplyPreset("Gool NAT64", "aether", "entry", "gool-masque-h3", "balanced", "noize", "firewall", "auto", "", "auto", "chatgpt.com");
 
         var presetClassicWarp = new Button { Content = FoxUi.T("WARP کلاسیک (WireGuard)", "Classic WARP (WireGuard)") };
-        presetClassicWarp.Click += (_, _) => ApplyPreset("Classic WARP", "aether", "wireguard", "turbo", "noize", "firewall", "auto", "", "auto", "chatgpt.com");
+        presetClassicWarp.Click += (_, _) => ApplyPreset("Classic WARP", "aether", "entry", "wireguard", "turbo", "noize", "firewall", "auto", "", "auto", "chatgpt.com");
 
-        var presetUsque = new Button { Content = FoxUi.T("Usque سریع (MASQUE)", "Usque (Fast MASQUE)") };
-        presetUsque.Click += (_, _) => ApplyPreset("Usque", "usque", "masque-h3", "balanced", "default", "off", "auto", "", "auto", "chatgpt.com");
+        var presetUsque = new Button { Content = FoxUi.T("Usque سریع (MASQUE H2)", "Usque (Fast MASQUE H2)") };
+        presetUsque.Click += (_, _) => ApplyPreset("Usque", "usque", "entry", "masque-h2", "balanced", "default", "off", "auto", "", "auto", "android.chat.openai.com,chatgpt.com,grok.com,openai.com");
 
         var presetPsiphon = new Button { Content = "Psiphon" };
-        presetPsiphon.Click += (_, _) => ApplyPreset("Psiphon", "psiphon", "auto", "balanced", "default", "off", "auto", "", "auto", "chatgpt.com");
+        presetPsiphon.Click += (_, _) => ApplyPreset("Psiphon", "psiphon", "entry", "auto", "balanced", "default", "off", "auto", "", "auto", "chatgpt.com");
 
         var presetsWrap = new WrapPanel
         {
             ItemSpacing = 6,
             LineSpacing = 6,
-            Children = { presetIrancell, presetForeign, presetGool, presetClassicWarp, presetUsque, presetPsiphon },
+            Children = { presetIrancell, presetMci, presetStandalone, presetProtonWarp, presetForeign, presetGool, presetClassicWarp, presetUsque, presetPsiphon },
         };
 
         importBtn.Click += async (_, _) =>
@@ -321,7 +344,7 @@ public sealed class EntryHopWindow : Window
                     var node = JsonNode.Parse(raw)?.AsObject() ?? throw new InvalidDataException("Invalid JSON object");
                     if (node["private_key"] is null && node["id"] is null && node["endpoint_v4"] is null && node["endpoint_v6"] is null)
                         throw new InvalidDataException("Missing usque identity fields");
-                    var usquePath = Utils.GetConfigPath("usque-identity.json");
+                    var usquePath = Path.Combine(Utils.GetConfigPath("usque"), "usque-identity.json");
                     Directory.CreateDirectory(Path.GetDirectoryName(usquePath)!);
                     await File.WriteAllTextAsync(usquePath, node.ToJsonString());
                     kind.SelectedIndex = Array.IndexOf(kinds, "usque");
@@ -385,12 +408,14 @@ public sealed class EntryHopWindow : Window
         bool Save()
         {
             if (!int.TryParse(port.Text, out var parsed) || parsed is < 1024 or > 65535) { status.Text = ResUI.DicodeEntryPortBusy; return false; }
-            var profileId = scope.SelectedIndex == 0 ? main.ProfilesViewModel.SelectedProfile?.IndexId : "";
-            var subscriptionId = scope.SelectedIndex == 1 ? main.ProfilesViewModel.SelectedSub?.Id : "";
-            if ((scope.SelectedIndex == 0 && profileId.IsNullOrEmpty()) || (scope.SelectedIndex == 1 && subscriptionId.IsNullOrEmpty()))
+            var selectedRole = chainRoles[Math.Max(0, chainRole.SelectedIndex)];
+            var profileId = selectedRole != "standalone" && scope.SelectedIndex == 0 ? main.ProfilesViewModel.SelectedProfile?.IndexId : "";
+            var subscriptionId = selectedRole != "standalone" && scope.SelectedIndex == 1 ? main.ProfilesViewModel.SelectedSub?.Id : "";
+            if (selectedRole != "standalone" && ((scope.SelectedIndex == 0 && profileId.IsNullOrEmpty()) || (scope.SelectedIndex == 1 && subscriptionId.IsNullOrEmpty())))
             { status.Text = ResUI.PleaseSelectServer; return false; }
             item.Enabled = enabled.IsChecked == true;
             item.Kind = kinds[Math.Max(0, kind.SelectedIndex)];
+            item.ChainRole = selectedRole;
             item.ProfileId = profileId ?? "";
             item.SubscriptionId = subscriptionId ?? "";
             item.Port = parsed;
@@ -406,7 +431,7 @@ public sealed class EntryHopWindow : Window
             item.Nat64Spec = nat64Specs[Math.Max(0, nat64Spec.SelectedIndex)];
             item.EnableTlsVerify = enableTlsVerify.IsChecked == true;
             item.PsiphonMode = psiphonModes[Math.Max(0, psiphonMode.SelectedIndex)];
-            item.MasqueSni = string.IsNullOrWhiteSpace(masqueSni.Text) ? "chatgpt.com" : masqueSni.Text.Trim();
+            item.MasqueSni = string.IsNullOrWhiteSpace(masqueSni.Text) ? "android.chat.openai.com,chatgpt.com,grok.com,openai.com" : masqueSni.Text.Trim();
             return true;
         }
 
@@ -443,7 +468,8 @@ public sealed class EntryHopWindow : Window
                     enabled,
                     Field(FoxUi.T("پیش‌تنظیم‌های یک‌کلیک", "One-click presets"), FoxUi.T("بسته به اپراتور یا شبکه، بهترین ترکیب را انتخاب کنید.", "Quickly configure recommended Aether v2.5 / Usque / Psiphon parameters."), presetsWrap),
                     Field(FoxUi.T("موتور لایهٔ ورودی", "Entry engine"), FoxUi.T("Aether v2.5 گزینه‌های ضد فیلتر و Noize پیشرفته‌تری دارد؛ Usque برای MASQUE خالص سبک‌تر است.", "Aether v2.5 offers Noize/Handshake-Via/NAT64; Usque is lightweight for pure MASQUE."), kind),
-                    Field(FoxUi.T("دامنهٔ اعمال", "Apply to"), FoxUi.T("نکته: گره‌های Fox و کانفیگ‌های Custom از لایهٔ مستقل خود استفاده می‌کنند.", "Note: Fox nodes and Custom configs keep their own routing automatically."), scope),
+                    Field(FoxUi.T("نقش در زنجیره (Chain Role)", "Chain role"), FoxUi.T("مستقل برای اتصال مستقیم WARP بدون سرور، یا خروجی برای زنجیرهٔ Proton + WARP.", "Use Standalone for direct bare WARP, or Exit for Proton + WARP chaining."), chainRole),
+                    Field(FoxUi.T("دامنهٔ اعمال", "Apply to"), FoxUi.T("نکته: گره‌های Fox در حالت خروجی قابل زنجیره‌شدن با WARP هستند.", "Note: Fox nodes can chain with WARP in Exit role; Custom configs keep their own routing."), scope),
                     Field(FoxUi.T("اولویت انتخاب مسیر", "Selection policy"), FoxUi.T("اولین مسیر سالم سریع‌تر وصل می‌شود.", "First working route connects fastest."), policy))
             }
         };

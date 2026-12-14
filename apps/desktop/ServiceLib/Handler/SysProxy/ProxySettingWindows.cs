@@ -99,7 +99,14 @@ public static class ProxySettingWindows
             var connections = EnumerateRasEntries();
             foreach (var connection in connections)
             {
-                result |= SetConnectionProxy(connection, strProxy, exceptions, type);
+                try
+                {
+                    result |= SetConnectionProxy(connection, strProxy, exceptions, type);
+                }
+                catch (Exception ex)
+                {
+                    Logging.SaveLog($"ProxySettingWindows RAS entry '{connection}' failed", ex);
+                }
             }
             return result;
         }
@@ -457,11 +464,27 @@ public static class ProxySettingWindows
         return true;
     }
 
+    internal static IReadOnlyList<string> FilterRasEntryNames(IEnumerable<string?> rawNames)
+    {
+        var result = new List<string>();
+        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var raw in rawNames)
+        {
+            if (string.IsNullOrEmpty(raw))
+                continue;
+            var nullIndex = raw.IndexOf('\0');
+            var clean = (nullIndex >= 0 ? raw[..nullIndex] : raw).Trim();
+            if (string.IsNullOrEmpty(clean) || !seen.Add(clean))
+                continue;
+            result.Add(clean);
+        }
+        return result;
+    }
+
     /// <summary>
     /// Retrieve list of connections including LAN and WAN to support PPPoE connection
     /// </summary>
     /// <returns>A list of RAS connection names. May be empty list if no dial up connection.</returns>
-    /// <exception cref="ApplicationException">Error message with win32 error code</exception>
     private static IEnumerable<string> EnumerateRasEntries()
     {
         var entries = 0;
@@ -474,10 +497,12 @@ public static class ProxySettingWindows
         // increase buffer if the buffer is not large enough
         if (result == (uint)ErrorCode.ERROR_BUFFER_TOO_SMALL)
         {
-            rasEntryNames = new RASENTRYNAME[bufferSize / Marshal.SizeOf(typeof(RASENTRYNAME))];
+            var entrySize = Marshal.SizeOf(typeof(RASENTRYNAME));
+            var count = Math.Max(1, bufferSize / entrySize);
+            rasEntryNames = new RASENTRYNAME[count];
             for (var i = 0; i < rasEntryNames.Length; i++)
             {
-                rasEntryNames[i].dwSize = Marshal.SizeOf(typeof(RASENTRYNAME));
+                rasEntryNames[i].dwSize = entrySize;
             }
 
             result = NativeMethods.RasEnumEntries(null, null, rasEntryNames, ref bufferSize, ref entries);
@@ -485,14 +510,15 @@ public static class ProxySettingWindows
         if (result == 0)
         {
             var entryNames = new List<string>();
-            for (var i = 0; i < entries; i++)
+            for (var i = 0; i < Math.Min(entries, rasEntryNames.Length); i++)
             {
                 entryNames.Add(rasEntryNames[i].szEntryName);
             }
 
-            return entryNames;
+            return FilterRasEntryNames(entryNames);
         }
-        throw new ApplicationException($"RasEnumEntries failed with error code: {result}");
+        Logging.SaveLog($"RasEnumEntries failed with error code: {result}");
+        return [];
     }
 
     #region WinInet structures

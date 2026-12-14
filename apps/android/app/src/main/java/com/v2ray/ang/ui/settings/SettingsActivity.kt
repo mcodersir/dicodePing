@@ -231,7 +231,7 @@ fun SettingsScreen(
     val interfaceAddrValues = stringArrayResource(R.array.vpn_interface_address_value).toList()
     val hevLogEntries = stringArrayResource(R.array.hev_tunnel_loglevel).toList()
     val hevLogValues = stringArrayResource(R.array.hev_tunnel_loglevel).toList()
-    val coreLogLevelEntries = stringArrayResource(R.array.core_loglevel).toList()
+    val coreLogLevelEntries = stringArrayResource(R.array.core_loglevel_entries).toList()
     val coreLogLevelValues = stringArrayResource(R.array.core_loglevel).toList()
     val outboundResolveEntries = stringArrayResource(R.array.outbound_domain_resolve_method).toList()
     val outboundResolveValues = stringArrayResource(R.array.outbound_domain_resolve_method_value).toList()
@@ -635,7 +635,10 @@ fun SettingsScreen(
                             entries = coreLogLevelEntries,
                             values = coreLogLevelValues,
                             selectedValue = coreLogLevel,
-                            onSelected = { coreLogLevel = it }
+                            onSelected = {
+                                coreLogLevel = it
+                                com.v2ray.ang.util.LogUtil.refreshLogLevel()
+                            }
                         )
                         SettingsListItem(
                             title = stringResource(R.string.title_outbound_domain_resolve_method),

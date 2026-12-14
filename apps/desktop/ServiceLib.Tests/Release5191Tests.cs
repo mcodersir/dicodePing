@@ -11,8 +11,8 @@ public class Release5191Tests
     [InlineData(ECoreType.sing_box, "sing-box version 1.15.0-alpha.18\nEnvironment: go1.25.0", "1.15.0-alpha.18")]
     [InlineData(ECoreType.aether, "aether v2.5.0", "2.5.0")]
     [InlineData(ECoreType.aether, "2.5", "2.5")]
-    [InlineData(ECoreType.usque, "usque version 4.2.1", "4.2.1")]
-    [InlineData(ECoreType.Xray, "Xray 26.12.8 (Xray, Penetrates Everything.)", "26.12.8")]
+    [InlineData(ECoreType.usque, "usque version 5.0.0", "5.0.0")]
+    [InlineData(ECoreType.Xray, "Xray 26.12.14 (Xray, Penetrates Everything.)", "26.12.14")]
     public void CoreRuntimeVersionParsesPrereleaseAndFallbackOutputs(ECoreType core, string output, string expected)
     {
         Assert.Equal(new SemanticVersion(expected), CoreRuntimeVersion.Parse(core, output));
@@ -79,7 +79,7 @@ public class Release5191Tests
     public void EntryHopDefaultsUseChatGptSniAndAutoIpv6()
     {
         var item = new EntryHopItem();
-        Assert.Equal("chatgpt.com", item.MasqueSni);
+        Assert.Equal("android.chat.openai.com,chatgpt.com,grok.com,openai.com", item.MasqueSni);
         Assert.Equal("auto", item.Ipv6Mode);
     }
 

@@ -28,6 +28,7 @@ import com.v2ray.ang.extension.isNotNullEmpty
 import com.v2ray.ang.handler.MmkvManager
 import com.v2ray.ang.handler.NotificationManager
 import com.v2ray.ang.handler.SettingsManager
+import com.v2ray.ang.handler.TrafficStatsManager
 import com.v2ray.ang.handler.SpeedtestManager
 import com.v2ray.ang.helper.MessageHelper
 import com.v2ray.ang.service.CoreProxyOnlyService
@@ -287,9 +288,12 @@ object CoreServiceManager {
                 throw StartFailure(service.getString(R.string.aether_listen_port_taken))
             }
         }
-        // A reload still has the previous session's core; it ends before Xray starts again. The new core,
-        // if any, starts once Xray listens, see launchNativeCore.
-        AetherCoreManager.stop()
+        // A reload keeps the existing Aether core alive if its configuration and exit did not change,
+        // avoiding costly WARP/MASQUE re-registration and teardown across transient cellular blips.
+        val keepRunningAether = isReload && aether != null && aether == currentAether && AetherCoreManager.isRunning
+        if (!keepRunningAether) {
+            AetherCoreManager.stop()
+        }
 
         foxProcess?.close(); foxProcess = null
         singBoxProcess?.close(); singBoxProcess = null
@@ -306,8 +310,8 @@ object CoreServiceManager {
                 }
             }
             val foxUsesXrayEntryUpstream = result.foxAccountId != null && result.foxUpstreamSocksPort > 0 && aether == null
-            var aetherStartedEarly = false
-            if (result.foxAccountId != null && result.foxUpstreamSocksPort > 0 && aether != null) {
+            var aetherStartedEarly = keepRunningAether
+            if (result.foxAccountId != null && result.foxUpstreamSocksPort > 0 && aether != null && !keepRunningAether) {
                 aetherExitHandled = false
                 AetherCoreManager.start(service, aether, afterProbes = !isReload) { onAetherExit(guid) }
                 aetherStartedEarly = true
@@ -596,6 +600,7 @@ object CoreServiceManager {
         // root service tear down in onDestroy, out of the foreground already, where a post outlives them.
         NotificationManager.cancelNotification()
         cancelAetherWarmUp()
+        flushFinalTrafficStats()
         AetherCoreManager.stop()
 
         if (isRunning()) {
@@ -605,6 +610,8 @@ object CoreServiceManager {
                 LogUtil.e(AppConfig.TAG, "StartCore-Manager: Failed to stop V2Ray loop", e)
             }
         }
+        currentGuid = null
+        currentAether = null
 
         // Close existing browser dialer
         CoreNativeManager.reconcileBrowserDialer("")
@@ -622,6 +629,28 @@ object CoreServiceManager {
         }
 
         return true
+    }
+
+    internal fun currentSessionGuid(): String? = currentGuid
+
+    private fun flushFinalTrafficStats() {
+        if (!isRunning()) return
+        val sessionGuid = currentGuid ?: MmkvManager.getSelectServer() ?: return
+        var uplink = 0L
+        var downlink = 0L
+        runCatching {
+            queryAllOutboundTrafficStats().forEach { stat ->
+                if (stat.tag != AppConfig.TAG_EXIT_NODE && stat.tag != AppConfig.TAG_BLOCKED) {
+                    when (stat.direction) {
+                        AppConfig.UPLINK -> uplink += stat.value
+                        AppConfig.DOWNLINK -> downlink += stat.value
+                    }
+                }
+            }
+        }
+        if (uplink > 0L || downlink > 0L) {
+            TrafficStatsManager.record(sessionGuid, uplink, downlink)
+        }
     }
 
     /**

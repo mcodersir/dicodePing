@@ -10,6 +10,8 @@ import androidx.annotation.ArrayRes
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -27,6 +29,7 @@ import com.v2ray.ang.ui.compose.GlassAlertDialog
 import com.v2ray.ang.ui.compose.ToastType
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
@@ -200,6 +203,39 @@ class ServerAetherActivity : BaseServerActivity() {
                 { uiState.remarks = it }
             )
             if (warpUsed) {
+                @OptIn(ExperimentalLayoutApi::class)
+                FlowRow(
+                    modifier = Modifier.padding(horizontal = 16.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    FilterChip(
+                        selected = protocol == AetherProtocol.MASQUE &&
+                            AetherTransport.fromString(uiState.aetherTransport) == AetherTransport.HTTP2 &&
+                            !uiState.aetherFragment,
+                        onClick = {
+                            uiState.aetherProtocol = AetherProtocol.MASQUE.type
+                            uiState.aetherTransport = AetherTransport.HTTP2.type
+                            uiState.aetherFragment = false
+                            uiState.aetherPsiphon = AetherPsiphon.OFF.type
+                            uiState.aetherTor = AetherTor.OFF.type
+                        },
+                        label = { Text(stringResource(R.string.aether_preset_bare_warp_h2), maxLines = 1) },
+                    )
+                    FilterChip(
+                        selected = protocol == AetherProtocol.MASQUE &&
+                            AetherTransport.fromString(uiState.aetherTransport) == AetherTransport.HTTP2 &&
+                            uiState.aetherFragment,
+                        onClick = {
+                            uiState.aetherProtocol = AetherProtocol.MASQUE.type
+                            uiState.aetherTransport = AetherTransport.HTTP2.type
+                            uiState.aetherFragment = true
+                            if (uiState.aetherFragmentSize.isBlank()) uiState.aetherFragmentSize = "10-50"
+                            if (uiState.aetherFragmentDelay.isBlank()) uiState.aetherFragmentDelay = "10-20"
+                        },
+                        label = { Text(stringResource(R.string.aether_preset_tls_fragment), maxLines = 1) },
+                    )
+                }
                 AetherDropdownField(
                     label = R.string.aether_lab_protocol,
                     value = uiState.aetherProtocol,
@@ -224,6 +260,25 @@ class ServerAetherActivity : BaseServerActivity() {
                         { uiState.aetherMasqueSni = it },
                         keyboardType = KeyboardType.Uri
                     )
+                    @OptIn(ExperimentalLayoutApi::class)
+                    FlowRow(
+                        modifier = Modifier.padding(horizontal = 16.dp),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp),
+                    ) {
+                        listOf(
+                            "chatgpt.com" to R.string.aether_sni_chip_irancell,
+                            "grok.com" to R.string.aether_sni_chip_mci,
+                            "android.chat.openai.com" to R.string.aether_sni_chip_android_openai,
+                            "openai.com" to R.string.aether_sni_chip_openai,
+                        ).forEach { (sniValue, labelRes) ->
+                            FilterChip(
+                                selected = uiState.aetherMasqueSni.equals(sniValue, ignoreCase = true),
+                                onClick = { uiState.aetherMasqueSni = sniValue },
+                                label = { Text(stringResource(labelRes), maxLines = 1) },
+                            )
+                        }
+                    }
                 }
                 if (usesHttp2) {
                     SettingsSwitchItem(

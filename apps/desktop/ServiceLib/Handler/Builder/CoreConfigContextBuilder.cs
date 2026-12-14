@@ -51,14 +51,31 @@ public class CoreConfigContextBuilder
         config = JsonUtils.DeepCopy(config);
         if (Utils.IsWindows() && config.TunModeItem.EnableTun && config.CoreBasicItem.BindInterface.IsNullOrEmpty())
             config.CoreBasicItem.BindInterface = PhysicalUplink.Find();
-        if (!staging) node = FoxProfiles.ForConnection(await FoxProfiles.ResolveLocalAsync(node));
+        if (config.EntryHopItem.Enabled &&
+            (config.EntryHopItem.NormalizedChainRole == "standalone"
+             || EntryHopConfiguration.IsStandaloneNode(node)
+             || node is null
+             || (node.IndexId.IsNullOrEmpty() && node.Address.IsNullOrEmpty() && !node.ConfigType.IsComplexType())))
+        {
+            node = EntryHopItem.CreateStandaloneProfile(config.EntryHopItem);
+        }
+        if (!staging && !EntryHopConfiguration.IsStandaloneNode(node)) node = FoxProfiles.ForConnection(await FoxProfiles.ResolveLocalAsync(node));
         if (FoxProfiles.Read(node) is not null) config.TunModeItem.Mtu = Math.Min(config.TunModeItem.Mtu > 0 ? config.TunModeItem.Mtu : 1400, 1400);
         var runCoreType = AppManager.Instance.GetCoreType(node, node.ConfigType);
         var coreType = runCoreType == ECoreType.sing_box ? ECoreType.sing_box : ECoreType.Xray;
+        var useEntryHop = (FoxProfiles.Read(node) is null || config.EntryHopItem.NormalizedChainRole == "exit")
+                          && node.ConfigType != EConfigType.Custom
+                          && config.EntryHopItem.Applies(node);
+        var exitUpstreamPort = useEntryHop
+                               && config.EntryHopItem.NormalizedChainRole == "exit"
+                               && string.IsNullOrWhiteSpace(config.EntryHopItem.HandshakeVia)
+            ? Utils.GetFreePort(config.EntryHopItem.Port is >= 1024 and < 65535 ? config.EntryHopItem.Port + 1 : 61081)
+            : 0;
         var context = new CoreConfigContext
         {
             Node = node,
-            UseEntryHop = FoxProfiles.Read(node) is null && node.ConfigType != EConfigType.Custom && config.EntryHopItem.Applies(node),
+            UseEntryHop = useEntryHop,
+            ExitUpstreamPort = exitUpstreamPort,
             RunCoreType = runCoreType,
             AllProxiesMap = [],
             AppConfig = config,
