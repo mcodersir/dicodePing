@@ -38,29 +38,55 @@ public sealed class FoxBrowserWindow : Window
         };
         var cancellation = new CancellationTokenSource(); var nonce = Guid.NewGuid().ToString("N");
         var status = new TextBlock { TextWrapping = TextWrapping.Wrap, HorizontalAlignment = HorizontalAlignment.Stretch };
+        var bootstrapProgress = new ProgressBar
+        {
+            Name = "bootstrapProgressBar",
+            Minimum = 0,
+            Maximum = 100,
+            Height = 8,
+            CornerRadius = new CornerRadius(4),
+            HorizontalAlignment = HorizontalAlignment.Stretch,
+            IsVisible = false,
+        };
         var retry = new Button { Content = FoxUi.T("تلاش دوباره", "Retry"), IsVisible = false };
         var installDeps = new Button { Content = FoxUi.T("نصب خودکار پیش‌نیازها", "Auto-Install Packages"), IsVisible = false };
+        var manualInstall = new Button { Content = FoxUi.T("نصب با پنجرهٔ ویندوز", "Windows Wizard Install"), IsVisible = false };
         var close = new Button { Content = FoxUi.T("بازگشت", "Back") };
-        var actions = new WrapPanel { ItemSpacing = 8, LineSpacing = 8, HorizontalAlignment = HorizontalAlignment.Center, Children = { installDeps, retry, close } };
+        var actions = new WrapPanel { ItemSpacing = 8, LineSpacing = 8, HorizontalAlignment = HorizontalAlignment.Center, Children = { installDeps, manualInstall, retry, close } };
         var host = new Grid { FlowDirection = FlowDirection.LeftToRight, HorizontalAlignment = HorizontalAlignment.Stretch, VerticalAlignment = VerticalAlignment.Stretch };
         var bar = new StackPanel { Margin = new Thickness(14, 10), Spacing = 6, HorizontalAlignment = HorizontalAlignment.Stretch, Children = {
             new TextBlock { Text = "accounts.firefox.com", FlowDirection = FlowDirection.LeftToRight, HorizontalAlignment = HorizontalAlignment.Stretch, TextWrapping = TextWrapping.Wrap, FontSize = 15, FontWeight = FontWeight.SemiBold },
             new TextBlock { Text = FoxUi.T("ورود، ساخت حساب و واردکردن کد تأیید را در صفحهٔ رسمی موزیلا کامل کنید.", "Complete sign-in, account creation and verification on Mozilla’s official page."), HorizontalAlignment = HorizontalAlignment.Stretch, TextWrapping = TextWrapping.Wrap },
-            status, actions } };
+            status, bootstrapProgress, actions } };
         var layout = new Grid { RowDefinitions = new RowDefinitions("Auto,*") };
         layout.Children.Add(bar); Grid.SetRow(host, 1); layout.Children.Add(host); Content = layout;
         NativeWebView.Controls.NativeWebView? web = null; bool busy = false; bool initializing = false; bool disposed = false; bool browserReady = false; bool navigationFailed = false; bool attemptedWindowsBootstrap = false; (string Email, string Session)? pending = null;
         ServiceLib.Services.ProcessService? signInProxy = null;
         close.Click += (_, _) => Close();
         Closed += async (_, _) => { disposed = true; pending = null; cancellation.Cancel(); web?.Dispose(); if (signInProxy is not null) { await signInProxy.StopAsync(); signInProxy.Dispose(); } };
+        void ReportBootstrapProgress(EmbeddedBrowserBootstrapProgress progress) => Dispatcher.UIThread.Post(() => {
+            if (disposed) return;
+            status.Text = progress.Message;
+            var active = progress.Stage is "downloading" or "installing" or "verifying";
+            bootstrapProgress.IsVisible = active;
+            bootstrapProgress.IsIndeterminate = progress.IsIndeterminate;
+            if (progress.Percent is double pct) bootstrapProgress.Value = pct;
+        });
+        manualInstall.Click += (_, _) => {
+            if (EmbeddedBrowserBootstrapper.TryLaunchInteractiveWindowsInstaller(out _)) {
+                status.Text = FoxUi.T(
+                    "نصب‌کنندهٔ ویندوز باز شد. پس از پایان نصب، «تلاش دوباره» را بزنید.",
+                    "Windows installer launched. Click Retry once installation finishes.");
+                retry.IsVisible = true;
+            }
+        };
         installDeps.Click += async (_, _) => {
             if (busy || initializing || disposed) return;
             installDeps.IsEnabled = false; retry.IsEnabled = false;
             try {
-                var ok = await EmbeddedBrowserBootstrapper.InstallLinuxDependenciesAsync(
-                    msg => Dispatcher.UIThread.Post(() => { if (!disposed) status.Text = msg; }),
-                    cancellation.Token);
+                var ok = await EmbeddedBrowserBootstrapper.InstallLinuxDependenciesAsync(ReportBootstrapProgress, cancellation.Token);
                 if (disposed) return;
+                bootstrapProgress.IsVisible = false;
                 if (ok) {
                     installDeps.IsVisible = false;
                     await InitializeBrowserAsync();
@@ -69,7 +95,7 @@ public sealed class FoxBrowserWindow : Window
                     retry.IsVisible = true;
                 }
             } catch (OperationCanceledException) { }
-            finally { if (!disposed) { installDeps.IsEnabled = true; retry.IsEnabled = true; } }
+            finally { if (!disposed) { installDeps.IsEnabled = true; retry.IsEnabled = true; bootstrapProgress.IsVisible = false; } }
         };
         retry.Click += async (_, _) => {
             if (busy || initializing || disposed) return;
@@ -90,12 +116,17 @@ public sealed class FoxBrowserWindow : Window
             if (initializing || disposed) return;
             initializing = true;
             try {
-                retry.IsVisible = false; installDeps.IsVisible = false; browserReady = false; navigationFailed = false;
+                retry.IsVisible = false; installDeps.IsVisible = false; manualInstall.IsVisible = false; bootstrapProgress.IsVisible = false; browserReady = false; navigationFailed = false;
                 if (OperatingSystem.IsWindows() && !EmbeddedBrowserBootstrapper.IsWindowsWebView2Installed() && !attemptedWindowsBootstrap) {
                     attemptedWindowsBootstrap = true;
-                    await EmbeddedBrowserBootstrapper.EnsureWindowsWebView2Async(
-                        msg => Dispatcher.UIThread.Post(() => { if (!disposed) status.Text = msg; }),
-                        cancellation.Token);
+                    var bootstrapped = await EmbeddedBrowserBootstrapper.EnsureWindowsWebView2Async(ReportBootstrapProgress, cancellation.Token);
+                    if (disposed) return;
+                    bootstrapProgress.IsVisible = false;
+                    if (!bootstrapped) {
+                        retry.IsVisible = true;
+                        manualInstall.IsVisible = true;
+                        return;
+                    }
                 }
                 status.Text = FoxUi.T("در حال آماده‌سازی مرورگر امن…", "Preparing the secure browser…");
                 web?.Dispose(); web = null; host.Children.Clear();
@@ -197,17 +228,21 @@ public sealed class FoxBrowserWindow : Window
                 if (OperatingSystem.IsWindows() && !attemptedWindowsBootstrap) {
                     attemptedWindowsBootstrap = true;
                     initializing = false;
-                    var installed = await EmbeddedBrowserBootstrapper.EnsureWindowsWebView2Async(
-                        msg => Dispatcher.UIThread.Post(() => { if (!disposed) status.Text = msg; }),
-                        cancellation.Token);
-                    if (installed && !disposed) {
+                    var installed = await EmbeddedBrowserBootstrapper.EnsureWindowsWebView2Async(ReportBootstrapProgress, cancellation.Token);
+                    if (disposed) return;
+                    bootstrapProgress.IsVisible = false;
+                    if (installed) {
                         await InitializeBrowserAsync();
                         return;
                     }
+                    manualInstall.IsVisible = true;
                 }
+                bootstrapProgress.IsVisible = false;
                 browserReady = false; retry.IsVisible = true;
                 if (OperatingSystem.IsLinux()) installDeps.IsVisible = true;
-                status.Text = EmbeddedBrowserBootstrapper.GetFailureHint();
+                if (OperatingSystem.IsWindows()) manualInstall.IsVisible = true;
+                if (string.IsNullOrWhiteSpace(status.Text) || status.Text == FoxUi.T("در حال آماده‌سازی مرورگر امن…", "Preparing the secure browser…"))
+                    status.Text = EmbeddedBrowserBootstrapper.GetFailureHint();
             } finally { initializing = false; }
         }
         Opened += async (_, _) => await InitializeBrowserAsync();

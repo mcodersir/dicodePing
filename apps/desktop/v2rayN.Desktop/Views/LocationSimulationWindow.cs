@@ -240,8 +240,19 @@ public sealed class LocationSimulationWindow : Window
         var clear = new Button { IsEnabled = false, Content = FoxUi.T("پاک‌کردن", "Clear") };
         var close = new Button { Name = "closeLocalLocationLab", Content = FoxUi.T("بستن", "Close") };
         var installDeps = new Button { Name = "installEmbeddedBrowserDepsButton", Content = FoxUi.T("نصب خودکار پیش‌نیازها", "Auto-Install Packages"), IsVisible = false };
+        var manualInstall = new Button { Name = "manualEmbeddedBrowserInstallButton", Content = FoxUi.T("نصب با پنجرهٔ ویندوز", "Windows Wizard Install"), IsVisible = false };
         var retryBrowser = new Button { Name = "retryEmbeddedBrowserButton", Content = FoxUi.T("تلاش دوباره", "Retry"), IsVisible = false };
         var state = new TextBlock { TextWrapping = TextWrapping.Wrap, Text = FoxUi.T("در حال آماده‌سازی مرورگر آزمایش…", "Preparing the test browser…") };
+        var bootstrapProgress = new ProgressBar
+        {
+            Name = "locationBootstrapProgressBar",
+            Minimum = 0,
+            Maximum = 100,
+            Height = 8,
+            CornerRadius = new CornerRadius(4),
+            HorizontalAlignment = HorizontalAlignment.Stretch,
+            IsVisible = false,
+        };
         var host = new Border { MinHeight = 210, CornerRadius = new CornerRadius(14), ClipToBounds = true };
         var controls = new StackPanel
         {
@@ -258,7 +269,8 @@ public sealed class LocationSimulationWindow : Window
                 mapHolder, presetPicker, savedPanel, latitude, longitude, accuracy, favorite, storeStatus,
                 new WrapPanel { ItemSpacing = 6, LineSpacing = 6, Children = { applySpoof, launchMaps, place, clear, close } },
                 state,
-                new WrapPanel { ItemSpacing = 6, LineSpacing = 6, Children = { installDeps, retryBrowser } },
+                bootstrapProgress,
+                new WrapPanel { ItemSpacing = 6, LineSpacing = 6, Children = { installDeps, manualInstall, retryBrowser } },
                 host,
             },
         };
@@ -425,17 +437,31 @@ public sealed class LocationSimulationWindow : Window
                     attemptedWindowsBootstrap = true;
                     initializingBrowser = false;
                     var installed = await EmbeddedBrowserBootstrapper.EnsureWindowsWebView2Async(
-                        msg => Dispatcher.UIThread.Post(() => { if (!_closed) state.Text = msg; }),
+                        progress => Dispatcher.UIThread.Post(() =>
+                        {
+                            if (_closed) return;
+                            state.Text = progress.Message;
+                            var active = progress.Stage is "downloading" or "installing" or "verifying";
+                            bootstrapProgress.IsVisible = active;
+                            bootstrapProgress.IsIndeterminate = progress.IsIndeterminate;
+                            if (progress.Percent is double pct) bootstrapProgress.Value = pct;
+                        }),
                         _closing.Token);
-                    if (installed && !_closed)
+                    if (_closed) return;
+                    bootstrapProgress.IsVisible = false;
+                    if (installed)
                     {
                         await InitializeEmbeddedBrowserAsync();
                         return;
                     }
+                    manualInstall.IsVisible = true;
                 }
+                bootstrapProgress.IsVisible = false;
                 if (OperatingSystem.IsLinux()) installDeps.IsVisible = true;
+                if (OperatingSystem.IsWindows()) manualInstall.IsVisible = true;
                 retryBrowser.IsVisible = true;
-                state.Text = EmbeddedBrowserBootstrapper.GetFailureHint();
+                if (string.IsNullOrWhiteSpace(state.Text))
+                    state.Text = EmbeddedBrowserBootstrapper.GetFailureHint();
             }
             finally
             {
@@ -443,6 +469,16 @@ public sealed class LocationSimulationWindow : Window
             }
         }
 
+        manualInstall.Click += (_, _) =>
+        {
+            if (EmbeddedBrowserBootstrapper.TryLaunchInteractiveWindowsInstaller(out _))
+            {
+                state.Text = FoxUi.T(
+                    "نصب‌کنندهٔ ویندوز باز شد. پس از پایان نصب، «تلاش دوباره» را بزنید.",
+                    "Windows installer launched. Click Retry once installation finishes.");
+                retryBrowser.IsVisible = true;
+            }
+        };
         installDeps.Click += async (_, _) =>
         {
             if (initializingBrowser || _closed) return;
@@ -451,9 +487,18 @@ public sealed class LocationSimulationWindow : Window
             try
             {
                 var ok = await EmbeddedBrowserBootstrapper.InstallLinuxDependenciesAsync(
-                    msg => Dispatcher.UIThread.Post(() => { if (!_closed) state.Text = msg; }),
+                    progress => Dispatcher.UIThread.Post(() =>
+                    {
+                        if (_closed) return;
+                        state.Text = progress.Message;
+                        var active = progress.Stage is "downloading" or "installing" or "verifying";
+                        bootstrapProgress.IsVisible = active;
+                        bootstrapProgress.IsIndeterminate = progress.IsIndeterminate;
+                        if (progress.Percent is double pct) bootstrapProgress.Value = pct;
+                    }),
                     _closing.Token);
                 if (_closed) return;
+                bootstrapProgress.IsVisible = false;
                 if (ok)
                 {
                     installDeps.IsVisible = false;
@@ -470,6 +515,7 @@ public sealed class LocationSimulationWindow : Window
             {
                 if (!_closed)
                 {
+                    bootstrapProgress.IsVisible = false;
                     installDeps.IsEnabled = true;
                     retryBrowser.IsEnabled = true;
                 }
