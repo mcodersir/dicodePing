@@ -76,8 +76,13 @@ class TProxyService(
         val escapedSocksUsername = socksUsername?.replace("'", "''")
         val escapedSocksPassword = socksPassword?.replace("'", "''")
         return buildString {
+            val foxActive = com.v2ray.ang.core.FoxAccounts.resolveProfile(
+                context,
+                MmkvManager.getSelectServer()?.let { MmkvManager.decodeServerConfig(it) },
+            ) != null
+            val mtu = if (foxActive) minOf(SettingsManager.getVpnMtu(), 1400) else SettingsManager.getVpnMtu()
             appendLine("tunnel:")
-            appendLine("  mtu: ${SettingsManager.getVpnMtu()}")
+            appendLine("  mtu: $mtu")
             appendLine("  ipv4: ${vpnConfig.ipv4Client}")
 
             if (MmkvManager.decodeSettingsBool(AppConfig.PREF_IPV6_ENABLED, AppConfig.DEFAULT_IPV6_ENABLED)) {

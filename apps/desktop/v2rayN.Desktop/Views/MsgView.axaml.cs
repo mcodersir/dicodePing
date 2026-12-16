@@ -77,7 +77,11 @@ public partial class MsgView : ReactiveUserControl<MsgViewModel>
             });
             if (file is null) return;
             await using var output = await file.OpenWriteAsync();
-            await Task.Run(() => ServiceLib.Services.DiagnosticArchive.Write(output));
+            await Task.Run(() =>
+            {
+                Logging.Flush();
+                ServiceLib.Services.DiagnosticArchive.Write(output);
+            });
         } catch (Exception error) { Logging.SaveLog("Export diagnostics", error); }
     }
 

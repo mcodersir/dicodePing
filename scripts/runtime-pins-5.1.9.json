@@ -1,20 +1,20 @@
 {
-  "xray": "v26.12.14",
-  "android": "v26.12.8",
-  "aether": "v2.5.0",
+  "xray": "v26.12.15",
+  "android": "v26.12.15",
+  "aether": "v2.5.2",
   "assets": {
-    "Xray-linux-64.zip": "f230e3be8fd2ba3c06d945f8d4bf7baecf403c721a0767de1e20490ff859a049",
-    "Xray-macos-64.zip": "75172843cb76eb44930c0b542fbad27d184de464365076d5d710cc201818497c",
-    "Xray-macos-arm64-v8a.zip": "b9a3d516d964576e92d5ed8e375fa9b622d21a245612549b16db545ca4678b4",
-    "Xray-windows-64.zip": "3866b82e2ea041346b1473f647d1017ab09430dad012ea2cde087d83626100b5",
-    "aether-android-arm64.tar.gz": "24e5ada7cab528da4c876c6686c3b67f3500a70e4a146139f18a620800c12c5f",
-    "aether-android-armv7.tar.gz": "15b30531c8357da2181f693cd4d5cc99f17db03b1b8c0f1f3493b41e73ea4581",
-    "aether-android-x86_64.tar.gz": "5e821701ff77fb083f36101e3a7ed8417a38c407e204e5ff4b270c08221652df",
-    "aether-linux-x86_64.tar.gz": "9568f2a608bc8807edd8e9730199905748b45cf4751d460570fa99045db74ca3",
-    "aether-macos-arm64.tar.gz": "5fc34b2d784584434363870ed80532a73c075f9cb8408613cf664ebf42816158",
-    "aether-macos-x86_64.tar.gz": "0658c11e825fa57c08476575c26ac6b8b612f9e122e863ff79dc4351796b69a4",
-    "aether-windows-x86_64.zip": "5e1200abf0c4ad0ed26677d4af8622b08aa4adb8005abd9bd28ed1e03102ed0e",
-    "Xray-windows-32.zip": "d15d0eb0eb0f1219281ed1ac8b6d09799fadaf0ef6aa051924ac7ce672090ec0"
+    "Xray-linux-64.zip": "53e328c44f057dd8560cebec99360a12bf3b7438d85e29a4ec09ad4c4c1b818c",
+    "Xray-macos-64.zip": "4b736cf471ba49ca5be7eb584f17dde305efe43869a72a43be3b8b2c31dee211",
+    "Xray-macos-arm64-v8a.zip": "a7a57db9d4061bf0b448d2ee31072d3770aadd23e9bff900fdae22d06ff4159d",
+    "Xray-windows-64.zip": "2b622763cb0035c5a3fb02a5951ec6c611c157a3a302e8a4340c5f993d3c23a9",
+    "aether-android-arm64.tar.gz": "8c875481c56e8b5e6ede771c15a42794903e56e07bae788ba8f80f581c0ea926",
+    "aether-android-armv7.tar.gz": "b1e75de0ffbd11028756df760d7eaeb581fbfa6e3dbd04dc7ee99c9415d99a99",
+    "aether-android-x86_64.tar.gz": "146f543f689a35db9197c695c695c97b84122bbb5bb2be35b517c7904ff54b8",
+    "aether-linux-x86_64.tar.gz": "88504dcbf05dfd75dc2e390cef36dd371acb0dbec5d7231e072f266e0c2963c3",
+    "aether-macos-arm64.tar.gz": "d653655c67508dbff2e1acc97e58855c17872a2afd30dd4208118021cc8ca3e0",
+    "aether-macos-x86_64.tar.gz": "8dabe04cd47d8a7241a26c81b0eb8729db88a13efba605d8b1eb872daae0b08c",
+    "aether-windows-x86_64.zip": "baf20c8be173d8ea0d37c80e799bd6e87586ba4f0d09e711a8ad65a0b4c4a878",
+    "Xray-windows-32.zip": "bc1f1f08c0a5fb0de4fb2ce7e129fc84944d3ea6d95af5769e65d866f028f910"
   },
   "fox": {
     "version": "5.1.9",
@@ -31,24 +31,24 @@
     }
   },
   "android_build": {
-    "source_commit": "a274c105d2cdd0155780754c7242b5072a2aaf46",
+    "source_commit": "ca3a0d624f3c2080f82af52d70cf58490557e754",
     "health_patch_sha256": "f29412c74981f01aaef72153545cf101261c7b2ec06dd70c9c3381dce9879b76",
-    "xray_commit": "6de03d0cd7fd487ba9744d0e6cb8ead686a0e7ca"
+    "xray_commit": "be084ade21cd469ae036342107325a631ba23996"
   },
   "hev": {
-    "version": "2.20.0",
-    "source_commit": "75dbc1e9ace6c70d3d1b94df7c283efe1de7effc"
+    "version": "2.21.0",
+    "source_commit": "74a76b9eca60f34b72f333f8664d353a0c9adf20"
   },
   "android_geodata": [
     {
       "name": "geoip.dat",
-      "url": "https://github.com/FDeghy/Iran-v2ray-rules/releases/download/202612131926/geoip.dat",
-      "sha256": "2103e8e396e89a6d2befcb3284fffd0eeb3f20782296a2f139e272f44f2deb91"
+      "url": "https://github.com/FDeghy/Iran-v2ray-rules/releases/download/202612160039/geoip.dat",
+      "sha256": "63f3806f1e286bdac1a41d7d36dfc3429ed27262fe132403c46519e3647ba48e"
     },
     {
       "name": "geosite.dat",
-      "url": "https://github.com/FDeghy/Iran-v2ray-rules/releases/download/202612131926/geosite.dat",
-      "sha256": "43b337da3b8d6b3551c85197fa800caa6b22ff41d53465a541321a3b7ec751d4"
+      "url": "https://github.com/FDeghy/Iran-v2ray-rules/releases/download/202612160039/geosite.dat",
+      "sha256": "e4e31e6b9a288f665f87f457c577d33259e41f990219d58a41067316269a5a8c"
     },
     {
       "name": "geoip-only-cn-private.dat",
@@ -59,12 +59,12 @@
   "mihomo": "v1.19.35",
   "reference_sources": {
     "android": {
-      "tag": "2.4.5-P81",
-      "commit": "a9833ac19c63eecad94b9bac9ae2d95451f802e4"
+      "tag": "2.4.6-P83",
+      "commit": "96fece8d0383116edf6425c8fd300f4575c3a3d6"
     },
     "desktop": {
-      "tag": "8.0.3-P48",
-      "commit": "13214cf0e256453dcafc86f96fa9ad53054c429a"
+      "tag": "8.0.5-P49",
+      "commit": "64f9d389751387a19582c21d9488caf6f066bac1"
     }
   },
   "android_transport_sources": {
@@ -112,6 +112,11 @@
         "url": "https://github.com/SagerNet/sing-box/releases/download/v1.14.9/sing-box-1.14.9-windows-amd64.zip",
         "sha256": "51fe912f6b357aca1863a747e9e521603c922fdc1557eecbef5f1271186c76f1"
       },
+      "win-x64-legacy": {
+        "name": "sing-box-1.14.9-windows-amd64-legacy-windows-7.zip",
+        "url": "https://github.com/SagerNet/sing-box/releases/download/v1.14.9/sing-box-1.14.9-windows-amd64-legacy-windows-7.zip",
+        "sha256": "58472b3a9f8f98971b69ea3f33249c5f39b5856c4af64c765d6ed6bc98d92d03"
+      },
       "win-x86": {
         "name": "sing-box-1.14.9-windows-386-legacy-windows-7.zip",
         "url": "https://github.com/SagerNet/sing-box/releases/download/v1.14.9/sing-box-1.14.9-windows-386-legacy-windows-7.zip",
@@ -158,13 +163,13 @@
   "desktop_geodata": [
     {
       "name": "geoip.dat",
-      "url": "https://github.com/FDeghy/Iran-v2ray-rules/releases/download/202612131926/geoip.dat",
-      "sha256": "2103e8e396e89a6d2befcb3284fffd0eeb3f20782296a2f139e272f44f2deb91"
+      "url": "https://github.com/FDeghy/Iran-v2ray-rules/releases/download/202612160039/geoip.dat",
+      "sha256": "63f3806f1e286bdac1a41d7d36dfc3429ed27262fe132403c46519e3647ba48e"
     },
     {
       "name": "geosite.dat",
-      "url": "https://github.com/FDeghy/Iran-v2ray-rules/releases/download/202612131926/geosite.dat",
-      "sha256": "43b337da3b8d6b3551c85197fa800caa6b22ff41d53465a541321a3b7ec751d4"
+      "url": "https://github.com/FDeghy/Iran-v2ray-rules/releases/download/202612160039/geosite.dat",
+      "sha256": "e4e31e6b9a288f665f87f457c577d33259e41f990219d58a41067316269a5a8c"
     }
   ],
   "base": {

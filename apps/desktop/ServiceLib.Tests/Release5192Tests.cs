@@ -14,7 +14,7 @@ public class Release5192Tests
     {
         var aether = CoreInfoManager.Instance.GetCoreInfo(ECoreType.aether)!;
         Assert.Equal("--version", aether.VersionArg);
-        Assert.Equal("2.5.0", aether.PinnedVersion);
+        Assert.Equal("2.5.2", aether.PinnedVersion);
     }
 
     [Fact]

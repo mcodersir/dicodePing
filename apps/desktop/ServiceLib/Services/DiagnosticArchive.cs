@@ -96,6 +96,7 @@ public static class DiagnosticArchive
 
     public static void Write(Stream output)
     {
+        Logging.Flush();
         using var zip = new ZipArchive(output, ZipArchiveMode.Create, leaveOpen: true);
         void Add(string name, string text) {
             using var writer = new StreamWriter(zip.CreateEntry(name, CompressionLevel.Fastest).Open(), Encoding.UTF8);
@@ -115,13 +116,35 @@ public static class DiagnosticArchive
         catch (Exception error) { interfaces = "interfaces unavailable: " + error.GetType().Name; }
         Add("system.txt", $"version={Utils.GetVersion()}\nos={RuntimeInformation.OSDescription}\narchitecture={RuntimeInformation.ProcessArchitecture}\nruntime={RuntimeInformation.FrameworkDescription}\ntun={AppManager.Instance.Config.TunModeItem.EnableTun}\ncore={AppManager.Instance.RunningCoreType}\n" +
             interfaces);
-        foreach (var file in Directory.EnumerateFiles(Utils.GetLogPath(""), "*.txt").OrderByDescending(File.GetLastWriteTimeUtc).Take(3)) {
-            using var stream = new FileStream(file, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
-            if (stream.Length > 2 * 1024 * 1024) stream.Seek(-2 * 1024 * 1024, SeekOrigin.End);
-            using var reader = new StreamReader(stream, Encoding.UTF8, true);
-            Add("logs/" + Path.GetFileName(file), reader.ReadToEnd());
+        var logRoot = Utils.GetLogPath("");
+        if (Directory.Exists(logRoot))
+        {
+            const long MaxTotalLogBytes = 16 * 1024 * 1024;
+            const int PerFileCapBytes = 2 * 1024 * 1024;
+            long totalIncluded = 0;
+            foreach (var file in Directory.EnumerateFiles(logRoot, "*.txt", SearchOption.AllDirectories)
+                .OrderByDescending(File.GetLastWriteTimeUtc)
+                .Take(30))
+            {
+                try
+                {
+                    using var stream = new FileStream(file, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+                    var remainingBudget = MaxTotalLogBytes - totalIncluded;
+                    if (remainingBudget <= 0) break;
+                    var bytesToRead = (int)Math.Min(Math.Min(stream.Length, PerFileCapBytes), remainingBudget);
+                    if (stream.Length > bytesToRead) stream.Seek(-bytesToRead, SeekOrigin.End);
+                    using var reader = new StreamReader(stream, Encoding.UTF8, true);
+                    var relPath = Path.GetRelativePath(logRoot, file).Replace('\\', '/');
+                    Add("logs/" + relPath, reader.ReadToEnd());
+                    totalIncluded += bytesToRead;
+                }
+                catch
+                {
+                    // Skip locked or vanishing log files without aborting archive export.
+                }
+            }
         }
         Add("connection-health.tsv", ConnectionHealthDiagnostics.Snapshot());
-        Add("README.txt", "Application logs, system versions and recent availability check timings. connection-health.tsv contains only trigger, stage, route category, outcome and milliseconds; it does not measure video throughput. No account vault, database, subscriptions or raw proxy configurations are included. Review before sharing.");
+        Add("README.txt", "Application logs (current and archived), system versions and recent availability check timings. connection-health.tsv contains only trigger, stage, route category, outcome and milliseconds; it does not measure video throughput. No account vault, database, subscriptions or raw proxy configurations are included. Review before sharing.");
     }
 }

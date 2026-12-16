@@ -13,12 +13,12 @@ class Release5194SuiteTest {
 
     @Test
     fun versionAndWhatsNew5194EntriesAreWired() {
-        assertEquals("5.1.94", WHATS_NEW_VERSION)
+        assertEquals("5.1.95", WHATS_NEW_VERSION)
         assertEquals(2, whatsNewSections.size)
-        assertTrue(whatsNewSections[0].items.contains(R.string.whats_new_5194_feature_fox_auto_warp))
-        assertTrue(whatsNewSections[1].items.contains(R.string.whats_new_5194_fix_mozilla_signin_tunnel))
-        assertTrue(whatsNewSections[1].items.contains(R.string.whats_new_5194_fix_pending_intent_security))
-        assertTrue(OptionalCoreSplitCatalogReader.versionsMatch("5.1.94", "5.1.94-android9"))
+        assertTrue(whatsNewSections[0].items.contains(R.string.whats_new_5195_feature_cores_iran_routing))
+        assertTrue(whatsNewSections[1].items.contains(R.string.whats_new_5195_fix_no_startup_autotest))
+        assertTrue(whatsNewSections[1].items.contains(R.string.whats_new_5195_fix_single_import_keep_default))
+        assertTrue(OptionalCoreSplitCatalogReader.versionsMatch("5.1.95", "5.1.95-android9"))
     }
 
     @Test

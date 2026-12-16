@@ -87,4 +87,50 @@ public class Release499Tests
             Assert.DoesNotContain("person@example.com", logs);
         } finally { Environment.SetEnvironmentVariable("DICODE_DATA_DIR", previous); if (Directory.Exists(folder)) Directory.Delete(folder, true); }
     }
+
+    [Fact]
+    public void AsyncLoggingPersistsRedactedDetailsAndIncludesRotatedArchivesInZip()
+    {
+        var previous = Environment.GetEnvironmentVariable("DICODE_DATA_DIR");
+        var folder = Path.Combine(Path.GetTempPath(), "dicode-diag-async-" + Guid.NewGuid().ToString("N"));
+        Environment.SetEnvironmentVariable("DICODE_DATA_DIR", folder);
+        CoreConfigTestFactory.BindAppManagerConfig(CoreConfigTestFactory.CreateConfig());
+        try
+        {
+            Logging.Setup();
+            Logging.LoggingEnabled(true);
+            Logging.SaveLog("sync info token=secret-value-123");
+            Logging.SaveLog("core launch", new InvalidOperationException("failed with Bearer abc.def.ghi"));
+            Logging.Flush();
+
+            var archiveDir = Utils.GetLogPath("archives");
+            Directory.CreateDirectory(archiveDir);
+            File.WriteAllText(Path.Combine(archiveDir, "2026-12-10.1.txt"), "older rotated log entry Bearer old-secret");
+
+            using var stream = new MemoryStream();
+            DiagnosticArchive.Write(stream);
+            stream.Position = 0;
+            using var zip = new ZipArchive(stream);
+            var logEntries = zip.Entries.Where(e => e.FullName.StartsWith("logs/", StringComparison.Ordinal)).ToList();
+            Assert.Contains(logEntries, e => e.FullName.Contains("archives/2026-12-10.1.txt"));
+
+            var combinedLogs = string.Join("\n", logEntries.Select(e =>
+            {
+                using var reader = new StreamReader(e.Open());
+                return reader.ReadToEnd();
+            }));
+            Assert.Contains("sync info", combinedLogs);
+            Assert.Contains("InvalidOperationException", combinedLogs);
+            Assert.Contains("older rotated log entry", combinedLogs);
+            Assert.DoesNotContain("secret-value-123", combinedLogs);
+            Assert.DoesNotContain("abc.def.ghi", combinedLogs);
+            Assert.DoesNotContain("old-secret", combinedLogs);
+        }
+        finally
+        {
+            Logging.Flush();
+            Environment.SetEnvironmentVariable("DICODE_DATA_DIR", previous);
+            if (Directory.Exists(folder)) Directory.Delete(folder, true);
+        }
+    }
 }

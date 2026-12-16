@@ -206,11 +206,13 @@ internal sealed partial class ConnectionModulesView : UserControl
             MakeExtra(2, _iranRouting, "⊕", "مسیریابی هوشمند ایران", "Iran smart routing",
                 "بانک‌ها و سایت‌های ‎.ir‎ بدون نیاز به قطع VPN، مستقیم و با سرعت کامل باز می‌شوند.",
                 "Opens local .ir websites and banks directly at full speed without disconnecting VPN.",
-                () => _config.GuiItem.EnableIranSmartRouting, value => _config.GuiItem.EnableIranSmartRouting = value),
+                () => _config.GuiItem.EnableIranSmartRouting, value => _config.GuiItem.EnableIranSmartRouting = value,
+                alwaysAllowPreference: true),
             MakeExtra(3, _lanAccess, "⊞", "شبکه محلی (LAN)", "Local network (LAN)",
                 "دسترسی به مودم، پرینتر و دستگاه‌های شبکهٔ خانگی هنگام روشن بودن VPN حفظ می‌شود.",
                 "Keeps access to your router, printer, and home network devices while connected.",
-                () => _config.GuiItem.AllowLocalNetworkAccess, value => _config.GuiItem.AllowLocalNetworkAccess = value),
+                () => _config.GuiItem.AllowLocalNetworkAccess, value => _config.GuiItem.AllowLocalNetworkAccess = value,
+                alwaysAllowPreference: true),
         };
         var systemProxyBadge = new TextBlock { Name = "modulesSystemProxyBadge", TextWrapping = TextWrapping.Wrap, FontSize = 11.5, Opacity = 0.78 };
         var systemProxyCard = Card("⇄", "پروکسی سیستم (به‌جای TUN)", "System proxy (without TUN)",
@@ -624,7 +626,8 @@ internal sealed partial class ConnectionModulesView : UserControl
         }
 
         (Border Card, string Search, Func<bool> Read) MakeExtra(int badgeIndex, ToggleSwitch toggle, string icon,
-            string fa, string en, string faInfo, string enInfo, Func<bool> getter, Action<bool> setter)
+            string fa, string en, string faInfo, string enInfo, Func<bool> getter, Action<bool> setter,
+            bool alwaysAllowPreference = false)
         {
             var badge = _extraBadges[badgeIndex];
             var card = Card(icon, fa, en, faInfo, enInfo, toggle);
@@ -634,14 +637,17 @@ internal sealed partial class ConnectionModulesView : UserControl
                 if (_syncing) return;
                 var next = toggle.IsChecked == true;
                 if (getter() == next) return;
-                if (CurrentCapability.Unknown)
-                    await RefreshCapability();
-                if (next && !DesktopModuleCapability.AllowsPreference(CurrentCapability.Evaluate(DesktopConnectionModule.Advertising)))
+                if (!alwaysAllowPreference)
                 {
-                    _syncing = true;
-                    toggle.IsChecked = false;
-                    _syncing = false;
-                    return;
+                    if (CurrentCapability.Unknown)
+                        await RefreshCapability();
+                    if (next && !DesktopModuleCapability.AllowsPreference(CurrentCapability.Evaluate(DesktopConnectionModule.Advertising)))
+                    {
+                        _syncing = true;
+                        toggle.IsChecked = false;
+                        _syncing = false;
+                        return;
+                    }
                 }
                 setter(next);
                 await ConfigHandler.SaveConfig(_config);
@@ -943,11 +949,28 @@ internal sealed partial class ConnectionModulesView : UserControl
         };
         var extraCompat = CurrentCapability.Evaluate(DesktopConnectionModule.Advertising);
         var extraReason = CapabilityReason(extraCompat);
+        var selectedId = SelectedRoute.Selected;
+        var selectedNode = !string.IsNullOrEmpty(selectedId)
+            ? AppManager.Instance.GetProfileItem(selectedId).GetAwaiter().GetResult()
+            : null;
+        var isFoxRoute = selectedNode is not null && DesktopModuleManager.IsManagedFox(selectedNode);
         for (var i = 0; i < _extraToggles.Length; i++)
         {
             var saved = extraStates[i];
-            _extraToggles[i].IsEnabled = !_syncing && (saved || extraCompat == DesktopModuleCompatibility.Supported);
-            _extraBadges[i].Text = (saved ? FoxUi.T("روشن", "On") : FoxUi.T("خاموش", "Off")) + " · " + extraReason;
+            // Iran smart routing and LAN access apply across standard, system proxy, and Fox modes without requiring root/TUN filter support.
+            var alwaysReady = i is 2 or 3;
+            _extraToggles[i].IsEnabled = !_syncing && (alwaysReady || saved || extraCompat == DesktopModuleCompatibility.Supported);
+            _extraBadges[i].Text = alwaysReady
+                ? (i == 2 && isFoxRoute
+                    ? (saved
+                        ? FoxUi.T("روشن · در حالت روباه برای حفظ لوکیشن، بایپس ایران غیرفعال است و در سایر پروفایل‌ها اعمال می‌شود",
+                            "On · Bypassed on Fox to protect exit location; active on all other profiles")
+                        : FoxUi.T("خاموش · همهٔ ترافیک از مسیر روباه عبور می‌کند",
+                            "Off · All traffic follows the active Fox route"))
+                    : (saved
+                        ? FoxUi.T("روشن · در اتصال‌های بعدی مسیر مستقیم اعمال می‌شود", "On · Direct bypass rules apply on active and next connections")
+                        : FoxUi.T("خاموش · همهٔ ترافیک از مسیر VPN عبور می‌کند", "Off · All traffic follows the active VPN route")))
+                : (saved ? FoxUi.T("روشن", "On") : FoxUi.T("خاموش", "Off")) + " · " + extraReason;
         }
     }
 

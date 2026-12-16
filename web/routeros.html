@@ -3,36 +3,36 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>راهنمای کامل روباه روی MikroTik و Cisco | DicodePing 5.1.94</title>
-<link rel="stylesheet" href="style.css?v=5.1.94">
-<link rel="stylesheet" href="routeros.css?v=5.1.94">
-<script src="appearance.js?v=5.1.94" defer></script>
+<title>راهنمای کامل روباه روی MikroTik و Cisco | DicodePing 5.1.95</title>
+<link rel="stylesheet" href="style.css?v=5.1.95">
+<link rel="stylesheet" href="routeros.css?v=5.1.95">
+<script src="appearance.js?v=5.1.95" defer></script>
 </head>
 <body>
 <main class="shell router-guide">
 <div class="router-guide-toolbar"><a href="./#routers">بازگشت به دانلودها</a><div class="nav-tools"><button id="theme" type="button" aria-label="تغییر تم"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 15.5A8.5 8.5 0 0 1 8.5 4a8.5 8.5 0 1 0 11.5 11.5Z"/></svg></button></div></div>
 <h1>روباه روی روتر MikroTik</h1>
-<p>کانتینر DicodePing روی روتر میکروتیک در نسخهٔ <strong>5.1.94</strong> هم پراکسی احراز هویت‌شدهٔ HTTP/SOCKS5 (پورت <code>10810</code>) و هم درگاه روت شفاف (<code>10812</code> برای عبور مستقیم ترافیک کلاینت‌ها با <code>dst-nat</code>) را همراه با فرمان‌های کامل تنظیم مسیر و تیون (<code>dicode-router route</code>، <code>tune</code> و <code>doctor</code>) ارائه می‌دهد.</p>
+<p>کانتینر DicodePing روی روتر میکروتیک در نسخهٔ <strong>5.1.95</strong> هم پراکسی احراز هویت‌شدهٔ HTTP/SOCKS5 (پورت <code>10810</code>) و هم درگاه روت شفاف (<code>10812</code> برای عبور مستقیم ترافیک کلاینت‌ها با <code>dst-nat</code>) را همراه با فرمان‌های کامل تنظیم مسیر و تیون (<code>dicode-router route</code>، <code>tune</code> و <code>doctor</code>) ارائه می‌دهد.</p>
 <nav class="router-guide-nav" aria-label="روش نصب">
 <a href="#winbox">نصب تازه</a><a href="#upgrade">آپدیت درجا</a><a href="#tune-route">تنظیم مسیر و روت همهٔ ترافیک</a><a href="#ssl-fix">رفع مشکل SSL کلاینت‌ها</a><a href="#troubleshooting">عیب‌یابی و داتار</a><a href="#cisco">Cisco / Docker</a>
 </nav>
 
-<h2 id="winbox">۱. نصب تازه با WinBox (<bdi>5.1.94</bdi>)</h2>
+<h2 id="winbox">۱. نصب تازه با WinBox (<bdi>5.1.95</bdi>)</h2>
 <p>فایل TAR هم‌معماری روترتان را دانلود و بدون تغییر نام در پوشهٔ <code>Files</code> (روی دیسک خارجی یا دیسک خالی کانتینر) آپلود کنید:</p>
-<p><a href="https://github.com/mcodersir/dicodePing/releases/download/v5.1.94/DicodePing-5.1.94-routeros-arm64.tar">ARM64 TAR</a> · <a href="https://github.com/mcodersir/dicodePing/releases/download/v5.1.94/DicodePing-5.1.94-routeros-x86_64.tar">x86_64 / CHR TAR</a> · <a href="DicodePing-5.1.94-WinBox.rsc" download>اسکریپت نصب تازه WinBox · 5.1.94</a></p>
+<p><a href="https://github.com/mcodersir/dicodePing/releases/download/v5.1.95/DicodePing-5.1.95-routeros-arm64.tar">ARM64 TAR</a> · <a href="https://github.com/mcodersir/dicodePing/releases/download/v5.1.95/DicodePing-5.1.95-routeros-x86_64.tar">x86_64 / CHR TAR</a> · <a href="DicodePing-5.1.95-WinBox.rsc" download>اسکریپت نصب تازه WinBox · 5.1.95</a></p>
 <pre dir="ltr"><code><span class="code-command">/system/device-mode/update</span> <span class="code-option">container</span>=yes
-<span class="code-command">/import</span> <span class="code-option">file-name</span>=DicodePing-5.1.94-WinBox.rsc <span class="code-option">verbose</span>=yes <span class="code-option">dry-run</span>=yes
-<span class="code-command">/import</span> <span class="code-option">file-name</span>=DicodePing-5.1.94-WinBox.rsc <span class="code-option">verbose</span>=yes</code></pre>
+<span class="code-command">/import</span> <span class="code-option">file-name</span>=DicodePing-5.1.95-WinBox.rsc <span class="code-option">verbose</span>=yes <span class="code-option">dry-run</span>=yes
+<span class="code-command">/import</span> <span class="code-option">file-name</span>=DicodePing-5.1.95-WinBox.rsc <span class="code-option">verbose</span>=yes</code></pre>
 <p>پس از اتمام استخراج کانتینر، آن را Start کنید، وارد شل کانتینر شوید (<code>/container/shell 0</code>) و حساب موزیلا را متصل کنید:</p>
 <pre dir="ltr"><code><span class="code-command">dicode-router</span> login</code></pre>
 
 <h2 id="upgrade">۲. آپدیت آسان بدون از دست رفتن لاگین و تنظیمات</h2>
-<p>اگر نسخهٔ <code>5.1.9x</code> قبلاً روی میکروتیک نصب داشته‌اید، اسکریپت ارتقای درجا فقط ایمیج کانتینر را به <code>5.1.94</code> ارتقا می‌دهد و پوشهٔ نشست و قوانین شما (<code>dicode-fox-data</code>) را دست‌نخورده حفظ می‌کند:</p>
-<p><a href="DicodePing-5.1.94-WinBox-Upgrade.rsc" download>دریافت اسکریپت آپدیت درجا WinBox · 5.1.94</a></p>
-<pre dir="ltr"><code><span class="code-command">/import</span> <span class="code-option">file-name</span>=DicodePing-5.1.94-WinBox-Upgrade.rsc <span class="code-option">verbose</span>=yes</code></pre>
+<p>اگر نسخهٔ <code>5.1.9x</code> قبلاً روی میکروتیک نصب داشته‌اید، اسکریپت ارتقای درجا فقط ایمیج کانتینر را به <code>5.1.95</code> ارتقا می‌دهد و پوشهٔ نشست و قوانین شما (<code>dicode-fox-data</code>) را دست‌نخورده حفظ می‌کند:</p>
+<p><a href="DicodePing-5.1.95-WinBox-Upgrade.rsc" download>دریافت اسکریپت آپدیت درجا WinBox · 5.1.95</a></p>
+<pre dir="ltr"><code><span class="code-command">/import</span> <span class="code-option">file-name</span>=DicodePing-5.1.95-WinBox-Upgrade.rsc <span class="code-option">verbose</span>=yes</code></pre>
 
 <h2 id="tune-route">۳. تنظیم خط روت، تیون و ارسال کل ترافیک کلاینت‌ها (<bdi>route / tune</bdi>)</h2>
-<p>در نسخهٔ <code>5.1.94</code> می‌توانید از داخل شل کانتینر (<code>/container/shell 0</code>) بدون ویرایش دستی فایل‌ها، کشور خروجی، حالت پراکسی/شفاف، دورزدن دامنه‌های ایرانی یا IP/CIDRهای دلخواه و فیلتر QUIC را تنظیم کنید و با تغییر <code>generation</code> فوراً اعمال می‌شوند:</p>
+<p>در نسخهٔ <code>5.1.95</code> می‌توانید از داخل شل کانتینر (<code>/container/shell 0</code>) بدون ویرایش دستی فایل‌ها، کشور خروجی، حالت پراکسی/شفاف، دورزدن دامنه‌های ایرانی یا IP/CIDRهای دلخواه و فیلتر QUIC را تنظیم کنید و با تغییر <code>generation</code> فوراً اعمال می‌شوند:</p>
 <pre dir="ltr"><code><span class="code-command">dicode-router</span> tune
 <span class="code-command">dicode-router</span> tune <span class="code-option">--country</span> DE <span class="code-option">--mode</span> both <span class="code-option">--iran-direct</span> on <span class="code-option">--block-quic</span> on <span class="code-option">--warp</span> on
 <span class="code-command">dicode-router</span> route show
@@ -41,16 +41,16 @@
 <span class="code-command">dicode-router</span> route add-proxy grok.com
 <span class="code-command">dicode-router</span> route remove grok.com
 <span class="code-command">dicode-router</span> reload</code></pre>
-<p><strong>اگر می‌خواهید کل ترافیک وب یک دستگاه یا ساب‌نت بدون تنظیم دستی پراکسی روی دستگاه‌ها روت شود (Transparent / Route-All):</strong> در نسخهٔ قبل اگر ترافیک پورت <code>443</code> را مستقیم به پورت <code>10810</code> (SOCKS/HTTP) می‌فرستادید، مرورگرها با خطای <strong>SSL Protocol Error</strong> مواجه می‌شدند! در <code>5.1.94</code> پورت شفاف اختصاصی <code>10812</code> اضافه شده است؛ در MikroTik ترافیک TCP 80/443 دستگاه هدف را به <code>172.30.91.2:10812</code> بفرستید (برای نمونه IP کامپیوتر <code>192.168.88.50</code>):</p>
+<p><strong>اگر می‌خواهید کل ترافیک وب یک دستگاه یا ساب‌نت بدون تنظیم دستی پراکسی روی دستگاه‌ها روت شود (Transparent / Route-All):</strong> در نسخهٔ قبل اگر ترافیک پورت <code>443</code> را مستقیم به پورت <code>10810</code> (SOCKS/HTTP) می‌فرستادید، مرورگرها با خطای <strong>SSL Protocol Error</strong> مواجه می‌شدند! در <code>5.1.95</code> پورت شفاف اختصاصی <code>10812</code> اضافه شده است؛ در MikroTik ترافیک TCP 80/443 دستگاه هدف را به <code>172.30.91.2:10812</code> بفرستید (برای نمونه IP کامپیوتر <code>192.168.88.50</code>):</p>
 <pre dir="ltr"><code><span class="code-command">/ip/firewall/nat/add</span> <span class="code-option">chain</span>=dstnat <span class="code-option">src-address</span>=192.168.88.50 <span class="code-option">dst-address-type</span>=!local <span class="code-option">protocol</span>=tcp <span class="code-option">dst-port</span>=80,443 <span class="code-option">action</span>=dst-nat <span class="code-option">to-addresses</span>=172.30.91.2 <span class="code-option">to-ports</span>=10812 <span class="code-option">comment</span>=dicodeping-510-transparent</code></pre>
 <p>برای استفاده از پراکسی عادی با نام کاربری و رمز روی پورت <code>10810</code>:</p>
 <pre dir="ltr"><code><span class="code-command">curl</span> <span class="code-option">--proxy</span> socks5h://172.30.91.2:10810 <span class="code-option">--proxy-user</span> YOUR_PROXY_USER https://api.ipify.org</code></pre>
 
 <h2 id="ssl-fix">۴. رفع قطعی خطاهای SSL/TLS در کامپیوترها پشت میکروتیک</h2>
 <ul>
-<li><strong>۱) اشتباه‌بودن زمان سیستم روتر (Clock Skew):</strong> در میکروتیک‌های مجازی/CHR ساعت دستگاه پس از ریست یا بدون اینترنت عقب می‌ماند و باعث خطای گواهی SSL در کلاینت و کانتینر می‌شود. اسکریپت <code>5.1.94</code> کلاینت <code>NTP</code> میکروتیک را فعال می‌کند؛ از دستور <code>dicode-router doctor</code> وضعیت ساعت و گواهی TLS را بررسی کنید.</li>
+<li><strong>۱) اشتباه‌بودن زمان سیستم روتر (Clock Skew):</strong> در میکروتیک‌های مجازی/CHR ساعت دستگاه پس از ریست یا بدون اینترنت عقب می‌ماند و باعث خطای گواهی SSL در کلاینت و کانتینر می‌شود. اسکریپت <code>5.1.95</code> کلاینت <code>NTP</code> میکروتیک را فعال می‌کند؛ از دستور <code>dicode-router doctor</code> وضعیت ساعت و گواهی TLS را بررسی کنید.</li>
 <li><strong>۲) هدایت اشتباه ترافیک خام به پورت HTTP/SOCKS (<code>10810</code>):</strong> برای <code>dst-nat</code> همیشه از پورت شفاف <code>10812</code> استفاده کنید نه <code>10810</code>.</li>
-<li><strong>۳) ترافیک QUIC/UDP پورت ۴۴۳ و MTU روی خطوط PPPoE:</strong> با روشن‌بودن <code>--block-quic on</code> (پیش‌فرض در <code>5.1.94</code>) و فعال‌کردن قانون آمادهٔ <code>dicodeping-510-mss</code> در Firewall/Mangle در صورت اینترنت PPPoE، خطاهای قطع وسط هندشیک TLS برطرف می‌شوند.</li>
+<li><strong>۳) ترافیک QUIC/UDP پورت ۴۴۳ و MTU روی خطوط PPPoE:</strong> با روشن‌بودن <code>--block-quic on</code> (پیش‌فرض در <code>5.1.95</code>) و فعال‌کردن قانون آمادهٔ <code>dicodeping-510-mss</code> در Firewall/Mangle در صورت اینترنت PPPoE، خطاهای قطع وسط هندشیک TLS برطرف می‌شوند.</li>
 </ul>
 
 <h2 id="troubleshooting">۵. عیب‌یابی خودکار و بررسی سلامت (<bdi>doctor / status</bdi>)</h2>
@@ -61,7 +61,7 @@
 <details><summary>فایل‌های نصب قبلی · <bdi>5.1.92</bdi>، <bdi>5.1.91</bdi> و <bdi>5.1.9</bdi></summary><p><a href="DicodePing-5.1.92-WinBox.rsc" download>WinBox · 5.1.92</a> · <a href="DicodePing-5.1.91-WinBox.rsc" download>WinBox · 5.1.91</a> · <a href="DicodePing-5.1.9-WinBox.rsc" download>WinBox · 5.1.9</a></p></details>
 
 <h2 id="cisco">۶. روباه در شبکهٔ Cisco / میزبان Linux Docker</h2>
-<pre dir="ltr"><code><span class="code-command">docker</span> load <span class="code-option">--input</span> DicodePing-5.1.94-routeros-x86_64.tar
+<pre dir="ltr"><code><span class="code-command">docker</span> load <span class="code-option">--input</span> DicodePing-5.1.95-routeros-x86_64.tar
 <span class="code-command">docker</span> run -d <span class="code-option">--name</span> dicode-fox <span class="code-option">--restart</span> unless-stopped -p 192.168.88.20:10810:10810/tcp -p 192.168.88.20:10812:10812/tcp -v dicode-fox:/data IMAGE:TAG
 <span class="code-command">docker</span> exec -it dicode-fox dicode-router login
 <span class="code-command">docker</span> exec -it dicode-fox dicode-router tune <span class="code-option">--mode</span> both <span class="code-option">--block-quic</span> on

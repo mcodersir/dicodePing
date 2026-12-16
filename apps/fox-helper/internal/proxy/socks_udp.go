@@ -23,7 +23,7 @@ const (
 	socksCmdUDP = 0x03
 
 	// udpFlowIdle closes a destination without packets for this long.
-	udpFlowIdle = 2 * time.Minute
+	udpFlowIdle = 5 * time.Minute
 	// udpFlowCheck spaces the looks for idle flows.
 	udpFlowCheck = 15 * time.Second
 	// udpMaxFlows bounds one association's destinations; the one unused for
@@ -40,6 +40,11 @@ const (
 	udpRefusedWait = 30 * time.Second
 )
 
+type udpFlowKey struct {
+	peer   netip.AddrPort
+	target string
+}
+
 // udpAssociation is one client's UDP socket here.
 type udpAssociation struct {
 	s      *SOCKSServer
@@ -47,16 +52,14 @@ type udpAssociation struct {
 	sock   *net.UDPConn
 	// conn is the client's TCP connection, whose end ends the association.
 	conn net.Conn
-	// client is the address the packets must come from; the first packet
-	// fixes the port.
+	// client is the IP address the packets must come from.
 	client     netip.Addr
 	clientAddr string
 	clientKey  string
 	inbound    string
 
 	mu     sync.Mutex
-	peer   netip.AddrPort
-	flows  map[string]*udpFlow
+	flows  map[udpFlowKey]*udpFlow
 	closed bool
 }
 
@@ -91,7 +94,7 @@ func (s *SOCKSServer) serveUDPAssociate(client io.Reader, conn net.Conn, clientA
 		clientAddr: clientAddr,
 		clientKey:  clientAffinityKey(conn.RemoteAddr()),
 		inbound:    s.inbound("socks5"),
-		flows:      map[string]*udpFlow{},
+		flows:      map[udpFlowKey]*udpFlow{},
 	}
 	defer a.close()
 	go func() {
@@ -138,16 +141,9 @@ func (a *udpAssociation) readClient() {
 		if !ok {
 			continue
 		}
-		a.mu.Lock()
-		if !a.peer.IsValid() {
-			a.peer = from
+		if f := a.flow(from, target); f != nil {
+			f.send(payload)
 		}
-		sameClient := a.peer == from
-		a.mu.Unlock()
-		if !sameClient {
-			continue
-		}
-		a.flow(target).send(payload)
 	}
 }
 
@@ -157,11 +153,15 @@ func (a *udpAssociation) isClosed() bool {
 	return a.closed
 }
 
-// flow returns target's flow, making room for it when there are too many.
-func (a *udpAssociation) flow(target string) *udpFlow {
+// flow returns (peer, target)'s flow, making room for it when there are too many.
+func (a *udpAssociation) flow(peer netip.AddrPort, target string) *udpFlow {
+	key := udpFlowKey{peer: peer, target: target}
 	a.mu.Lock()
 	defer a.mu.Unlock()
-	if f, ok := a.flows[target]; ok {
+	if a.closed {
+		return nil
+	}
+	if f, ok := a.flows[key]; ok {
 		return f
 	}
 	if len(a.flows) >= udpMaxFlows {
@@ -171,12 +171,12 @@ func (a *udpAssociation) flow(target string) *udpFlow {
 				oldest = f
 			}
 		}
-		delete(a.flows, oldest.target)
+		delete(a.flows, oldest.key)
 		go oldest.close()
 	}
-	f := &udpFlow{a: a, target: target, header: udpReplyHeader(target)}
+	f := &udpFlow{a: a, key: key, target: target, header: udpReplyHeader(target)}
 	f.lastUsed.Store(time.Now().UnixNano())
-	a.flows[target] = f
+	a.flows[key] = f
 	return f
 }
 
@@ -190,9 +190,9 @@ func (a *udpAssociation) closeIdle() {
 			a.mu.Unlock()
 			return
 		}
-		for target, f := range a.flows {
+		for key, f := range a.flows {
 			if time.Since(time.Unix(0, f.lastUsed.Load())) > udpFlowIdle {
-				delete(a.flows, target)
+				delete(a.flows, key)
 				go f.close()
 			}
 		}
@@ -204,7 +204,7 @@ func (a *udpAssociation) close() {
 	a.mu.Lock()
 	a.closed = true
 	flows := a.flows
-	a.flows = map[string]*udpFlow{}
+	a.flows = map[udpFlowKey]*udpFlow{}
 	a.mu.Unlock()
 	for _, f := range flows {
 		f.close()
@@ -212,9 +212,10 @@ func (a *udpAssociation) close() {
 	logx.Debug("SOCKS5 UDP association ended client=%s", a.clientAddr)
 }
 
-// udpFlow is a client's packets to one destination.
+// udpFlow is a client's packets from one peer socket to one destination.
 type udpFlow struct {
 	a      *udpAssociation
+	key    udpFlowKey
 	target string
 	// header starts each reply to the client.
 	header   []byte
@@ -337,10 +338,7 @@ func (f *udpFlow) readTunnel(tunnel UDPTunnel, tracked *trackedConn) {
 		}
 		f.lastUsed.Store(time.Now().UnixNano())
 		tracked.addDown(n)
-		a.mu.Lock()
-		peer := a.peer
-		a.mu.Unlock()
-		if _, err := a.sock.WriteToUDPAddrPort(buf[:len(f.header)+n], peer); err != nil && errors.Is(err, net.ErrClosed) {
+		if _, err := a.sock.WriteToUDPAddrPort(buf[:len(f.header)+n], f.key.peer); err != nil && errors.Is(err, net.ErrClosed) {
 			f.tunnelEnded(tunnel, err)
 			return
 		}
@@ -434,6 +432,9 @@ func udpReplyHeader(target string) []byte {
 		}
 		header = append(header, ip.AsSlice()...)
 	} else {
+		if len(host) > 255 {
+			host = host[:255]
+		}
 		header = append(header, socksAtypDomain, byte(len(host)))
 		header = append(header, host...)
 	}

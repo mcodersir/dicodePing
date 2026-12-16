@@ -126,6 +126,10 @@ class AngApplication : Application() {
 
         // Ensure critical preference defaults are present in MMKV early
         SettingsManager.initApp(this)
+        if (!MmkvManager.decodeSettingsBool("dicode-auto-test-disabled-5195", false)) {
+            MmkvManager.encodeSettings(AppConfig.PREF_DICODE_AUTO_TEST, false)
+            MmkvManager.encodeSettings("dicode-auto-test-disabled-5195", true)
+        }
 
         // PattNG: the Aether cores of this process listen on the port of the settings.
         AetherCoreManager.listenPortSource = SettingsManager::getAetherListenPort

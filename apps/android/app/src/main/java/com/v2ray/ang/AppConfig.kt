@@ -173,7 +173,7 @@ object AppConfig {
     const val APP_URL = "$GITHUB_URL/mcodersir/dicodePing"
     const val APP_API_URL = "https://api.github.com/repos/mcodersir/dicodePing/releases"
     const val APP_ISSUES_URL = "$APP_URL/issues"
-    const val AETHER_URL = "$GITHUB_URL/CluvexStudio/aether"
+    const val AETHER_URL = "$GITHUB_URL/patterniha/Aether"
     const val APP_WIKI_MODE = "$APP_URL/wiki/Mode"
     const val APP_PRIVACY_POLICY = "$GITHUB_RAW_URL/mcodersir/dicodePing/main/PRIVACY.md"
     const val APP_PROMOTION_URL = ""

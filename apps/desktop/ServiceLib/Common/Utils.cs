@@ -1442,6 +1442,9 @@ public class Utils
     [SupportedOSPlatformGuard("windows")]
     public static bool IsWindows() => OperatingSystem.IsWindows();
 
+    [SupportedOSPlatformGuard("windows")]
+    public static bool IsLegacyWindows() => OperatingSystem.IsWindows() && !OperatingSystem.IsWindowsVersionAtLeast(10);
+
     [SupportedOSPlatformGuard("linux")]
     public static bool IsLinux() => OperatingSystem.IsLinux();
 

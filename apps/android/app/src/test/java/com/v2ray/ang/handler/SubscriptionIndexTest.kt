@@ -754,7 +754,51 @@ class SubscriptionIndexTest {
         assertEquals(100L, JsonUtil.fromJson(affiliationValues.getValue("p1"), ServerAffiliationInfo::class.java)?.testDelayMillis)
     }
 
+    private fun importReplacing(subscriptionId: String): Pair<Int, Int> {
+        whenever(profiles.encode(any<String>(), any<String>())).thenAnswer {
+            profileValues[it.getArgument(0)] = it.getArgument(1)
+            true
+        }
+        return mockStatic(Log::class.java).use {
+            mockStatic(android.text.TextUtils::class.java).use {
+                AngConfigManager.importBatchConfig(STANDALONE_LINK, subscriptionId, append = false)
+            }
+        }
+    }
+
+    @Test
+    fun anImportForNoSubscriptionKeepsTheProfilesOfTheDefaultGroupAndTheSelectedOne() {
+        val group = "SUB_SERVERS_${com.v2ray.ang.AppConfig.DEFAULT_SUBSCRIPTION_ID}"
+        mainValues[group] = """["p1","p2"]"""
+        mainValues["SELECTED_SERVER"] = "p2"
+        stored("p1", "")
+        stored("p2", "")
+
+        assertEquals(1 to 0, importReplacing(""))
+
+        val imported = profileValues.keys.single { it !in setOf("p1", "p2") }
+        assertEquals("""["$imported","p1","p2"]""", mainValues[group])
+        assertEquals("p2", mainValues["SELECTED_SERVER"])
+        verify(profiles, never()).removeValuesForKeys(any())
+    }
+
+    @Test
+    fun anUpdateOfASubscriptionStillReplacesItsProfiles() {
+        mainValues["SUB_SERVERS_a"] = """["p1","p2"]"""
+        mainValues["SELECTED_SERVER"] = "p2"
+        stored("p1", "a")
+        stored("p2", "a")
+
+        assertEquals(1 to 0, importReplacing("a"))
+
+        val imported = profileValues.keys.single { it !in setOf("p1", "p2") }
+        assertEquals("""["$imported"]""", mainValues["SUB_SERVERS_a"])
+        assertEquals(imported, mainValues["SELECTED_SERVER"])
+        verify(profiles).removeValuesForKeys(arrayOf("p1", "p2"))
+    }
+
     companion object {
+        private const val STANDALONE_LINK = "vless://12345678-1234-1234-1234-1234567890ab@vless.example.com:443?type=tcp&encryption=none#Imported"
         /**
          * A handle as a subclass mock: MMKV's lock, unlock and removeValuesForKeys, which the profile index lock and the
          * removal of payloads call, are native methods, which the default inline mock maker cannot stand in for.

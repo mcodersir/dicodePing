@@ -181,7 +181,7 @@ fun SettingsScreen(
 
     var aetherAuto by rememberMmkvBool(AppConfig.PREF_DICODE_AETHER_AUTO, false)
     var aetherBest by rememberMmkvBool(AppConfig.PREF_DICODE_AETHER_BEST, false)
-    var defaultAutoTest by rememberMmkvBool(AppConfig.PREF_DICODE_AUTO_TEST, true)
+    var defaultAutoTest by rememberMmkvBool(AppConfig.PREF_DICODE_AUTO_TEST, false)
     val moduleScope = rememberCoroutineScope()
     var moduleSnapshot by remember { mutableStateOf<ModulePreferenceRecord?>(null) }
     var moduleSaving by remember { mutableStateOf(false) }

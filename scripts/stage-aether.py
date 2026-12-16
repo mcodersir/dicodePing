@@ -59,7 +59,7 @@ for platform, suffix in platforms.items():
     with tempfile.TemporaryDirectory() as folder:
         folder = pathlib.Path(folder)
         archive = folder / asset
-        urllib.request.urlretrieve("https://github.com/CluvexStudio/Aether/releases/download/" + pins["aether"] + "/" + asset, archive)
+        urllib.request.urlretrieve("https://github.com/patterniha/Aether/releases/download/" + pins["aether"] + "/" + asset, archive)
         if hashlib.sha256(archive.read_bytes()).hexdigest() != pins["assets"][asset]: raise RuntimeError("Aether checksum mismatch: " + asset)
         extracted = folder / "unpacked"
         if suffix.endswith(".zip"):

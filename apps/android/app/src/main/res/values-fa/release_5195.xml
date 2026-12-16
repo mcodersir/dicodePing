@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="whats_new_5195_feature_cores_iran_routing">ارتقای هسته‌های ارتباطی و قوانین مسیریابی ایران همراه با مسیریابی هوشمند ایران</string>
+    <string name="whats_new_5195_feature_fox_udp_calls">پشتیبانی از تونل UDP روی HTTP/2 و رلهٔ WARP در روباه برای تماس‌های صوتی و تصویری</string>
+    <string name="whats_new_5195_feature_async_diagnostics">ثبت ناهمگام و بدون هنگی لاگ‌ها همراه با نگهداری تاریخچه و افزودن همهٔ آن‌ها به فایل ZIP گزارش خطا</string>
+    <string name="whats_new_5195_fix_no_startup_autotest">غیرفعال‌شدن تست خودکار پیش‌فرض برای جلوگیری از اجرای ناخواسته در پس‌زمینه</string>
+    <string name="whats_new_5195_fix_fox_entry_reload">رفع خطای بازبارگذاری روباه و قطعی هنگام جابه‌جایی بین اینترنت همراه و وای‌فای</string>
+    <string name="whats_new_5195_fix_single_import_keep_default">رفع پاک‌شدن پروفایل‌های گروه پیش‌فرض هنگام افزودن تکی یا QR و حفظ فایل دارایی‌ها تا تغییر آدرس</string>
+</resources>

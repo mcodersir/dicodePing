@@ -38,6 +38,17 @@ if args.release_build:
             'url': f'https://github.com/SagerNet/sing-box/releases/download/v{version}/{name}',
             'sha256': digest,
         }}
+        if args.rid == 'win-x64':
+            legacy_name = f'sing-box-{version}-windows-amd64-legacy-windows-7.zip'
+            legacy_asset = next(a for a in release['assets'] if a['name'] == legacy_name)
+            legacy_digest = (legacy_asset.get('digest') or '').removeprefix('sha256:')
+            if len(legacy_digest) != 64 or any(char not in '0123456789abcdef' for char in legacy_digest):
+                raise RuntimeError(f'Missing release SHA-256 for {legacy_name}')
+            pins['assets']['win-x64-legacy'] = {
+                'name': legacy_name,
+                'url': f'https://github.com/SagerNet/sing-box/releases/download/v{version}/{legacy_name}',
+                'sha256': legacy_digest,
+            }
 selected_abis = set(args.abis) if args.abis else {'arm64-v8a', 'armeabi-v7a', 'x86_64', 'x86'}
 platforms = [a for a in ('arm64-v8a', 'armeabi-v7a', 'x86_64', 'x86') if a in selected_abis] if args.android else [args.rid]
 if args.android:
@@ -93,3 +104,22 @@ for rid in platforms:
         # Keep license attribution with every native binary distribution.
         shutil.copy2(ROOT / 'licenses/LICENSE-sing-box', target.parent / 'LICENSE-sing-box.txt')
         print('Verified and staged', asset['name'])
+if not args.android and args.rid == 'win-x64' and 'win-x64-legacy' in pins['assets']:
+    legacy_asset = pins['assets']['win-x64-legacy']
+    with tempfile.TemporaryDirectory() as directory:
+        work = pathlib.Path(directory)
+        archive = work / legacy_asset['name']
+        urllib.request.urlretrieve(legacy_asset['url'], archive)
+        if hashlib.sha256(archive.read_bytes()).hexdigest() != legacy_asset['sha256']:
+            raise RuntimeError('sing-box legacy checksum mismatch: ' + legacy_asset['name'])
+        extracted = work / 'unpacked'
+        with zipfile.ZipFile(archive) as bundle: bundle.extractall(extracted)
+        source = next(extracted.rglob('sing-box.exe'), None)
+        if source is None: raise RuntimeError('sing-box legacy executable missing')
+        legacy_target = args.output / 'legacy' / 'sing-box.exe'
+        legacy_target.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(source, legacy_target); legacy_target.chmod(0o755)
+        result = subprocess.run([str(legacy_target.resolve()), 'version'], capture_output=True, text=True, check=True, timeout=20)
+        if pins['version'] not in result.stdout: raise RuntimeError('sing-box legacy version mismatch')
+        shutil.copy2(ROOT / 'licenses/LICENSE-sing-box', legacy_target.parent / 'LICENSE-sing-box.txt')
+        print('Verified and staged', legacy_asset['name'])

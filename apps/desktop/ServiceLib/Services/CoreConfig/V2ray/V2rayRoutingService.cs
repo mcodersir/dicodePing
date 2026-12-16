@@ -8,6 +8,7 @@ public partial class CoreConfigV2rayService
         {
             var manager = DesktopModuleManager.Instance;
             var modules = manager.QualifiedRules(context, out var filterExceptions);
+            var isManagedFox = DesktopModuleManager.IsManagedFox(context.Node);
             if (context.IsTunEnabled)
             {
                 var tunRules = JsonUtils.Deserialize<List<RulesItem4Ray>>(EmbedUtils.GetEmbedText(Global.V2raySampleTunRules));
@@ -33,18 +34,22 @@ public partial class CoreConfigV2rayService
                         outboundTag = Global.DirectTag,
                     });
                 }
-                // Browsers aggressively prefer QUIC (UDP 443). Forwarding UDP through
-                // the tunnel is unreliable on many networks and a broken QUIC session
-                // surfaces as ERR_QUIC_PROTOCOL_ERROR in the browser. Block it so
-                // clients fall back to TCP/TLS, which the tunnel carries reliably.
-                _managedUdp443Rule = new RulesItem4Ray
+                if (!isManagedFox)
                 {
-                    type = "field",
-                    port = "443",
-                    network = "udp",
-                    outboundTag = Global.BlockTag,
-                };
-                _coreConfig.routing.rules.Add(_managedUdp443Rule);
+                    // Browsers aggressively prefer QUIC (UDP 443). Forwarding UDP through
+                    // standard proxy tunnels is unreliable on many networks and a broken QUIC session
+                    // surfaces as ERR_QUIC_PROTOCOL_ERROR in the browser. Block it so
+                    // clients fall back to TCP/TLS, while keeping Fox UDP (voice/video/QUIC) intact
+                    // unless the user explicitly enables Block UDP 443.
+                    _managedUdp443Rule = new RulesItem4Ray
+                    {
+                        type = "field",
+                        port = "443",
+                        network = "udp",
+                        outboundTag = Global.BlockTag,
+                    };
+                    _coreConfig.routing.rules.Add(_managedUdp443Rule);
+                }
                 // "socks" is included for setups that feed TUN traffic in via tun2socks
                 _coreConfig.routing.rules.Add(new()
                 {
@@ -79,7 +84,6 @@ public partial class CoreConfigV2rayService
                     _coreConfig.routing.rules);
 
                 var routing = context.RoutingItem;
-                var isManagedFox = DesktopModuleManager.IsManagedFox(context.Node);
                 var hasOnlyDomainFilter = _config.RoutingBasicItem.DomainFilterMode == "only"
                     && (_config.RoutingBasicItem.DomainFilterList?
                         .Select(NormalizeDomainFilterEntry)
@@ -135,9 +139,45 @@ public partial class CoreConfigV2rayService
                     }, _coreConfig.routing.rules);
                 if (manager.CanApplyExtraManagedRouting(context))
                 {
+                    var insertAt = 0;
+                    while (insertAt < _coreConfig.routing.rules.Count &&
+                        (_coreConfig.routing.rules[insertAt].outboundTag == Global.DnsOutboundTag ||
+                         (_coreConfig.routing.rules[insertAt].inboundTag?.Contains("tun") == true &&
+                          _coreConfig.routing.rules[insertAt].outboundTag is Global.DirectTag or Global.BlockTag)))
+                    {
+                        insertAt++;
+                    }
+
+                    void InsertManagedRule(RulesItem4Ray rule)
+                    {
+                        _coreConfig.routing.rules.Insert(insertAt, rule);
+                        insertAt++;
+                    }
+
+                    if (!_coreConfig.routing.rules.Any(rule =>
+                        rule.outboundTag == Global.BlockTag && rule.network == "udp" && rule.port == "1900"))
+                    {
+                        InsertManagedRule(new RulesItem4Ray
+                        {
+                            type = "field",
+                            network = "udp",
+                            port = "1900",
+                            outboundTag = Global.BlockTag,
+                        });
+                    }
+                    if (!_coreConfig.routing.rules.Any(rule =>
+                        rule.outboundTag == Global.BlockTag && rule.ip?.Contains("224.0.0.0/3") == true))
+                    {
+                        InsertManagedRule(new RulesItem4Ray
+                        {
+                            type = "field",
+                            ip = ["224.0.0.0/3", "239.255.255.250", "ff00::/8"],
+                            outboundTag = Global.BlockTag,
+                        });
+                    }
                     if (_config.GuiItem.AllowLocalNetworkAccess)
                     {
-                        _coreConfig.routing.rules.Insert(0, new RulesItem4Ray
+                        InsertManagedRule(new RulesItem4Ray
                         {
                             type = "field",
                             ip = ManagedConnectionAdBlock.LocalPrivateCidrs(),
@@ -146,7 +186,7 @@ public partial class CoreConfigV2rayService
                     }
                     if (_config.GuiItem.BlockThreatDomains)
                     {
-                        _coreConfig.routing.rules.Insert(0, new RulesItem4Ray
+                        InsertManagedRule(new RulesItem4Ray
                         {
                             type = "field",
                             domain = ManagedConnectionAdBlock.XrayThreatDomains(),
@@ -155,12 +195,23 @@ public partial class CoreConfigV2rayService
                     }
                     if (_config.GuiItem.EnableIranSmartRouting && !isManagedFox)
                     {
-                        _coreConfig.routing.rules.Insert(0, new RulesItem4Ray
+                        var hasGeosite = File.Exists(Utils.GetBinPath("geosite.dat"));
+                        var hasGeoip = File.Exists(Utils.GetBinPath("geoip.dat"));
+                        InsertManagedRule(new RulesItem4Ray
                         {
                             type = "field",
-                            domain = ["domain:ir"],
+                            domain = ManagedConnectionAdBlock.XrayIranDomains(includeGeosite: hasGeosite),
                             outboundTag = Global.DirectTag,
                         });
+                        if (hasGeoip)
+                        {
+                            InsertManagedRule(new RulesItem4Ray
+                            {
+                                type = "field",
+                                ip = ["geoip:ir"],
+                                outboundTag = Global.DirectTag,
+                            });
+                        }
                     }
                     if (_config.GuiItem.ProtectIpv6Leak && !_coreConfig.routing.rules.Any(rule =>
                         rule.outboundTag == Global.BlockTag && rule.ip?.Contains("::/0") == true))
@@ -169,27 +220,6 @@ public partial class CoreConfigV2rayService
                         {
                             type = "field",
                             ip = ["::/0"],
-                            outboundTag = Global.BlockTag,
-                        });
-                    }
-                    if (!_coreConfig.routing.rules.Any(rule =>
-                        rule.outboundTag == Global.BlockTag && rule.ip?.Contains("224.0.0.0/3") == true))
-                    {
-                        _coreConfig.routing.rules.Insert(0, new RulesItem4Ray
-                        {
-                            type = "field",
-                            ip = ["224.0.0.0/3", "239.255.255.250", "ff00::/8"],
-                            outboundTag = Global.BlockTag,
-                        });
-                    }
-                    if (!_coreConfig.routing.rules.Any(rule =>
-                        rule.outboundTag == Global.BlockTag && rule.network == "udp" && rule.port == "1900"))
-                    {
-                        _coreConfig.routing.rules.Insert(0, new RulesItem4Ray
-                        {
-                            type = "field",
-                            network = "udp",
-                            port = "1900",
                             outboundTag = Global.BlockTag,
                         });
                     }

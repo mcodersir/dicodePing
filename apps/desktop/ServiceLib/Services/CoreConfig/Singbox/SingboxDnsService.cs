@@ -277,6 +277,45 @@ public partial class CoreConfigSingboxService
             });
         }
 
+        var directDnsList = _coreConfig.dns.servers
+            .Where(s => s.tag?.StartsWith(Global.SingboxDirectDNSTagPrefix) == true).ToList();
+        var remoteDnsList = _coreConfig.dns.servers
+            .Where(s => s.tag?.StartsWith(Global.SingboxRemoteDNSTagPrefix) == true).ToList();
+        var isManagedFox = DesktopModuleManager.IsManagedFox(context.Node);
+
+        if (DesktopModuleManager.Instance.CanApplyExtraManagedRouting(context)
+            && _config.GuiItem.EnableIranSmartRouting
+            && !isManagedFox
+            && directDnsList.Count > 0)
+        {
+            var iranDnsRule = new Rule4Sbox
+            {
+                domain_suffix = ManagedConnectionAdBlock.SingboxIranDomainSuffixes(),
+            };
+            if (directDnsList.Count == 1)
+            {
+                iranDnsRule.server = directDnsList[0].tag;
+                _coreConfig.dns.rules.Add(iranDnsRule);
+            }
+            else
+            {
+                foreach (var directDns in directDnsList)
+                {
+                    var evalRule = JsonUtils.DeepCopy(iranDnsRule);
+                    evalRule.action = "evaluate";
+                    evalRule.tag = $"{directDns.tag}-managed-iran-dns";
+                    evalRule.server = directDns.tag;
+                    _coreConfig.dns.rules.Add(evalRule);
+                    _coreConfig.dns.rules.Add(new Rule4Sbox
+                    {
+                        match_response = evalRule.tag,
+                        race = simpleDnsItem.ParallelQuery == true ? true : null,
+                        action = "respond",
+                    });
+                }
+            }
+        }
+
         if (simpleDnsItem.FakeIP == true && simpleDnsItem.GlobalFakeIp != false)
         {
             var fakeipFilterRule =
@@ -306,11 +345,6 @@ public partial class CoreConfigSingboxService
         {
             return;
         }
-
-        var directDnsList = _coreConfig.dns.servers
-            .Where(s => s.tag?.StartsWith(Global.SingboxDirectDNSTagPrefix) == true).ToList();
-        var remoteDnsList = _coreConfig.dns.servers
-            .Where(s => s.tag?.StartsWith(Global.SingboxRemoteDNSTagPrefix) == true).ToList();
 
         var rules = JsonUtils.Deserialize<List<RulesItem>>(routing.RuleSet) ?? [];
         var expectedIPCidr = new HashSet<string>();
@@ -344,7 +378,6 @@ public partial class CoreConfigSingboxService
             }
         }
 
-        var isManagedFox = DesktopModuleManager.IsManagedFox(context.Node);
         foreach (var item in rules)
         {
             if (!item.Enabled || item.Domain is null || item.Domain.Count == 0)

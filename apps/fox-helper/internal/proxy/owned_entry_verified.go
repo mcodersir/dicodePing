@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"dicodeping/fox/internal/guardian"
+	"dicodeping/fox/internal/resolver"
 )
 
 var errOwnedPassLifetime = errors.New("Fox entry requires a currently valid Mozilla pass")
@@ -25,8 +26,9 @@ type ownedHealthTarget struct {
 // ownedVerifiedFoxEntry never renews its pass through an unowned route.
 // Keeping this separate also means existing Fox is unchanged while disabled.
 type ownedVerifiedFoxEntry struct {
-	session *h2ProxySession
-	cancel  context.CancelFunc
+	session  *ownedH2Session
+	exchange ExchangeFunc
+	cancel   context.CancelFunc
 }
 
 func (x *ownedVerifiedFoxEntry) OpenTunnel(authority string) (net.Conn, error) {
@@ -37,6 +39,27 @@ func (x *ownedVerifiedFoxEntry) OpenTunnel(authority string) (net.Conn, error) {
 	return x.session.OpenTunnel(authority)
 }
 
+func (x *ownedVerifiedFoxEntry) OpenUDP(authority, _ string) (UDPTunnel, error) {
+	host, port, err := net.SplitHostPort(authority)
+	if err != nil {
+		return nil, err
+	}
+	if host == "" {
+		return nil, ErrUDPPort
+	}
+	if port == DNSPort && x.exchange != nil {
+		return newDNSUDPTunnel(x.exchange), nil
+	}
+	if !UDPPortAllowed(port) {
+		return nil, ErrUDPPort
+	}
+	return x.session.OpenUDP(host, port)
+}
+
+func (x *ownedVerifiedFoxEntry) IsAlive() bool {
+	return x.session != nil && x.session.IsAlive()
+}
+
 func (x *ownedVerifiedFoxEntry) Close() error {
 	x.cancel()
 	return x.session.Close()
@@ -44,7 +67,7 @@ func (x *ownedVerifiedFoxEntry) Close() error {
 
 // openVerifiedOwnedFox checks the same Mozilla pass, upstream TLS, and
 // authenticated Fox CONNECT with real tunneled HTTPS before handing ownership
-// to the caller. The provider cannot self-assert readiness. No UDP, direct
+// to the caller. The provider cannot self-assert readiness. No direct
 // dial, system proxy, or renewal is reachable from this session.
 func openVerifiedOwnedFox(life, setup context.Context, target *url.URL,
 	pass *guardian.ProxyPassInfo, timeout time.Duration, dial ownedEntryDial) (*ownedVerifiedFoxEntry, error) {
@@ -65,7 +88,7 @@ func openOwnedFoxWithProbe(life, setup context.Context, target *url.URL,
 		return nil, errOwnedPassLifetime
 	}
 	generation, cancel := context.WithDeadline(life, pass.ExpiresAt())
-	s, err := dialOwnedEntryH2WithSetup(generation, setup, target, pass.RawToken, timeout, dial)
+	s, err := dialOwnedEntryUnifiedH2WithSetup(generation, setup, target, pass.RawToken, timeout, dial)
 	if err != nil {
 		cancel()
 		return nil, err
@@ -73,6 +96,9 @@ func openOwnedFoxWithProbe(life, setup context.Context, target *url.URL,
 	checked, stop := context.WithTimeout(setup, timeout)
 	defer stop()
 	entry := &ownedVerifiedFoxEntry{session: s, cancel: cancel}
+	entry.exchange = resolver.NewThrough(func(_ context.Context, _, authority string) (net.Conn, error) {
+		return entry.OpenTunnel(authority)
+	}).Exchange
 	if err = verify(checked, entry); err != nil {
 		_ = entry.Close()
 		return nil, err

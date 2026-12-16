@@ -177,7 +177,7 @@ class Release5192SuiteTest {
         val warpPsiphon = FoxTelecomTransport.optionsForPreset(FoxTelecomTransport.EntryPreset.WARP_PSIPHON, caps)
         assertEquals(AetherPsiphon.REVERSE, warpPsiphon.psiphon)
 
-        assertEquals("5.1.94", WHATS_NEW_VERSION)
+        assertEquals("5.1.95", WHATS_NEW_VERSION)
         assertEquals(R.string.whats_new_section_features, whatsNewSections[0].titleRes)
         assertEquals(R.string.whats_new_section_fixes, whatsNewSections[1].titleRes)
     }

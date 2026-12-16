@@ -148,6 +148,7 @@ public sealed class AppManager
             StatisticsManager.Instance.Close();
 
             Logging.SaveLog("AppExitAsync End");
+            Logging.Flush();
         }
         catch { }
         finally
@@ -691,6 +692,13 @@ public sealed class AppManager
 
     public static ECoreType ResolveProfileCore(ProfileItem? profile, ECoreType preferred)
     {
+        // On Windows 7 SP1 / 8 / 8.1, Go 1.27+ Xray cannot load OS APIs; prefer the legacy-windows-7 sing-box binary when staged.
+        if (Utils.IsLegacyWindows())
+        {
+            var singboxInfo = CoreInfoManager.Instance.GetCoreInfo(ECoreType.sing_box);
+            if (singboxInfo is not null && !string.IsNullOrEmpty(CoreInfoManager.Instance.GetCoreExecFile(singboxInfo, out _)))
+                return ECoreType.sing_box;
+        }
         // Fox always keeps its original Xray bridge. An explicit core on a
         // regular profile is still respected, including raw/custom profiles.
         if (FoxProfiles.Read(profile) is not null) return ECoreType.Xray;

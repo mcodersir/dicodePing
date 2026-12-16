@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="whats_new_5195_feature_cores_iran_routing">Обновлены ядра подключения и правила маршрутизации Ирана с умным выбором маршрута</string>
+    <string name="whats_new_5195_feature_fox_udp_calls">Добавлена поддержка UDP через HTTP/2 и WARP UDP-реле в Fox для голосовых и видеозвонков</string>
+    <string name="whats_new_5195_feature_async_diagnostics">Асинхронная запись логов без зависаний с сохранением истории в ZIP-архиве диагностики</string>
+    <string name="whats_new_5195_fix_no_startup_autotest">Автоматическое тестирование отключено по умолчанию для исключения лишних фоновых проверок</string>
+    <string name="whats_new_5195_fix_fox_entry_reload">Исправлены сбои перезапуска входа Fox (FOX_ENTRY_UNKNOWN / RELOAD_FAILED) при смене сети</string>
+    <string name="whats_new_5195_fix_single_import_keep_default">Импорт одного профиля или QR больше не очищает группу по умолчанию; файлы правил сохраняются до смены URL</string>
+</resources>

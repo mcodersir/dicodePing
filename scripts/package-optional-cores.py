@@ -35,7 +35,7 @@ dist = pathlib.Path("dist")
 prefix = f"DicodePing-{args.version}-{args.platform}"
 is_mac = args.platform.startswith("macos")
 is_windows = args.platform.startswith("windows")
-primary = args.version in ("5.1.3", "5.1.4", "5.1.5", "5.1.9", "5.1.91", "5.1.92", "5.1.93", "5.1.94")
+primary = args.version in ("5.1.3", "5.1.4", "5.1.5", "5.1.9", "5.1.91", "5.1.92", "5.1.93", "5.1.94", "5.1.95")
 if args.platform == "windows-x86":
     CORE_FOLDERS = X86_CORE_FOLDERS
 elif args.version >= "5.1.9":
@@ -43,7 +43,7 @@ elif args.version >= "5.1.9":
 else:
     CORE_FOLDERS = LEGACY_CORE_FOLDERS
 if primary != (args.stage_primary is not None):
-    parser.error("Only 5.1.3, 5.1.4, 5.1.5, 5.1.9, 5.1.91, 5.1.92, 5.1.93, and 5.1.94 use and require --stage-primary")
+    parser.error("Only 5.1.3, 5.1.4, 5.1.5, 5.1.9, 5.1.91, 5.1.92, 5.1.93, 5.1.94, and 5.1.95 use and require --stage-primary")
 if args.owned_warp_sha256 and args.version != "5.1.3":
     parser.error("Owned WARP approval applies only to the 5.1.3 primary stage")
 full = args.root if primary or not is_mac else dist / "app-bundle"

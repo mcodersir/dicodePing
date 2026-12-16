@@ -296,7 +296,7 @@ public static class FoxProfiles
         ["log"] = new JsonObject { ["loglevel"] = "warning" },
         ["inbounds"] = new JsonArray(new JsonObject { ["tag"] = "socks", ["listen"] = "127.0.0.1", ["port"] = privatePort, ["protocol"] = "socks", ["settings"] = new JsonObject { ["auth"] = "noauth", ["udp"] = true } }),
         ["outbounds"] = new JsonArray(new JsonObject { ["tag"] = "proxy", ["protocol"] = "socks", ["settings"] = new JsonObject { ["servers"] = new JsonArray(new JsonObject { ["address"] = "127.0.0.1", ["port"] = helperPort }) } }, new JsonObject { ["tag"] = "block", ["protocol"] = "blackhole" }),
-        ["routing"] = new JsonObject { ["rules"] = new JsonArray(new JsonObject { ["type"] = "field", ["network"] = "udp", ["port"] = "443", ["outboundTag"] = "block" }) }
+        ["routing"] = new JsonObject { ["rules"] = new JsonArray() }
     }.ToJsonString();
     public static async Task UpdateQuotaAsync(FoxAccount account)
     {

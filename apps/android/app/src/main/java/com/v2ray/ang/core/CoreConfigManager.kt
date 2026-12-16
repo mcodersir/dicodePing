@@ -285,9 +285,6 @@ object CoreConfigManager {
 
         if (fox != null) {
             FoxBridgePolicy.apply(json)
-            json.getAsJsonObject("routing").getAsJsonArray("rules").add(JsonObject().apply {
-                addProperty("type", "field"); addProperty("network", "udp"); addProperty("port", "443"); addProperty("outboundTag", "block")
-            })
             val inbound = json.getAsJsonArray("inbounds")[0].asJsonObject
             if (!forTest && MmkvManager.decodeSettingsBool(AppConfig.PREF_PROXY_SHARING)) inbound.addProperty("listen", "0.0.0.0")
             val user = SettingsManager.getSocksUsername(); val password = SettingsManager.getSocksPassword()

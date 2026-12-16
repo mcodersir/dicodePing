@@ -96,7 +96,10 @@ class UserAssetUrlActivity : BaseComponentActivity() {
 
         var assetItem = MmkvManager.decodeAsset(editAssetId)
         var assetId = editAssetId
-        if (assetItem != null) {
+        if (assetItem == null) {
+            assetId = Utils.getUuid()
+            assetItem = AssetUrlItem()
+        } else if (assetItem.remarks != remarks || assetItem.url != url) {
             val file = extDir.resolve(assetItem.remarks)
             if (file.exists()) {
                 try {
@@ -105,9 +108,6 @@ class UserAssetUrlActivity : BaseComponentActivity() {
                     LogUtil.e(AppConfig.TAG, "Failed to delete asset file: ${file.path}", e)
                 }
             }
-        } else {
-            assetId = Utils.getUuid()
-            assetItem = AssetUrlItem()
         }
 
         assetItem.remarks = remarks

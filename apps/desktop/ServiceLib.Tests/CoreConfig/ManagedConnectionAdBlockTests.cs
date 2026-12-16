@@ -407,4 +407,112 @@ public class ManagedConnectionAdBlockTests
             File.Delete(output);
         }
     }
+
+    [Theory]
+    [InlineData(ECoreType.Xray, false)]
+    [InlineData(ECoreType.Xray, true)]
+    [InlineData(ECoreType.sing_box, false)]
+    [InlineData(ECoreType.sing_box, true)]
+    public void IranSmartRouting_EmitsDirectRoutingAndDirectDnsBeforeCatchAllRules(ECoreType core, bool enableTun)
+    {
+        var config = CoreConfigTestFactory.CreateConfig(core);
+        config.TunModeItem.EnableTun = enableTun;
+        config.GuiItem.EnableIranSmartRouting = true;
+        var node = CoreConfigTestFactory.CreateVmessNode(core);
+        CoreConfigTestFactory.BindAppManagerConfig(config);
+        var context = CoreConfigTestFactory.CreateContext(config, node, core) with
+        {
+            RoutingItem = new RoutingItem
+            {
+                Id = "catchall-proxy",
+                Enabled = true,
+                RuleSet = JsonUtils.Serialize(new List<RulesItem>
+                {
+                    new()
+                    {
+                        Id = "proxy-all-ip",
+                        Enabled = true,
+                        OutboundTag = Global.ProxyTag,
+                        Ip = ["0.0.0.0/0"],
+                    },
+                }),
+            },
+        };
+
+        var result = core == ECoreType.Xray
+            ? new CoreConfigV2rayService(context).GenerateClientConfigContent()
+            : new CoreConfigSingboxService(context).GenerateClientConfigContent();
+        Assert.True(result.Success, result.Msg);
+        var root = JsonNode.Parse((string)result.Data!)!;
+        var rules = root[core == ECoreType.Xray ? "routing" : "route"]!["rules"]!.AsArray();
+
+        if (core == ECoreType.Xray)
+        {
+            var iranRuleIndex = rules
+                .Select((r, idx) => (r, idx))
+                .First(x => x.r?["outboundTag"]?.GetValue<string>() == Global.DirectTag &&
+                            x.r?["domain"]?.AsArray().Any(d => d?.GetValue<string>() == "domain:ir") == true)
+                .idx;
+            var catchAllIndex = rules
+                .Select((r, idx) => (r, idx))
+                .First(x => x.r?["outboundTag"]?.GetValue<string>() == Global.ProxyTag &&
+                            x.r?["ip"]?.AsArray().Any(ip => ip?.GetValue<string>() == "0.0.0.0/0") == true)
+                .idx;
+            Assert.True(iranRuleIndex < catchAllIndex, $"Expected Iran rule ({iranRuleIndex}) before catch-all ({catchAllIndex})");
+
+            var dnsServers = root["dns"]!["servers"]!.AsArray();
+            Assert.Contains(dnsServers, s =>
+                s?["tag"]?.GetValue<string>()?.StartsWith(Global.DirectDnsTag, StringComparison.Ordinal) == true &&
+                s["domains"]?.AsArray().Any(d => d?.GetValue<string>() == "domain:ir") == true);
+        }
+        else
+        {
+            var iranRuleIndex = rules
+                .Select((r, idx) => (r, idx))
+                .First(x => x.r?["outbound"]?.GetValue<string>() == Global.DirectTag &&
+                            x.r?["domain_suffix"]?.AsArray().Any(d => d?.GetValue<string>() == ".ir") == true)
+                .idx;
+            var catchAllIndex = rules
+                .Select((r, idx) => (r, idx))
+                .First(x => x.r?["outbound"]?.GetValue<string>() == Global.ProxyTag &&
+                            x.r?["ip_cidr"]?.AsArray().Any(ip => ip?.GetValue<string>() == "0.0.0.0/0") == true)
+                .idx;
+            Assert.True(iranRuleIndex < catchAllIndex, $"Expected Iran rule ({iranRuleIndex}) before catch-all ({catchAllIndex})");
+
+            var dnsRules = root["dns"]!["rules"]!.AsArray();
+            Assert.Contains(dnsRules, r =>
+                r?["domain_suffix"]?.AsArray().Any(d => d?.GetValue<string>() == ".ir") == true &&
+                (r["server"]?.GetValue<string>()?.StartsWith("direct", StringComparison.OrdinalIgnoreCase) == true ||
+                 r["tag"]?.GetValue<string>()?.Contains("direct", StringComparison.OrdinalIgnoreCase) == true));
+        }
+    }
+
+    [Fact]
+    public async Task Clash_IranSmartRouting_PrependsDirectRulesWhenNonFox()
+    {
+        var config = CoreConfigTestFactory.CreateConfig(ECoreType.mihomo);
+        config.GuiItem.EnableIranSmartRouting = true;
+        CoreConfigTestFactory.BindAppManagerConfig(config);
+
+        var tempYaml = Path.GetTempFileName();
+        var outYaml = Path.GetTempFileName();
+        try
+        {
+            await File.WriteAllTextAsync(tempYaml, "proxies:\n  - name: p1\n    type: socks5\n    server: 1.2.3.4\n    port: 1080\nproxy-groups:\n  - name: PROXY\n    type: select\n    proxies:\n      - p1\nrules:\n  - MATCH,PROXY\n", TestContext.Current.CancellationToken);
+            var node = CoreConfigTestFactory.CreateVmessNode(ECoreType.mihomo);
+            node.ConfigType = EConfigType.Custom;
+            node.Address = tempYaml;
+
+            var res = await new CoreConfigClashService(config, false).GenerateClientCustomConfig(node, outYaml);
+            Assert.True(res.Success, res.Msg);
+            var generated = await File.ReadAllTextAsync(outYaml, TestContext.Current.CancellationToken);
+            Assert.Contains("DOMAIN-SUFFIX,ir,direct", generated);
+            Assert.Contains("DOMAIN-SUFFIX,digikala.com,direct", generated);
+        }
+        finally
+        {
+            File.Delete(tempYaml);
+            File.Delete(outYaml);
+        }
+    }
 }

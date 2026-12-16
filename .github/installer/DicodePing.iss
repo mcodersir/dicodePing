@@ -27,7 +27,7 @@ PrivilegesRequired=admin
 #if MyTargetArch == "x86"
 MinVersion=6.1sp1
 #else
-MinVersion=10.0
+MinVersion=6.1sp1
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 #endif
@@ -65,7 +65,7 @@ var
   ResultCode: Integer;
   Bootstrapper: String;
 begin
-  if (CurStep = ssPostInstall) and (not HasWebView2Runtime()) then
+  if (CurStep = ssPostInstall) and ((GetWindowsVersion shr 24) >= 10) and (not HasWebView2Runtime()) then
   begin
     Bootstrapper := ExpandConstant('{tmp}\MicrosoftEdgeWebview2Setup.exe');
     if not FileExists(Bootstrapper) then

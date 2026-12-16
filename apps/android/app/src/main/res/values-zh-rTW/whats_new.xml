@@ -1,7 +1,7 @@
 <?xml version='1.0' encoding="utf-8"?>
 <resources>
     <string name="whats_new_title">%1$s 更新內容</string>
-    <string name="whats_new_intro">5.1.94 版本為 Fox 登入與帳戶請求新增自動 WARP 備援，並修復路由與安全問題：</string>
+    <string name="whats_new_intro">5.1.95 版本升級連線核心與伊朗規則，新增 Fox 通話 UDP、非同步日誌診斷並修復多項穩定性問題：</string>
     <string name="whats_new_section_features">新增功能</string>
     <string name="whats_new_section_fixes">問題修復</string>
     <string name="whats_new_feature_font_scale">在外觀設定中新增即時字體大小調整，無需重新啟動即可生效</string>

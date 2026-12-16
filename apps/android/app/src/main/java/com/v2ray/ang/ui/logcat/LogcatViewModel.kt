@@ -57,6 +57,7 @@ class LogcatViewModel(application: Application) : BaseViewModel(application) {
     }
 
     fun allLogs(): String = logsetsAll.joinToString("\n")
+    fun allLogLines(): List<String> = logsetsAll.toList()
 
     fun copyLogcat() {
         val all = filteredLogs.value.joinToString("\n")

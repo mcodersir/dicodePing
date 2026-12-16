@@ -699,7 +699,7 @@ public class Global
         { ECoreType.shadowquic, "spongebob888/shadowquic" },
         { ECoreType.mieru, "enfein/mieru" },
         { ECoreType.usque, "Diniboy1123/usque" },
-        { ECoreType.aether, "CluvexStudio/Aether" },
+        { ECoreType.aether, "patterniha/Aether" },
         { ECoreType.v2rayN, "mcodersir/dicodePing" },
     };
 

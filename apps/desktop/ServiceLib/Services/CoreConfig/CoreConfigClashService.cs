@@ -282,7 +282,8 @@ public class CoreConfigClashService(Config config, bool isTunEnabled)
         }
         if (gui.EnableIranSmartRouting && !DesktopModuleManager.IsManagedFox(node))
         {
-            rules.Add($"DOMAIN-SUFFIX,ir,{Global.DirectTag}");
+            foreach (var suffix in ManagedConnectionAdBlock.ClashIranDomainSuffixes())
+                rules.Add($"DOMAIN-SUFFIX,{suffix},{Global.DirectTag}");
         }
         if (gui.ProtectIpv6Leak)
         {

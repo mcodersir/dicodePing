@@ -1,7 +1,7 @@
 <?xml version='1.0' encoding="utf-8"?>
 <resources xmlns:ns0="http://schemas.android.com/tools" ns0:locale="en">
     <string name="whats_new_title">What\'s New in %1$s</string>
-    <string name="whats_new_intro">5.1.94 adds Fox Auto-WARP on Mokhaberat/Irancell, Desktop System GPS support, and security &amp; routing fixes:</string>
+    <string name="whats_new_intro">5.1.95 upgrades connection cores &amp; Iran routing rules, adds Fox UDP call support, async logging, and stability fixes:</string>
     <string name="whats_new_section_features">New Features</string>
     <string name="whats_new_section_fixes">Bug Fixes</string>
     <string name="whats_new_feature_font_scale">Added live Font Size scaling in Appearance settings without restarting the app</string>

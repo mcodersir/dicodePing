@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="whats_new_5195_feature_cores_iran_routing">Updated connection cores (Xray, Aether, hev-socks5-tunnel) and Iran geo-rules with Smart Iran Routing</string>
+    <string name="whats_new_5195_feature_fox_udp_calls">Added UDP-over-HTTP/2 and WARP UDP relay in Fox for Telegram and Discord voice/video calls</string>
+    <string name="whats_new_5195_feature_async_diagnostics">Switched logging to an async non-blocking queue with rotated history included in diagnostic ZIPs</string>
+    <string name="whats_new_5195_fix_no_startup_autotest">Disabled automatic testing by default so unexpected background runs no longer start automatically</string>
+    <string name="whats_new_5195_fix_fox_entry_reload">Fixed Fox entry reload failures (FOX_ENTRY_UNKNOWN / RELOAD_FAILED) across cellular and Wi-Fi switches</string>
+    <string name="whats_new_5195_fix_single_import_keep_default">Fixed single/QR profile imports clearing default-group configs and preserved asset files until the URL changes</string>
+</resources>

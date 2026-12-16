@@ -35,21 +35,35 @@ func (s *OwnedAppChannel) Close() error {
 type AutomaticFoxConnection struct {
 	Route  string
 	opener tunnelOpener
+	routed *RoutedOpener
 	closer io.Closer
 	direct *Controller
 }
 
-func (a *AutomaticFoxConnection) Close() error                  { return a.closer.Close() }
+func (a *AutomaticFoxConnection) Close() error {
+	if a.routed != nil {
+		a.routed.Close()
+	}
+	return a.closer.Close()
+}
 func (a *AutomaticFoxConnection) DirectController() *Controller { return a.direct }
 func (a *AutomaticFoxConnection) OwnedEntryAlive() bool {
 	if owned, ok := a.opener.(*ownedVerifiedFoxEntry); ok {
-		return owned.session.IsAlive()
+		return owned.IsAlive()
 	}
 	return true
 }
 
 func (a *AutomaticFoxConnection) Server() *SOCKSServer {
-	return NewSOCKSServer(a.opener, 15*time.Second, 5*time.Minute, 512)
+	upstream := a.opener
+	if a.routed != nil {
+		upstream = a.routed
+	}
+	server := NewSOCKSServer(upstream, 15*time.Second, 5*time.Minute, 512)
+	if a.direct != nil {
+		server.Transport = a.direct.Transport
+	}
+	return server
 }
 
 // ConnectAutomaticFox is the explicit opted-in path. An ordinary stock Fox
@@ -130,7 +144,11 @@ func ConnectAutomaticFox(life, setup context.Context, cfg ControllerConfig, sele
 		_ = conn.Close()
 		return nil, errEntryNotReady
 	}
-	return &AutomaticFoxConnection{Route: string(route), opener: opener, closer: conn, direct: stagedDirect}, nil
+	var routed *RoutedOpener
+	if stagedDirect != nil && opener == stagedDirect {
+		routed = NewRoutedOpener(opener)
+	}
+	return &AutomaticFoxConnection{Route: string(route), opener: opener, routed: routed, closer: conn, direct: stagedDirect}, nil
 }
 
 func canTryOwnedCarrier(e error) bool {

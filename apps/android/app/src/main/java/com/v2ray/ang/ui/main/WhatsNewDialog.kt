@@ -21,7 +21,7 @@ import com.v2ray.ang.handler.MmkvManager
 import com.v2ray.ang.ui.compose.GlassAlertDialog
 import com.v2ray.ang.ui.compose.ToastType
 
-internal const val WHATS_NEW_VERSION = "5.1.94"
+internal const val WHATS_NEW_VERSION = "5.1.95"
 
 internal data class WhatsNewSection(val titleRes: Int, val items: List<Int>)
 
@@ -29,18 +29,17 @@ internal val whatsNewSections = listOf(
     WhatsNewSection(
         titleRes = R.string.whats_new_section_features,
         items = listOf(
-            R.string.whats_new_5194_feature_fox_auto_warp,
-            R.string.whats_new_5193_feature_bare_warp_presets,
-            R.string.whats_new_5193_feature_sni_chips,
+            R.string.whats_new_5195_feature_cores_iran_routing,
+            R.string.whats_new_5195_feature_fox_udp_calls,
+            R.string.whats_new_5195_feature_async_diagnostics,
         ),
     ),
     WhatsNewSection(
         titleRes = R.string.whats_new_section_fixes,
         items = listOf(
-            R.string.whats_new_5194_fix_mozilla_signin_tunnel,
-            R.string.whats_new_5194_fix_pending_intent_security,
-            R.string.whats_new_5193_fix_warp_android16,
-            R.string.whats_new_5193_fix_cellular_dropoff,
+            R.string.whats_new_5195_fix_no_startup_autotest,
+            R.string.whats_new_5195_fix_fox_entry_reload,
+            R.string.whats_new_5195_fix_single_import_keep_default,
         ),
     ),
 )

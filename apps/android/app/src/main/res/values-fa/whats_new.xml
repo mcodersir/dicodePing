@@ -1,7 +1,7 @@
 <?xml version='1.0' encoding="utf-8"?>
 <resources>
     <string name="whats_new_title">تازه‌های نسخهٔ %1$s</string>
-    <string name="whats_new_intro">نسخهٔ ۵.۱.۹۴ اتصال خودکار WARP روباه در مخابرات و ایرانسل، بهبود GPS و رفع اشکال‌های امنیتی را ارائه می‌دهد:</string>
+    <string name="whats_new_intro">نسخهٔ ۵.۱.۹۵ هسته‌ها و قوانین ایران را ارتقا داده و پشتیبانی تماس صوتی/تصویری روباه، لاگ‌گیری بدون هنگ و رفع باگ‌ها را ارائه می‌دهد:</string>
     <string name="whats_new_section_features">قابلیت‌های جدید</string>
     <string name="whats_new_section_fixes">رفع باگ‌ها</string>
     <string name="whats_new_feature_font_scale">افزودن تنظیم اندازهٔ فونت زنده در بخش ظاهر بدون نیاز به راه‌اندازی مجدد برنامه</string>

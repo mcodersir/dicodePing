@@ -111,6 +111,13 @@ public static class ConfigHandler
             IcmpRouting = Global.TunIcmpRoutingPolicies.First(),
             EnableLegacyProtect = false,
         };
+        // On Windows 7 SP1 / 8 / 8.1, default to System Proxy mode so traffic works immediately without Win10 Wintun dependencies.
+        if (Utils.IsLegacyWindows() && !config.GuiItem.LegacyWindowsModeApplied)
+        {
+            config.TunModeItem.UseSystemProxyMode = true;
+            config.TunModeItem.EnableTun = false;
+            config.GuiItem.LegacyWindowsModeApplied = true;
+        }
         // Default to TUN mode while honoring explicit user selection of System Proxy mode.
         if (config.TunModeItem.UseSystemProxyMode)
         {
@@ -130,6 +137,11 @@ public static class ConfigHandler
         {
             config.GuiItem.AutoCheckConnectedRoute = true;
             config.GuiItem.RouteCheckDefault515Applied = true;
+        }
+        if (!config.GuiItem.AutoTestDefaultDisabled5195)
+        {
+            config.GuiItem.AutoTestDefaultSubscription = false;
+            config.GuiItem.AutoTestDefaultDisabled5195 = true;
         }
         config.GuiItem.EnableStatistics = true;
         config.GuiItem.DisplayRealTimeSpeed = true;

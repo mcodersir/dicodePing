@@ -732,7 +732,7 @@ public partial class MainWindow : WindowBase<MainWindowViewModel>
             if ((await AppManager.Instance.ProfileItems(primary!.Id) ?? []).Count == 0)
                 NoticeManager.Instance.SendMessageAndEnqueue(ResUI.DicodePrimaryEmpty);
             ViewModel.IsPreparationRefreshing = false;
-            _config.SubIndexId = primary!.Id;
+            if (string.IsNullOrEmpty(_config.SubIndexId)) _config.SubIndexId = primary!.Id;
             await ViewModel.ProfilesViewModel.RefreshSubscriptions();
             await ViewModel.ProfilesViewModel.RefreshServersBiz();
             var profiles = (await AppManager.Instance.ProfileItems(primary.Id) ?? []).Take(90).ToList();
@@ -747,9 +747,8 @@ public partial class MainWindow : WindowBase<MainWindowViewModel>
                 best = batch.Where(x => delays.GetValueOrDefault(x.IndexId) > 0).OrderBy(x => delays[x.IndexId]).FirstOrDefault();
                 if (best is not null || cts.IsCancellationRequested) break;
             }
+            // Never auto-connect to a default checker profile on startup; let the user start connections explicitly.
             await ViewModel.ProfilesViewModel.RefreshServersBiz();
-            if (best is not null && !CoreManager.Instance.IsRunning && ViewModel.ProfilesViewModel.IsConnectionRequestCurrent(requestVersion))
-                await ViewModel.ConnectPoolProfileAsync(best.IndexId, CancellationToken.None, requestVersion);
             await ViewModel.StatusBarViewModel.RefreshServersBiz();
         }
         catch (OperationCanceledException) { await ViewModel.ProfilesViewModel.StopDiagnosticsAsync(); }

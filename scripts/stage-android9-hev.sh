@@ -7,8 +7,8 @@ output=${3:?output directory is required}
 api=${4:-28}
 case "$api" in 24|28) ;; *) echo "Unsupported legacy HEV API: $api" >&2; exit 2;; esac
 head_rev=$(git -C "$upstream" rev-parse HEAD)
-test "$head_rev" = 79e2b783a692e8926a2060bfa4e1dafcf11cbfba -o "$head_rev" = a9833ac19c63eecad94b9bac9ae2d95451f802e4
-test "$(git -C "$upstream/hev-socks5-tunnel" rev-parse HEAD)" = 75dbc1e9ace6c70d3d1b94df7c283efe1de7effc
+test "$head_rev" = 79e2b783a692e8926a2060bfa4e1dafcf11cbfba -o "$head_rev" = a9833ac19c63eecad94b9bac9ae2d95451f802e4 -o "$head_rev" = 96fece8d0383116edf6425c8fd300f4575c3a3d6
+test "$(git -C "$upstream/hev-socks5-tunnel" rev-parse HEAD)" = 75dbc1e9ace6c70d3d1b94df7c283efe1de7effc -o "$(git -C "$upstream/hev-socks5-tunnel" rev-parse HEAD)" = 74a76b9eca60f34b72f333f8664d353a0c9adf20
 test "$(grep -c 'APP_PLATFORM=android-29' "$upstream/compile-hevtun.sh")" = 2
 test "$(grep -c '^ABIS="armeabi-v7a arm64-v8a x86 x86_64"$' "$upstream/compile-hevtun.sh")" = 1
 script=$(mktemp "$upstream/dicode-api${api}-XXXXXX.sh")

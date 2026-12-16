@@ -536,7 +536,7 @@ public class UpdateService(Config config, Func<bool, string, Task> updateFunc)
 
         foreach (var item in items)
         {
-            if (item.StartsWith(prefix))
+            if (!string.IsNullOrEmpty(item) && item.StartsWith(prefix, StringComparison.Ordinal))
             {
                 output.Add(item.Substring(prefix.Length));
             }
@@ -586,25 +586,9 @@ public class UpdateService(Config config, Func<bool, string, Task> updateFunc)
 
     internal static string? ResolveSafeSrsTargetPath(string type, string srsName)
     {
-        if (string.IsNullOrWhiteSpace(type) || string.IsNullOrWhiteSpace(srsName))
-            return null;
-
-        if (srsName.Contains('/') || srsName.Contains('\\') || srsName.Contains("..", StringComparison.Ordinal) ||
-            type.Contains('/') || type.Contains('\\') || type.Contains("..", StringComparison.Ordinal))
-        {
-            return null;
-        }
-
-        var fileName = $"{type}-{srsName}.srs";
-        if (fileName.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0)
-            return null;
-
-        var rootDir = Path.GetFullPath(Utils.GetBinPath("srss"))
-            .TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
-        var rootPrefix = rootDir + Path.DirectorySeparatorChar;
-        var targetPath = Path.GetFullPath(Path.Combine(rootDir, fileName));
-        var comparison = Utils.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
-        return targetPath.StartsWith(rootPrefix, comparison) ? targetPath : null;
+        return SrsFileHelper.TryGetManagedSrsPath(Utils.GetBinPath("srss"), type, srsName, out var targetPath)
+            ? targetPath
+            : null;
     }
 
     private async Task UpdateSrsFile(string type, string srsName)

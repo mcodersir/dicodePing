@@ -62,7 +62,7 @@ object LogUtil {
 
     private fun log(priority: Int, tag: String, message: String, throwable: Throwable? = null) {
         if (!isEnabled(priority)) return
-        if (priority >= Log.INFO) DiagnosticArchive.append("$priority $tag $message" + (throwable?.let { "\n" + it.stackTraceToString() } ?: ""))
+        DiagnosticArchive.append("$priority $tag $message" + (throwable?.let { "\n" + it.stackTraceToString() } ?: ""))
 
         when {
             throwable == null -> Log.println(priority, tag, message)

@@ -254,6 +254,23 @@ public partial class CoreConfigV2rayService
             }
         }
 
+        if (DesktopModuleManager.Instance.CanApplyExtraManagedRouting(context)
+            && _config.GuiItem.EnableIranSmartRouting
+            && !isManagedFox)
+        {
+            foreach (var iranDomain in ManagedConnectionAdBlock.XrayIranDomains(includeGeosite: false))
+            {
+                if (classifiedDomains.Add(iranDomain))
+                {
+                    directDomainList.Add(iranDomain);
+                }
+            }
+            if (File.Exists(Utils.GetBinPath("geosite.dat")) && classifiedDomains.Add("geosite:category-ir"))
+            {
+                directGeositeList.Add("geosite:category-ir");
+            }
+        }
+
         dnsItem.servers ??= [];
 
         var directDnsTagIndex = 1;

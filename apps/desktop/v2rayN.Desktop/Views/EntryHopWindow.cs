@@ -407,14 +407,33 @@ public sealed class EntryHopWindow : Window
 
         bool Save()
         {
-            if (!int.TryParse(port.Text, out var parsed) || parsed is < 1024 or > 65535) { status.Text = ResUI.DicodeEntryPortBusy; return false; }
+            var selectedKind = kinds[Math.Max(0, kind.SelectedIndex)];
+            int parsed;
+            var rawPort = port.Text?.Trim();
+            if (string.IsNullOrWhiteSpace(rawPort) || rawPort == "0")
+            {
+                if (selectedKind == "external") { status.Text = ResUI.DicodeEntryPortBusy; return false; }
+                parsed = EntryHopService.ResolveAvailablePort(new EntryHopItem { Kind = selectedKind, Port = 61080 });
+                port.Text = parsed.ToString();
+            }
+            else if (!int.TryParse(rawPort, out parsed) || parsed is < 1024 or > 65535)
+            {
+                if (selectedKind == "external") { status.Text = ResUI.DicodeEntryPortBusy; return false; }
+                parsed = EntryHopService.ResolveAvailablePort(new EntryHopItem { Kind = selectedKind, Port = 61080 });
+                port.Text = parsed.ToString();
+            }
+            else if (selectedKind != "external")
+            {
+                parsed = EntryHopService.ResolveAvailablePort(new EntryHopItem { Kind = selectedKind, Port = parsed }, preserveActive: true);
+                port.Text = parsed.ToString();
+            }
             var selectedRole = chainRoles[Math.Max(0, chainRole.SelectedIndex)];
             var profileId = selectedRole != "standalone" && scope.SelectedIndex == 0 ? main.ProfilesViewModel.SelectedProfile?.IndexId : "";
             var subscriptionId = selectedRole != "standalone" && scope.SelectedIndex == 1 ? main.ProfilesViewModel.SelectedSub?.Id : "";
             if (selectedRole != "standalone" && ((scope.SelectedIndex == 0 && profileId.IsNullOrEmpty()) || (scope.SelectedIndex == 1 && subscriptionId.IsNullOrEmpty())))
             { status.Text = ResUI.PleaseSelectServer; return false; }
             item.Enabled = enabled.IsChecked == true;
-            item.Kind = kinds[Math.Max(0, kind.SelectedIndex)];
+            item.Kind = selectedKind;
             item.ChainRole = selectedRole;
             item.ProfileId = profileId ?? "";
             item.SubscriptionId = subscriptionId ?? "";

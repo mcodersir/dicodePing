@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="whats_new_5195_feature_cores_iran_routing">تحديث أنوية الاتصال وقواعد إيران مع التوجيه الذكي لمواقع إيران</string>
+    <string name="whats_new_5195_feature_fox_udp_calls">دعم UDP عبر HTTP/2 وترحيل WARP في Fox لتحسين المكالمات الصوتية والمرئية</string>
+    <string name="whats_new_5195_feature_async_diagnostics">تسجيل غير متزامن دون تجميد مع حفظ السجلات القديمة داخل ملف التشخيص ZIP</string>
+    <string name="whats_new_5195_fix_no_startup_autotest">تعطيل الاختبار التلقائي افتراضياً لمنع التشغيل غير المرغوب عند البدء</string>
+    <string name="whats_new_5195_fix_fox_entry_reload">إصلاح أخطاء إعادة تحميل مدخل Fox أثناء التبديل بين بيانات الجوال وWi-Fi</string>
+    <string name="whats_new_5195_fix_single_import_keep_default">منع مسح ملفات المجموعة الافتراضية عند الاستيراد الفردي أو عبر QR وحفظ الملفات حتى تغيير الرابط</string>
+</resources>

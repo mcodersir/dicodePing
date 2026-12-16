@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="whats_new_5195_feature_cores_iran_routing">更新連線核心與伊朗規則檔案，並最佳化智慧伊朗分流</string>
+    <string name="whats_new_5195_feature_fox_udp_calls">為 Fox 新增基於 HTTP/2 的 UDP 與 WARP UDP 中繼，改善語音與視訊通話體驗</string>
+    <string name="whats_new_5195_feature_async_diagnostics">改為非同步無阻塞日誌寫入，保留輪替歷史並完整打包進診斷 ZIP</string>
+    <string name="whats_new_5195_fix_no_startup_autotest">預設關閉啟動自動測速，避免開啟後意外自動連線</string>
+    <string name="whats_new_5195_fix_fox_entry_reload">修復切換行動網路與 Wi-Fi 時 Fox 入口重載失敗問題</string>
+    <string name="whats_new_5195_fix_single_import_keep_default">修復單一或掃碼匯入清空預設分組設定的問題，並在網址未變時保留已下載資源</string>
+</resources>

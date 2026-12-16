@@ -260,7 +260,11 @@ public class CoreManager
                                      && mainContext.ExitUpstreamPort > 0;
         if (!startEntryHopAfterCore)
         {
-            await EntryHopService.EnsureReadyAsync(mainContext);
+            await EntryHopService.EnsureReadyAsync(mainContext, onPortRebound: (oldPort, newPort) =>
+            {
+                if (oldPort != newPort)
+                    FoxRuntimeBridge.RebindFile(fileName, oldPort, newPort);
+            });
             await Task.Delay(250);
         }
         fence?.CheckAfterRetiringPrimary();
@@ -300,7 +304,11 @@ public class CoreManager
         if (_foxProcess is { HasExited: true }) { await CoreStopExclusive(); throw new FoxException("helper", "Firefox proxy stopped during startup"); }
         if (startEntryHopAfterCore)
         {
-            await EntryHopService.EnsureReadyAsync(mainContext);
+            await EntryHopService.EnsureReadyAsync(mainContext, onPortRebound: (oldPort, newPort) =>
+            {
+                if (oldPort != newPort)
+                    FoxRuntimeBridge.RebindFile(fileName, oldPort, newPort);
+            });
             await Task.Delay(250);
             fence?.CheckAfterRetiringPrimary();
         }

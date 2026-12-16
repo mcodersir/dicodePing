@@ -52,7 +52,7 @@ const (
 	// udpH2MaxQueued bounds what waits to be written, in bytes: more would
 	// only delay the packets behind it (a call's, or QUIC's own congestion
 	// control), so packets beyond it are dropped.
-	udpH2MaxQueued = 256 << 10
+	udpH2MaxQueued = 1 << 20
 	// udpH2ReadQueue is how many received packets of a stream wait for the
 	// client; more are dropped.
 	udpH2ReadQueue = 256
@@ -115,6 +115,7 @@ type udpH2Conn struct {
 	connUnacked uint32
 
 	mu             sync.Mutex
+	winCond        *sync.Cond
 	err            error
 	streams        map[uint32]*udpH2Stream
 	pendingOpens   int
@@ -128,10 +129,11 @@ type udpH2Conn struct {
 	connectAllowed bool
 }
 
-// udpH2Packet is a capsule waiting for writeLoop.
+// udpH2Packet is a capsule or stream payload waiting for writeLoop.
 type udpH2Packet struct {
-	stream  *udpH2Stream
-	capsule []byte
+	stream    *udpH2Stream
+	capsule   []byte
+	endStream bool
 }
 
 // dialUDPH2 connects to the proxy and waits for its SETTINGS, which must
@@ -163,6 +165,10 @@ func dialUDPH2(proxyURL *url.URL, timeout time.Duration) (*udpH2Conn, error) {
 
 // newUDPH2Conn runs HTTP/2 on conn; authority names the proxy in requests.
 func newUDPH2Conn(ctx context.Context, conn net.Conn, authority string) (*udpH2Conn, error) {
+	return newUDPH2ConnWithOptions(ctx, conn, authority, true, -1)
+}
+
+func newUDPH2ConnWithOptions(ctx context.Context, conn net.Conn, authority string, requireConnectProtocol bool, idleClose time.Duration) (*udpH2Conn, error) {
 	bw := bufio.NewWriterSize(conn, 64<<10)
 	c := &udpH2Conn{
 		conn:         conn,
@@ -180,6 +186,7 @@ func newUDPH2Conn(ctx context.Context, conn net.Conn, authority string) (*udpH2C
 		maxFrameSize: 16384,
 		maxStreams:   udpH2DefaultStreams,
 	}
+	c.winCond = sync.NewCond(&c.mu)
 	c.henc = hpack.NewEncoder(&c.hbuf)
 	c.fr.ReadMetaHeaders = hpack.NewDecoder(4096, nil)
 	c.fr.MaxHeaderListSize = 64 << 10
@@ -220,7 +227,7 @@ func newUDPH2Conn(ctx context.Context, conn net.Conn, authority string) (*udpH2C
 	if err := c.applySettings(settings); err != nil {
 		return nil, err
 	}
-	if !c.connectAllowed {
+	if requireConnectProtocol && !c.connectAllowed {
 		return nil, errUDPNoConnectProtocol
 	}
 	if err := c.fr.WriteSettingsAck(); err != nil {
@@ -231,8 +238,11 @@ func newUDPH2Conn(ctx context.Context, conn net.Conn, authority string) (*udpH2C
 	}
 	_ = conn.SetDeadline(time.Time{})
 	udpH2TimingMu.RLock()
-	pingEvery, deadAfter, idleClose := udpH2PingEvery, udpH2DeadAfter, udpH2IdleClose
+	pingEvery, deadAfter, defaultIdleClose := udpH2PingEvery, udpH2DeadAfter, udpH2IdleClose
 	udpH2TimingMu.RUnlock()
+	if idleClose < 0 {
+		idleClose = defaultIdleClose
+	}
 	go c.readLoop()
 	go c.writeLoop()
 	go c.keepAlive(pingEvery, deadAfter, idleClose)
@@ -257,6 +267,7 @@ func (c *udpH2Conn) applySettings(f *http2.SettingsFrame) error {
 			for _, stream := range c.streams {
 				stream.sendWindow += delta
 			}
+			c.winCond.Broadcast()
 		case http2.SettingHeaderTableSize:
 			size := s.Val
 			// The encoder is writeLoop's, which runs once this returns.
@@ -289,6 +300,7 @@ func (c *udpH2Conn) fail(err error) {
 			streams = append(streams, s)
 		}
 		c.streams = map[uint32]*udpH2Stream{}
+		c.winCond.Broadcast()
 		c.mu.Unlock()
 		close(c.done)
 		_ = c.conn.Close()
@@ -336,7 +348,7 @@ func (c *udpH2Conn) keepAlive(pingEvery, deadAfter, idleClose time.Duration) {
 		quiet := time.Since(c.idleSince)
 		draining := c.draining
 		c.mu.Unlock()
-		if idle && (draining || quiet > idleClose) {
+		if idle && (draining || (idleClose > 0 && quiet > idleClose)) {
 			logx.Debug("upstream UDP connection unused; closing it proxy=%s", c.authority)
 			c.fail(errUDPConnClosed)
 			return
@@ -391,14 +403,29 @@ func (c *udpH2Conn) writeCapsule(p udpH2Packet) error {
 	c.mu.Lock()
 	c.queued -= len(p.capsule)
 	maxFrame := int(c.maxFrameSize)
+	stopped := p.stream.stopped.Load() || p.stream.isDone()
+	if stopped {
+		// Refund reserved flow-control window for bytes that were never sent.
+		c.sendWindow += int64(len(p.capsule))
+		p.stream.sendWindow += int64(len(p.capsule))
+	}
+	c.winCond.Broadcast()
 	c.mu.Unlock()
-	if p.stream.stopped.Load() || p.stream.isDone() {
+	if stopped {
 		return nil
 	}
 	id := p.stream.id.Load()
-	for capsule := p.capsule; len(capsule) > 0; {
+	capsule := p.capsule
+	if len(capsule) == 0 {
+		if p.endStream {
+			return c.fr.WriteData(id, true, nil)
+		}
+		return nil
+	}
+	for len(capsule) > 0 {
 		n := min(len(capsule), maxFrame)
-		if err := c.fr.WriteData(id, false, capsule[:n]); err != nil {
+		last := p.endStream && n == len(capsule)
+		if err := c.fr.WriteData(id, last, capsule[:n]); err != nil {
 			return err
 		}
 		capsule = capsule[n:]
@@ -419,11 +446,15 @@ func (c *udpH2Conn) writeHeaders(s *udpH2Stream, token, host, port string) error
 		_ = c.henc.WriteField(hpack.HeaderField{Name: name, Value: value, Sensitive: sensitive})
 	}
 	enc(":method", http.MethodConnect, false)
-	enc(":protocol", "connect-udp", false)
-	enc(":scheme", "https", false)
-	enc(":authority", c.authority, false)
-	enc(":path", connectUDPPath(host, port), false)
-	enc("capsule-protocol", "?1", false)
+	if s.tcp {
+		enc(":authority", host, false)
+	} else {
+		enc(":protocol", "connect-udp", false)
+		enc(":scheme", "https", false)
+		enc(":authority", c.authority, false)
+		enc(":path", connectUDPPath(host, port), false)
+		enc("capsule-protocol", "?1", false)
+	}
 	enc("proxy-authorization", "Bearer "+token, true)
 	// As Firefox's CONNECT.
 	enc("user-agent", controlplane.FirefoxUserAgent(), false)
@@ -534,6 +565,10 @@ func (c *udpH2Conn) gotData(f *http2.DataFrame) {
 	if s == nil {
 		return
 	}
+	if s.tcp {
+		s.gotRawData(f.Data(), f.StreamEnded())
+		return
+	}
 	if err := s.gotCapsuleData(f.Data()); err != nil {
 		c.endStream(s, err)
 		return
@@ -560,10 +595,12 @@ func (c *udpH2Conn) gotWindowUpdate(f *http2.WindowUpdateFrame) {
 	defer c.mu.Unlock()
 	if f.StreamID == 0 {
 		c.sendWindow += int64(f.Increment)
+		c.winCond.Broadcast()
 		return
 	}
 	if s := c.streams[f.StreamID]; s != nil {
 		s.sendWindow += int64(f.Increment)
+		c.winCond.Broadcast()
 	}
 }
 
@@ -585,6 +622,19 @@ func (c *udpH2Conn) gotGoAway(f *http2.GoAwayFrame) {
 
 // open asks the proxy for a stream to host:port and waits for the answer.
 func (c *udpH2Conn) open(ctx context.Context, token, host, port string) (*udpH2Stream, error) {
+	return c.openStream(ctx, false, token, host, port)
+}
+
+// openConnect asks the proxy for a TCP CONNECT tunnel to authority and returns it as a net.Conn.
+func (c *udpH2Conn) openConnect(ctx context.Context, token, authority string) (net.Conn, error) {
+	s, err := c.openStream(ctx, true, token, authority, "")
+	if err != nil {
+		return nil, err
+	}
+	return &h2ConnectConn{s: s, authority: authority}, nil
+}
+
+func (c *udpH2Conn) openStream(ctx context.Context, tcp bool, token, host, port string) (*udpH2Stream, error) {
 	c.mu.Lock()
 	if c.err != nil {
 		err := c.err
@@ -595,13 +645,22 @@ func (c *udpH2Conn) open(ctx context.Context, token, host, port string) (*udpH2S
 		c.mu.Unlock()
 		return nil, errUDPConnClosed
 	}
+	if !tcp && !c.connectAllowed {
+		c.mu.Unlock()
+		return nil, errUDPNoConnectProtocol
+	}
 	c.pendingOpens++
 	c.mu.Unlock()
 	s := &udpH2Stream{
 		c:      c,
+		tcp:    tcp,
 		opened: make(chan error, 1),
-		in:     make(chan []byte, udpH2ReadQueue),
 		done:   make(chan struct{}),
+	}
+	if tcp {
+		s.rxCond = sync.NewCond(&s.rxMu)
+	} else {
+		s.in = make(chan []byte, udpH2ReadQueue)
 	}
 	if !c.control(func() error { return c.writeHeaders(s, token, host, port) }) {
 		return nil, errUDPConnClosed
@@ -621,10 +680,10 @@ func (c *udpH2Conn) open(ctx context.Context, token, host, port string) (*udpH2S
 	}
 }
 
-// udpH2Stream is one CONNECT-UDP stream: packets to one destination and its
-// replies.
+// udpH2Stream is one CONNECT-UDP or TCP CONNECT stream.
 type udpH2Stream struct {
-	c *udpH2Conn
+	c   *udpH2Conn
+	tcp bool
 	// id is 0 until writeLoop writes the request.
 	id atomic.Uint32
 	// sendWindow is guarded by c.mu.
@@ -643,6 +702,18 @@ type udpH2Stream struct {
 	err    error
 	// traffic, when set, counts the packets' bytes.
 	traffic func(int)
+
+	// TCP CONNECT stream state (when tcp == true).
+	rxMu          sync.Mutex
+	rxCond        *sync.Cond
+	rxBuf         []byte
+	rxEOF         bool
+	rxUnacked     uint32
+	readDeadline  time.Time
+	readTimer     *time.Timer
+	writeClosed   bool // guarded by c.mu
+	writeDeadline time.Time
+	writeTimer    *time.Timer
 }
 
 func (s *udpH2Stream) isDone() bool {
@@ -663,6 +734,20 @@ func (s *udpH2Stream) finish(err error) {
 		case s.opened <- err:
 		default:
 		}
+		if s.tcp {
+			s.rxMu.Lock()
+			if s.readTimer != nil {
+				s.readTimer.Stop()
+			}
+			s.rxCond.Broadcast()
+			s.rxMu.Unlock()
+		}
+		s.c.mu.Lock()
+		if s.writeTimer != nil {
+			s.writeTimer.Stop()
+		}
+		s.c.winCond.Broadcast()
+		s.c.mu.Unlock()
 	})
 }
 
@@ -675,9 +760,18 @@ func (s *udpH2Stream) gotHeaders(f *http2.MetaHeadersFrame) {
 	}
 	switch {
 	case status >= 200 && status < 300:
+		if s.tcp && f.StreamEnded() {
+			s.rxMu.Lock()
+			s.rxEOF = true
+			s.rxCond.Broadcast()
+			s.rxMu.Unlock()
+		}
 		select {
 		case s.opened <- nil:
 		default:
+		}
+		if s.tcp {
+			return
 		}
 	case status >= 100 && status < 200:
 	default:
@@ -693,6 +787,18 @@ func (s *udpH2Stream) gotHeaders(f *http2.MetaHeadersFrame) {
 	if f.StreamEnded() {
 		s.c.endStream(s, errUDPStreamEnded)
 	}
+}
+
+func (s *udpH2Stream) gotRawData(data []byte, endStream bool) {
+	s.rxMu.Lock()
+	if len(data) > 0 {
+		s.rxBuf = append(s.rxBuf, data...)
+	}
+	if endStream {
+		s.rxEOF = true
+	}
+	s.rxCond.Broadcast()
+	s.rxMu.Unlock()
 }
 
 // gotCapsuleData takes the bytes of a DATA frame: whole DATAGRAM capsules go

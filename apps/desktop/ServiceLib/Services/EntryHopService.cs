@@ -8,6 +8,7 @@ public static class EntryHopService
     private static readonly SemaphoreSlim Gate = new(1, 1);
     private static ProcessService? _process;
     private static string _activeKey = "";
+    private static int _activePort;
     private static bool _stopping;
     private static CancellationTokenSource? _health;
     public static event Func<Task>? Failed;
@@ -53,7 +54,7 @@ public static class EntryHopService
         return list;
     }
 
-    public static async Task EnsureReadyAsync(CoreConfigContext context, CancellationToken token = default)
+    public static async Task EnsureReadyAsync(CoreConfigContext context, CancellationToken token = default, Action<int, int>? onPortRebound = null)
     {
         if (!context.UseEntryHop) return;
         var handshakeViaOverride = context.ExitUpstreamPort is >= 1024 and <= 65535
@@ -61,30 +62,94 @@ public static class EntryHopService
                                    && string.IsNullOrWhiteSpace(context.AppConfig.EntryHopItem.HandshakeVia)
             ? $"socks5://127.0.0.1:{context.ExitUpstreamPort}"
             : null;
-        await EnsureReadyAsync(context.AppConfig, false, token, handshakeViaOverride);
+        var excludePort = context.ExitUpstreamPort is >= 1024 and <= 65535 ? context.ExitUpstreamPort : (int?)null;
+        await EnsureReadyAsync(context.AppConfig, false, token, handshakeViaOverride, excludePort, onPortRebound);
     }
 
-    public static async Task EnsureReadyAsync(Config config, bool rescan = false, CancellationToken token = default, string? handshakeViaOverride = null)
+    public static int ResolveAvailablePort(EntryHopItem item, bool preserveActive = false, int? excludePort = null)
+    {
+        var preferred = item.Port is >= 1024 and <= 65535 ? item.Port : 61080;
+        if (string.Equals(item.Kind, "external", StringComparison.OrdinalIgnoreCase))
+        {
+            item.Port = preferred;
+            return preferred;
+        }
+        if (preserveActive && _process is { HasExited: false } && _activePort is >= 1024 and <= 65535 && _activePort != excludePort && preferred == _activePort)
+        {
+            return _activePort;
+        }
+
+        var listeners = IPGlobalProperties.GetIPGlobalProperties();
+        var busyPorts = listeners.GetActiveTcpListeners().Select(x => x.Port)
+            .Concat(listeners.GetActiveUdpListeners().Select(x => x.Port))
+            .ToHashSet();
+        if (excludePort is >= 1024 and <= 65535)
+            busyPorts.Add(excludePort.Value);
+
+        var candidate = preferred;
+        for (var attempt = 0; attempt < 8; attempt++)
+        {
+            var seed = attempt == 0 && !busyPorts.Contains(candidate) ? candidate : 0;
+            var free = Utils.GetFreePort(seed);
+            if (free is >= 1024 and <= 65535 && !busyPorts.Contains(free))
+            {
+                if (free != item.Port)
+                {
+                    Logging.SaveLog($"Entry hop: auto-selected free local port {free} (preferred {item.Port}).");
+                    item.Port = free;
+                }
+                return free;
+            }
+            busyPorts.Add(free);
+        }
+
+        item.Port = preferred;
+        return preferred;
+    }
+
+    public static async Task EnsureReadyAsync(
+        Config config,
+        bool rescan = false,
+        CancellationToken token = default,
+        string? handshakeViaOverride = null,
+        int? excludePort = null,
+        Action<int, int>? onPortRebound = null)
     {
         await Gate.WaitAsync(token);
         try
         {
             var item = config.EntryHopItem;
-            if (item.Port is < 1024 or > 65535) throw new InvalidOperationException("Invalid local proxy port");
+            if (item.Port is < 1024 or > 65535)
+            {
+                if (string.Equals(item.Kind, "external", StringComparison.OrdinalIgnoreCase))
+                    throw new InvalidOperationException("Invalid local proxy port");
+                item.Port = 61080;
+            }
             var network = NetworkKey();
             var effectiveVia = !string.IsNullOrWhiteSpace(handshakeViaOverride) ? handshakeViaOverride.Trim() : item.HandshakeVia?.Trim() ?? "";
-            var key = $"{item.Kind}:{item.NormalizedChainRole}:{item.Port}:{item.TransportPreference}:{item.ScanMode}:{item.ObfuscationMode}:{item.NoizeProfile}:{effectiveVia}:{item.Nat64Spec}:{item.OpenerMode}:{item.EnableTlsVerify}:{item.PsiphonMode}:{item.MasqueSni}:{item.Ipv6Mode}:{network}";
+            var keyPrefix = $"{item.Kind}:{item.NormalizedChainRole}:";
+            var keySuffix = $":{item.TransportPreference}:{item.ScanMode}:{item.ObfuscationMode}:{item.NoizeProfile}:{effectiveVia}:{item.Nat64Spec}:{item.OpenerMode}:{item.EnableTlsVerify}:{item.PsiphonMode}:{item.MasqueSni}:{item.Ipv6Mode}:{network}";
+            var key = $"{keyPrefix}{item.Port}{keySuffix}";
             if (!rescan && key == _activeKey && _process is { HasExited: false }) return;
             await StopProcessAsync();
             if (item.Kind == "external")
             {
                 await ProbeAsync(item.Port, config.SpeedTestItem.SpeedPingTestUrl, token);
+                _activePort = item.Port;
                 _activeKey = key;
                 return;
             }
-            // Never take over a port belonging to another program, nor count it as our helper.
-            if (IPGlobalProperties.GetIPGlobalProperties().GetActiveTcpListeners().Any(x => x.Port == item.Port))
-                throw new InvalidOperationException(ResUI.DicodeEntryPortBusy);
+            // Never take over a port belonging to another program; automatically switch to a free port instead.
+            var previousPort = item.Port;
+            var resolvedPort = ResolveAvailablePort(item, preserveActive: false, excludePort: excludePort);
+            if (resolvedPort != previousPort)
+            {
+                onPortRebound?.Invoke(previousPort, resolvedPort);
+                var liveItem = AppManager.Instance.Config?.EntryHopItem;
+                if (liveItem is not null && !ReferenceEquals(liveItem, item))
+                    liveItem.Port = resolvedPort;
+            }
+            key = $"{keyPrefix}{item.Port}{keySuffix}";
             var candidates = Candidates(item).ToList();
             if (!rescan && item.ConsecutiveFailures < item.RescanAfterFailures && item.NetworkKey == network && candidates.Remove(item.LastTransport)) candidates.Insert(0, item.LastTransport);
             var successes = new List<(string Transport, string? Sni, long Delay)>();
@@ -139,6 +204,7 @@ public static class EntryHopService
             item.LastTransport = best.Transport;
             item.NetworkKey = network;
             item.ConsecutiveFailures = 0;
+            _activePort = item.Port;
             _activeKey = key;
             await ConfigHandler.SaveConfig(config);
             StartHealthMonitor(config, key);
@@ -565,7 +631,7 @@ public static class EntryHopService
     {
         _health?.Cancel(); _health?.Dispose(); _health = null;
         _stopping = true;
-        try { if (_process is not null) { await _process.StopAsync(); _process.Dispose(); _process = null; } _activeKey = ""; }
+        try { if (_process is not null) { await _process.StopAsync(); _process.Dispose(); _process = null; } _activeKey = ""; _activePort = 0; }
         finally { _stopping = false; }
     }
     public static async Task StopAsync() { await Gate.WaitAsync(); try { await StopProcessAsync(); } finally { Gate.Release(); } }

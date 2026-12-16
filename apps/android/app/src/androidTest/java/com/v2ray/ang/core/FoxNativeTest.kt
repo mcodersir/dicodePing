@@ -221,7 +221,7 @@ class FoxNativeTest {
         val instrumentation = InstrumentationRegistry.getInstrumentation()
         val context = instrumentation.targetContext
         MmkvManager.initialize(context)
-        val auto = MmkvManager.decodeSettingsBool(com.v2ray.ang.AppConfig.PREF_DICODE_AUTO_TEST, true)
+        val auto = MmkvManager.decodeSettingsBool(com.v2ray.ang.AppConfig.PREF_DICODE_AUTO_TEST, false)
         val logLevel = MmkvManager.decodeSettingsString(com.v2ray.ang.AppConfig.PREF_LOGLEVEL)
         val lastFailure = java.util.concurrent.atomic.AtomicReference<String>("")
         val hev = MmkvManager.decodeSettingsBool(com.v2ray.ang.AppConfig.PREF_USE_HEV_TUNNEL, false)

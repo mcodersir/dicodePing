@@ -10,7 +10,7 @@ namespace v2rayN.Desktop.Views;
 
 internal sealed class WhatsNewWindow : Window
 {
-    internal const string CurrentVersion = "5.1.94";
+    internal const string CurrentVersion = "5.1.95";
 
     internal WhatsNewWindow()
     {
@@ -27,27 +27,29 @@ internal sealed class WhatsNewWindow : Window
         var newFeatures = isPersian
             ? new (string Title, string Detail)[]
             {
-                ("اتصال خودکار WARP دسکتاپ برای روباه و Smart Connect", "پشتیبانی خودکار از فال‌بک WARP روی مخابرات و ایرانسل هنگام ورود به حساب موزیلا، اتصال روباه و Smart Connect در تمامی نسخه‌های نصب‌شده و پرتابل."),
-                ("تغییر واقعی GPS سیستم ویندوز و مرورگرها", "افزودن دکمهٔ درخواست دسترسی و اعمال موقعیت پیش‌فرض سیستم ویندوز همراه با هماهنگ‌سازی فایرفاکس، کرومیوم و مرورگر داخلی."),
-                ("پشتیبانی مستقل WARP و توصیف ساده‌تر ماژول‌ها", "افزودن ماژول پشتیبان خودکار WARP و بازنویسی توضیحات ساده و کاربردی در بخش ماژول‌ها."),
+                ("بروزرسانی هسته‌ها، قوانین ایران و مسیریابی هوشمند", "ارتقای هسته‌های ارتباطی (از جمله Xray و Aether)، بروزرسانی قوانین مسیریابی ایران و باز شدن کامل کلیدهای «مسیریابی ایران» و شبکهٔ محلی در بخش ماژول‌ها."),
+                ("پشتیبانی UDP در روباه برای تماس‌های صوتی و تصویری", "افزودن تونل UDP روی HTTP/2 و بهبود رلهٔ WARP در روباه برای عملکرد روان‌تر تماس‌های تلگرام و دیسکورد."),
+                ("لاگ‌گیری ناهمگام بدون هنگ و بستهٔ کامل عیب‌یابی", "ثبت غیرمسدودکنندهٔ لاگ‌ها همراه با نگهداری فایل‌های قدیمی‌تر و گنجاندن همهٔ آن‌ها در فایل ZIP گزارش خطا."),
+                ("انتخاب خودکار پورت آزاد و سازگاری با ویندوز ۷ و ۸.۱", "جلوگیری از تداخل پورت‌های محلی و پشتیبانی اجرای روان روی ویندوز ۷ سرویس‌پک ۱، ویندوز ۸.۱ و نسخه‌های ۳۲بیتی."),
             }
             : new (string Title, string Detail)[]
             {
-                ("Desktop Auto-WARP Fallback for Fox & Smart Connect", "Automatic WARP fallback across Mozilla sign-in, Fox VPN, and Smart Connect on strict ISPs for both installer and portable Desktop builds."),
-                ("Real Windows Default Location & Firefox GPS Override", "Added one-click OS location permission grant, Windows Default Location COM updates, and automatic Firefox user.js geolocation sync."),
-                ("Clearer Modules UX & Standalone WARP Connection", "Added Auto-WARP fallback module toggle and simplified everyday descriptions across connection modules."),
+                ("Updated Cores, Geo-Rules & Smart Iran Routing", "Updated bundled engines (including Xray and Aether) and Iran routing rules, with unlocked Smart Iran Routing and LAN module controls."),
+                ("Fox UDP Support for Voice & Video Calls", "Added UDP-over-HTTP/2 framing and WARP UDP relay improvements in the Fox helper for Telegram and Discord calls."),
+                ("Async Non-Blocking Logging & Full Diagnostics ZIP", "Moved log writes to an async background queue, preserved rotated log history, and included older logs inside exported diagnostic ZIPs."),
+                ("Auto Free-Port Binding & Windows 7 / 8.1 Support", "Automatically avoids occupied local ports on startup and improves compatibility with Windows 7 SP1 and Windows 8.1 systems."),
             };
 
         var bugFixes = isPersian
             ? new (string Title, string Detail)[]
             {
-                ("رفع خطای ERR_TUNNEL_CONNECTION_FAILED و بریدگی پنجرهٔ روباه", "توسعهٔ دامنه‌های مجاز ورود موزیلا، تونل‌زدن خودکار درخواست‌های مسدودشده از WARP و اصلاح نمایش راست‌به‌چپ پنجرهٔ مرورگر روی لپ‌تاپ‌ها."),
-                ("رفع باقی‌ماندن آی‌پی ایران و خطاهای شروع TUN / مسیر ورودی", "جلوگیری از ارسال مستقیم در حالت فیلتر دامنهٔ خالی، بازتلاش خودکار خطای ساخت تونل Wintun و رفع مشکل اتصال WARP مستقل."),
+                ("توقف تست خودکار پیش‌فرض و اتصال ناخواستهٔ استارتاپ", "تست خودکار اولیه به‌صورت پیش‌فرض غیرفعال شد و دیگر هنگام باز شدن برنامه اتصال ناخواسته به یکی از سرورهای Dicode Config Checker برقرار نمی‌شود."),
+                ("رفع قفل ماژول‌ها، امنیت مسیر قوانین و نشت منابع", "رفع خاکستری‌ماندن ماژول‌های مسیریابی ایران/LAN، اعتبارسنجی امن نام فایل‌های قوانین و آزادسازی کامل هندلرهای شبکه."),
             }
             : new (string Title, string Detail)[]
             {
-                ("Fixed Mozilla Sign-In ERR_TUNNEL_CONNECTION_FAILED & RTL Clipping", "Expanded sign-in captcha/CDN allowlist, added automatic WARP dialing fallback, clamped Fox browser window bounds, and fixed RTL clipping."),
-                ("Fixed Iran-IP Direct Bypass, Wintun Startup & Standalone WARP", "Guarded empty 'only' domain filter mode against silent direct routing, retried Wintun tunnel creation errors, and fixed standalone EntryHop launch."),
+                ("Disabled Default Auto-Test & Unwanted Startup Auto-Connect", "Turned off default auto-testing and stopped Desktop from automatically connecting to a Dicode Config Checker server at launch."),
+                ("Fixed Locked Module Toggles, Rule-Set Path Validation & Leaks", "Unlocked Iran routing and LAN switches, validated rule-set SRS filenames strictly, and fixed HTTP handler disposal."),
             };
 
         var stack = new StackPanel { Spacing = 10, Margin = new Thickness(18, 12) };

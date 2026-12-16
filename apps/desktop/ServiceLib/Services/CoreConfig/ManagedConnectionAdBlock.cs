@@ -80,4 +80,45 @@ internal static class ManagedConnectionAdBlock
         "127.0.0.0/8", "10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16",
         "169.254.0.0/16", "fc00::/7", "fe80::/10",
     ];
+
+    private static readonly string[] IranExtraDomains =
+    [
+        "digikala.com", "aparat.com", "filimo.com", "telewebion.com",
+        "varzesh3.com", "tarafdari.com", "sheypoor.com", "yasdl.com",
+        "downloadha.com", "sarzamindownload.com", "fidibo.com", "taaghche.com",
+        "neshan.org", "paziresh24.com", "mrbilit.com", "bale.ai",
+        "eitaa.com", "gap.im", "igap.net", "arvancloud.com",
+        "parspack.com", "iranhost.com", "iranserver.com",
+    ];
+
+    public static List<string> XrayIranDomains(bool includeGeosite)
+    {
+        var list = new List<string>(IranExtraDomains.Length + 2) { "domain:ir" };
+        if (includeGeosite)
+        {
+            list.Add("geosite:category-ir");
+        }
+        foreach (var domain in IranExtraDomains)
+        {
+            list.Add("domain:" + domain);
+        }
+        return list;
+    }
+
+    public static List<string> SingboxIranDomainSuffixes()
+    {
+        var list = new List<string>(IranExtraDomains.Length + 1) { ".ir" };
+        foreach (var domain in IranExtraDomains)
+        {
+            list.Add("." + domain);
+        }
+        return list;
+    }
+
+    public static List<string> ClashIranDomainSuffixes()
+    {
+        var list = new List<string>(IranExtraDomains.Length + 1) { "ir" };
+        list.AddRange(IranExtraDomains);
+        return list;
+    }
 }

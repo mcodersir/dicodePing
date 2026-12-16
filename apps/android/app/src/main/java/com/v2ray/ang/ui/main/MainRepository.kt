@@ -131,7 +131,7 @@ class MainRepository(
 
     override fun setSelectServer(guid: String) = MmkvManager.setSelectServer(guid)
 
-    override fun isDefaultAutoTestEnabled(): Boolean = MmkvManager.decodeSettingsBool(AppConfig.PREF_DICODE_AUTO_TEST, true)
+    override fun isDefaultAutoTestEnabled(): Boolean = MmkvManager.decodeSettingsBool(AppConfig.PREF_DICODE_AUTO_TEST, false)
 
     override fun getConfirmRemove(): Boolean =
         MmkvManager.decodeSettingsBool(AppConfig.PREF_CONFIRM_REMOVE, false)

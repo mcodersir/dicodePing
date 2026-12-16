@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="whats_new_5195_feature_cores_iran_routing">Cập nhật lõi kết nối và bộ quy tắc định tuyến Iran thông minh</string>
+    <string name="whats_new_5195_feature_fox_udp_calls">Hỗ trợ UDP qua HTTP/2 và WARP UDP trong Fox cho cuộc gọi thoại và video</string>
+    <string name="whats_new_5195_feature_async_diagnostics">Ghi nhật ký bất đồng bộ không giật lag và đính kèm lịch sử log đầy đủ trong ZIP chẩn đoán</string>
+    <string name="whats_new_5195_fix_no_startup_autotest">Tắt tự động kiểm tra mặc định để tránh chạy ngầm ngoài ý muốn khi khởi động</string>
+    <string name="whats_new_5195_fix_fox_entry_reload">Khắc phục lỗi tải lại kết nối Fox (FOX_ENTRY_UNKNOWN / RELOAD_FAILED) khi chuyển mạng</string>
+    <string name="whats_new_5195_fix_single_import_keep_default">Sửa lỗi nhập đơn lẻ hoặc QR xóa nhóm mặc định và giữ tệp tài nguyên khi URL chưa đổi</string>
+</resources>

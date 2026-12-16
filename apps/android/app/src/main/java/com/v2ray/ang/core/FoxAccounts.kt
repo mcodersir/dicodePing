@@ -312,9 +312,10 @@ internal class FoxProcess(
             if (input.readUnsignedByte() != 5 || input.readUnsignedByte() != 0) throw FoxError("helper", "Fox SOCKS handshake failed")
         }
         FoxAccounts.updateQuota(appContext, id)
+        val reportedRoute = result.optString("entry_route").takeIf { it == "fox-direct" || it == "fox-via-warp" }
         entryRoute = when {
             stopped -> null
-            automaticWarpOwner != null -> result.optString("entry_route")
+            reportedRoute != null -> reportedRoute
             upstreamSocksPort != null && upstreamSocksPort in 1..65535 -> "fox-via-warp"
             else -> null
         }

@@ -9,14 +9,84 @@ import java.util.zip.ZipOutputStream
 
 /** App-private, bounded diagnostics. Never includes account vaults or configuration files. */
 object DiagnosticArchive {
+    private const val MAX_LOG_FILE_BYTES = 2 * 1024 * 1024L
+    private const val MAX_LOG_ARCHIVES = 9
+    private const val MAX_QUEUE_SIZE = 4096
+
     @Volatile private var directory: File? = null
     private val lock = Any()
+    private val writeQueue = java.util.concurrent.LinkedBlockingDeque<QueueItem>(MAX_QUEUE_SIZE)
+    @Volatile private var writerStarted = false
+
+    private sealed interface QueueItem {
+        data class Line(val text: String, val fatal: Boolean = false) : QueueItem
+        data class Barrier(val latch: java.util.concurrent.CountDownLatch) : QueueItem
+    }
+
+    private fun ensureWriterStarted() {
+        if (writerStarted) return
+        synchronized(this) {
+            if (writerStarted) return
+            writerStarted = true
+            Thread({
+                while (true) {
+                    try {
+                        when (val item = writeQueue.take()) {
+                            is QueueItem.Line -> writeLineToDisk(item.text)
+                            is QueueItem.Barrier -> item.latch.countDown()
+                        }
+                    } catch (_: InterruptedException) {
+                        // Daemon thread runs for app lifetime.
+                    } catch (_: Throwable) {
+                        // Never allow logging failure to crash the app.
+                    }
+                }
+            }, "dicode-diag-logger").apply {
+                isDaemon = true
+                priority = Thread.MIN_PRIORITY + 1
+                start()
+            }
+        }
+    }
+
+    private fun writeLineToDisk(formattedLine: String) {
+        val dir = directory ?: return
+        runCatching {
+            synchronized(lock) {
+                val file = File(dir, "application.log")
+                if (file.length() >= MAX_LOG_FILE_BYTES) {
+                    rotateLogs(dir, file)
+                }
+                file.appendText(formattedLine)
+            }
+        }
+    }
+
+    private fun rotateLogs(dir: File, current: File) {
+        File(dir, "application.$MAX_LOG_ARCHIVES.log").delete()
+        for (i in MAX_LOG_ARCHIVES - 1 downTo 1) {
+            val src = File(dir, "application.$i.log")
+            if (src.exists()) {
+                src.renameTo(File(dir, "application.${i + 1}.log"))
+            }
+        }
+        val legacy = File(dir, "previous.log")
+        if (legacy.exists() && !File(dir, "application.1.log").exists()) {
+            legacy.renameTo(File(dir, "application.1.log"))
+        } else {
+            legacy.delete()
+        }
+        current.renameTo(File(dir, "application.1.log"))
+    }
+
     fun initialize(context: Context) {
         directory = File(context.filesDir, "diagnostics").apply { mkdirs() }
+        ensureWriterStarted()
         append("SESSION_START id=${java.util.UUID.randomUUID().toString().take(8)} version=${BuildConfig.VERSION_NAME} code=${BuildConfig.VERSION_CODE} sdk=${Build.VERSION.SDK_INT} abi=${Build.SUPPORTED_ABIS.firstOrNull()}")
         val previous = Thread.getDefaultUncaughtExceptionHandler()
         Thread.setDefaultUncaughtExceptionHandler { thread, error ->
-            append("FATAL ${thread.name}: ${error.stackTraceToString()}")
+            enqueue("FATAL ${thread.name}: ${error.stackTraceToString()}", fatal = true)
+            flush(1500)
             previous?.uncaughtException(thread, error)
         }
     }
@@ -27,16 +97,26 @@ object DiagnosticArchive {
         .replace(Regex("[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}"), "[email]")
         .replace(Regex("(?i)(?:vless|vmess|trojan|ss|socks5?)://[^\\s\"']+"), "[profile link]")
         .replace(Regex("(?i)\\b[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}\\b"), "[id]")
-    fun append(message: String) {
-        val dir = directory ?: return
-        runCatching { synchronized(lock) {
-            val file = File(dir, "application.log")
-            if (file.length() > 1024 * 1024) {
-                File(dir, "previous.log").delete()
-                file.renameTo(File(dir, "previous.log"))
-            }
-            file.appendText("${java.time.Instant.now()} ${redact(message).take(16384)}\n")
-        } }
+
+    private fun enqueue(message: String, fatal: Boolean) {
+        if (directory == null) return
+        ensureWriterStarted()
+        val line = "${java.time.Instant.now()} ${redact(message).take(16384)}\n"
+        val item = QueueItem.Line(line, fatal)
+        if (!writeQueue.offerLast(item)) {
+            writeQueue.pollFirst()
+            writeQueue.offerLast(item)
+        }
+    }
+
+    fun append(message: String) = enqueue(message, fatal = false)
+
+    fun flush(timeoutMs: Long = 1500L) {
+        if (!writerStarted) return
+        val latch = java.util.concurrent.CountDownLatch(1)
+        if (writeQueue.offerLast(QueueItem.Barrier(latch))) {
+            runCatching { latch.await(timeoutMs.coerceIn(100L, 5000L), java.util.concurrent.TimeUnit.MILLISECONDS) }
+        }
     }
     private const val CONNECTION_TRACE = "connection.events"
     private const val CONNECTION_TRACE_BYTES = 64 * 1024L
@@ -86,6 +166,53 @@ object DiagnosticArchive {
                 "Manual delay events report only the existing manual connection check; they do not measure site speed or break down DNS/TLS. " +
                 "The Android network snapshot is app-visible and may show the underlying link instead of the tunnel. " +
                 "Elapsed timestamps reset on reboot. This report excludes raw logs, addresses, URLs and account data.")
+        }
+        return file
+    }
+
+    /** Full diagnostic archive triggered from Logcat screen: includes all rotated app/core logs, logcat, and connection events (redacted). */
+    fun createFullDiagnosticsReport(context: Context, logcatLines: List<String> = emptyList()): File {
+        flush(1500L)
+        val outDir = File(context.cacheDir, "shared_logs").apply { mkdirs() }
+        outDir.listFiles()?.filter { System.currentTimeMillis() - it.lastModified() > 86400000 }?.forEach { it.delete() }
+        val stamp = java.time.ZonedDateTime.now().format(java.time.format.DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss-SSS"))
+        val file = File(outDir, "DicodePing-diagnostics-$stamp.zip")
+        val diagDir = directory
+        val trace = diagDir?.let { File(it, CONNECTION_TRACE) }
+        val records = runCatching {
+            if (trace?.isFile == true && trace.length() <= CONNECTION_TRACE_BYTES) {
+                trace.useLines { ConnectionDiagnosticRecord.retainedRecords(it, CONNECTION_TRACE_RECORDS) }
+            } else emptyList()
+        }.getOrDefault(emptyList())
+        val logFiles = synchronized(lock) {
+            diagDir?.listFiles { f -> f.isFile && f.name.endsWith(".log") }
+                ?.sortedByDescending { it.lastModified() }
+                ?.toList()
+                ?: emptyList()
+        }
+        ZipOutputStream(file.outputStream()).use { zip ->
+            fun entry(name: String, content: String) {
+                zip.putNextEntry(ZipEntry(name)); zip.write(content.toByteArray()); zip.closeEntry()
+            }
+            entry("summary.txt", "schema=2\napp_version=${BuildConfig.VERSION_NAME}\nandroid_sdk=${Build.VERSION.SDK_INT}\n" +
+                "exported_utc=${java.time.Instant.now()}\nexport_elapsed_since_boot_ms=${android.os.SystemClock.elapsedRealtime()}\n" +
+                appVisibleNetwork(context))
+            entry("connection-events.txt", records.joinToString("\n"))
+            var totalBytes = 0L
+            val maxTotalLogBytes = 12 * 1024 * 1024L
+            for (logFile in logFiles) {
+                if (totalBytes >= maxTotalLogBytes) break
+                val raw = runCatching { synchronized(lock) { logFile.readText() } }.getOrDefault("")
+                if (raw.isEmpty()) continue
+                val safe = redact(raw)
+                totalBytes += safe.length
+                entry("logs/${logFile.name}", safe)
+            }
+            if (logcatLines.isNotEmpty()) {
+                val joined = logcatLines.joinToString("\n")
+                entry("logs/logcat.txt", redact(joined))
+            }
+            entry("README.txt", "Full redacted diagnostics archive including current and rotated application/core logs, logcat output, network summary, and connection events. Account vaults and raw profile credentials are redacted and excluded.")
         }
         return file
     }

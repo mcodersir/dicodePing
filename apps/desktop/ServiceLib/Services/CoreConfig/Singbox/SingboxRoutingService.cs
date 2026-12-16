@@ -71,17 +71,21 @@ public partial class CoreConfigSingboxService
                     });
                 }
 
-                // Browsers aggressively prefer QUIC (UDP 443). Forwarding UDP through
-                // the tunnel is unreliable on many networks and a broken QUIC session
-                // surfaces as ERR_QUIC_PROTOCOL_ERROR in the browser. Reject it so
-                // clients fall back to TCP/TLS, which the tunnel carries reliably.
-                _managedUdp443Rule = new Rule4Sbox
+                if (!DesktopModuleManager.IsManagedFox(context.Node))
                 {
-                    port = [443],
-                    network = ["udp"],
-                    action = "reject",
-                };
-                _coreConfig.route.rules.Add(_managedUdp443Rule);
+                    // Browsers aggressively prefer QUIC (UDP 443). Forwarding UDP through
+                    // standard proxy tunnels is unreliable on many networks and a broken QUIC session
+                    // surfaces as ERR_QUIC_PROTOCOL_ERROR in the browser. Reject it so
+                    // clients fall back to TCP/TLS, while keeping Fox UDP (voice/video/QUIC) intact
+                    // unless the user explicitly enables Block UDP 443.
+                    _managedUdp443Rule = new Rule4Sbox
+                    {
+                        port = [443],
+                        network = ["udp"],
+                        action = "reject",
+                    };
+                    _coreConfig.route.rules.Add(_managedUdp443Rule);
+                }
 
                 var lstDirectExe = BuildRoutingDirectExe();
                 if (lstDirectExe.Count > 0)
@@ -290,7 +294,8 @@ public partial class CoreConfigSingboxService
                     domain_regex = ManagedConnectionAdBlock.SingboxTrackingDomains(filterExceptions),
                     action = "reject",
                 }, _coreConfig.route.rules);
-            if (!modules.Udp443 && !context.IsTunEnabled && DesktopModuleManager.FromGeneration(context).Evaluate(DesktopConnectionModule.Udp443) ==
+            if (!modules.Udp443 && (!context.IsTunEnabled || DesktopModuleManager.IsManagedFox(context.Node)) &&
+                DesktopModuleManager.FromGeneration(context).Evaluate(DesktopConnectionModule.Udp443) ==
                 DesktopModuleCompatibility.Supported)
                 _udp443Configuration = DesktopManagedFilterConfiguration.NotRequested;
             manager.Materialize(DesktopConnectionModule.Udp443, modules.Udp443 && !_coreConfig.route.rules.Any(rule =>
@@ -349,30 +354,36 @@ public partial class CoreConfigSingboxService
                 }, _coreConfig.route.rules);
             if (manager.CanApplyExtraManagedRouting(context))
             {
+                var globalModeIndex = _coreConfig.route.rules.FindIndex(rule => rule.clash_mode == nameof(ERuleMode.Global));
+                var sniffIndex = _coreConfig.route.rules.FindIndex(rule => rule.action == "sniff");
+                var insertAt = globalModeIndex >= 0 ? globalModeIndex + 1 : (sniffIndex >= 0 ? sniffIndex + 1 : 0);
+
                 if (_config.GuiItem.AllowLocalNetworkAccess)
                 {
-                    var insertAt = _coreConfig.route.rules.FindIndex(rule => rule.action == "sniff");
-                    _coreConfig.route.rules.Insert(insertAt >= 0 ? insertAt + 1 : 0, new Rule4Sbox
+                    _coreConfig.route.rules.Insert(insertAt, new Rule4Sbox
                     {
                         ip_cidr = ManagedConnectionAdBlock.LocalPrivateCidrs(),
                         outbound = Global.DirectTag,
                     });
+                    insertAt++;
                 }
                 if (_config.GuiItem.BlockThreatDomains)
                 {
-                    _coreConfig.route.rules.Add(new Rule4Sbox
+                    _coreConfig.route.rules.Insert(insertAt, new Rule4Sbox
                     {
                         domain_regex = ManagedConnectionAdBlock.SingboxThreatDomains(),
                         action = "reject",
                     });
+                    insertAt++;
                 }
                 if (_config.GuiItem.EnableIranSmartRouting && !isManagedFox)
                 {
-                    _coreConfig.route.rules.Add(new Rule4Sbox
+                    _coreConfig.route.rules.Insert(insertAt, new Rule4Sbox
                     {
-                        domain_suffix = [".ir"],
+                        domain_suffix = ManagedConnectionAdBlock.SingboxIranDomainSuffixes(),
                         outbound = Global.DirectTag,
                     });
+                    insertAt++;
                 }
                 if (_config.GuiItem.ProtectIpv6Leak && !_coreConfig.route.rules.Any(rule =>
                     rule.action == "reject" && rule.ip_cidr?.Contains("::/0") == true))

@@ -58,6 +58,8 @@ public static class HttpRequestHeadersHelper
     private sealed class RequestHeadersHandler(HttpMessageHandler innerHandler, IReadOnlyDictionary<string, string> headers)
         : DelegatingHandler(innerHandler)
     {
+        private bool _disposed;
+
         protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
         {
             using var customHeaders = new HttpRequestMessage { Content = new ByteArrayContent([]) };
@@ -83,6 +85,16 @@ public static class HttpRequestHeadersHelper
             }
 
             return base.SendAsync(request, cancellationToken);
+        }
+
+        protected override void Dispose(bool disposing)
+        {
+            if (!disposing || _disposed)
+            {
+                return;
+            }
+            _disposed = true;
+            InnerHandler?.Dispose();
         }
     }
 }

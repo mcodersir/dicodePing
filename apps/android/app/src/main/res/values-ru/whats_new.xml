@@ -1,7 +1,7 @@
 <?xml version='1.0' encoding="utf-8"?>
 <resources>
     <string name="whats_new_title">Что нового в %1$s</string>
-    <string name="whats_new_intro">Версия 5.1.94 добавляет авто-WARP для входа Fox и исправления маршрутизации и безопасности:</string>
+    <string name="whats_new_intro">Версия 5.1.95 обновляет ядра и правила Ирана, добавляет UDP для звонков в Fox, асинхронные логи и исправления:</string>
     <string name="whats_new_section_features">Новые возможности</string>
     <string name="whats_new_section_fixes">Исправления ошибок</string>
     <string name="whats_new_feature_font_scale">Добавлена живая настройка размера шрифта во внешнем виде без перезапуска приложения</string>

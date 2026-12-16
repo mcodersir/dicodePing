@@ -51,6 +51,12 @@ public class CoreConfigContextBuilder
         config = JsonUtils.DeepCopy(config);
         if (Utils.IsWindows() && config.TunModeItem.EnableTun && config.CoreBasicItem.BindInterface.IsNullOrEmpty())
             config.CoreBasicItem.BindInterface = PhysicalUplink.Find();
+        if (config.EntryHopItem.Enabled && config.EntryHopItem.Kind != "external")
+        {
+            var allocatedPort = EntryHopService.ResolveAvailablePort(config.EntryHopItem, preserveActive: true);
+            if (allocatedPort != AppManager.Instance.Config.EntryHopItem.Port)
+                AppManager.Instance.Config.EntryHopItem.Port = allocatedPort;
+        }
         if (config.EntryHopItem.Enabled &&
             (config.EntryHopItem.NormalizedChainRole == "standalone"
              || EntryHopConfiguration.IsStandaloneNode(node)

@@ -8,8 +8,8 @@ case "$android_api:$android_target" in
     29:android/arm,android/arm64,android/386,android/amd64|28:android/arm64|28:android/amd64|24:android/arm,android/arm64|24:android/arm64|24:android/arm) ;;
     *) echo "Unsupported Android Xray build target: $android_api:$android_target" >&2; exit 2 ;;
 esac
-wrapper_pin=${DICODE_ANDROID_XRAY_WRAPPER:-a274c105d2cdd0155780754c7242b5072a2aaf46}
-core_pin=${DICODE_ANDROID_XRAY_CORE:-6de03d0cd7fd487ba9744d0e6cb8ead686a0e7ca}
+wrapper_pin=${DICODE_ANDROID_XRAY_WRAPPER:-ca3a0d624f3c2080f82af52d70cf58490557e754}
+core_pin=${DICODE_ANDROID_XRAY_CORE:-be084ade21cd469ae036342107325a631ba23996}
 git -C "$native_root" fetch --depth 1 origin "$wrapper_pin"
 git -C "$native_root" checkout --detach FETCH_HEAD
 test "$(git -C "$native_root" rev-parse HEAD)" = "$wrapper_pin"
@@ -25,8 +25,8 @@ cp "$project_root/scripts/patches/libv2ray_dicode_health_test.go.txt" "$native_r
 # directly, including before the UI has copied them into the user asset folder.
 python "$project_root/scripts/stage-android-geodata.py"
 cd "$native_root"
-if [ "$core_pin" = 15494e07126ff81ca9fbd898aabfeabb9690aa4e ] || [ "$core_pin" = 6de03d0cd7fd487ba9744d0e6cb8ead686a0e7ca ]; then
-    xray_tag=$([ "$core_pin" = 6de03d0cd7fd487ba9744d0e6cb8ead686a0e7ca ] && echo v26.12.8 || echo v26.12.1)
+if [ "$core_pin" = 15494e07126ff81ca9fbd898aabfeabb9690aa4e ] || [ "$core_pin" = 6de03d0cd7fd487ba9744d0e6cb8ead686a0e7ca ] || [ "$core_pin" = be084ade21cd469ae036342107325a631ba23996 ]; then
+    xray_tag=$([ "$core_pin" = be084ade21cd469ae036342107325a631ba23996 ] && echo v26.12.15 || ([ "$core_pin" = 6de03d0cd7fd487ba9744d0e6cb8ead686a0e7ca ] && echo v26.12.8 || echo v26.12.1))
     source_path=$(mktemp -d)
     trap 'rm -rf "$source_path"' EXIT
     git clone --quiet --depth 1 --branch "$xray_tag" https://github.com/patterniha/Xray-core.git "$source_path/xray"

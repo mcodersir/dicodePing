@@ -337,7 +337,7 @@ object AngConfigManager {
             profiles = keyToProfile,
             rawConfigs = rawConfigs,
             subscriptionId = subid,
-            append = append,
+            append = append || subid.isBlank(),
         )
     }
 

@@ -1,7 +1,7 @@
 <?xml version='1.0' encoding="utf-8"?>
 <resources>
     <string name="whats_new_title">ما الجديد في %1$s</string>
-    <string name="whats_new_intro">يضيف الإصدار 5.1.94 اتصال WARP التلقائي لـ Fox ودعم الموقع وتحسينات الأمان:</string>
+    <string name="whats_new_intro">يحدّث الإصدار 5.1.95 الأنوية وقواعد إيران ويضيف دعم مكالمات Fox والتسجيل غير المتزامن وإصلاحات الاستقرار:</string>
     <string name="whats_new_section_features">الميزات الجديدة</string>
     <string name="whats_new_section_fixes">إصلاحات الأخطاء</string>
     <string name="whats_new_feature_font_scale">إضافة تحجيم حجم الخط الفوري في إعدادات المظهر دون إعادة تشغيل التطبيق</string>

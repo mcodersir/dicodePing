@@ -76,11 +76,13 @@ public class GUIItem
     public int TrayMenuServersLimit { get; set; } = 20;
     public bool EnableHWA { get; set; } = false;
     public bool EnableLog { get; set; } = true;
-    public bool AutoTestDefaultSubscription { get; set; } = true;
+    public bool AutoTestDefaultSubscription { get; set; } = false;
+    public bool AutoTestDefaultDisabled5195 { get; set; }
     private DesktopModulePreferenceVersion _desktopModules = new(new(false, false, true, false));
 
     // Keep the existing JSON keys for upgrades.
     public bool RouteCheckDefault515Applied { get; set; }
+    public bool LegacyWindowsModeApplied { get; set; }
     public string? LastSeenWhatsNewVersion { get; set; }
     public bool BlockThreatDomains { get; set; }
     public bool ProtectIpv6Leak { get; set; }

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="whats_new_5195_feature_cores_iran_routing">স্মার্ট ইরান রাউটিংসহ কানেকশন কোর এবং ইরান জিও-রুলস হালনাগাদ করা হয়েছে</string>
+    <string name="whats_new_5195_feature_fox_udp_calls">ভয়েস ও ভিডিও কলের জন্য Fox-এ UDP-over-HTTP/2 এবং WARP UDP রিলে যুক্ত হয়েছে</string>
+    <string name="whats_new_5195_feature_async_diagnostics">হ্যাং ছাড়া অ্যাসিঙ্ক লগিং এবং পুরনো লগসহ সম্পূর্ণ ডায়াগনস্টিক ZIP রপ্তানি</string>
+    <string name="whats_new_5195_fix_no_startup_autotest">শুরুতে অপ্রত্যাশিত পরীক্ষা বন্ধ রাখতে ডিফল্ট অটো-টেস্ট নিষ্ক্রিয় করা হয়েছে</string>
+    <string name="whats_new_5195_fix_fox_entry_reload">মোবাইল ডেটা ও ওয়াই-ফাই পরিবর্তনের সময় Fox রিলোড ত্রুটি সমাধান করা হয়েছে</string>
+    <string name="whats_new_5195_fix_single_import_keep_default">একক বা QR ইমপোর্টে ডিফল্ট গ্রুপ মুছে যাওয়া বন্ধ হয়েছে এবং URL না বদলালে অ্যাসেট ফাইল সংরক্ষিত থাকবে</string>
+</resources>

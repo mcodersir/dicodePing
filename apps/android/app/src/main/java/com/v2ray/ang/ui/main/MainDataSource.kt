@@ -20,7 +20,7 @@ interface MainDataSource : Closeable {
 
     fun connectionRequestVersion(): String
     fun isConnectionRequestCurrent(version: String): Boolean
-    fun isDefaultAutoTestEnabled(): Boolean = true
+    fun isDefaultAutoTestEnabled(): Boolean = false
 
     fun getConfirmRemove(): Boolean
     fun getDoubleColumnDisplay(): Boolean

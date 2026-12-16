@@ -8,10 +8,18 @@ import com.v2ray.ang.R
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-/** Creates only the bounded connection report. Android's chooser lets the user pick a destination. */
+/** Creates diagnostic/connection reports and wraps them in a system share chooser. */
 internal object ConnectionReportShare {
     suspend fun prepare(context: Context): Intent = withContext(Dispatchers.IO) {
-        val report = DiagnosticArchive.createConnectionReport(context)
+        shareZipIntent(context, DiagnosticArchive.createConnectionReport(context))
+    }
+
+    suspend fun prepareFullDiagnostics(context: Context, logcatLines: List<String> = emptyList()): Intent =
+        withContext(Dispatchers.IO) {
+            shareZipIntent(context, DiagnosticArchive.createFullDiagnosticsReport(context, logcatLines))
+        }
+
+    private fun shareZipIntent(context: Context, report: File): Intent {
         val uri = FileProvider.getUriForFile(context, "${context.packageName}.cache", report)
         val send = Intent(Intent.ACTION_SEND).apply {
             type = "application/zip"
@@ -20,6 +28,6 @@ internal object ConnectionReportShare {
             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
             clipData = ClipData.newUri(context.contentResolver, report.name, uri)
         }
-        Intent.createChooser(send, context.getString(R.string.connection_report_share))
+        return Intent.createChooser(send, context.getString(R.string.connection_report_share))
     }
 }

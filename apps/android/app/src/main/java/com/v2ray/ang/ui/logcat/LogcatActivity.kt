@@ -68,7 +68,7 @@ class LogcatActivity : BaseComponentActivity() {
     private fun shareLogcat() {
         lifecycleScope.launch {
             try {
-                startActivity(ConnectionReportShare.prepare(this@LogcatActivity))
+                startActivity(ConnectionReportShare.prepareFullDiagnostics(this@LogcatActivity, viewModel.allLogLines()))
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (_: Exception) {

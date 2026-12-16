@@ -76,4 +76,12 @@ public class Release440RegressionTests
         Assert.True(item.Applies(new ProfileItem { IndexId = "one", Subid = "other" }));
         Assert.False(item.Applies(new ProfileItem { IndexId = "two", Subid = "default" }));
     }
+
+    [Fact]
+    public void DefaultAutoTestIsDisabledByDefaultForFreshConfigs()
+    {
+        var config = new Config { GuiItem = new GUIItem() };
+        Assert.False(config.GuiItem.AutoTestDefaultSubscription);
+        Assert.False(DicodePingBootstrap.ShouldPrepare(config, new SubItem { Enabled = true }));
+    }
 }

@@ -4,6 +4,7 @@ namespace ServiceLib.Tests;
 public class DesktopUpdateUrlTests
 {
     [Theory]
+    [InlineData("5.1.95")]
     [InlineData("5.1.94")]
     [InlineData("5.1.93")]
     [InlineData("5.1.92")]
@@ -24,8 +25,8 @@ public class DesktopUpdateUrlTests
     public void PinnedCoreVersionsAndLegacyWin32UrlsMatch519()
     {
         var xray = CoreInfoManager.Instance.GetCoreInfo(ECoreType.Xray)!;
-        Assert.Equal("26.12.14", xray.PinnedVersion);
-        Assert.EndsWith("/download/v26.12.14/Xray-windows-32.zip", string.Format(xray.DownloadUrlWin32!, "v26.12.14"));
+        Assert.Equal("26.12.15", xray.PinnedVersion);
+        Assert.EndsWith("/download/v26.12.15/Xray-windows-32.zip", string.Format(xray.DownloadUrlWin32!, "v26.12.15"));
 
         var singbox = CoreInfoManager.Instance.GetCoreInfo(ECoreType.sing_box)!;
         Assert.Equal("1.14.9", singbox.PinnedVersion);
@@ -38,9 +39,9 @@ public class DesktopUpdateUrlTests
             string.Format(usque.DownloadUrlWin32!, "v5.0.0", "5.0.0"));
 
         var aether = CoreInfoManager.Instance.GetCoreInfo(ECoreType.aether)!;
-        Assert.Equal("2.5.0", aether.PinnedVersion);
+        Assert.Equal("2.5.2", aether.PinnedVersion);
         Assert.Equal("--version", aether.VersionArg);
-        Assert.Equal("https://github.com/CluvexStudio/Aether/releases/download/v2.5.0/aether-windows-x86_64.zip",
-            string.Format(aether.DownloadUrlWin64!, "v2.5.0"));
+        Assert.Equal("https://github.com/patterniha/Aether/releases/download/v2.5.2/aether-windows-x86_64.zip",
+            string.Format(aether.DownloadUrlWin64!, "v2.5.2"));
     }
 }

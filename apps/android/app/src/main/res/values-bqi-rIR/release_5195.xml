@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="whats_new_5195_feature_cores_iran_routing">ارتقای هسته‌های ارتباطی و قوانین مسیریابی ایران همراه با مسیریابی هوشمند</string>
+    <string name="whats_new_5195_feature_fox_udp_calls">پشتیبانی از UDP در روباه سی و بهبود تماس‌های صوتی و تصویری تلگرام و دیسکورد</string>
+    <string name="whats_new_5195_feature_async_diagnostics">ثبت ناهمگام لاگ‌ها بدون کندی همراه با تاریخچهٔ کامل در فایل ZIP گزارش</string>
+    <string name="whats_new_5195_fix_no_startup_autotest">بستن تست خودکار پیش‌فرض سی و جلوگیری از اتصال ناخواسته هنگام شروع</string>
+    <string name="whats_new_5195_fix_fox_entry_reload">رفع خطاهای بارگذاری مجدد روباه و پایداری در جابه‌جایی اینترنت همراه و وای‌فای</string>
+    <string name="whats_new_5195_fix_single_import_keep_default">رفع پاک‌شدن گروه پیش‌فرض در ایمپورت تکی یا QR و نگهداری فایل دارایی‌ها</string>
+</resources>

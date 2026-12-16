@@ -32,7 +32,7 @@ import (
 	"time"
 )
 
-var version = "5.1.94"
+var version = "5.1.95"
 
 type State struct {
 	Email              string `json:"email"`
@@ -340,19 +340,18 @@ func resolveWarpBinary(req Request) string {
 }
 
 type warpFallbackController struct {
-	mu      sync.Mutex
-	req     Request
-	started bool
-	addr    string
+	mu               sync.Mutex
+	req              Request
+	started          bool
+	upstreamProxySet bool
+	addr             string
 }
 
 func newWarpFallbackController(req Request) *warpFallbackController {
 	return &warpFallbackController{req: req}
 }
 
-func (w *warpFallbackController) ensure(ctx context.Context) (string, error) {
-	w.mu.Lock()
-	defer w.mu.Unlock()
+func (w *warpFallbackController) startEngineLocked(ctx context.Context) (string, error) {
 	if w.started && w.addr != "" {
 		return w.addr, nil
 	}
@@ -382,13 +381,55 @@ func (w *warpFallbackController) ensure(ctx context.Context) (string, error) {
 		warp.Default.Stop()
 		return "", err
 	}
-	if err := resolver.SetUpstreamProxy("socks5", warpAddr, "", ""); err != nil {
-		warp.Default.Stop()
-		return "", err
+	if dialer, err := resolver.NewProxyDialer("socks5", warpAddr, "", ""); err == nil {
+		proxy.SetWarpDial(dialer.DialContext)
 	}
+	proxy.SetWarpUDP(w.openUDP, false)
 	w.started = true
 	w.addr = warpAddr
 	return warpAddr, nil
+}
+
+func (w *warpFallbackController) ensure(ctx context.Context) (string, error) {
+	w.mu.Lock()
+	defer w.mu.Unlock()
+	warpAddr, err := w.startEngineLocked(ctx)
+	if err != nil {
+		return "", err
+	}
+	if !w.upstreamProxySet {
+		if err := resolver.SetUpstreamProxy("socks5", warpAddr, "", ""); err != nil {
+			proxy.SetWarpUDP(nil, false)
+			proxy.SetWarpDial(nil)
+			warp.Default.Stop()
+			w.started = false
+			w.addr = ""
+			return "", err
+		}
+		w.upstreamProxySet = true
+	}
+	return warpAddr, nil
+}
+
+func (w *warpFallbackController) ensureUDP(ctx context.Context) (string, error) {
+	w.mu.Lock()
+	defer w.mu.Unlock()
+	return w.startEngineLocked(ctx)
+}
+
+func (w *warpFallbackController) openUDP(ctx context.Context, authority string) (proxy.UDPTunnel, error) {
+	w.mu.Lock()
+	addr := w.addr
+	started := w.started
+	w.mu.Unlock()
+	if !started || addr == "" {
+		var err error
+		addr, err = w.ensureUDP(ctx)
+		if err != nil {
+			return nil, err
+		}
+	}
+	return proxy.OpenWarpUDP(ctx, addr, authority)
 }
 
 func (w *warpFallbackController) active() bool {
@@ -400,11 +441,17 @@ func (w *warpFallbackController) active() bool {
 func (w *warpFallbackController) close() {
 	w.mu.Lock()
 	started := w.started
+	upstreamProxySet := w.upstreamProxySet
 	w.started = false
+	w.upstreamProxySet = false
 	w.addr = ""
 	w.mu.Unlock()
-	if started {
+	proxy.SetWarpUDP(nil, false)
+	proxy.SetWarpDial(nil)
+	if upstreamProxySet {
 		_ = resolver.SetUpstreamProxy("", "", "", "")
+	}
+	if started {
 		warp.Default.Stop()
 	}
 }
@@ -707,9 +754,21 @@ func run(ctx context.Context, req Request, reader *json.Decoder, cancel context.
 		}
 		output(Response{OK: true, Event: "ready", State: &state, Account: &info, Country: country, Listen: ln.Addr().String(), EntryRoute: entryRoute})
 		finish()
+		if req.AutomaticWARP && (!automaticFoxOwnerSupported() || req.UseStandardWARP) {
+			if warpBin := resolveWarpBinary(req); warpBin != "" {
+				warp.SetBinary(warpBin)
+			}
+			if warp.Available() {
+				proxy.SetWarpUDP(warpCtrl.openUDP, false)
+			}
+		}
+		routed := proxy.NewRoutedOpener(controller)
+		defer routed.Close()
+		socks := proxy.NewSOCKSServer(routed, 15*time.Second, 5*time.Minute, 512)
+		socks.Transport = controller.Transport
 		go controller.RunRenewalLoop()
 		go controller.RunQuotaMonitorLoop()
-		go proxy.ServeSOCKS(ln, proxy.NewSOCKSServer(controller, 15*time.Second, 5*time.Minute, 512))
+		go proxy.ServeSOCKS(ln, socks)
 		go func() {
 			var ignored any
 			for reader.Decode(&ignored) == nil {

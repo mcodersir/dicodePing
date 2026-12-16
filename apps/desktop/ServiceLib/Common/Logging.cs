@@ -34,16 +34,42 @@ public class Logging
     public static void Setup()
     {
         LoggingConfiguration config = new();
-        FileTarget fileTarget = new();
+        FileTarget fileTarget = new()
+        {
+            Name = "file",
+            Layout = "${longdate}-${level:uppercase=true} ${message}",
+            FileName = Utils.GetLogPath("${shortdate}.txt"),
+            ArchiveFileName = Utils.GetLogPath("archives/${shortdate}.{#}.txt"),
+            ArchiveAboveSize = 5 * 1024 * 1024,
+            ArchiveEvery = FileArchivePeriod.Day,
+            MaxArchiveFiles = 30,
+            KeepFileOpen = true,
+        };
+        var asyncTarget = new NLog.Targets.Wrappers.AsyncTargetWrapper(
+            fileTarget,
+            8192,
+            NLog.Targets.Wrappers.AsyncTargetWrapperOverflowAction.Discard)
+        {
+            Name = "asyncFile",
+            BatchSize = 256,
+            TimeToSleepBetweenBatches = 25,
+        };
         config.AddTarget("file", fileTarget);
-        fileTarget.Layout = "${longdate}-${level:uppercase=true} ${message}";
-        fileTarget.FileName = Utils.GetLogPath("${shortdate}.txt");
-        fileTarget.ArchiveAboveSize = 5 * 1024 * 1024;
-        fileTarget.MaxArchiveFiles = 6;
-        var asyncTarget = new NLog.Targets.Wrappers.AsyncTargetWrapper(fileTarget, 2048, NLog.Targets.Wrappers.AsyncTargetWrapperOverflowAction.Discard);
-        config.LoggingRules.Add(new LoggingRule("*", LogLevel.Debug, LogLevel.Info, asyncTarget));
-        config.LoggingRules.Add(new LoggingRule("*", LogLevel.Warn, LogLevel.Fatal, fileTarget));
+        config.AddTarget("asyncFile", asyncTarget);
+        config.LoggingRules.Add(new LoggingRule("*", LogLevel.Debug, LogLevel.Fatal, asyncTarget));
         LogManager.Configuration = config;
+    }
+
+    public static void Flush(int timeoutMs = 1500)
+    {
+        try
+        {
+            LogManager.Flush(TimeSpan.FromMilliseconds(Math.Clamp(timeoutMs, 100, 10000)));
+        }
+        catch
+        {
+            // Flushing on export/shutdown is best-effort.
+        }
     }
 
     public static void LoggingEnabled(bool enable)
@@ -59,10 +85,8 @@ public class Logging
             return;
         }
 
-        strContent = ServiceLib.Services.DiagnosticArchive.Redact(strContent);
-        // Keep arbitrary runtime output in the redacted session viewer only.
-        // On disk even unrecognized credentials must not be persisted.
-        _logger1.Info("Application activity. Redacted details are available in the active session.");
+        strContent = ServiceLib.Services.DiagnosticArchive.Redact(strContent ?? string.Empty);
+        _logger1.Info(strContent);
         AppEvents.SendMsgViewRequested.Publish($"{DateTime.Now:yyyy-MM-dd HH:mm:ss}-INFO {strContent}");
     }
 
@@ -73,19 +97,33 @@ public class Logging
             return;
         }
 
-        strTitle = ServiceLib.Services.DiagnosticArchive.Redact(strTitle);
-        // Persist fixed categories, never exception strings, stack text, or
-        // caller-controlled labels. Keep redacted context in the live viewer.
-        switch (ex)
+        strTitle = ServiceLib.Services.DiagnosticArchive.Redact(strTitle ?? string.Empty);
+        var formatted = FormatRedactedException(ex);
+        _logger2.Error($"{strTitle}: {formatted}");
+        AppEvents.SendMsgViewRequested.Publish($"{DateTime.Now:yyyy-MM-dd HH:mm:ss}-ERROR {strTitle}: {ServiceLib.Services.DiagnosticArchive.Redact(ex.Message ?? string.Empty)}");
+    }
+
+    private static string FormatRedactedException(Exception ex)
+    {
+        var sb = new StringBuilder();
+        sb.Append(ex.GetType().FullName ?? ex.GetType().Name)
+          .Append(": ")
+          .Append(ServiceLib.Services.DiagnosticArchive.Redact(ex.Message ?? string.Empty));
+        if (ex.InnerException is { } inner)
         {
-            case OperationCanceledException: _logger2.Error("An operation was cancelled."); break;
-            case TimeoutException: _logger2.Error("An operation timed out."); break;
-            case System.Net.Http.HttpRequestException: _logger2.Error("An HTTP request failed."); break;
-            case UnauthorizedAccessException: _logger2.Error("An operation was denied by local permissions."); break;
-            case IOException: _logger2.Error("An input/output operation failed."); break;
-            case System.Text.Json.JsonException: _logger2.Error("Structured data could not be read."); break;
-            default: _logger2.Error("An application operation failed."); break;
+            sb.Append(" | Inner=")
+              .Append(inner.GetType().Name)
+              .Append(": ")
+              .Append(ServiceLib.Services.DiagnosticArchive.Redact(inner.Message ?? string.Empty));
         }
-        AppEvents.SendMsgViewRequested.Publish($"{DateTime.Now:yyyy-MM-dd HH:mm:ss}-ERROR {strTitle}: {ServiceLib.Services.DiagnosticArchive.Redact(ex.Message)}");
+        if (!string.IsNullOrWhiteSpace(ex.StackTrace))
+        {
+            var topFrames = ex.StackTrace
+                .Split(['\r', '\n'], StringSplitOptions.RemoveEmptyEntries)
+                .Take(4)
+                .Select(line => ServiceLib.Services.DiagnosticArchive.Redact(line.Trim()));
+            sb.Append(" | Stack=").Append(string.Join(" <- ", topFrames));
+        }
+        return sb.ToString();
     }
 }

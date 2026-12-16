@@ -25,7 +25,7 @@
 
     :local imageArch "x86_64"
     :if ($architecture = "arm64") do={ :set imageArch "arm64" }
-    :local archive ($storage . "/DicodePing-5.1.94-routeros-" . $imageArch . ".tar")
+    :local archive ($storage . "/DicodePing-5.1.95-routeros-" . $imageArch . ".tar")
     :if ([:len [/file/find where name=$archive]] != 1) do={
         :error ("Upload the TAR to Files at " . $archive)
     }
@@ -36,7 +36,7 @@
     :local mountName "dicode-fox-data"
     :local proxy "172.30.91.2"
     :if (([:len [/interface/find where name=$bridge]] > 0) || ([:len [/interface/find where name=$veth]] > 0) || ([:len [/ip/firewall/filter/find where comment=$mark]] > 0) || ([:len [/ip/firewall/nat/find where comment=$mark]] > 0)) do={
-        :error "DicodePing interface or rules already exist. Use DicodePing-5.1.94-WinBox-Upgrade.rsc to upgrade without losing data."
+        :error "DicodePing interface or rules already exist. Use DicodePing-5.1.95-WinBox-Upgrade.rsc to upgrade without losing data."
     }
     :if ([:len [/ip/address/find where network="172.30.91.0"]] > 0) do={
         :error "172.30.91.0/24 is already in use locally. Use an unused subnet."
