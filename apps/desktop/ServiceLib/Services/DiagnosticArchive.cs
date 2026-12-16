@@ -116,6 +116,9 @@ public static class DiagnosticArchive
         catch (Exception error) { interfaces = "interfaces unavailable: " + error.GetType().Name; }
         Add("system.txt", $"version={Utils.GetVersion()}\nos={RuntimeInformation.OSDescription}\narchitecture={RuntimeInformation.ProcessArchitecture}\nruntime={RuntimeInformation.FrameworkDescription}\ntun={AppManager.Instance.Config.TunModeItem.EnableTun}\ncore={AppManager.Instance.RunningCoreType}\n" +
             interfaces);
+        var sessionLogs = Logging.GetSessionHistorySnapshot();
+        if (!string.IsNullOrEmpty(sessionLogs))
+            Add("logs/session-recent.txt", sessionLogs);
         var logRoot = Utils.GetLogPath("");
         if (Directory.Exists(logRoot))
         {

@@ -891,7 +891,8 @@ internal sealed partial class ConnectionModulesView : UserControl
                 return WithCurrentMeasurement(route, new(item.ConfigType, core, tun,
                     template is { Enabled: true } && !string.IsNullOrWhiteSpace(tun ? template.TunConfig : template.Config),
                     ManagedElsewhere: false,
-                    TunPermission: tun && OperatingSystem.IsWindows() ? Utils.IsAdministrator() : null));
+                    TunPermission: tun && OperatingSystem.IsWindows() ? Utils.IsAdministrator() : null,
+                    IsManagedFox: DesktopModuleManager.IsManagedFox(item)));
         }
         catch (Exception)
         {
@@ -949,11 +950,7 @@ internal sealed partial class ConnectionModulesView : UserControl
         };
         var extraCompat = CurrentCapability.Evaluate(DesktopConnectionModule.Advertising);
         var extraReason = CapabilityReason(extraCompat);
-        var selectedId = SelectedRoute.Selected;
-        var selectedNode = !string.IsNullOrEmpty(selectedId)
-            ? AppManager.Instance.GetProfileItem(selectedId).GetAwaiter().GetResult()
-            : null;
-        var isFoxRoute = selectedNode is not null && DesktopModuleManager.IsManagedFox(selectedNode);
+        var isFoxRoute = CurrentCapability.IsManagedFox;
         for (var i = 0; i < _extraToggles.Length; i++)
         {
             var saved = extraStates[i];

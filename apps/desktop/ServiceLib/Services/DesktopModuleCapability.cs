@@ -10,7 +10,7 @@ public enum DesktopModuleCompatibility
 public readonly record struct DesktopModuleCapability(
     EConfigType? ProfileType, ECoreType? Core, bool Tun, bool UsesFullTemplate, bool Unknown = false,
     bool ManagedElsewhere = false, bool? TunPermission = null, bool RouteMeasurementReady = false,
-    bool LocalLabReady = false, string? Platform = null)
+    bool LocalLabReady = false, string? Platform = null, bool IsManagedFox = false)
 {
     public DesktopModuleCompatibility Evaluate(DesktopConnectionModule module) =>
         DesktopModuleManager.Instance.Resolve(module, this);

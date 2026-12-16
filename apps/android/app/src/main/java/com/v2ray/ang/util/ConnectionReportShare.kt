@@ -7,6 +7,7 @@ import androidx.core.content.FileProvider
 import com.v2ray.ang.R
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import java.io.File
 
 /** Creates diagnostic/connection reports and wraps them in a system share chooser. */
 internal object ConnectionReportShare {

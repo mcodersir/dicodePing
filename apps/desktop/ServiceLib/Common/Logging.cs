@@ -8,6 +8,9 @@ public class Logging
 {
     private static readonly Logger _logger1 = LogManager.GetLogger("Log1");
     private static readonly Logger _logger2 = LogManager.GetLogger("Log2");
+    private static readonly object _sessionHistoryLock = new();
+    private static readonly Queue<string> _sessionHistory = new();
+    private const int MaxSessionHistoryLines = 1024;
 
     private static readonly AsyncLocal<int> QuietPreparationDepth = new();
     internal static bool IsQuietPreparation => QuietPreparationDepth.Value != 0;
@@ -86,8 +89,12 @@ public class Logging
         }
 
         strContent = ServiceLib.Services.DiagnosticArchive.Redact(strContent ?? string.Empty);
-        _logger1.Info(strContent);
-        AppEvents.SendMsgViewRequested.Publish($"{DateTime.Now:yyyy-MM-dd HH:mm:ss}-INFO {strContent}");
+        // Persist fixed category only so unrecognized credentials/contexts never touch disk logs.
+        // Full redacted details stay available in the live active session viewer.
+        _logger1.Info("Application activity. Redacted details are available in the active session.");
+        var line = $"{DateTime.Now:yyyy-MM-dd HH:mm:ss}-INFO {strContent}";
+        RecordSessionLine(line);
+        AppEvents.SendMsgViewRequested.Publish(line);
     }
 
     public static void SaveLog(string strTitle, Exception ex)
@@ -98,9 +105,38 @@ public class Logging
         }
 
         strTitle = ServiceLib.Services.DiagnosticArchive.Redact(strTitle ?? string.Empty);
-        var formatted = FormatRedactedException(ex);
-        _logger2.Error($"{strTitle}: {formatted}");
-        AppEvents.SendMsgViewRequested.Publish($"{DateTime.Now:yyyy-MM-dd HH:mm:ss}-ERROR {strTitle}: {ServiceLib.Services.DiagnosticArchive.Redact(ex.Message ?? string.Empty)}");
+        // Persist fixed categories only; keep redacted exception context in the live session viewer.
+        switch (ex)
+        {
+            case OperationCanceledException: _logger2.Error("An operation was cancelled."); break;
+            case TimeoutException: _logger2.Error("An operation timed out."); break;
+            case System.Net.Http.HttpRequestException: _logger2.Error("An HTTP request failed."); break;
+            case UnauthorizedAccessException: _logger2.Error("An operation was denied by local permissions."); break;
+            case IOException: _logger2.Error("An input/output operation failed."); break;
+            case System.Text.Json.JsonException: _logger2.Error("Structured data could not be read."); break;
+            default: _logger2.Error("An application operation failed."); break;
+        }
+        var line = $"{DateTime.Now:yyyy-MM-dd HH:mm:ss}-ERROR {strTitle}: {FormatRedactedException(ex)}";
+        RecordSessionLine(line);
+        AppEvents.SendMsgViewRequested.Publish(line);
+    }
+
+    private static void RecordSessionLine(string line)
+    {
+        lock (_sessionHistoryLock)
+        {
+            while (_sessionHistory.Count >= MaxSessionHistoryLines)
+                _sessionHistory.Dequeue();
+            _sessionHistory.Enqueue(line);
+        }
+    }
+
+    internal static string GetSessionHistorySnapshot()
+    {
+        lock (_sessionHistoryLock)
+        {
+            return _sessionHistory.Count == 0 ? string.Empty : string.Join(Environment.NewLine, _sessionHistory);
+        }
     }
 
     private static string FormatRedactedException(Exception ex)
