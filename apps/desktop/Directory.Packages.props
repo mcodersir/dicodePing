@@ -5,7 +5,7 @@
     <CentralPackageVersionOverrideEnabled>false</CentralPackageVersionOverrideEnabled>
   </PropertyGroup>
   <ItemGroup>
-    <PackageVersion Include="NativeWebView" Version="12.1.5.1" />
+    <PackageVersion Include="NativeWebView" Version="12.2.0.4" />
     <PackageVersion Include="NativeWebView.Core" Version="12.2.0.4" />
     <PackageVersion Include="NativeWebView.Interop" Version="12.2.0.4" />
     <PackageVersion Include="NativeWebView.Platform.Windows" Version="12.1.5.1" />
