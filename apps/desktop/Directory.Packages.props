@@ -9,7 +9,7 @@
     <PackageVersion Include="NativeWebView.Core" Version="12.2.0.4" />
     <PackageVersion Include="NativeWebView.Interop" Version="12.2.0.4" />
     <PackageVersion Include="NativeWebView.Platform.Windows" Version="12.1.5.1" />
-    <PackageVersion Include="NativeWebView.Platform.macOS" Version="12.1.5.1" />
+    <PackageVersion Include="NativeWebView.Platform.macOS" Version="12.2.0.4" />
     <PackageVersion Include="NativeWebView.Platform.Linux" Version="12.1.5.1" />
 
     <PackageVersion Include="Avalonia.AvaloniaEdit" Version="12.0.0" />
