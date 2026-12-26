@@ -3,69 +3,149 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>راهنمای کامل روباه روی MikroTik و Cisco | DicodePing 5.1.95</title>
+<title>راهنمای کامل نصب دیکد پینگ روی MikroTik و Cisco | DicodePing 5.1.95</title>
 <link rel="stylesheet" href="style.css?v=5.1.95">
 <link rel="stylesheet" href="routeros.css?v=5.1.95">
 <script src="appearance.js?v=5.1.95" defer></script>
 </head>
 <body>
 <main class="shell router-guide">
-<div class="router-guide-toolbar"><a href="./#routers">بازگشت به دانلودها</a><div class="nav-tools"><button id="theme" type="button" aria-label="تغییر تم"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 15.5A8.5 8.5 0 0 1 8.5 4a8.5 8.5 0 1 0 11.5 11.5Z"/></svg></button></div></div>
-<h1>روباه روی روتر MikroTik</h1>
-<p>کانتینر DicodePing روی روتر میکروتیک در نسخهٔ <strong>5.1.95</strong> هم پراکسی احراز هویت‌شدهٔ HTTP/SOCKS5 (پورت <code>10810</code>) و هم درگاه روت شفاف (<code>10812</code> برای عبور مستقیم ترافیک کلاینت‌ها با <code>dst-nat</code>) را همراه با فرمان‌های کامل تنظیم مسیر و تیون (<code>dicode-router route</code>، <code>tune</code> و <code>doctor</code>) ارائه می‌دهد.</p>
-<nav class="router-guide-nav" aria-label="روش نصب">
-<a href="#winbox">نصب تازه</a><a href="#upgrade">آپدیت درجا</a><a href="#tune-route">تنظیم مسیر و روت همهٔ ترافیک</a><a href="#ssl-fix">رفع مشکل SSL کلاینت‌ها</a><a href="#troubleshooting">عیب‌یابی و داتار</a><a href="#cisco">Cisco / Docker</a>
+<div class="router-guide-toolbar"><a href="./#routers">بازگشت به دانلودها</a><div class="nav-tools"><button id="theme" type="button" aria-label="تغییر پوسته"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 15.5A8.5 8.5 0 0 1 8.5 4a8.5 8.5 0 1 0 11.5 11.5Z"/></svg></button></div></div>
+<h1>راه‌اندازی دیکد پینگ روی MikroTik</h1>
+<p>این راهنما برای نصب Gateway روش روباه، تنظیم مسیریابی و بررسی سلامت اتصال در RouterOS 7 نوشته شده است. پورت <code>10810/TCP</code> پروکسی احراز هویت‌شده HTTP و SOCKS5 است. پورت <code>10812/TCP</code> ورودی آزمایشی Redirect است، نه پروکسی معمولی.</p>
+<nav class="router-guide-nav" aria-label="فهرست راهنما">
+<a href="#requirements">پیش‌نیازها</a><a href="#winbox">نصب با WinBox</a><a href="#manual">نصب دستی</a><a href="#login">ورود و تست</a><a href="#upgrade">ارتقا و بازیابی</a><a href="#tune-route">مسیریابی</a><a href="#ssl-fix">SSL و DNS</a><a href="#troubleshooting">رفع خطا</a><a href="#cisco">Cisco / Docker</a>
 </nav>
 
-<h2 id="winbox">۱. نصب تازه با WinBox (<bdi>5.1.95</bdi>)</h2>
-<p>فایل TAR هم‌معماری روترتان را دانلود و بدون تغییر نام در پوشهٔ <code>Files</code> (روی دیسک خارجی یا دیسک خالی کانتینر) آپلود کنید:</p>
-<p><a href="https://github.com/mcodersir/dicodePing/releases/download/v5.1.95/DicodePing-5.1.95-routeros-arm64.tar">ARM64 TAR</a> · <a href="https://github.com/mcodersir/dicodePing/releases/download/v5.1.95/DicodePing-5.1.95-routeros-x86_64.tar">x86_64 / CHR TAR</a> · <a href="DicodePing-5.1.95-WinBox.rsc" download>اسکریپت نصب تازه WinBox · 5.1.95</a></p>
-<pre dir="ltr"><code><span class="code-command">/system/device-mode/update</span> <span class="code-option">container</span>=yes
-<span class="code-command">/import</span> <span class="code-option">file-name</span>=DicodePing-5.1.95-WinBox.rsc <span class="code-option">verbose</span>=yes <span class="code-option">dry-run</span>=yes
-<span class="code-command">/import</span> <span class="code-option">file-name</span>=DicodePing-5.1.95-WinBox.rsc <span class="code-option">verbose</span>=yes</code></pre>
-<p>پس از اتمام استخراج کانتینر، آن را Start کنید، وارد شل کانتینر شوید (<code>/container/shell 0</code>) و حساب موزیلا را متصل کنید:</p>
-<pre dir="ltr"><code><span class="code-command">dicode-router</span> login</code></pre>
-
-<h2 id="upgrade">۲. آپدیت آسان بدون از دست رفتن لاگین و تنظیمات</h2>
-<p>اگر نسخهٔ <code>5.1.9x</code> قبلاً روی میکروتیک نصب داشته‌اید، اسکریپت ارتقای درجا فقط ایمیج کانتینر را به <code>5.1.95</code> ارتقا می‌دهد و پوشهٔ نشست و قوانین شما (<code>dicode-fox-data</code>) را دست‌نخورده حفظ می‌کند:</p>
-<p><a href="DicodePing-5.1.95-WinBox-Upgrade.rsc" download>دریافت اسکریپت آپدیت درجا WinBox · 5.1.95</a></p>
-<pre dir="ltr"><code><span class="code-command">/import</span> <span class="code-option">file-name</span>=DicodePing-5.1.95-WinBox-Upgrade.rsc <span class="code-option">verbose</span>=yes</code></pre>
-
-<h2 id="tune-route">۳. تنظیم خط روت، تیون و ارسال کل ترافیک کلاینت‌ها (<bdi>route / tune</bdi>)</h2>
-<p>در نسخهٔ <code>5.1.95</code> می‌توانید از داخل شل کانتینر (<code>/container/shell 0</code>) بدون ویرایش دستی فایل‌ها، کشور خروجی، حالت پراکسی/شفاف، دورزدن دامنه‌های ایرانی یا IP/CIDRهای دلخواه و فیلتر QUIC را تنظیم کنید و با تغییر <code>generation</code> فوراً اعمال می‌شوند:</p>
-<pre dir="ltr"><code><span class="code-command">dicode-router</span> tune
-<span class="code-command">dicode-router</span> tune <span class="code-option">--country</span> DE <span class="code-option">--mode</span> both <span class="code-option">--iran-direct</span> on <span class="code-option">--block-quic</span> on <span class="code-option">--warp</span> on
-<span class="code-command">dicode-router</span> route show
-<span class="code-command">dicode-router</span> route add-direct .ir
-<span class="code-command">dicode-router</span> route add-direct 192.168.0.0/16
-<span class="code-command">dicode-router</span> route add-proxy grok.com
-<span class="code-command">dicode-router</span> route remove grok.com
-<span class="code-command">dicode-router</span> reload</code></pre>
-<p><strong>اگر می‌خواهید کل ترافیک وب یک دستگاه یا ساب‌نت بدون تنظیم دستی پراکسی روی دستگاه‌ها روت شود (Transparent / Route-All):</strong> در نسخهٔ قبل اگر ترافیک پورت <code>443</code> را مستقیم به پورت <code>10810</code> (SOCKS/HTTP) می‌فرستادید، مرورگرها با خطای <strong>SSL Protocol Error</strong> مواجه می‌شدند! در <code>5.1.95</code> پورت شفاف اختصاصی <code>10812</code> اضافه شده است؛ در MikroTik ترافیک TCP 80/443 دستگاه هدف را به <code>172.30.91.2:10812</code> بفرستید (برای نمونه IP کامپیوتر <code>192.168.88.50</code>):</p>
-<pre dir="ltr"><code><span class="code-command">/ip/firewall/nat/add</span> <span class="code-option">chain</span>=dstnat <span class="code-option">src-address</span>=192.168.88.50 <span class="code-option">dst-address-type</span>=!local <span class="code-option">protocol</span>=tcp <span class="code-option">dst-port</span>=80,443 <span class="code-option">action</span>=dst-nat <span class="code-option">to-addresses</span>=172.30.91.2 <span class="code-option">to-ports</span>=10812 <span class="code-option">comment</span>=dicodeping-510-transparent</code></pre>
-<p>برای استفاده از پراکسی عادی با نام کاربری و رمز روی پورت <code>10810</code>:</p>
-<pre dir="ltr"><code><span class="code-command">curl</span> <span class="code-option">--proxy</span> socks5h://172.30.91.2:10810 <span class="code-option">--proxy-user</span> YOUR_PROXY_USER https://api.ipify.org</code></pre>
-
-<h2 id="ssl-fix">۴. رفع قطعی خطاهای SSL/TLS در کامپیوترها پشت میکروتیک</h2>
+<h2 id="requirements">۱. پیش‌نیازها؛ قبل از نصب</h2>
 <ul>
-<li><strong>۱) اشتباه‌بودن زمان سیستم روتر (Clock Skew):</strong> در میکروتیک‌های مجازی/CHR ساعت دستگاه پس از ریست یا بدون اینترنت عقب می‌ماند و باعث خطای گواهی SSL در کلاینت و کانتینر می‌شود. اسکریپت <code>5.1.95</code> کلاینت <code>NTP</code> میکروتیک را فعال می‌کند؛ از دستور <code>dicode-router doctor</code> وضعیت ساعت و گواهی TLS را بررسی کنید.</li>
-<li><strong>۲) هدایت اشتباه ترافیک خام به پورت HTTP/SOCKS (<code>10810</code>):</strong> برای <code>dst-nat</code> همیشه از پورت شفاف <code>10812</code> استفاده کنید نه <code>10810</code>.</li>
-<li><strong>۳) ترافیک QUIC/UDP پورت ۴۴۳ و MTU روی خطوط PPPoE:</strong> با روشن‌بودن <code>--block-quic on</code> (پیش‌فرض در <code>5.1.95</code>) و فعال‌کردن قانون آمادهٔ <code>dicodeping-510-mss</code> در Firewall/Mangle در صورت اینترنت PPPoE، خطاهای قطع وسط هندشیک TLS برطرف می‌شوند.</li>
+<li><strong>نسخه و معماری:</strong> RouterOS 7 با پشتیبانی Container، روی <code>arm64</code> یا <code>x86_64</code> / CHR. نسخه 6، دستگاه‌های MIPS و x86 سی‌ودوبیتی برای این بسته پشتیبانی نمی‌شوند. آزمون عملی این راهنما روی CHR x86_64 نسخه <bdi>7.25.3</bdi> انجام شده است؛ این به معنی آزمون همه مدل‌های سخت‌افزاری نیست.</li>
+<li><strong>منابع و مجوز:</strong> فضای RAM و ذخیره‌سازی کافی، و مجوز معتبر RouterOS. CHR رایگان محدودیت سرعت دارد. برای تست اولیه CHR پیشنهاد می‌شود ۱ گیگابایت RAM در نظر بگیرید؛ مصرف واقعی را با توجه به ترافیک و مدل دستگاه بسنجید.</li>
+<li><strong>دیسک جداگانه:</strong> یک دیسک قابل نوشتن با فایل‌سیستم مناسب (ترجیحاً ext4) و فضای کافی برای TAR، استخراج و نسخه قبلی هنگام ارتقا. نام دیسک می‌تواند <code>sata1</code>، <code>disk1</code>، <code>usb1</code> یا نام دیگری باشد. نام را از Files یا Disks بخوانید؛ برای دیسک کاملاً خالی و جدید می‌توانید در WinBox → Disks آن را با ext4 فرمت کنید (فرمت تمام اطلاعات آن دیسک را پاک می‌کند). دیسک دارای اطلاعات را فرمت نکنید.</li>
+<li><strong>پکیج Container:</strong> از صفحه رسمی <a href="https://mikrotik.com/download">MikroTik Downloads</a> پکیج Container دقیقاً هم‌نسخه RouterOS را بگیرید. برای CHR x86_64، پکیج x86 است؛ برای arm64، پکیج arm64. فایل NPK را به Files در ریشه منتقل و روتر را ریبوت کنید. در System → Packages فعال بودن Container را تأیید کنید.</li>
+<li><strong>Device Mode:</strong> پشتیبانی Container باید فعال باشد؛ دستور را فقط روی روتر خودتان اجرا کنید و الزام تأیید فیزیکی یا خاموش/روشن‌کردن واقعی دستگاه را طبق پیام RouterOS انجام دهید. حذف حفاظت‌های دیگر لازم نیست.</li>
+<li><strong>شبکه:</strong> نام رابط واقعی LAN، لیست WAN و رنج LAN را یادداشت کنید. مثال راهنما <code>bridge</code>، <code>WAN</code> و <code>192.168.88.0/24</code> است. شبکه کانتینر <code>172.30.91.0/24</code> باید آزاد باشد. تغییر Firewall را در Safe Mode انجام دهید؛ دسترسی مدیریت، NAT و قواعد امنیتی قبلی را حفظ کنید.</li>
+<li><strong>DNS و ساعت:</strong> روتر باید حداقل یک DNS استاتیک یا دریافتی معتبر داشته باشد و ساعت صحیح باشد. NTP مطمئن خودتان را تنظیم کنید. بدون DNS، برخی نسخه‌های RouterOS کانتینر را حتی قبل از ورود به حساب اجرا نمی‌کنند.</li>
+<li><strong>پشتیبان:</strong> قبل از تغییر روتر Export/Backup خصوصی بگیرید. برای ارتقا، TAR قدیمی و پوشه واقعی <code>/data</code> را جدا پشتیبان بگیرید؛ این پوشه شامل اطلاعات حساس ورود است و نباید منتشر شود.</li>
+</ul>
+<pre dir="ltr"><code>/system/resource/print
+/system/license/print
+/system/package/print where name="container"
+/system/device-mode/print
+/disk/print
+/file/print where type="disk"
+/ip/dns/print
+/system/clock/print
+/system/ntp/client/print
+/interface/list/print
+/interface/list/member/print
+/ip/address/print</code></pre>
+<p>اگر <code>container: no</code> مشاهده شد:</p>
+<pre dir="ltr"><code>/system/device-mode/update container=yes</code></pre>
+<p>طبق پیام روتر، در مهلت اعلام‌شده (معمولاً ۵ دقیقه) تأیید فیزیکی با دکمه Reset/Mode طبق مستندات دستگاه یا قطع و وصل برق مجاز را انجام دهید؛ روی CHR خاموش و روشن کردن کامل VM لازم است و ریبوت عادی تأیید را لغو می‌کند. بعد از بوت دوباره <code>/system/device-mode/print</code> را بررسی کنید. فقط زمانی ادامه دهید که Container فعال و پکیج آن نصب شده باشد. <a href="https://manual.mikrotik.com/docs/containers/">مستندات رسمی Container</a>.</p>
+
+<h2 id="winbox">۲. نصب با WinBox</h2>
+<ol>
+<li>تصویر متناسب با معماری روتر را دانلود کنید. در Release، نام، اندازه و SHA-256 فایل را با فهرست منتشرشده تطبیق دهید؛ دانلود ناقص یا تصویر معماری اشتباه را وارد نکنید.</li>
+<li>در WinBox → Files، TAR را <strong>در ریشه دیسک متصل</strong> (مثلاً <code>sata1/</code>) آپلود کنید، نه صرفاً در ریشه حافظه داخلی. پس از پایان انتقال، اندازه فایل روی روتر را بررسی کنید. اسکریپت نصب تازه را در Files قرار دهید.</li>
+<li>اگر LAN/WAN نمونه با شبکه شما یکسان نیست، قبل از Import چهار متغیر آغاز اسکریپت را در یک ویرایشگر متن تغییر دهید: <code>storage</code> (خالی یعنی شناسایی دیسک حاوی TAR)، <code>wanList</code>، <code>lanInterface</code> و <code>lanSubnet</code>. اگر تصویر روی چند دیسک وجود دارد، نام دقیق یکی را مشخص کنید.</li>
+<li>در WinBox → New Terminal و Safe Mode ابتدا بررسی نحوی با <code>dry-run</code> را اجرا کنید. پس از موفقیت، همان اسکریپت را Import کنید. Dry-run فقط نحو را بررسی می‌کند و پیش‌نیازهای واقعی را تضمین نمی‌کند.</li>
+</ol>
+<p><a href="https://github.com/mcodersir/dicodePing/releases/download/v5.1.95/DicodePing-5.1.95-routeros-arm64.tar">دانلود TAR ARM64</a> · <a href="https://github.com/mcodersir/dicodePing/releases/download/v5.1.95/DicodePing-5.1.95-routeros-x86_64.tar">دانلود TAR x86_64 / CHR</a> · <a href="DicodePing-5.1.95-WinBox.rsc" download>اسکریپت نصب WinBox</a></p>
+<pre dir="ltr"><code>/import file-name=DicodePing-5.1.95-WinBox.rsc verbose=yes dry-run
+/import file-name=DicodePing-5.1.95-WinBox.rsc verbose=yes
+/container/print detail
+/container/mounts/print detail
+/log/print where topics~"container"</code></pre>
+<p>صبر کنید استخراج تمام شود؛ وضعیت از فلگ‌های E (استخراج/دانلود)، R (در حال اجرا) و S (متوقف) قابل تشخیص است. اگر پس از استخراج متوقف ماند، در WinBox → Containers کانتینر دیکد را انتخاب و Start کنید. شماره آن را در <code>/container/print</code> ببینید؛ <code>start-on-boot=yes</code> باید فعال باشد. اگر اسکریپت خطا داد، دوباره بدون بررسی آن را اجرا نکنید؛ ساختار ایجادشده و گزارش خطا را بررسی کنید.</p>
+
+<h2 id="manual">۳. نصب دستی (بدون اسکریپت آماده)</h2>
+<p>اگر ساختار شبکه سفارشی است، مراحل زیر را در WinBox یا ترمینال به ترتیب انجام دهید. مقادیر نمونه را <strong>قبل از اجرا</strong> با نام واقعی رابط، WAN، رنج LAN، دیسک و فایل معماری مناسب جایگزین کنید. اگر شیء هم‌نام از نصب قبلی وجود دارد به بخش ارتقا بروید؛ دوباره ایجاد نکنید. پیش‌نیازهای بخش ۱ همچنان الزامی است.</p>
+<h3>۳.۱ ساخت شبکه مجزا برای کانتینر</h3>
+<pre dir="ltr"><code>/interface/bridge/add name=dicode-fox-bridge comment=dicodeping-510
+/ip/address/add address=172.30.91.1/24 interface=dicode-fox-bridge comment=dicodeping-510
+/interface/veth/add name=dicode-fox-veth address=172.30.91.2/24 gateway=172.30.91.1 comment=dicodeping-510
+/interface/bridge/port/add bridge=dicode-fox-bridge interface=dicode-fox-veth
+/ip/firewall/nat/add chain=srcnat src-address=172.30.91.0/24 out-interface-list=WAN action=masquerade comment=dicodeping-510</code></pre>
+<h3>۳.۲ محدود کردن دسترسی پروکسی به LAN</h3>
+<p>در IP → Firewall → Filter Rules، دو قانون زیر را اضافه کنید. قانون Accept برای LAN واقعی باید قبل از Drop باشد؛ هر دو باید پیش از قوانین عمومی‌ای قرار گیرند که می‌توانند همان اتصال را قبول یا رد کنند. در شبکه سفارشی، ترتیب‌ را با مدیر شبکه بررسی کنید. پورت‌ها را روی WAN یا اینترنت باز نکنید. قواعد فعلی را پاک نکنید.</p>
+<pre dir="ltr"><code>/ip/firewall/filter/add chain=forward in-interface=bridge src-address=192.168.88.0/24 dst-address=172.30.91.2 protocol=tcp dst-port=10810,10812 action=accept comment=dicodeping-510
+/ip/firewall/filter/add chain=forward dst-address=172.30.91.2 protocol=tcp dst-port=10810,10812 action=drop comment=dicodeping-510</code></pre>
+<p>دسترسی LAN و عدم دسترسی از WAN را بررسی کنید. DNS و ساعت باید همچنان درست باشند. اگر قواعد موجود Forward پیچیده هستند، اسکریپت آماده و Safe Mode انتخاب مناسب‌تری است.</p>
+<h3>۳.۳ دیسک، Mount و کانتینر</h3>
+<p>مثال زیر برای CHR است که TAR با نام <code>DicodePing-5.1.95-routeros-x86_64.tar</code> روی دیسک <code>sata1</code> قرار گرفته. نام واقعی دیسک و معماری را جایگزین کنید. پوشه داده مستقل از Root است تا هنگام ارتقا باقی بماند.</p>
+<pre dir="ltr"><code>/container/mounts/add list=dicode-fox-data src=sata1/dicode-fox-data dst=/data
+/container/add file=sata1/DicodePing-5.1.95-routeros-x86_64.tar interface=dicode-fox-veth root-dir=sata1/dicode-fox-root mountlists=dicode-fox-data logging=yes start-on-boot=yes comment=dicodeping-510
+/container/print detail</code></pre>
+<p>پس از پایان استخراج، کانتینر موردنظر را در WinBox Start کنید (یا شماره صحیح را در ترمینال به <code>/container/start</code> بدهید). Mount باید در Container → Mounts همان <code>/data</code> باشد و دیسک واقعی باید متصل بماند.</p>
+
+<h2 id="login">۴. ورود به حساب و آزمون اتصال</h2>
+<p>در Containers کانتینر دیکد را با نام رابط <code>dicode-fox-veth</code> پیدا کنید. دکمه Shell یا دستور <code>/container/shell</code> با شماره‌ای که از همان <code>/container/print</code> دیده‌اید، شما را وارد محیط کانتینر می‌کند. دستورهای این بخش را <strong>داخل Shell کانتینر</strong> بزنید؛ دستورهای RouterOS را در ترمینال خود روتر اجرا کنید.</p>
+<pre dir="ltr"><code>dicode-router login
+dicode-router status
+dicode-router monitor
+dicode-router monitor --probe</code></pre>
+<p>در login ایمیل و رمز حساب Firefox، کد تأیید در صورت درخواست، کشور و یک نام کاربری و رمز مستقل پروکسی LAN را وارد کنید. رمز پروکسی باید ۱۶ تا ۱۲۸ بایت باشد. رمز و کد تأیید را در فایل RSC، خط فرمان، چت یا لاگ منتشر نکنید. <code>status</code> سلامت محلی و باز بودن پورت‌های حالت فعلی را نشان می‌دهد؛ <code>monitor --probe</code> به‌صورت اختیاری یک درخواست HTTPS کوتاه از تونل روباه می‌فرستد و هیچ مسیری به اینترنت مستقیم جایگزین نمی‌کند. صرفاً باز بودن پورت، موفقیت اتصال خارجی نیست.</p>
+<p>از دستگاهی در LAN، پروکسی را با IP کانتینر، پورت 10810 و نام کاربری تعریف‌شده تنظیم کنید. برای آزمون Curl، رمز را هنگام درخواست وارد کنید، نه در خط فرمان:</p>
+<pre dir="ltr"><code>curl --proxy socks5h://172.30.91.2:10810 --proxy-user YOUR_PROXY_USER https://api.ipify.org</code></pre>
+<p>روی دستگاهی که نباید دسترسی داشته باشد اتصال باید رد شود. تست ریبوت را فقط در زمان نگهداری مجاز انجام دهید؛ پس از بوت مجدد <code>/container/print detail</code>، <code>dicode-router status</code> و در صورت نیاز probe را بررسی کنید. تنظیمات و ورود قبلی باید حفظ شده باشند.</p>
+
+<h2 id="upgrade">۵. ارتقای امن و بازیابی</h2>
+<p>برای تغییر نسخه، از اسکریپت ارتقا استفاده کنید نه نصب تازه. قبل از شروع، Export/Backup روتر، TAR قبلی، ریشه قبلی و پوشه واقعی داده را حفظ کنید. در <code>/container/mounts/print detail</code> اتصال <code>dicode-fox-data</code> به <code>/data</code> را تأیید کنید و مطمئن شوید دیسک قبلی متصل، پوشه داده قابل خواندن و فضای کافی برای Root جدید موجود است. تصویر جدید را با اندازه و SHA-256 بررسی و روی دیسک قرار دهید.</p>
+<p><a href="DicodePing-5.1.95-WinBox-Upgrade.rsc" download>اسکریپت رسمی ارتقای WinBox</a></p>
+<pre dir="ltr"><code>/container/print detail
+/container/mounts/print detail
+/file/print
+/import file-name=DicodePing-5.1.95-WinBox-Upgrade.rsc verbose=yes dry-run
+/import file-name=DicodePing-5.1.95-WinBox-Upgrade.rsc verbose=yes</code></pre>
+<p>اسکریپت ارتقا مسیر داده موجود را نگه می‌دارد و Root مجزای تازه می‌سازد. پس از اجرای آن، کانتینر جدید را بررسی کنید و در صورت نیاز Start بزنید. دوباره login نکنید مگر اینکه مشاهده کنید نشست از دست رفته است. وضعیت و اتصال بعد از راه‌اندازی مجدد را تست کنید.</p>
+<p>برای ارتقای دستی، فقط کانتینر متعلق به دیکد را Stop کنید و صبر کنید تا واقعاً S شود؛ مسیر Mount و Root قبلی را ثبت کنید. اگر Root تازه ساخته نشده یا کانتینر اجرا نمی‌شود، تنظیمات را عوض نکنید؛ با TAR معتبر قبلی کانتینر را روی همان veth و Mount قبلی و Root جدا بازسازی کنید. پوشه <code>dicode-fox-data</code> را حذف، فرمت یا جایگزین نکنید. اگر Snapshot یا Backup دارید، ابتدا بازیابی را روی یک نمونه آزمایشی تمرین کنید. پشتیبان حاوی حساب را محرمانه نگه دارید.</p>
+
+<h2 id="tune-route">۶. تنظیم و مسیریابی اختیاری</h2>
+<p>حالت <code>proxy</code> برای کلاینت‌هایی که HTTP/SOCKS5 را تنظیم می‌کنند مناسب است. حالت <code>transparent</code> و <code>both</code> ورودی Redirect را آماده می‌کنند؛ انتقال واقعی ترافیک شفاف به حفظ محل مقصد اصلی در NAT نیاز دارد. به دلیل تفاوت شبکه‌های RouterOS و namespace کانتینر، صرفاً اجرای یک قاعده dst-nat ممکن است مقصد اصلی را از بین ببرد؛ <strong>فعلاً هیچ دستور dst-nat خودکار برای کل ترافیک LAN پیشنهاد نمی‌شود</strong>. پورت 10812 را به عنوان SOCKS5، HTTP یا جایگزین مستقیم HTTPS تنظیم نکنید.</p>
+<pre dir="ltr"><code>dicode-router tune
+dicode-router tune --country DE --mode proxy
+dicode-router route show
+dicode-router route add-direct .ir
+dicode-router route add-direct 192.168.0.0/16
+dicode-router route add-proxy example.org
+dicode-router route remove example.org
+dicode-router reload</code></pre>
+<p>برای وارد کردن سیاست مسیریابی از فایل JSON، فقط تنظیمات مسیریابی (نه فایل پیکربندی خام Sing-box یا اطلاعات ورود) پشتیبانی می‌شود. نمونه فایل خصوصی <code>/data/routes.json</code>:</p>
+<pre dir="ltr"><code>{"mode":"proxy","block_quic":true,"direct_domains":[],"direct_cidrs":[],"proxy_domains":[],"block_domains":[],"iran_direct":false}</code></pre>
+<pre dir="ltr"><code>dicode-router import-routes /data/routes.json</code></pre>
+
+<h2 id="ssl-fix">۷. رفع مشکلات SSL، DNS و قطع و وصل</h2>
+<ul>
+<li>ساعت و NTP صحیح، DNS معتبر و خروج اینترنت از روتر از پیش‌نیازهای TLS هستند. گواهی را غیرفعال نکنید.</li>
+<li>اگر Gateway با پیام <code>no default dns servers</code> شروع نشد، DNS واقعی شبکه را در IP → DNS بررسی کنید؛ اسکریپت عمداً DNS عمومی را به روتر تحمیل نمی‌کند.</li>
+<li>پورت 10810 فقط HTTP/SOCKS5 احراز هویت‌شده است؛ تغییر مسیر مستقیم 80/443 به آن باعث خطای SSL می‌شود.</li>
+<li>در اتصال PPPoE یا MTU کوچک، قبل از تغییر MSS یا QUIC بررسی کنید مشکل واقعاً از MTU است. قانون اختیاری MSS در اسکریپت اولیه غیرفعال است؛ بدون نیاز تغییرش ندهید. تنظیمات خودکار قبلی اتصال و امنیت حفظ می‌شوند.</li>
 </ul>
 
-<h2 id="troubleshooting">۵. عیب‌یابی خودکار و بررسی سلامت (<bdi>doctor / status</bdi>)</h2>
-<pre dir="ltr"><code><span class="code-command">dicode-router</span> doctor
-<span class="code-command">dicode-router</span> status
-<span class="code-command">/log/print</span> where topics~<span class="code-value">"container"</span></code></pre>
+<h2 id="troubleshooting">۸. گزارش سلامت و عیب‌یابی</h2>
+<pre dir="ltr"><code>/container/print detail
+/container/mounts/print detail
+/log/print where topics~"container"
+/ip/dns/print
+/system/clock/print</code></pre>
+<p>داخل Shell کانتینر:</p>
+<pre dir="ltr"><code>dicode-router doctor
+dicode-router status
+dicode-router monitor
+dicode-router upgrade</code></pre>
+<p><code>doctor</code> سلامت ساعت، فایل‌ها و پورت‌ها را بررسی می‌کند و یک بررسی TLS خروجی هم دارد. نتیجه Probe برای فهم وضعیت مسیر روباه جداست. در گزارش باگ نسخه RouterOS/معماری، وضعیت Container و پیام خطا را ارسال کنید؛ رمز، کوکی، توکن، فایل <code>fox-state.json</code> و <code>gateway.json</code> را نفرستید.</p>
 
-<details><summary>فایل‌های نصب قبلی · <bdi>5.1.92</bdi>، <bdi>5.1.91</bdi> و <bdi>5.1.9</bdi></summary><p><a href="DicodePing-5.1.92-WinBox.rsc" download>WinBox · 5.1.92</a> · <a href="DicodePing-5.1.91-WinBox.rsc" download>WinBox · 5.1.91</a> · <a href="DicodePing-5.1.9-WinBox.rsc" download>WinBox · 5.1.9</a></p></details>
+<details><summary>اسکریپت نسخه‌های قدیمی (آرشیو، نه پیشنهاد برای نصب جدید)</summary><p><a href="DicodePing-5.1.92-WinBox.rsc" download>WinBox 5.1.92</a> · <a href="DicodePing-5.1.91-WinBox.rsc" download>WinBox 5.1.91</a> · <a href="DicodePing-5.1.9-WinBox.rsc" download>WinBox 5.1.9</a></p></details>
 
-<h2 id="cisco">۶. روباه در شبکهٔ Cisco / میزبان Linux Docker</h2>
-<pre dir="ltr"><code><span class="code-command">docker</span> load <span class="code-option">--input</span> DicodePing-5.1.95-routeros-x86_64.tar
-<span class="code-command">docker</span> run -d <span class="code-option">--name</span> dicode-fox <span class="code-option">--restart</span> unless-stopped -p 192.168.88.20:10810:10810/tcp -p 192.168.88.20:10812:10812/tcp -v dicode-fox:/data IMAGE:TAG
-<span class="code-command">docker</span> exec -it dicode-fox dicode-router login
-<span class="code-command">docker</span> exec -it dicode-fox dicode-router tune <span class="code-option">--mode</span> both <span class="code-option">--block-quic</span> on
-<span class="code-command">docker</span> exec dicode-fox dicode-router doctor</code></pre>
+<h2 id="cisco">۹. استفاده کنار Cisco / Linux Docker</h2>
+<p>این تصویر برای معماری مناسب روی میزبان Linux Docker نیز قابل بررسی است. روتر Cisco الزاماً محیط اجرای Docker ندارد؛ کانتینر را روی میزبان Linux جدا در LAN اجرا کنید. فقط پروکسی احراز هویت‌شده را به IP خصوصی میزبان Bind کنید و دسترسی از WAN را مسدود کنید. نام واقعی Image:Tag از خروجی <code>docker load</code> مشخص می‌شود.</p>
+<pre dir="ltr"><code>docker load --input DicodePing-5.1.95-routeros-x86_64.tar
+docker images
+docker run -d --name dicode-fox --restart unless-stopped -p 192.168.88.20:10810:10810/tcp -v dicode-fox:/data IMAGE:TAG
+docker exec -it dicode-fox dicode-router login
+docker exec -it dicode-fox dicode-router tune --mode proxy
+docker exec dicode-fox dicode-router status</code></pre>
 </main>
 </body>
 </html>
