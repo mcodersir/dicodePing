@@ -809,8 +809,19 @@ public class Global
 
     // Prefixes must leave room for a peer address (max /126); the sing-box system
     // stack derives a gateway from the first prefix and rejects single-address prefixes.
+    // New defaults use RFC 9637's documentation range rather than ULA. This
+    // avoids RFC 6724 ULA label preference and never overlaps the FakeIP range.
+    // Keep legacy choices for users who explicitly selected a ULA address.
     public static readonly IReadOnlyList<string> TunIPv6Address =
     [
+        "3fff::172:18:0:1/126",
+        "3fff::172:31:0:1/126",
+        "3fff::172:20:0:1/126",
+        "3fff::172:16:0:1/126",
+        "3fff::192:168:100:1/126",
+        "3fff::10:10:14:1/126",
+        "3fff::10:1:0:1/126",
+        "3fff::10:0:0:1/126",
         "fc00::172:18:0:1/126",
         "fc00::172:31:0:1/126",
         "fc00::172:20:0:1/126",

@@ -237,6 +237,10 @@ public class TunModeItem
     public string IcmpRouting { get; set; }
     // PattN: default to Xray's native TUN inbound; sing-box legacy protect is opt-in
     public bool EnableLegacyProtect { get; set; }
+    // Preserve the established behavior for existing configurations.
+    public bool AutoSystemDnsToGateway { get; set; } = true;
+    // null inherits the local proxy inbound setting; filters still require RouteOnly.
+    public bool? XrayRouteOnly { get; set; }
     public List<string>? RouteExcludeAddress { get; set; }
     public string IPv4Address { get; set; }
     public string IPv6Address { get; set; }

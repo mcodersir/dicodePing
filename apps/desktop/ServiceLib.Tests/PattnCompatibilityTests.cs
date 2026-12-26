@@ -132,4 +132,67 @@ public class PattnCompatibilityTests
         }
         finally { File.Delete(path); }
     }
+
+    [Fact]
+    public void XrayTunSettingsKeepDefaultsAndLocalProxyIndependent()
+    {
+        var config = CoreConfigTestFactory.CreateConfig(ECoreType.Xray);
+        config.TunModeItem.EnableTun = true;
+        config.TunModeItem.EnableIPv6Address = true;
+        config.Inbound[0].RouteOnly = false;
+        CoreConfigTestFactory.BindAppManagerConfig(config);
+        var context = CoreConfigTestFactory.CreateContext(config, CoreConfigTestFactory.CreateVmessNode(ECoreType.Xray), ECoreType.Xray)
+            with { IsLinux = true };
+        JsonNode Generate()
+        {
+            var result = new CoreConfigV2rayService(context).GenerateClientConfigContent();
+            Assert.True(result.Success, result.Msg);
+            return JsonNode.Parse(result.Data!.ToString()!)!["inbounds"]!;
+        }
+
+        var defaults = Generate().AsArray();
+        var tun = defaults.Single(n => n?["protocol"]?.ToString() == "tun")!;
+        Assert.True(tun["settings"]!["autoSystemDnsToGateway"]!.GetValue<bool>());
+        Assert.False(tun["sniffing"]!["routeOnly"]!.GetValue<bool>());
+        Assert.Contains(tun["settings"]!["gateway"]!.AsArray(), n => n?.ToString() == Global.TunIPv6Address.First());
+        Assert.StartsWith("3fff:", Global.TunIPv6Address.First());
+        Assert.Contains("fc00::172:18:0:1/126", Global.TunIPv6Address);
+
+        config.TunModeItem.AutoSystemDnsToGateway = false;
+        config.TunModeItem.XrayRouteOnly = true;
+        config.TunModeItem.IPv6Address = "fc00::172:18:0:1/126";
+        var changed = Generate().AsArray();
+        tun = changed.Single(n => n?["protocol"]?.ToString() == "tun")!;
+        Assert.False(tun["settings"]!["autoSystemDnsToGateway"]!.GetValue<bool>());
+        Assert.True(tun["sniffing"]!["routeOnly"]!.GetValue<bool>());
+        Assert.Contains(tun["settings"]!["gateway"]!.AsArray(), n => n?.ToString() == config.TunModeItem.IPv6Address);
+        var proxy = changed.First(n => n?["protocol"]?.ToString() != "tun")!;
+        Assert.False(proxy["sniffing"]!["routeOnly"]!.GetValue<bool>());
+
+        config.RoutingBasicItem.DomainFilterMode = "only";
+        config.RoutingBasicItem.DomainFilterList = ["example.test"];
+        config.TunModeItem.XrayRouteOnly = false;
+        var filtered = Generate().AsArray();
+        Assert.True(filtered.Single(n => n?["protocol"]?.ToString() == "tun")!["sniffing"]!["routeOnly"]!.GetValue<bool>());
+    }
+
+    [Fact]
+    public void AetherLegacyPermissionRepairRecognizesOnlyExactOldAclShape()
+    {
+        if (!OperatingSystem.IsWindows()) return;
+        var admins = new System.Security.Principal.SecurityIdentifier(System.Security.Principal.WellKnownSidType.BuiltinAdministratorsSid, null);
+        var system = new System.Security.Principal.SecurityIdentifier(System.Security.Principal.WellKnownSidType.LocalSystemSid, null);
+        var user = new System.Security.Principal.SecurityIdentifier("S-1-5-21-99-99-99-1001");
+        var unknown = new System.Security.Principal.SecurityIdentifier("S-1-5-21-99-99-99-1002");
+        var security = new System.Security.AccessControl.FileSecurity();
+        security.SetOwner(admins);
+        security.SetAccessRuleProtection(true, false);
+        void Allow(System.Security.Principal.SecurityIdentifier id) =>
+            security.AddAccessRule(new System.Security.AccessControl.FileSystemAccessRule(id,
+                System.Security.AccessControl.FileSystemRights.FullControl, System.Security.AccessControl.AccessControlType.Allow));
+        Allow(admins); Allow(system);
+        Assert.True(AetherLegacyIdentityAccess.CanRepair(security, user));
+        Allow(unknown);
+        Assert.False(AetherLegacyIdentityAccess.CanRepair(security, user));
+    }
 }

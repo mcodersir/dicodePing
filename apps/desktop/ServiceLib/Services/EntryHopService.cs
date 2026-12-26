@@ -463,6 +463,7 @@ public static class EntryHopService
         var workDir = GetAetherWorkDir();
         Directory.CreateDirectory(workDir);
         var identityConfig = GetAetherIdentityPath(transport);
+        AetherLegacyIdentityAccess.TryRepair(identityConfig);
         var environment = BuildAetherEnvironment(item, transport);
 
         if (!File.Exists(identityConfig) || new FileInfo(identityConfig).Length == 0)
