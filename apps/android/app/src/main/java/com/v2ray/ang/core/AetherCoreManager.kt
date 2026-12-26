@@ -804,6 +804,9 @@ object AetherCoreManager {
             ensureActive()
             return block(output)
         } finally {
+            // Consumers no longer need queued output after the operation returns. The pipe
+            // remains drained and logged by forward() until the child has ended.
+            output.cancel()
             // The ending waits for the core and its helpers to be gone; a scan or a renewal calls from the main thread.
             withContext(NonCancellable + Dispatchers.IO) { end(process, context) }
         }

@@ -21,7 +21,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.v2ray.ang.ui.compose.LocalGlassAppearance
 import com.v2ray.ang.ui.compose.glassPanel
 import com.v2ray.ang.dto.GroupMapItem
-import com.v2ray.ang.dto.entities.ServersCache
 import kotlinx.coroutines.flow.StateFlow
 
 @Composable
@@ -61,7 +60,7 @@ fun GroupTabBar(
             GroupTabItem(
                 group = group,
                 selected = index == selectedTabIndex,
-                serverFlowProvider = { mainViewModel.serversForGroup(group.id) },
+                groupStateProvider = { mainViewModel.serverGroupState(group.id) },
                 onClick = { onTabClick(index) }
             )
         }
@@ -72,11 +71,14 @@ fun GroupTabBar(
 private fun GroupTabItem(
     group: GroupMapItem,
     selected: Boolean,
-    serverFlowProvider: () -> StateFlow<List<ServersCache>>,
+    groupStateProvider: () -> StateFlow<ServerGroupUiState>,
     onClick: () -> Unit
 ) {
-    val serverFlow = remember(group.id) { serverFlowProvider() }
-    val servers by serverFlow.collectAsStateWithLifecycle()
+    val groupState = remember(group.id) { groupStateProvider() }
+    // Tabs display only a count. Do not retain/collect a second full profile list or
+    // trigger tab recompositions when only ping, speed, or country metadata changes.
+    val countFlow = remember(groupState) { groupState.serverCountChanges() }
+    val count by countFlow.collectAsStateWithLifecycle(initialValue = groupState.value.servers.size)
     val glass = LocalGlassAppearance.current
     val colors = MaterialTheme.colorScheme
     Tab(
@@ -87,7 +89,7 @@ private fun GroupTabItem(
             val text = if (group.id.isEmpty()) {
                 group.remarks
             } else {
-                "${group.remarks} (${servers.size})"
+                "${group.remarks} ($count)"
             }
             Text(
                 text = text,

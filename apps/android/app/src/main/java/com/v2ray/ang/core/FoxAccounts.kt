@@ -160,24 +160,28 @@ internal object FoxAccounts {
         .put("dicodeFox", JSONObject().put("accountId", id).put("country", country))
         .put("inbounds", JSONArray())
         .put("outbounds", JSONArray().put(JSONObject().put("tag", "proxy").put("protocol", "socks").put("settings", JSONObject().put("servers", JSONArray().put(JSONObject().put("address", "127.0.0.1").put("port", 1080)))))).toString()
-    fun updateQuota(context: Context, id: String, info: JSONObject? = null) {
+    fun updateQuota(context: Context, id: String, info: JSONObject? = null, forceSubscription: Boolean = false): Boolean {
         val (account, changed) = locked(context) {
             val all = read(context); val current = all.firstOrNull { it.id == id } ?: return@locked null
             val changed = info != null && current.info.toString() != info.toString()
             if (changed) { current.info = checkNotNull(info); write(context, all) }
             current to changed
-        } ?: return
-        val cache = MmkvManager.decodeSubscriptions().firstOrNull { it.subscription.url == "dicode-fox://$id" } ?: return
+        } ?: return false
+        val cache = MmkvManager.decodeSubscriptions().firstOrNull { it.subscription.url == "dicode-fox://$id" } ?: return false
         val sub = cache.subscription
         val before = Triple(sub.totalBytes, sub.uploadBytes, sub.downloadBytes)
         applyQuota(sub, account)
         val quotaChanged = before != Triple(sub.totalBytes, sub.uploadBytes, sub.downloadBytes)
         // Startup explicitly refreshes the UI. Identical keepalive snapshots do not rewrite
         // encrypted state or subscription storage and do not wake the main process.
-        if (info == null || quotaChanged) MmkvManager.encodeSubscription(cache.guid, sub)
-        if (info == null || changed || quotaChanged) {
+        val needsSync = info == null || forceSubscription || changed || quotaChanged
+        if (needsSync) {
+            // Throws if MMKV refuses the write. A subsequent same event must retry even when
+            // the encrypted account changed successfully during the first (partial) attempt.
+            MmkvManager.encodeSubscription(cache.guid, sub)
             com.v2ray.ang.helper.MessageHelper.sendMsg2UI(context, com.v2ray.ang.AppConfig.MSG_SERVERS_CHANGED, "")
         }
+        return true
     }
     private fun applyQuota(sub: SubscriptionItem, account: FoxAccount) {
         sub.totalBytes = account.info.optLong("quota_max", 0)
@@ -346,8 +350,8 @@ internal class FoxProcess(
                             val info = event.getJSONObject("account")
                             val snapshot = info.toString()
                             val now = android.os.SystemClock.elapsedRealtime()
-                            if (quotaEvents.shouldApply(snapshot, now)) {
-                                FoxAccounts.updateQuota(appContext, id, info)
+                            val forceSubscription = quotaEvents.begin(snapshot, now)
+                            if (forceSubscription != null && FoxAccounts.updateQuota(appContext, id, info, forceSubscription)) {
                                 quotaEvents.applied(snapshot, now)
                             }
                         }

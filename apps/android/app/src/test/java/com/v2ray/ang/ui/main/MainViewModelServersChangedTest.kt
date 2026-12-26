@@ -375,7 +375,7 @@ class MainViewModelServersChangedTest {
         withTimeout(5_000) { viewModel.uiState.first { !it.preparationVisible } }
         assertEquals("primary-server", viewModel.uiState.value.startupConnectGuid)
         assertEquals(null, source.testMessages.tryReceive().getOrNull())
-        assertEquals(42L, viewModel.serversForGroup(AppConfig.DICODE_PRIMARY_SUBSCRIPTION_ID).value.single().testDelayMillis)
+        assertEquals(42L, viewModel.serverGroupState(AppConfig.DICODE_PRIMARY_SUBSCRIPTION_ID).value.servers.single().testDelayMillis)
         viewModel.skipPreparation()
     }
 

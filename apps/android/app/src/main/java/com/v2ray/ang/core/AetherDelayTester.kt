@@ -201,10 +201,17 @@ object AetherDelayTester {
                 LogUtil.w(AppConfig.TAG, "AetherTest: the tunnel did not come up, guid=$guid")
                 return@withProcess -1L
             }
-            val delay = probe(port, deadline)
+            val delay = afterReady(output) { probe(port, deadline) }
             if (delay < 0) LogUtil.w(AppConfig.TAG, "AetherTest: no answer through the tunnel, guid=$guid")
             delay
         } ?: -1L
+    }
+
+    /** The caller consumes readiness lines only until the SOCKS listener is proven.
+     * Release any queued lines before the probe; they are still relayed to the log by forward(). */
+    internal suspend fun <T> afterReady(output: ReceiveChannel<String>, probe: suspend () -> T): T {
+        output.cancel()
+        return probe()
     }
 
     /**
