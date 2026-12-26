@@ -119,7 +119,7 @@ class Package514Preflight(unittest.TestCase):
             isolated = pathlib.Path(work) / "scripts"
             isolated.mkdir()
             for script in {case[0] for case in checks} | {
-                "android_core_editions.py", "desktop_package_policy.py", "verify_elf_alignment.py",
+                "android_core_editions.py", "desktop_package_policy.py", "verify_elf_alignment.py", "apk_install_container.py",
             }:
                 shutil.copyfile(SCRIPTS / script, isolated / script)
             for script, args, expected in checks:
