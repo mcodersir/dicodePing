@@ -1,5 +1,5 @@
-[CmdletBinding()]
-param([string]$Downloads,[string]$Output)
+﻿[CmdletBinding()]
+param([string]$Downloads,[string]$Output,[string]$FoxArtifacts)
 $ErrorActionPreference='Stop'
 $root=(Resolve-Path "$PSScriptRoot\..").Path
 if(!$Downloads){$Downloads=Join-Path $root '.build-check\legacy\downloads'}
@@ -49,5 +49,15 @@ foreach($arch in @('x86','x64')){
     $expected=if($arch -eq 'x86'){0x14c}else{0x8664}
     AssertMachine "$target\DicodePing.Legacy.exe" $expected
     AssertMachine "$target\core\sing-box.exe" $expected
+    if($FoxArtifacts){
+        $fox=Join-Path $FoxArtifacts ("win-"+$arch)
+        $foxExe=Join-Path $fox "dicode-fox.exe"
+        $metadata=Get-Content -LiteralPath "$fox\runtime-versions.json" -Raw|ConvertFrom-Json
+        $actual=(Get-FileHash -LiteralPath $foxExe -Algorithm SHA256).Hash.ToLowerInvariant()
+        if($metadata.version -ne "5.1.95" -or $metadata.go -ne "1.27.3" -or $metadata.architecture -ne $arch -or $metadata.sha256 -ne $actual -or (Get-Content -LiteralPath "$fox\dicode-fox.sha256" -Raw).Trim() -ne $actual){throw "Unexpected Fox staging metadata: $arch"}
+        AssertMachine $foxExe $expected
+        New-Item -ItemType Directory -Force -Path "$target\fox"|Out-Null
+        foreach($name in @("dicode-fox.exe","dicode-fox.sha256","runtime-versions.json","LICENSE-Go.txt","LICENSE-FoxyVPN.txt","LICENSE-ArmanVPN.txt","NOTICE.md","UPSTREAM.json","LICENSE-DicodePing.txt")){Copy-Item -LiteralPath (Join-Path $fox $name) (Join-Path "$target\fox" $name) -Force}
+    }
     Write-Output "Built and verified PE architecture for $arch at $target"
 }

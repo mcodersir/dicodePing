@@ -8,7 +8,7 @@ using System.Web.Script.Serialization;
 
 namespace DicodePing.Legacy {
     internal static class LegacyConfig {
-        internal static readonly JavaScriptSerializer Json = new JavaScriptSerializer { MaxJsonLength = 1024 * 1024, RecursionLimit = 32 };
+        internal static JavaScriptSerializer Json { get { return new JavaScriptSerializer { MaxJsonLength = 1024 * 1024, RecursionLimit = 32 }; } }
         internal static Dictionary<string, object> Obj(params object[] entries) {
             var result = new Dictionary<string, object>(StringComparer.Ordinal);
             for (int i = 0; i < entries.Length; i += 2) result.Add((string)entries[i], entries[i+1]);
