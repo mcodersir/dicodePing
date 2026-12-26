@@ -16,6 +16,16 @@ for(const language of ['fa','en']){
  for(const arch of ['x86','x64']) assert.equal(await page.locator('#windows-legacy a[data-asset="windows-legacy-'+arch+'-portable.zip"]').isVisible(),true);
  assert.match(await page.locator('#windows-legacy').innerText(),/Windows 7 SP1.*\.NET Framework 4\.8/s);
  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false,'Desktop overflow at '+width);
+ // Linux and Windows use different system-ui fallback metrics. Exercise a
+ // wider badge font independently from the real unmodified viewport check.
+ if(width===320){
+  const stressStyle=await page.addStyleTag({content:'#windows-legacy .arch { font-size: 15px; }'});
+  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false,'Desktop overflow with wider Legacy badge font');
+  const badge=await page.locator('#windows-legacy .arch').evaluate(el=>({scroll:el.scrollWidth,client:el.clientWidth,within:el.getBoundingClientRect().width<=el.parentElement.getBoundingClientRect().width}));
+  assert.equal(badge.within,true,'Legacy badge extends outside its container');
+  assert.ok(badge.scroll<=badge.client,'Legacy badge text is clipped or overflowing');
+  await stressStyle.evaluate(el=>el.remove());
+ }
  await page.locator('#desktop-tab').focus();
  await page.keyboard.press(language==='fa'?'ArrowLeft':'ArrowRight');
  assert.equal(await page.locator('#android-tab').getAttribute('aria-selected'),'true');

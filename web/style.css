@@ -261,6 +261,9 @@ footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8p
   padding: 12px 14px;
 }
 .legacy-download > div { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+/* Legacy requirements badges can be longer than a narrow mobile card. */
+.legacy-download > div { min-inline-size: 0; }
+.legacy-download .arch { min-inline-size: 0; max-inline-size: 100%; white-space: normal; overflow-wrap: anywhere; }
 .legacy-download h3 { margin: 0; font-size: 15px; }
 .legacy-download p { color: var(--muted); font-size: 13px; margin-block: 5px 0; overflow-wrap: anywhere; }
 @media (max-width: 580px) {
