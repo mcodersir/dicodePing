@@ -1,5 +1,5 @@
 ﻿[CmdletBinding()]
-param([string]$Downloads,[string]$Output,[string]$FoxArtifacts)
+param([string]$Downloads,[string]$Output,[string]$FoxArtifacts,[ValidateSet('x86','x64')][string[]]$Architectures=@('x86','x64'))
 $ErrorActionPreference='Stop'
 $root=(Resolve-Path "$PSScriptRoot\..").Path
 if(!$Downloads){$Downloads=Join-Path $root '.build-check\legacy\downloads'}
@@ -13,7 +13,7 @@ $release=(Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\NET Framework Setup\NDP\v4\
 if($release -lt 528040){throw '.NET Framework 4.8 required'}
 $pins=(Get-Content (Join-Path $root 'scripts\runtime-pins-5.1.9.json') -Raw|ConvertFrom-Json).singbox
 Add-Type -AssemblyName System.IO.Compression.FileSystem
-foreach($arch in @('x86','x64')){
+foreach($arch in $Architectures){
     $key=if($arch -eq 'x86'){'win-x86'}else{'win-x64-legacy'}
     $asset=$pins.assets.$key
     $archive=Join-Path $Downloads $asset.name
