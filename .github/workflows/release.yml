@@ -758,8 +758,9 @@ jobs:
         if: matrix.baseline == 'fresh'
         shell: pwsh
         run: |
-          $installer = (Resolve-Path dist/DicodePing-5.1.96-windows-x64-installer.exe).Path
-          $target = Join-Path $env:RUNNER_TEMP 'DicodePing5195Install'
+          $expectedVersion = '5.1.96'
+          $installer = (Resolve-Path "dist/DicodePing-$expectedVersion-windows-x64-installer.exe").Path
+          $target = Join-Path $env:RUNNER_TEMP "DicodePing-$expectedVersion-Install"
           $log = Join-Path $env:RUNNER_TEMP 'dicode-setup.log'
           $options = '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /DIR="' + $target + '" /LOG="' + $log + '"'
           $setup = Start-Process $installer -ArgumentList $options -Wait -PassThru
@@ -771,8 +772,9 @@ jobs:
             if (Test-Path (Join-Path $target $optional)) { throw "Optimized installer still includes $optional" }
           }
           $app = Get-Item (Join-Path $target 'DicodePing.exe')
-          if ($app.VersionInfo.ProductVersion -notmatch '^5\.1\.95(?:$|\+)') { throw "Installed executable has the wrong version: $($app.VersionInfo.ProductVersion)" }
-          Write-Output 'PASS Windows 5.1.96 fresh installer'
+          $productVersionPattern = '^' + [regex]::Escape($expectedVersion) + '(?:$|\+)'
+          if ($app.VersionInfo.ProductVersion -cnotmatch $productVersionPattern) { throw "Installed executable has the wrong version: $($app.VersionInfo.ProductVersion)" }
+          Write-Output "PASS Windows $expectedVersion fresh installer"
       - name: Verify in-place Windows upgrade from ${{ matrix.baseline }} preserving data
         if: matrix.baseline != 'fresh'
         shell: pwsh
