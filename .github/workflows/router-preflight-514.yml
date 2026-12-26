@@ -127,7 +127,7 @@ jobs:
           test "$(docker inspect -f '{{.State.Running}}' "$container")" = true
           test "$(timeout 10s docker exec "$container" ls -A /data)" = state.lock
           test -z "$(docker logs "$container" 2>&1)"
-          timeout 20s docker stop -t 10 "$container" >/dev/null
+          timeout 20s docker stop --timeout 10 "$container" >/dev/null
           test "$(docker inspect -f '{{.State.Status}}:{{.State.ExitCode}}' "$container")" = exited:0
           echo "PASS: $platform archive, checksum, licenses, and unconfigured offline startup and shutdown."
           echo "No physical RouterOS/Cisco test, account sign-in, or service connectivity."

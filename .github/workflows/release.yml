@@ -62,7 +62,8 @@ jobs:
           mihomo_binary: mihomo
           mihomo_sha256: 727873a0c8d978bee015dfd2c14d89dac65b8b8e64b4e9af269566d50800d527
           artifact: macos-x64
-        - runner: macos-15
+        # macOS 15 ARM hosted jobs repeatedly expired in the queue; retain the native ARM test on a supported alternative image.
+        - runner: macos-26
           rid: osx-arm64
           xray_asset: Xray-macos-arm64-v8a.zip
           xray_binary: xray
@@ -856,7 +857,7 @@ jobs:
             docker logs router-startup >&2
             exit 1
           fi
-          timeout 30s docker stop --time 20 router-startup
+          timeout 30s docker stop --timeout 20 router-startup
           test "$(docker inspect -f '{{.State.ExitCode}}' router-startup)" = 0
       - uses: actions/upload-artifact@v7
         with:
