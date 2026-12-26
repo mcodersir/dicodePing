@@ -161,15 +161,23 @@ internal object FoxAccounts {
         .put("inbounds", JSONArray())
         .put("outbounds", JSONArray().put(JSONObject().put("tag", "proxy").put("protocol", "socks").put("settings", JSONObject().put("servers", JSONArray().put(JSONObject().put("address", "127.0.0.1").put("port", 1080)))))).toString()
     fun updateQuota(context: Context, id: String, info: JSONObject? = null) {
-        val account = locked(context) {
+        val (account, changed) = locked(context) {
             val all = read(context); val current = all.firstOrNull { it.id == id } ?: return@locked null
-            if (info != null) { current.info = info; write(context, all) }
-            current
+            val changed = info != null && current.info.toString() != info.toString()
+            if (changed) { current.info = checkNotNull(info); write(context, all) }
+            current to changed
         } ?: return
         val cache = MmkvManager.decodeSubscriptions().firstOrNull { it.subscription.url == "dicode-fox://$id" } ?: return
-        applyQuota(cache.subscription, account)
-        MmkvManager.encodeSubscription(cache.guid, cache.subscription)
-        com.v2ray.ang.helper.MessageHelper.sendMsg2UI(context, com.v2ray.ang.AppConfig.MSG_SERVERS_CHANGED, "")
+        val sub = cache.subscription
+        val before = Triple(sub.totalBytes, sub.uploadBytes, sub.downloadBytes)
+        applyQuota(sub, account)
+        val quotaChanged = before != Triple(sub.totalBytes, sub.uploadBytes, sub.downloadBytes)
+        // Startup explicitly refreshes the UI. Identical keepalive snapshots do not rewrite
+        // encrypted state or subscription storage and do not wake the main process.
+        if (info == null || quotaChanged) MmkvManager.encodeSubscription(cache.guid, sub)
+        if (info == null || changed || quotaChanged) {
+            com.v2ray.ang.helper.MessageHelper.sendMsg2UI(context, com.v2ray.ang.AppConfig.MSG_SERVERS_CHANGED, "")
+        }
     }
     private fun applyQuota(sub: SubscriptionItem, account: FoxAccount) {
         sub.totalBytes = account.info.optLong("quota_max", 0)
@@ -326,6 +334,7 @@ internal class FoxProcess(
             else -> null
         }
         thread(isDaemon = true, name = "FoxSessionEvents") {
+            val quotaEvents = FoxQuotaEventGate()
             try {
                 drainFoxSessionEvents(reader, isStopped = { stopped }, onRejected = {
                     LogUtil.w(message = "Fox session event discarded")
@@ -333,7 +342,15 @@ internal class FoxProcess(
                     val event = JSONObject(line)
                     when (event.optString("event")) {
                         "state" -> FoxAccounts.updateSession(appContext, id, event.getJSONObject("state"))
-                        "quota" -> FoxAccounts.updateQuota(appContext, id, event.getJSONObject("account"))
+                        "quota" -> {
+                            val info = event.getJSONObject("account")
+                            val snapshot = info.toString()
+                            val now = android.os.SystemClock.elapsedRealtime()
+                            if (quotaEvents.shouldApply(snapshot, now)) {
+                                FoxAccounts.updateQuota(appContext, id, info)
+                                quotaEvents.applied(snapshot, now)
+                            }
+                        }
                         else -> Unit
                     }
                 }

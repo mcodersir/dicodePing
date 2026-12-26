@@ -8,6 +8,8 @@ import android.content.Context
 import android.content.Intent
 import android.graphics.Color
 import android.os.Build
+import android.os.PowerManager
+import android.os.SystemClock
 import androidx.core.app.NotificationCompat
 import com.v2ray.ang.AppConfig
 import com.v2ray.ang.R
@@ -38,7 +40,7 @@ object NotificationManager {
     private const val NOTIFICATION_PENDING_INTENT_STOP_V2RAY = 1
     private const val NOTIFICATION_PENDING_INTENT_RESTART_V2RAY = 2
     private const val NOTIFICATION_ICON_THRESHOLD = 3000
-    private const val QUERY_INTERVAL_MS = 1000L
+    private const val QUERY_INTERVAL_MS = TrafficTelemetryPolicy.QUERY_INTERVAL_MS
 
     private var lastQueryTime = 0L
     private var mBuilder: NotificationCompat.Builder? = null
@@ -50,6 +52,7 @@ object NotificationManager {
     val trafficTotalsFlow = _trafficTotals.asStateFlow()
 
     fun trafficTotals(): Pair<Long, Long> = totalUplink to totalDownlink
+    @Volatile private var lastPublishedTotals: Pair<Long, Long>? = null
     private var statusLine: String? = null
     private var lastContentText: String? = null
 
@@ -77,7 +80,12 @@ object NotificationManager {
      * @param currentConfig The current profile configuration.
      */
     fun startSpeedNotification() {
-        if (speedNotificationJob != null || CoreServiceManager.isRunning() == false) return
+        if (speedNotificationJob?.isActive == true) return
+        val service = getService() ?: return
+        val power = service.getSystemService(PowerManager::class.java)
+        // A service may start or reload while the display is already off, without receiving a
+        // new ACTION_SCREEN_OFF. Never start the display-only sampler in that state.
+        if (!TrafficTelemetryPolicy.shouldPoll(CoreServiceManager.isRunning(), power?.isInteractive)) return
 
         var lastZeroSpeed = false
 
@@ -106,10 +114,11 @@ object NotificationManager {
         val service = getService() ?: return
 
         // Reset last query time to avoid querying stats too soon after showing the notification
-        lastQueryTime = System.currentTimeMillis() - QUERY_INTERVAL_MS
+        lastQueryTime = SystemClock.elapsedRealtime() - QUERY_INTERVAL_MS
         totalUplink = 0L
         totalDownlink = 0L
         _trafficTotals.value = 0L to 0L
+        lastPublishedTotals = null
         lastContentText = null
 
         val flags = PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
@@ -272,7 +281,7 @@ object NotificationManager {
      * @return The current zero speed state.
      */
     private fun updateSpeedNotificationOnce(lastZeroSpeed: Boolean): Boolean {
-        val queryTime = System.currentTimeMillis()
+        val queryTime = SystemClock.elapsedRealtime()
         val sinceLastQueryIn = (queryTime - lastQueryTime)
 
         // If the query interval is too short, skip this round to avoid excessive CPU usage
@@ -314,16 +323,9 @@ object NotificationManager {
         totalUplink += proxyUplink + directUplink
         totalDownlink += proxyDownlink + directDownlink
         _trafficTotals.value = totalUplink to totalDownlink
-        // The daemon runs in :RunSoLibV2RayDaemon, while Compose runs in the main
-        // process. A process-local StateFlow can update the notification but can never
-        // update the bottom bar, so publish the totals through the existing IPC channel.
-        getService()?.let { service ->
-            MessageHelper.sendMsg2UI(
-                service,
-                AppConfig.MSG_TRAFFIC_STATS,
-                "$totalUplink,$totalDownlink"
-            )
-        }
+        // Unchanged totals need no repeated cross-process broadcast. A reopened UI gets the
+        // current snapshot through its existing registration message, even when idle.
+        publishTrafficSnapshot(force = false)
         TrafficStatsManager.record(
             CoreServiceManager.currentSessionGuid() ?: MmkvManager.getSelectServer(),
             proxyUplink + directUplink,
@@ -347,6 +349,16 @@ object NotificationManager {
         }
         lastQueryTime = queryTime
         return zeroSpeed
+    }
+
+    /** Current counters for a newly registered/reopened UI; does not query the native core. */
+    @Synchronized
+    fun publishTrafficSnapshot(force: Boolean = true) {
+        val current = _trafficTotals.value
+        if (!force && !TrafficTelemetryPolicy.shouldPublish(lastPublishedTotals, current)) return
+        val service = getService() ?: return
+        MessageHelper.sendMsg2UI(service, AppConfig.MSG_TRAFFIC_STATS, "${current.first},${current.second}")
+        lastPublishedTotals = current
     }
 
     /**

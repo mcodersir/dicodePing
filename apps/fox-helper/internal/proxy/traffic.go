@@ -22,22 +22,23 @@ type Traffic struct {
 // rateWindow is how many one-second samples the speed averages.
 const rateWindow = 3
 
-// trafficMeter counts bytes by route and samples the speed every second.
+// trafficMeter counts bytes continuously; speed samples are only needed after a consumer requests them.
 type trafficMeter struct {
 	up, down, directUp, directDown atomic.Int64
 
-	mu      sync.Mutex
-	samples [rateWindow + 1][2]int64 // total up, down per second, oldest first
-	filled  int
-	stop    chan struct{}
-	once    sync.Once
+	mu        sync.Mutex
+	samples   [rateWindow + 1][2]int64 // total up, down per second, oldest first
+	filled    int
+	stop      chan struct{}
+	once      sync.Once
+	startOnce sync.Once
 }
 
 func newTrafficMeter() *trafficMeter {
-	m := &trafficMeter{stop: make(chan struct{})}
-	go m.sample()
-	return m
+	return &trafficMeter{stop: make(chan struct{})}
 }
+
+func (m *trafficMeter) startSampling() { m.startOnce.Do(func() { go m.sample() }) }
 
 func (m *trafficMeter) sample() {
 	ticker := time.NewTicker(time.Second)

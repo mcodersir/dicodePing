@@ -195,7 +195,12 @@ func (o *RoutedOpener) Close() {
 }
 
 // Traffic returns the bytes and speed so far.
-func (o *RoutedOpener) Traffic() Traffic { return o.meter.traffic() }
+func (o *RoutedOpener) Traffic() Traffic {
+	if !o.closed.Load() {
+		o.meter.startSampling()
+	}
+	return o.meter.traffic()
+}
 
 // SetRouter installs r; nil sends everything through the proxy.
 func (o *RoutedOpener) SetRouter(r *routing.Router) { o.router.Store(r) }

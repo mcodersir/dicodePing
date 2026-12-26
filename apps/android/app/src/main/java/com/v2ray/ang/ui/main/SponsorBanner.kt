@@ -5,6 +5,10 @@ import android.net.Uri
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.currentStateAsState
+import android.os.SystemClock
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalConfiguration
@@ -47,15 +51,21 @@ internal fun SponsorBanner(placement: String, fallbackPlacement: String? = null)
     val context = LocalContext.current
     val fa = LocalConfiguration.current.locales[0]?.language == "fa"
     var ad by remember(placement) { mutableStateOf<SponsorAd?>(null) }
-    LaunchedEffect(placement, fallbackPlacement, fa) {
+    val lifecycleState by LocalLifecycleOwner.current.lifecycle.currentStateAsState()
+    val visible = lifecycleState.isAtLeast(Lifecycle.State.STARTED)
+    var nextRefresh by remember(placement, fallbackPlacement, fa) { mutableLongStateOf(0L) }
+    LaunchedEffect(placement, fallbackPlacement, fa, visible) {
+        if (!visible) return@LaunchedEffect
         while (true) {
+            val waitMs = (nextRefresh - SystemClock.elapsedRealtime()).coerceAtLeast(0L)
+            if (waitMs > 0L) delay(waitMs)
             ad = withContext(Dispatchers.IO) { runCatching {
                 val c = URL("https://raw.githubusercontent.com/mcodersir/dicodePing/refs/heads/main/ads.txt").openConnection() as java.net.HttpURLConnection
                 c.connectTimeout = 4000; c.readTimeout = 4000; c.instanceFollowRedirects = false
                 try { if (c.responseCode != 200) null else { val b = c.inputStream.use { input -> val out = java.io.ByteArrayOutputStream(); val chunk = ByteArray(4096)
                     while (out.size() <= 131072) { val count = input.read(chunk, 0, minOf(chunk.size, 131073 - out.size())); if (count < 0) break; out.write(chunk, 0, count) }; out.toByteArray() }; if (b.size > 131072) null else (parseSponsor(b.toString(Charsets.UTF_8), placement, fa) ?: fallbackPlacement?.let { parseSponsor(b.toString(Charsets.UTF_8), it, fa) }) } } finally { c.disconnect() }
             }.getOrNull() }
-            delay(15 * 60_000L)
+            nextRefresh = SystemClock.elapsedRealtime() + 15 * 60_000L
         }
     }
     ad?.let { sponsor ->
@@ -69,7 +79,8 @@ internal fun SponsorBanner(placement: String, fallbackPlacement: String? = null)
                 }
                 if (sponsor.imageUrl != null) {
                     var bitmap by remember(sponsor.imageUrl) { mutableStateOf<androidx.compose.ui.graphics.ImageBitmap?>(null) }
-                    LaunchedEffect(sponsor.imageUrl) {
+                    LaunchedEffect(sponsor.imageUrl, visible) {
+                        if (!visible || bitmap != null) return@LaunchedEffect
                         bitmap = withContext(Dispatchers.IO) { runCatching {
                             val c = URL(sponsor.imageUrl).openConnection() as java.net.HttpURLConnection
                             c.connectTimeout = 4000; c.readTimeout = 4000; c.instanceFollowRedirects = false

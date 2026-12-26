@@ -7,6 +7,9 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.currentStateAsState
 import androidx.compose.ui.Modifier
 import android.content.ClipData
 import androidx.compose.ui.platform.ClipEntry
@@ -48,6 +51,8 @@ internal fun FoxScreen(isRunning: Boolean, onDismiss: () -> Unit, onChanged: () 
     val uriHandler = LocalUriHandler.current
     val tutorialUnavailable = stringResource(R.string.fox_setup_video_unavailable)
     val scope = rememberCoroutineScope()
+    val lifecycleState by LocalLifecycleOwner.current.lifecycle.currentStateAsState()
+    val panelVisible = lifecycleState.isAtLeast(Lifecycle.State.STARTED)
     var accounts by remember { mutableStateOf<List<FoxAccount>>(emptyList()) }
     var selected by remember { mutableStateOf<String?>(null) }
     var liveSession by remember { mutableStateOf<FoxLiveSession?>(null) }
@@ -125,8 +130,9 @@ internal fun FoxScreen(isRunning: Boolean, onDismiss: () -> Unit, onChanged: () 
             finally { busy = false }
         }
     }
-    LaunchedEffect(isRunning, isConnecting) {
+    LaunchedEffect(isRunning, isConnecting, panelVisible) {
         sessionRead = false
+        if (!panelVisible) return@LaunchedEffect
         if (!isRunning && !isConnecting) { liveSession = null; sessionRead = true; return@LaunchedEffect }
         while (true) {
             liveSession = withContext(Dispatchers.IO) { FoxAutomaticWarpActivation.activeSession(context) }
@@ -156,7 +162,8 @@ internal fun FoxScreen(isRunning: Boolean, onDismiss: () -> Unit, onChanged: () 
             locationCache.edit().putString("codes", countries.joinToString(",")).apply()
         } catch (e: Exception) { status = error(e) }
     }
-    LaunchedEffect(country, warpLocationsRevision) {
+    LaunchedEffect(country, warpLocationsRevision, panelVisible) {
+        if (!panelVisible) return@LaunchedEffect
         warpAvailable = false
         while (true) {
             val (available, optedIn, needsPreparation, hasBundled) = withContext(Dispatchers.IO) {
@@ -174,7 +181,8 @@ internal fun FoxScreen(isRunning: Boolean, onDismiss: () -> Unit, onChanged: () 
             kotlinx.coroutines.delay(60_000)
         }
     }
-    LaunchedEffect(activeFox) {
+    LaunchedEffect(activeFox, panelVisible) {
+        if (!panelVisible) return@LaunchedEffect
         verifiedWarpPresentation = FoxEntryPresentation.Idle
         if (activeFox) while (true) {
             verifiedWarpPresentation = when (withContext(Dispatchers.IO) { FoxAutomaticWarpActivation.activeRoute(context) }) {
@@ -187,11 +195,12 @@ internal fun FoxScreen(isRunning: Boolean, onDismiss: () -> Unit, onChanged: () 
     }
     // Read quota events already written by the original helper. This does not
     // add requests to the provider or change the Fox connection engine.
-    LaunchedEffect(isRunning) {
-        if (isRunning) while (true) {
-            kotlinx.coroutines.delay(30_000)
+    LaunchedEffect(isRunning, panelVisible) {
+        if (isRunning && panelVisible) while (true) {
+            // Refresh immediately on return, then retain the regular foreground cadence.
             if (!busy) runCatching { withContext(Dispatchers.IO) { FoxAccounts.list(context) } }
                 .onSuccess { accounts = it }
+            kotlinx.coroutines.delay(30_000)
         }
     }
     val glass = LocalGlassAppearance.current
