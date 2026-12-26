@@ -983,7 +983,8 @@ public partial class MainWindowViewModel : MyReactiveObject
             if (!await StatusBarViewModel.EnsureTunPermissionAsync()) return;
             if (retry.HasValue && !RetryStillCurrent()) return;
             var allResult = await CoreConfigContextBuilder.BuildAll(_config, profileItem);
-            if (NoticeManager.Instance.NotifyValidatorResult(allResult.CombinedValidatorResult) && !allResult.Success)
+            NoticeManager.Instance.NotifyValidatorResult(allResult.CombinedValidatorResult);
+            if (!allResult.Success)
             {
                 return;
             }
@@ -994,6 +995,7 @@ public partial class MainWindowViewModel : MyReactiveObject
             }
 
             var enteredLegacyLoad = false;
+            string? loadFailure = null;
             await Task.Run(async () =>
             {
                 if (!_connectionDesired || intentVersion != Interlocked.Read(ref _connectionIntentVersion) ||
@@ -1009,7 +1011,10 @@ public partial class MainWindowViewModel : MyReactiveObject
                         () => NamedProxyStillSelected() && stillOwned());
                 if (!await core.LoadCoreFencedAsync(
                         allResult.MainResult.Context, allResult.PreSocksResult?.Context, fence, applyRecoveryProxy))
+                {
+                    if (fence is null) loadFailure = core.LastStartupError;
                     return;
+                }
                 if (!_connectionDesired || intentVersion != Interlocked.Read(ref _connectionIntentVersion) ||
                     fence?.IsCurrent() == false) return;
                 enteredLegacyLoad = true;
@@ -1029,7 +1034,14 @@ public partial class MainWindowViewModel : MyReactiveObject
                 if (!_connectionDesired || intentVersion != Interlocked.Read(ref _connectionIntentVersion)) return;
                 await Task.Delay(1000);
             });
-            if (retry.HasValue && !enteredLegacyLoad) return;
+            // Never attribute old-profile traffic or successful UI state to a
+            // rejected/stale profile attempt. A valid existing route remains intact.
+            if (!enteredLegacyLoad)
+            {
+                if (loadFailure is not null && intentVersion == Interlocked.Read(ref _connectionIntentVersion))
+                    LastConnectionError = loadFailure;
+                return;
+            }
             if (!CoreManager.Instance.IsRunning)
             {
                 _connectionDesired = false;

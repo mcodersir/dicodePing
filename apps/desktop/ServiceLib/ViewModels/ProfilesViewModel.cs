@@ -35,6 +35,7 @@ public partial class ProfilesViewModel : MyReactiveObject
     private readonly ConcurrentDictionary<string, ProfileItemModel> _profileLookup = new();
     private readonly ConcurrentDictionary<ESpeedActionType, SpeedtestService> _probeServices = new();
     private string? _pendingSelectIndexId;
+    private string? _displayedActiveProfileId;
     private readonly Timer _connectionStateTimer;
     private readonly ConcurrentDictionary<ESpeedActionType, SemaphoreSlim> _probeLocks = new();
     private CancellationTokenSource? _securityCts;
@@ -166,6 +167,7 @@ public partial class ProfilesViewModel : MyReactiveObject
             RxSchedulers.MainThreadScheduler.Schedule(() =>
             {
                 IsConnected = CoreManager.Instance.IsRunning;
+                RefreshActiveProfileMarker(IsConnected);
                 ConnectionStatusText = IsConnected ? (CoreManager.Instance.IsTrafficVerified ? ResUI.DicodeTunConnected : ResUI.DicodeTunUnverified)
                     : IsConnectionRequested?.Invoke() == true ? ResUI.DicodeConnectingSelected : ResUI.DicodeTunConnect;
             });
@@ -528,6 +530,7 @@ public partial class ProfilesViewModel : MyReactiveObject
         for (var row = 0; row < (lstModel?.Count ?? 0); row++)
             lstModel![row].RowNumber = row + 1;
         ProfileItems.ReplaceAll(_liveLatencyOrder ? (lstModel ?? []).OrderBy(x => x.Delay > 0 ? x.Delay : int.MaxValue) : lstModel ?? []);
+        RefreshActiveProfileMarker(CoreManager.Instance.IsRunning, force: true);
         HasProfiles = ProfileItems.Count > 0;
         _profileLookup.Clear();
         foreach (var item in ProfileItems) _profileLookup[item.IndexId] = item;
@@ -575,6 +578,7 @@ public partial class ProfilesViewModel : MyReactiveObject
         var lstProfileExs = await ProfileExManager.Instance.GetProfileExs();
         var auditMap = await AppManager.Instance.GetProfileItemsByIndexIdsAsMap(lstModel.Select(x => x.IndexId).ToList());
         var subscriptionMap = (await AppManager.Instance.SubItems()).DistinctBy(x => x.Id).ToDictionary(x => x.Id);
+        var displayedProfile = GetDisplayedProfileId(CoreManager.Instance.IsRunning);
         lstModel = (from t in lstModel
                     join t2 in lstServerStat on t.IndexId equals t2.IndexId into t2b
                     from t22 in t2b.DefaultIfEmpty()
@@ -593,7 +597,7 @@ public partial class ProfilesViewModel : MyReactiveObject
                         Subid = t.Subid,
                         SubRemarks = t.SubRemarks,
                         SubscriptionUsage = FormatSubscriptionUsage(subscriptionMap.GetValueOrDefault(t.Subid)),
-                        IsActive = t.IndexId == _config.IndexId,
+                        IsActive = t.IndexId == displayedProfile,
                         Sort = t33?.Sort ?? 0,
                         Delay = t33?.Delay ?? 0,
                         Speed = t33?.Speed ?? 0,
@@ -748,6 +752,21 @@ public partial class ProfilesViewModel : MyReactiveObject
         }
     }
 
+    internal static string? DisplayProfileId(bool isRunning, string? activeProfileId, string? selectedProfileId) =>
+        isRunning ? activeProfileId : selectedProfileId;
+
+    private string? GetDisplayedProfileId(bool isRunning) =>
+        DisplayProfileId(isRunning, CoreManager.Instance.ActiveProfileId, _config.IndexId);
+
+    private void RefreshActiveProfileMarker(bool isRunning, bool force = false)
+    {
+        var effective = GetDisplayedProfileId(isRunning);
+        if (!force && string.Equals(_displayedActiveProfileId, effective, StringComparison.Ordinal)) return;
+        _displayedActiveProfileId = effective;
+        foreach (var profile in ProfileItems)
+            profile.IsActive = string.Equals(profile.IndexId, effective, StringComparison.Ordinal);
+    }
+
     public async Task SetDefaultServer()
     {
         if (string.IsNullOrEmpty(SelectedProfile?.IndexId))
@@ -765,10 +784,7 @@ public partial class ProfilesViewModel : MyReactiveObject
         }
         if (indexId == _config.IndexId)
         {
-            foreach (var profile in ProfileItems)
-            {
-                profile.IsActive = profile.IndexId == indexId;
-            }
+            RefreshActiveProfileMarker(CoreManager.Instance.IsRunning, force: true);
             return;
         }
         var item = await AppManager.Instance.GetProfileItem(indexId);
@@ -781,10 +797,7 @@ public partial class ProfilesViewModel : MyReactiveObject
         var restartRunningConnection = CoreManager.Instance.IsRunning;
         if (await ConfigHandler.SetDefaultServerIndex(_config, indexId) == 0)
         {
-            foreach (var profile in ProfileItems)
-            {
-                profile.IsActive = profile.IndexId == indexId;
-            }
+            RefreshActiveProfileMarker(CoreManager.Instance.IsRunning, force: true);
             SelectedProfile = ProfileItems.FirstOrDefault(profile => profile.IndexId == indexId) ?? SelectedProfile;
             await RefreshServers();
             // Selecting a row while disconnected must never start the tunnel.  Only
@@ -910,7 +923,13 @@ public partial class ProfilesViewModel : MyReactiveObject
             if (StartConnection is not null) await StartConnection();
             else ConnectionStartRequested.Publish();
             IsConnected = CoreManager.Instance.IsRunning;
-            NoticeManager.Instance.Enqueue(IsConnected ? ResUI.DicodeTunConnectedNotice : ResUI.DicodeTunFailedNotice);
+            RefreshActiveProfileMarker(IsConnected, force: true);
+            // A rejected new profile may leave the previous working connection
+            // intact. The overall connection stays on, but that is not success
+            // for the newly requested profile.
+            var connectedRequested = IsConnected &&
+                string.Equals(CoreManager.Instance.ActiveProfileId, indexId, StringComparison.Ordinal);
+            NoticeManager.Instance.Enqueue(connectedRequested ? ResUI.DicodeTunConnectedNotice : ResUI.DicodeTunFailedNotice);
             await RefreshServers();
         }
         catch (Exception ex)

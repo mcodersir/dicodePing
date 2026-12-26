@@ -171,7 +171,7 @@ public class CoreManager
             fence?.CheckBeforeRetiringPrimary();
             using var transition = OperatingSystem.IsWindows() ? await _foxEnrollmentGate.EnterVpnMutationAsync() : null;
             fence?.CheckBeforeRetiringPrimary();
-            await LoadCoreExclusive(mainContext, preContext, fence);
+            if (!await LoadCoreExclusive(mainContext, preContext, fence)) return false;
             if (fence is not null && applyRecoveryProxy is not null
                 && _processService is { } primary && IsRunning)
             {
@@ -211,30 +211,41 @@ public class CoreManager
         finally { _lifecycleGate.Release(); }
     }
 
-    private async Task LoadCoreExclusive(CoreConfigContext? mainContext, CoreConfigContext? preContext, DesktopRecoveryStartFence? fence)
+    private async Task<bool> LoadCoreExclusive(CoreConfigContext? mainContext, CoreConfigContext? preContext, DesktopRecoveryStartFence? fence)
     {
+        LastStartupError = null;
         if (mainContext == null)
         {
-            await UpdateFunc(false, ResUI.CheckServerSettings);
-            return;
+            LastStartupError = ResUI.CheckServerSettings;
+            await UpdateFunc(false, LastStartupError);
+            return false;
         }
 
         var node = mainContext.Node;
+        var requestedProfileId = mainContext.AppConfig.IndexId.NullIfEmpty() ?? node.IndexId;
+        var requestedRuntimeCore = node.ConfigType == EConfigType.Custom
+            ? preContext?.RunCoreType ?? mainContext.RunCoreType : mainContext.RunCoreType;
         Logging.SaveLog($"Core session={Guid.NewGuid():N} version={typeof(CoreManager).Assembly.GetName().Version} core={mainContext.RunCoreType} tun={mainContext.IsTunEnabled} requested_port={mainContext.RequestedLocalPort} actual_port={mainContext.AppConfig.Inbound.FirstOrDefault()?.LocalPort}");
         var fileName = Utils.GetBinConfigPath(Global.CoreConfigFileName);
         var result = await CoreConfigHandler.GenerateClientConfig(mainContext, fileName);
         fence?.CheckBeforeRetiringPrimary();
         if (result.Success != true)
         {
-            await UpdateFunc(true, result.Msg);
-            return;
+            LastStartupError = result.Msg.NullIfEmpty() ?? ResUI.FailedGenDefaultConfiguration;
+            await UpdateFunc(true, LastStartupError);
+            return false;
         }
 
         var preFileName = Utils.GetBinConfigPath(Global.CorePreConfigFileName);
         if (preContext is not null) {
             var preResult = await CoreConfigHandler.GenerateClientConfig(preContext, preFileName);
             fence?.CheckBeforeRetiringPrimary();
-            if (!preResult.Success) throw new IOException(preResult.Msg ?? "Could not generate the TUN bridge configuration");
+            if (!preResult.Success)
+            {
+                LastStartupError = preResult.Msg.NullIfEmpty() ?? ResUI.FailedGenDefaultConfiguration;
+                await UpdateFunc(true, LastStartupError);
+                return false;
+            }
         }
         var preJson = preContext is null ? "" : await File.ReadAllTextAsync(preFileName);
         var fox = FoxProfiles.Read(mainContext.Node);
@@ -242,10 +253,13 @@ public class CoreManager
         fence?.CheckBeforeRetiringPrimary();
         var generatedConfigHash = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(
             generatedFile + "|bridge:" + preJson + (fox is null ? "" : $"|fox:{fox.AccountId}:{fox.Country}"))));
-        if (IsRunning && string.Equals(_activeConfigHash, generatedConfigHash, StringComparison.Ordinal))
+        if (IsRunning && string.Equals(_activeConfigHash, generatedConfigHash, StringComparison.Ordinal)
+            && string.Equals(ActiveProfileId, requestedProfileId, StringComparison.Ordinal)
+            && RequestedLocalPort == mainContext.RequestedLocalPort
+            && AppManager.Instance.RunningCoreType == requestedRuntimeCore)
         {
             Logging.SaveLog("CoreHandler: identical generated configuration; keeping the active TUN process.");
-            return;
+            return true;
         }
 
         await UpdateFunc(false, $"{node.GetSummary()}");
@@ -300,7 +314,7 @@ public class CoreManager
             && DesktopPreparedPrimaryConfig.IsEligible(mainContext, preContext, AppManager.Instance.Config);
         var prepared = await CoreStart(mainContext, canCapture ? generatedFile : null, fence);
         fence?.CheckAfterRetiringPrimary();
-        if (_processService is null) { await CoreStopExclusive(); return; }
+        if (_processService is null) throw new IOException(LastStartupError ?? "Could not start the connection core");
         if (_foxProcess is { HasExited: true }) { await CoreStopExclusive(); throw new FoxException("helper", "Firefox proxy stopped during startup"); }
         if (startEntryHopAfterCore)
         {
@@ -317,15 +331,14 @@ public class CoreManager
         await CoreStartPreService(preContext, fence);
         fence?.CheckAfterRetiringPrimary();
 
-        AppManager.Instance.RunningCoreType = mainContext.Node.ConfigType == EConfigType.Custom
-            ? preContext?.RunCoreType ?? mainContext.RunCoreType : mainContext.RunCoreType;
+        AppManager.Instance.RunningCoreType = requestedRuntimeCore;
 
         if (_processService != null)
         {
             _activeConfigHash = generatedConfigHash;
             StatisticsPort = AppManager.Instance.RunningCoreType == ECoreType.sing_box
                 ? AppManager.Instance.GetStatePort2(mainContext.AppConfig.TunModeItem.EnableTun) : AppManager.Instance.StatePort;
-            ActiveProfileId = mainContext.AppConfig.IndexId.NullIfEmpty() ?? mainContext.Node.IndexId;
+            ActiveProfileId = requestedProfileId;
             _activeFoxAccountId = fox?.AccountId;
             ActiveLocalPort = mainContext.AppConfig.Inbound.First(i => i.Protocol == nameof(EInboundProtocol.socks)).LocalPort;
             RequestedLocalPort = mainContext.RequestedLocalPort;
@@ -353,6 +366,8 @@ public class CoreManager
             await UpdateFunc(true, $"{node.GetSummary()}");
             fence?.CheckAfterRetiringPrimary();
         }
+        if (!IsRunning) throw new IOException(LastStartupError ?? "Connection core stopped before the chain was ready.");
+        return true;
         }
         catch (Exception failure) when (fence is not null &&
             (failure is DesktopRecoveryStartFence.Obsolete || !fence.IsCurrent()))
@@ -524,8 +539,9 @@ public class CoreManager
     private async Task<DesktopPreparedPrimaryConfig?> CoreStart(CoreConfigContext context, string? expectedFile, DesktopRecoveryStartFence? fence)
     {
         var node = context.Node;
-        var coreType = AppManager.Instance.GetCoreType(node, node.ConfigType);
-        var coreInfo = CoreInfoManager.Instance.GetCoreInfo(coreType);
+        // The generated config used this exact resolved core; live preferences
+        // may have changed while generation was awaiting database or filesystem work.
+        var coreInfo = CoreInfoManager.Instance.GetCoreInfo(context.RunCoreType);
 
         var displayLog = node.ConfigType != EConfigType.Custom || node.DisplayLog;
         string? launchedText = null;
@@ -559,7 +575,7 @@ public class CoreManager
     {
         if (_processService is { HasExited: false } && preContext != null)
         {
-            var preCoreType = preContext?.Node?.CoreType ?? ECoreType.sing_box;
+            var preCoreType = preContext.RunCoreType;
             var fileName = Utils.GetBinConfigPath(Global.CorePreConfigFileName);
             // Already generated and hashed with the main config under the lifecycle gate.
             if (File.Exists(fileName))

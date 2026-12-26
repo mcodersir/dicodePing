@@ -33,6 +33,13 @@ public static class ConfigHandler
         if (result.IsNotEmpty())
         {
             config = JsonUtils.Deserialize<Config>(result);
+            if (config is null)
+            {
+                // A present, corrupt settings file is not a fresh installation.
+                // Keep it intact so startup cannot overwrite the user's settings.
+                Logging.SaveLog("LoadConfig failed: existing configuration could not be decoded.");
+                return null;
+            }
         }
         else
         {
@@ -43,7 +50,6 @@ public static class ConfigHandler
             }
         }
 
-        var isNewConfig = config == null;
         config ??= new Config();
 
         config.CoreBasicItem ??= new()
@@ -52,7 +58,8 @@ public static class ConfigHandler
             Loglevel = "warning",
         };
 
-        if (config.Inbound == null)
+        config.Inbound?.RemoveAll(item => item is null);
+        if (config.Inbound is not { Count: > 0 })
         {
             config.Inbound = [];
             InItem inItem = new()
@@ -111,6 +118,7 @@ public static class ConfigHandler
             IcmpRouting = Global.TunIcmpRoutingPolicies.First(),
             EnableLegacyProtect = false,
         };
+        config.GuiItem ??= new();
         // On Windows 7 SP1 / 8 / 8.1, default to System Proxy mode so traffic works immediately without Win10 Wintun dependencies.
         if (Utils.IsLegacyWindows() && !config.GuiItem.LegacyWindowsModeApplied)
         {
@@ -157,6 +165,15 @@ public static class ConfigHandler
         config.UiItem.WindowSizeItem ??= [];
 
         ApplyPersianDefault(config.UiItem);
+        // Old/incomplete migrated settings can carry a missing or invalid culture.
+        // Fall back to the Dicode default without resetting any other preference.
+        if (string.IsNullOrWhiteSpace(config.UiItem.CurrentLanguage))
+            config.UiItem.CurrentLanguage = "fa";
+        else
+        {
+            try { _ = System.Globalization.CultureInfo.GetCultureInfo(config.UiItem.CurrentLanguage); }
+            catch (System.Globalization.CultureNotFoundException) { config.UiItem.CurrentLanguage = "fa"; }
+        }
         if (!hasSavedColumns)
         {
             config.UiItem.EnableAutoAdjustMainLvColWidth = true;

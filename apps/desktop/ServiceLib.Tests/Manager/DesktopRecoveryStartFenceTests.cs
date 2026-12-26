@@ -30,8 +30,14 @@ public class DesktopRecoveryStartFenceTests
 
         Assert.False(await queued.WaitAsync(token));
         Assert.Equal(1, gate.CurrentCount);
+        // The stale request must not execute even null-context validation.
+        Assert.Null(core.LastStartupError);
         // No real process, privileges, files or proxy are used by null context.
-        Assert.True(await core.LoadCoreFencedAsync(null, null, null).WaitAsync(token));
+        // The gate is still reusable, and an invalid context is now a failed
+        // start rather than a falsely reported successful load.
+        Assert.False(await core.LoadCoreFencedAsync(null, null, null).WaitAsync(token));
+        Assert.False(string.IsNullOrWhiteSpace(core.LastStartupError));
+        Assert.Equal(1, gate.CurrentCount);
     }
 
     [Fact]

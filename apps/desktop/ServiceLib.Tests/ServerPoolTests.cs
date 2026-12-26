@@ -103,7 +103,7 @@ public class ServerPoolTests
     public void ReleaseSmokeExtractsActualTelegramResponses()
     {
         var path = Environment.GetEnvironmentVariable("POOL_LIVE_FIXTURES");
-        Assert.SkipWhen(path is null, "Live source check runs in release CI");
+        Assert.SkipWhen(string.IsNullOrWhiteSpace(path), "Live source check runs in release CI");
         var files = Directory.GetFiles(path!, "*.html");
         Assert.NotEmpty(files);
         var results = files.Select(file => ServerPoolService.Inspect(File.ReadAllText(file))).ToList();

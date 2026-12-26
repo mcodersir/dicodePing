@@ -6,6 +6,7 @@ using System.Security.Cryptography.X509Certificates;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using ServiceLib.Common;
 using ServiceLib.Enums;
 using ServiceLib.Handler;
 using ServiceLib.Handler.Builder;
@@ -55,7 +56,7 @@ internal static class DicodeCommunityNativeSmoke
         await File.WriteAllTextAsync(certFile, cert);
         await File.WriteAllTextAsync(keyFile, rootKey.ExportPkcs8PrivateKeyPem());
 
-        using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(55));
+        using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(85));
         using var http = new TcpListener(IPAddress.Loopback, 0);
         http.Start();
         var target = ((IPEndPoint)http.LocalEndpoint).Port;
@@ -70,7 +71,7 @@ internal static class DicodeCommunityNativeSmoke
             do { port = FreePort(); } while (!portsReservedByFixture.Add(port));
             return port;
         }
-        int wsPort = NewPort(), xhttpPort = NewPort();
+        int wsPort = NewPort(), xhttpPort = NewPort(), socksPort = NewPort();
 
         object Inbound(string transport, int port, string alpn) => new
         {
@@ -87,7 +88,8 @@ internal static class DicodeCommunityNativeSmoke
         await File.WriteAllTextAsync(upstream, JsonSerializer.Serialize(new
         {
             log = new { loglevel = "warning" },
-            inbounds = new[] { Inbound("ws", wsPort, "http/1.1"), Inbound("xhttp", xhttpPort, "h2") },
+            inbounds = new object[] { Inbound("ws", wsPort, "http/1.1"), Inbound("xhttp", xhttpPort, "h2"),
+                new { listen = Loopback, port = socksPort, protocol = "mixed", settings = new { auth = "noauth" } } },
             outbounds = new[] { new
             {
                 protocol = "freedom",
@@ -136,7 +138,7 @@ internal static class DicodeCommunityNativeSmoke
             }
         }, deadline.Token);
 
-        using var server = await Start(binary, upstream, [wsPort, xhttpPort], deadline.Token);
+        using var server = await Start(binary, upstream, [wsPort, xhttpPort, socksPort], deadline.Token);
         var profiles = new[] { Import("ws", wsPort, "http/1.1"), Import("xhttp", xhttpPort, "h2") };
         var routeCount = 0;
 
@@ -196,6 +198,60 @@ internal static class DicodeCommunityNativeSmoke
             await Probe(path, batch.Select(it => it.Port).ToArray(), "batch");
             if (routeCount != 6) throw new InvalidOperationException("Not all six fixture routes were exercised");
 
+            // Exercise the same core lifecycle used by the desktop's Connect
+            // command, but never touch system proxy, TUN or global DNS.
+            File.Copy(binary, Utils.GetBinPath(Utils.GetExeName("xray"), ECoreType.Xray.ToString()));
+            var manager = CoreManager.Instance;
+            await manager.Init(config, (_, _) => Task.CompletedTask);
+            try
+            {
+                var socks = new ProfileItem
+                {
+                    IndexId = "fixture-socks-a", Remarks = "Identical local route",
+                    ConfigType = EConfigType.SOCKS, Address = Loopback, Port = socksPort,
+                    Network = nameof(ETransport.raw),
+                };
+                var corePreference = new CoreTypeItem { ConfigType = EConfigType.SOCKS, CoreType = ECoreType.Xray };
+                config.CoreTypeItem.Add(corePreference);
+                config.IndexId = socks.IndexId;
+                var snapshot = await CoreConfigContextBuilder.BuildAll(config, socks);
+                if (!snapshot.Success || snapshot.MainResult.Context.RunCoreType != ECoreType.Xray)
+                    throw new InvalidOperationException("The initial local SOCKS snapshot did not resolve Xray");
+                corePreference.CoreType = ECoreType.sing_box;
+                await manager.LoadCore(snapshot.MainResult.Context, snapshot.PreSocksResult?.Context);
+                if (!manager.IsRunning || app.RunningCoreType != ECoreType.Xray ||
+                    manager.ActiveProfileId != socks.IndexId || !await manager.VerifyTrafficAsync(deadline.Token))
+                    throw new InvalidOperationException("The prepared Xray route did not survive a concurrent change of core preference");
+                Console.WriteLine("PASS captured Xray core survives a changed live preference and carries real loopback traffic");
+
+                corePreference.CoreType = ECoreType.Xray;
+                var session = manager.SessionId;
+                var unchanged = await CoreConfigContextBuilder.BuildAll(config, socks);
+                await manager.LoadCore(unchanged.MainResult.Context, unchanged.PreSocksResult?.Context);
+                if (!manager.IsRunning || manager.SessionId != session)
+                    throw new InvalidOperationException("The identical same-profile reload restarted unnecessarily");
+                var clone = JsonUtils.DeepCopy(socks)!;
+                clone.IndexId = "fixture-socks-b";
+                config.IndexId = clone.IndexId;
+                var switched = await CoreConfigContextBuilder.BuildAll(config, clone);
+                await manager.LoadCore(switched.MainResult.Context, switched.PreSocksResult?.Context);
+                if (!manager.IsRunning || manager.ActiveProfileId != clone.IndexId || manager.SessionId == session
+                    || !await manager.VerifyTrafficAsync(deadline.Token))
+                    throw new InvalidOperationException("A duplicate-content profile switch retained the wrong profile/session");
+                Console.WriteLine("PASS same-profile reload retained its session; duplicate-content profile switch selected its own session");
+
+                var retained = manager.SessionId;
+                await manager.LoadCore(null, null);
+                if (!manager.IsRunning || manager.ActiveProfileId != clone.IndexId || manager.SessionId != retained
+                    || string.IsNullOrWhiteSpace(manager.LastStartupError))
+                    throw new InvalidOperationException("Invalid requested context displaced the previous healthy runtime or lost the error");
+                Console.WriteLine("PASS invalid profile attempt preserved the previous route and exposed the error");
+            }
+            finally
+            {
+                await manager.CoreStop();
+            }
+
             // Same working route, with only the test CA removed.
             profiles[0].Cert = "";
             var untrusted = await CoreConfigContextBuilder.Build(config, profiles[0]);
@@ -221,7 +277,7 @@ internal static class DicodeCommunityNativeSmoke
 
     private static async Task<Process> Start(string binary, string path, int[] ports, CancellationToken token)
     {
-        var info = new ProcessStartInfo(binary) { WorkingDirectory = Path.GetDirectoryName(binary)!, UseShellExecute = false };
+        var info = new ProcessStartInfo(binary) { WorkingDirectory = Path.GetDirectoryName(binary)!, UseShellExecute = false, CreateNoWindow = true };
         foreach (var arg in new[] { "run", "-config", path }) info.ArgumentList.Add(arg);
         var process = Process.Start(info) ?? throw new InvalidOperationException("Xray did not launch");
         try
