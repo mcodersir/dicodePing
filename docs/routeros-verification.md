@@ -58,9 +58,9 @@ Actual disk names differ (disk1, sata1, NVMe, etc.). Files must list mounted dev
 
 ## 2. Verify release files
 
-- DicodePing-5.1.95-routeros-x86_64.tar or DicodePing-5.1.95-routeros-arm64.tar
-- DicodePing-5.1.95-WinBox.rsc (fresh)
-- DicodePing-5.1.95-WinBox-Upgrade.rsc (existing install)
+- DicodePing-5.1.96-routeros-x86_64.tar or DicodePing-5.1.96-routeros-arm64.tar
+- DicodePing-5.1.96-WinBox.rsc (fresh)
+- DicodePing-5.1.96-WinBox-Upgrade.rsc (existing install)
 
 Verify whole TAR SHA-256 against matching published release checksum before uploading. PowerShell `Get-FileHash -Algorithm SHA256 <path-to-file>` or Linux `sha256sum <path-to-file>`. Do not rely on filename alone. Upload TAR to mounted disk and scripts to Files. Verify whole expected uploaded TAR size and digest when possible. Do not interrupt large writes or immediately power off the router; it may still be flushing to disk. A truncated TAR cannot reliably extract. Test-only archive made for verification is NOT an official release image.
 
@@ -71,13 +71,13 @@ Verify whole TAR SHA-256 against matching published release checksum before uplo
 3. New Terminal syntax-only dry-run:
 
 ```routeros
-/import file-name=DicodePing-5.1.95-WinBox.rsc verbose=yes dry-run
+/import file-name=DicodePing-5.1.96-WinBox.rsc verbose=yes dry-run
 ```
 
 Dry-run is a bare switch, not dry-run=yes. Continue only on No syntax errors found. Dry-run checks syntax, not every missing runtime object. Then:
 
 ```routeros
-/import file-name=DicodePing-5.1.95-WinBox.rsc verbose=yes
+/import file-name=DicodePing-5.1.96-WinBox.rsc verbose=yes
 /container/print detail without-paging
 /container/mounts/print detail without-paging
 /log/print where topics~"container"
@@ -126,7 +126,7 @@ Use actual mounted disk, here sata1:
 
 ```routeros
 /container/mounts/add list=dicode-fox-data src=sata1/dicode-fox-data dst=/data
-/container/add file=sata1/DicodePing-5.1.95-routeros-x86_64.tar interface=dicode-fox-veth root-dir=sata1/dicode-fox-root mountlists=dicode-fox-data logging=yes start-on-boot=yes comment=dicodeping-510
+/container/add file=sata1/DicodePing-5.1.96-routeros-x86_64.tar interface=dicode-fox-veth root-dir=sata1/dicode-fox-root mountlists=dicode-fox-data logging=yes start-on-boot=yes comment=dicodeping-510
 /container/print detail
 ```
 
@@ -146,8 +146,8 @@ Wait for R/running, use shell login/status/doctor/monitor procedure above. Do no
 3. In New Terminal check syntax then import:
 
 ```routeros
-/import file-name=DicodePing-5.1.95-WinBox-Upgrade.rsc verbose=yes dry-run
-/import file-name=DicodePing-5.1.95-WinBox-Upgrade.rsc verbose=yes
+/import file-name=DicodePing-5.1.96-WinBox-Upgrade.rsc verbose=yes dry-run
+/import file-name=DicodePing-5.1.96-WinBox-Upgrade.rsc verbose=yes
 /container/print detail without-paging
 /container/mounts/print detail without-paging
 /log/print where topics~"container"
@@ -185,7 +185,7 @@ Installed core validates imported rules before saving. Arbitrary raw sing-box JS
 
 Actual alternate test on separate cloud computer: QEMU 10.0.13 software emulation, official MikroTik CHR 7.25.3 x86_64, one vCPU, restricted networking, official matching NPK installed and rebooted. Empty disposable virtual SATA storage formatted ext4 and mounted as sata1. No physical network, production router, user data or real Firefox account used.
 
-Test-only container used exact router Python entrypoint and Linux Fox candidate plus verified official sing-box 1.14.11 stock binary, with signed Debian Python 3.13 runtime substituted because Docker/Alpine build unavailable. This is not release Dockerfile's Alpine Python 3.14 image. Actual test passed 14/14 regressions inside RouterOS container incl native Linux locking and authenticated HTTP/SOCKS5 loopback; synthetic config bound actual ports 10810/10812. Corrected fresh and upgrade RSC passed RouterOS syntax checks, actual fresh install and upgrade succeeded, DNS missing and duplicate install guard rejected before changes, upgrade preserved separate /data fixture, post-upgrade reboot auto-started container with fixture data intact. Transparent original-destination NAT and real provider authentication remain explicitly unverified; no arm64 hardware test and no production deployment occurred.
+Pre-release test of the 5.1.95 development candidate used exact router Python entrypoint and Linux Fox candidate plus verified official sing-box 1.14.11 stock binary, with signed Debian Python 3.13 runtime substituted because Docker/Alpine build unavailable. This was not an exact 5.1.96 production archive and is not the release Dockerfile's Alpine Python 3.14 image. Actual test passed 14/14 regressions inside RouterOS container incl native Linux locking and authenticated HTTP/SOCKS5 loopback; synthetic config bound actual ports 10810/10812. Corrected fresh and upgrade RSC passed RouterOS syntax checks, actual fresh install and upgrade succeeded, DNS missing and duplicate install guard rejected before changes, upgrade preserved separate /data fixture, post-upgrade reboot auto-started container with fixture data intact. Transparent original-destination NAT and real provider authentication remain explicitly unverified; no arm64 hardware test and no production deployment occurred.
 
 Official references:
 - https://mikrotik.com/download/changelogs?channelFilter=stable

@@ -219,12 +219,32 @@ class RouterStatusTest(unittest.TestCase):
 
     def test_installer_boot_and_disk_guards(self):
         web = source.parents[2] / "web"
-        for name in ("DicodePing-5.1.95-WinBox.rsc", "DicodePing-5.1.95-WinBox-Upgrade.rsc"):
+        for name in ("DicodePing-5.1.96-WinBox.rsc", "DicodePing-5.1.96-WinBox-Upgrade.rsc"):
             script = (web / name).read_text()
             self.assertIn("start-on-boot=yes", script)
             self.assertNotIn(':local storage "disk1"', script)
             self.assertIn('where type="disk"', script)
             self.assertIn('matches != 1', script)
+            self.assertIn('DicodePing-5.1.96-routeros-', script)
+            self.assertNotIn('DicodePing-5.1.95-routeros-', script)
+            self.assertIn('and stopped=yes', script)
+            self.assertIn('and running=yes', script)
+            self.assertNotRegex(script, r'/container/get\s+\$\w+\s+status')
+            self.assertLess(script.index('/ip/dns/get servers'), script.index('/container/add'))
+            self.assertIn('/ip/dns/get dynamic-servers', script)
+            if 'Upgrade' in name:
+                self.assertIn('dicode-fox-root-5.1.96-next', script)
+                self.assertLess(script.index('Existing /data directory cannot be verified'), script.index('/container/remove'))
+
+    def test_release_installer_versioned_copy_and_upgrade_help(self):
+        for suffix in ('WinBox.rsc', 'WinBox-Upgrade.rsc'):
+            web = source.parents[2] / 'web'
+            prior = (web / f'DicodePing-5.1.95-{suffix}').read_text()
+            current = (web / f'DicodePing-5.1.96-{suffix}').read_text()
+            self.assertEqual(current, prior.replace('5.1.95', '5.1.96'))
+        self.assertEqual(router.upgrade_info(), 0)
+        self.assertIn('DicodePing-5.1.96-WinBox-Upgrade.rsc verbose=yes dry-run', self.output.getvalue())
+        self.assertNotIn('5.1.95', self.output.getvalue())
 
 
 if __name__ == "__main__":
