@@ -1,6 +1,7 @@
 # In-place DicodePing RouterOS container upgrade to 5.1.95 (preserves dicode-fox-data login & custom routes).
 {
-    :local storage "" # Optional override; otherwise locate the uploaded TAR on a mounted disk.
+    # Optional override; otherwise locate the uploaded TAR on a mounted disk.
+    :local storage ""
     :local architecture [/system/resource/get architecture-name]
     :if (($architecture != "arm64") && ($architecture != "x86_64") ) do={
         :error "Unsupported RouterOS architecture for DicodePing."

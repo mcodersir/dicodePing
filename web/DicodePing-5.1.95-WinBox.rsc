@@ -1,7 +1,8 @@
 # Current stable RouterOS 7 with the matching Container package and Device Mode enabled.
 # Edit these four settings to match this router, then use WinBox Safe Mode.
 {
-    :local storage "" # Optional override; otherwise locate the uploaded TAR on a mounted disk.
+    # Optional override; otherwise locate the uploaded TAR on a mounted disk.
+    :local storage ""
     :local wanList "WAN"
     :local lanInterface "bridge"
     :local lanSubnet "192.168.88.0/24"
