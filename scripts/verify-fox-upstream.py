@@ -11,6 +11,10 @@ for name,digest in pin['files'].items():
     else:
         data=data.replace(b'dicodeping/fox/internal/',b'github.com/armanlife/arman-vpn-client/core/internal/')
         assert hashlib.sha256(data).hexdigest()==digest,name
+assert pin['adapted_files'].keys() <= pin['files'].keys()
+for name, digest in pin.get('local_adaptation_tests', {}).items():
+    assert name not in pin['files'], name
+    assert hashlib.sha256((root/'internal'/name).read_bytes()).hexdigest() == digest, name
 backports = pin.get('selective_backports', {})
 for name, digest in backports.get('files', {}).items():
     assert hashlib.sha256((root / 'internal' / name).read_bytes()).hexdigest() == digest, name

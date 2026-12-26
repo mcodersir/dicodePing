@@ -222,7 +222,8 @@
     "PR #79 browser fetch metadata on every control-plane and challenge call, guarded Mozilla origin headers and shared cookies API.",
     "Upgrade internal proxy, evasion, guardian, and warp packages to Arman VPN v1.0.24 + PR #188 robustness while preserving DicodePing owned-entry hooks.",
     "5.1.94: Expand signinproxy allowed captcha/CDN domains and extend dialTimeout to 50s for lazy WARP fallback on filtered ISPs.",
-    "5.1.95: Add Fox UDP-over-H2 framing and auto-free-port / auto-WARP SOCKS UDP relay improvements."
+    "5.1.95: Add Fox UDP-over-H2 framing and auto-free-port / auto-WARP SOCKS UDP relay improvements.",
+    "5.1.96: Separate deterministic provider port refusal notices from outages (26a1b73); lazily start traffic-rate sampling only on demand while preserving continuous byte counts (20c2cf2)."
   ],
   "adapted_files": {
     "controlplane/client.go": "a00c6a465286d0e59b4f75e142d7d1d8eb0e73bd8991a63e202dca7415ac12b3",
@@ -234,6 +235,11 @@
     "fxa/oauth_code.go": "f55924184f3ca34f1124789d4e11ce46570254835fb29460f5b3dd9427301673",
     "fxa/signin_test.go": "783fd843088821d2339fe55c0035bc58435fcf91bd543ee326c270c754b8f06d",
     "proxy/controller.go": "85453d15da02ac18dc4aebe70243e104c72fcc07343cc8a15f30defd1b53db39",
+    "proxy/http_proxy.go": "0be0a1227e3893ca193309349b075e5a3101b0bb47671c4ac63a50f138ae375b",
+    "proxy/notices.go": "bcb4a9c0385105fb6d2f51acaea584fc1b0cc0e2883d014d0979347c6a55d157",
+    "proxy/notices_test.go": "ae5ff4f5bd793be258fac067bf86c3a433424b8a363eadcea077fc8e7ce228a0",
+    "proxy/route.go": "9a1af001d3fd59f7a68f82c612c5ba01e38d516d23af7657933927347209cd70",
+    "proxy/traffic.go": "2d0f33d91f804dc62c23778e288dfd3a9276a2d92c69ec27eb51c9796e3d58af",
     "proxy/pool.go": "09bf6b11e118888b67b57d1df136ee2bb3b6f56c3d03857c0bf63e010d2f05f1",
     "proxy/proxypass.go": "e7c54108f105a577a4c6313e63754e85847c99fb5fff33b71b834e528218eeca",
     "proxy/socks.go": "45a1a522826615ee0eff7d352b2b09e5ed2170d2b1c76db2f49d14238a587720",
@@ -246,6 +252,9 @@
     "warp/sni.go": "f403ec476066bdba0f070ccf1b80844a61f2ff115f089ead5d6e63622689aedb",
     "signinproxy/signinproxy.go": "e8051c35fb65c0c508e90b0f6fae8407301bd8139dd023b444974045d8f20606",
     "signinproxy/signinproxy_test.go": "6a85c00de680f943701bb8d4cf7eae5898d0c7676796fb80c1aabef74e36124c"
+  },
+  "local_adaptation_tests": {
+    "proxy/traffic_lazy_test.go": "3b2a9bd5baf115b45c51106da3ac82154d1d825abf99ef89a1e4c28a35b0136e"
   },
   "excluded_files": {
     "proxy/socks_udp_test.go": "Tests upstream TUN integration, which DicodePing supplies through its Android/desktop native VPN instead."
