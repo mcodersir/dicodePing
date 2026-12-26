@@ -6,13 +6,15 @@ param(
     [Parameter(Mandatory)][string]$Bootstrap,
     [string]$Work,
     [string]$Output,
-    [switch]$UsePreparedToolchain
+    [switch]$UsePreparedToolchain, [ValidatePattern('^\d+\.\d+\.\d+$')][string]$AppVersion='5.1.96'
 )
 $ErrorActionPreference='Stop'
 $root=(Resolve-Path "$PSScriptRoot\..").Path
 if(!$Work){$Work=Join-Path $root '.build-check\fox-legacy'}
 if(!$Output){$Output=Join-Path $Work 'artifacts'}
 New-Item -ItemType Directory -Force -Path $Work,$Output|Out-Null
+$Work=(Resolve-Path -LiteralPath $Work).Path
+$Output=(Resolve-Path -LiteralPath $Output).Path
 $version='1.27.3'
 $sourceHash='6e7749035cf360f06b2575d162ea79df9fda8ef671889e5c375f8e50777f26bb'
 $patches=[ordered]@{
@@ -103,16 +105,22 @@ $env:GOROOT=$goRoot
 $src=Join-Path $root 'apps\fox-helper'
 Push-Location $src
 try{
-    # No live account or external endpoint required for the selected tests.
-    $env:GOARCH='amd64'
-    & $go test -mod=readonly -count=1 -run '^(TestBrowserSession406UsesArmanCodeGrant|TestRefresh406UsesOtherMozillaEndpoint|TestUnconfirmedSessionDoesNotBecomeAnAccount|TestUnlimitedAllowanceIsPreservedInThePrivateProtocol)$' .
-    if($LASTEXITCODE -ne 0){throw 'Fox private account fixture regression'}
+    # Source tree identity, not mutable environment version metadata, binds staging to the actual helper files.
+    $sourceTree=git -C $root rev-parse HEAD:apps/fox-helper
+    if($LASTEXITCODE -ne 0 -or $sourceTree -notmatch '^[a-f0-9]{40,64}$'){throw 'Cannot determine Fox source tree'}
+    if(git -C $root status --porcelain -- apps/fox-helper){throw 'Fox helper source must be committed before reproducible builds'}
     foreach($arch in @('x86','x64')){
         $env:GOARCH=if($arch -eq 'x86'){'386'}else{'amd64'}
+        # Real local fixture tests only. Test each architecture on the actual patched runtime.
+        & $go test -mod=readonly -count=1 -run '^(TestBrowserSession406UsesArmanCodeGrant|TestRefresh406UsesOtherMozillaEndpoint|TestUnconfirmedSessionDoesNotBecomeAnAccount|TestUnlimitedAllowanceIsPreservedInThePrivateProtocol)$' .
+        if($LASTEXITCODE -ne 0){throw "Fox private account fixture regression: $arch"}
+        & $go test -mod=readonly -count=1 -run '^(TestProviderRestrictionNoticeIsReportedOncePerPort|TestUnobservedTrafficMeterDoesNotSample)$' ./internal/proxy
+        if($LASTEXITCODE -ne 0){throw "Fox provider log/telemetry fixture regression: $arch"}
         $dir=Join-Path $Output ("win-"+$arch)
-        New-Item -ItemType Directory -Force -Path $dir|Out-Null
+        if(Test-Path -LiteralPath $dir){throw "Fox artifact directory must be fresh: $dir"}
+        New-Item -ItemType Directory -Path $dir|Out-Null
         $exe=Join-Path $dir 'dicode-fox.exe'
-        & $go build -mod=readonly -trimpath '-ldflags=-s -w -buildid= -X main.version=5.1.95' -o $exe .
+        & $go build -mod=readonly -trimpath -buildvcs=false "-ldflags=-s -w -buildid= -X main.version=$AppVersion" -o $exe .
         if($LASTEXITCODE -ne 0){throw "Fox helper compile failed: $arch"}
         $machine=if($arch -eq 'x86'){0x14c}else{0x8664}
         $stream=[IO.File]::OpenRead($exe)
@@ -125,10 +133,16 @@ try{
             if($osMajor -gt 6 -or ($osMajor -eq 6 -and $osMinor -gt 1) -or $subMajor -gt 6 -or ($subMajor -eq 6 -and $subMinor -gt 1)){throw "Patched PE minimum exceeds Windows 7: OS $osMajor.$osMinor subsystem $subMajor.$subMinor"}
         }finally{$stream.Dispose()}
         $v=& $exe --version
-        if($LASTEXITCODE -ne 0 -or $v -notmatch 'DicodePing Fox 5\.1\.95'){throw "Fox helper startup failed: $arch"}
+        if($LASTEXITCODE -ne 0 -or $v -ne "DicodePing Fox $AppVersion"){throw "Fox helper startup failed: $arch"}
         # Reject malformed input without contacting a provider, proving private protocol starts.
-        $reply='invalid-json' | & $exe
-        if($LASTEXITCODE -ne 2){throw 'Private protocol must reject malformed input'}
+        $nativePreference=$PSNativeCommandUseErrorActionPreference
+        try{
+            $PSNativeCommandUseErrorActionPreference=$false
+            $reply='invalid-json' | & $exe
+            $malformedExit=$LASTEXITCODE
+        }finally{$PSNativeCommandUseErrorActionPreference=$nativePreference}
+        if($malformedExit -ne 2){throw 'Private protocol must reject malformed input'}
+        $global:LASTEXITCODE=0 # Expected negative test must not make a successful CI step fail.
         $parsed=$reply|ConvertFrom-Json
         if($parsed.error -ne 'input'){throw 'Private protocol response mismatch'}
         $hash=(Get-FileHash -LiteralPath $exe -Algorithm SHA256).Hash.ToLowerInvariant()
@@ -136,7 +150,7 @@ try{
         Copy-Item -LiteralPath "$goRoot\LICENSE" (Join-Path $dir 'LICENSE-Go.txt') -Force
         foreach($file in @('LICENSE-FoxyVPN.txt','LICENSE-ArmanVPN.txt','NOTICE.md','UPSTREAM.json')){Copy-Item -LiteralPath (Join-Path $src $file) (Join-Path $dir $file) -Force}
         Copy-Item -LiteralPath "$root\LICENSE" (Join-Path $dir 'LICENSE-DicodePing.txt') -Force
-        $meta=[ordered]@{version='5.1.95';go=$version;go_source_sha256=$sourceHash;patches=$patches;sha256=$hash;architecture=$arch;minimum_pe_os="$osMajor.$osMinor";minimum_pe_subsystem="$subMajor.$subMinor";windows7_runtime_verified=$false}
+        $meta=[ordered]@{version=$AppVersion;fox_source_tree=$sourceTree;go=$version;go_source_sha256=$sourceHash;patches=$patches;sha256=$hash;architecture=$arch;minimum_pe_os="$osMajor.$osMinor";minimum_pe_subsystem="$subMajor.$subMinor";windows7_runtime_verified=$false}
         Set-Content -LiteralPath (Join-Path $dir 'runtime-versions.json') -Value ($meta|ConvertTo-Json -Depth 5) -Encoding ascii
         Write-Output "PASS $arch Fox helper native PE + startup + private malformed input"
     }

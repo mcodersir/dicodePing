@@ -11,8 +11,6 @@ using System.Reflection;
 
 [assembly: AssemblyTitle("DicodePing Legacy")]
 [assembly: AssemblyProduct("DicodePing Legacy")]
-[assembly: AssemblyVersion("5.1.95.0")]
-[assembly: AssemblyFileVersion("5.1.95.0")]
 
 namespace DicodePing.Legacy {
     static class Program {
