@@ -1425,7 +1425,7 @@ object CoreConfigManager {
 
         val rulesetItems = MmkvManager.decodeRoutingRulesets()
         rulesetItems?.forEach { key ->
-            if (key.enabled && key.outboundTag == tag && !key.domain.isNullOrEmpty()) {
+            if (key.appliesToAllApps && key.outboundTag == tag && !key.domain.isNullOrEmpty()) {
                 key.domain?.forEach {
                     domain.add(it)
                 }
@@ -1443,7 +1443,7 @@ object CoreConfigManager {
 
         val rulesetItems = MmkvManager.decodeRoutingRulesets()
         rulesetItems?.forEach { key ->
-            if (key.enabled && !AppConfig.BUILTIN_OUTBOUND_TAGS.contains(key.outboundTag)
+            if (key.appliesToAllApps && !AppConfig.BUILTIN_OUTBOUND_TAGS.contains(key.outboundTag)
                 && !key.domain.isNullOrEmpty()
             ) {
                 key.domain?.forEach {
@@ -2033,6 +2033,14 @@ object CoreConfigManager {
         }
     }
 
+    internal fun buildUserRule(item: RulesetItem, resolveUids: (List<String>) -> List<String>): V2rayConfig.RoutingBean.RulesBean? {
+        val rule = JsonUtil.fromJson(JsonUtil.toJson(item), V2rayConfig.RoutingBean.RulesBean::class.java) ?: return null
+        val packages = item.process.orEmpty()
+        // Never widen an app-specific exception into a rule for every app.
+        if (packages.isNotEmpty()) rule.process = resolveUids(packages).ifEmpty { return null }
+        return rule
+    }
+
     /**
      * Convert one rule item and append it to routing rules.
      */
@@ -2042,12 +2050,14 @@ object CoreConfigManager {
         v2rayConfig: V2rayConfig,
         policyGroupBalancerTags: Map<String, String>
     ) {
-        val context = configContext.context
         if (item == null || !item.enabled) {
             return
         }
 
-        val rule = JsonUtil.fromJson(JsonUtil.toJson(item), V2rayConfig.RoutingBean.RulesBean::class.java) ?: return
+        val rule = buildUserRule(item) { packages ->
+            if (SettingsManager.canUseProcessRouting()) PackageUidResolver.packageNamesToUids(configContext.context, packages)
+            else emptyList()
+        } ?: return
 
         // Replace specific geoip rules with ext versions
         rule.ip?.let { ipList ->
@@ -2060,18 +2070,6 @@ object CoreConfigManager {
                 }
             }
             rule.ip = updatedIpList
-        }
-
-        if (SettingsManager.canUseProcessRouting()) {
-            // Convert process package names to UIDs
-            rule.process?.let { processList ->
-                if (processList.isNotEmpty()) {
-                    val uids = PackageUidResolver.packageNamesToUids(context, processList)
-                    rule.process = uids.ifEmpty { null }
-                }
-            }
-        } else {
-            rule.process = null
         }
 
         val outboundTag = rule.outboundTag

@@ -22,7 +22,10 @@ enum class BalancerStrategyType(
     LEAST_PING("leastPing", "", requiresObservatory = true); // default / else
 
     companion object {
+        internal fun normalizeStoredValue(value: String?): String? =
+            entries.firstOrNull { it.policyGroupType == value }?.policyGroupTypeValue ?: value
+
         fun from(policyGroupType: String?): BalancerStrategyType =
-            entries.firstOrNull { it.policyGroupTypeValue == policyGroupType } ?: LEAST_PING
+            entries.firstOrNull { it.policyGroupTypeValue == normalizeStoredValue(policyGroupType) } ?: LEAST_PING
     }
 }

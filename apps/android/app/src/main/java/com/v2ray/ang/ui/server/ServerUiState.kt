@@ -299,7 +299,7 @@ class ServerUiState(
             authority = authority.nullIfBlank(),
             host = host,
             path = path,
-            xhttpExtra = xhttpExtra.nullIfBlank(),
+            xhttpExtra = if (network == NetworkType.XHTTP.type) xhttpExtra.nullIfBlank() else null,
             finalMask = finalMask.nullIfBlank(),
             seed = seed.nullIfBlank(),
             kcpMtu = kcpMtu.toIntOrNull(),

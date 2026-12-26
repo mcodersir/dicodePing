@@ -138,4 +138,11 @@ class PsiphonServerListTest {
         source.delete()
         assertNull(PsiphonServerList.entriesFile(assets, work, keyText))
     }
+    @Test
+    fun entriesUnpackBeforeFirstCoreStart() {
+        val assets = newFolder("assets")
+        File(assets, AppConfig.PSIPHON_SERVERS_DAT).writeBytes(pack())
+        val work = File(folder, "aether")
+        assertEquals(entries, PsiphonServerList.entriesFile(assets, work, keyText)?.readText())
+    }
 }

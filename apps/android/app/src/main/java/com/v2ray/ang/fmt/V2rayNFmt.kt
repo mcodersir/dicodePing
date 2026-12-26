@@ -17,6 +17,7 @@ object V2rayNFmt : FmtBase() {
 
         return idMap.values.map { item ->
             item.toProfileItem().apply {
+                subscriptionId = subId
                 val proto = item.ProtoExtraObj
                 policyGroupSubscriptionId = if (proto?.SubChildItems == "self") {
                     subId

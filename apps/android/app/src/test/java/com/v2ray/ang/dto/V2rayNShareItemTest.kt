@@ -51,4 +51,14 @@ class V2rayNShareItemTest {
         assertNull(item.TransportExtraObj?.Host)
         assertEquals(item, gson.fromJson(gson.toJson(item), V2rayNShareItem::class.java))
     }
+    @Test
+    fun policyStrategyUsesAppValueButOrdinaryProfilesRetainIdentity() {
+        val gson = Gson()
+        for ((load, stored, old) in listOf(Triple(2,"2","random"), Triple(3,"3","roundRobin"), Triple(4,"1","leastLoad"))) {
+            val group = gson.fromJson("""{"ConfigType":101,"ProtoExtraObj":{"MultipleLoad":$load}}""", V2rayNShareItem::class.java)
+            val ordinary = gson.fromJson("""{"ConfigType":5,"ProtoExtraObj":{"MultipleLoad":$load}}""", V2rayNShareItem::class.java)
+            assertEquals(stored, group.toProfileItem().policyGroupType)
+            assertEquals(old, ordinary.toProfileItem().policyGroupType)
+        }
+    }
 }

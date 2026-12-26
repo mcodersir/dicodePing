@@ -27,6 +27,7 @@ import com.v2ray.ang.ui.compose.glassPanel
 import androidx.compose.ui.graphics.Color
 import com.v2ray.ang.core.FoxAccount
 import com.v2ray.ang.core.FoxAccounts
+import com.v2ray.ang.core.FoxLiveSession
 import com.v2ray.ang.core.FoxAutomaticWarpActivation
 import com.v2ray.ang.core.FoxTelecomTransport
 import com.v2ray.ang.core.FoxWarpInstall
@@ -41,7 +42,7 @@ import java.util.Date
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun FoxScreen(isRunning: Boolean, onDismiss: () -> Unit, onChanged: () -> Unit, onConnect: (String) -> Unit, isConnecting: Boolean = false, onDisconnect: () -> Unit = {}) {
+internal fun FoxScreen(isRunning: Boolean, onDismiss: () -> Unit, onChanged: () -> Unit, onConnect: (String) -> Unit, isConnecting: Boolean = false, onDisconnect: () -> Unit = {}, selectedGuid: String? = null) {
     val clipboard = LocalClipboard.current
     val context = LocalContext.current
     val uriHandler = LocalUriHandler.current
@@ -49,6 +50,8 @@ internal fun FoxScreen(isRunning: Boolean, onDismiss: () -> Unit, onChanged: () 
     val scope = rememberCoroutineScope()
     var accounts by remember { mutableStateOf<List<FoxAccount>>(emptyList()) }
     var selected by remember { mutableStateOf<String?>(null) }
+    var liveSession by remember { mutableStateOf<FoxLiveSession?>(null) }
+    var sessionRead by remember { mutableStateOf(false) }
     var country by remember { mutableStateOf("REC") }
     val locationCache = remember { context.getSharedPreferences("fox-locations", android.content.Context.MODE_PRIVATE) }
     var countries by remember { mutableStateOf((listOf("REC") + locationCache.getString("codes", "").orEmpty().split(',').filter { it.length == 2 } + runCatching { context.assets.open("fox-countries.json").bufferedReader().use { org.json.JSONArray(it.readText()) }.let { a -> (0 until a.length()).map { a.getString(it) } } }.getOrDefault(emptyList())).distinct()) }
@@ -77,9 +80,11 @@ internal fun FoxScreen(isRunning: Boolean, onDismiss: () -> Unit, onChanged: () 
     val signIn = adding || current == null
     val pending = !adding && current?.pending == true
     val ready = current != null && !current.pending
-    val selectedFox = current != null && current.id == runCatching { FoxAccounts.resolveProfile(context, com.v2ray.ang.handler.MmkvManager.decodeServerConfig(com.v2ray.ang.handler.MmkvManager.getSelectServer().orEmpty()))?.accountId }.getOrNull()
-    val activeFox = isRunning && selectedFox
-    val pendingFox = isConnecting && selectedFox
+    val pendingAccountId = remember(selectedGuid, isConnecting) {
+        if (isConnecting) runCatching { FoxAccounts.resolveProfile(context, com.v2ray.ang.handler.MmkvManager.decodeServerConfig(selectedGuid.orEmpty()))?.accountId }.getOrNull() else null
+    }
+    val activeFox = isRunning && liveSession != null
+    val pendingFox = isConnecting && !activeFox && pendingAccountId != null
     val waiting = stringResource(R.string.fox_waiting)
     val verified = stringResource(R.string.fox_synced)
     val needsCode = stringResource(R.string.fox_needs_code)
@@ -120,9 +125,27 @@ internal fun FoxScreen(isRunning: Boolean, onDismiss: () -> Unit, onChanged: () 
             finally { busy = false }
         }
     }
+    LaunchedEffect(isRunning, isConnecting) {
+        sessionRead = false
+        if (!isRunning && !isConnecting) { liveSession = null; sessionRead = true; return@LaunchedEffect }
+        while (true) {
+            liveSession = withContext(Dispatchers.IO) { FoxAutomaticWarpActivation.activeSession(context) }
+            sessionRead = true
+            kotlinx.coroutines.delay(750)
+        }
+    }
+    LaunchedEffect(liveSession?.accountId, tab, accounts.map { it.id }) {
+        // On reopening or returning to Connection, prefer the active daemon account, not list order.
+        if (tab == 0 && liveSession != null) {
+            selected = FoxLiveSession.preferredAccount(accounts.map { it.id }, selected, liveSession)
+            if (selected == liveSession?.accountId) country = liveSession?.country ?: "REC"
+        }
+    }
     LaunchedEffect(Unit) {
         try {
-            accounts = withContext(Dispatchers.IO) { FoxAccounts.list(context) }; selected = accounts.firstOrNull()?.id; country = accounts.firstOrNull()?.country ?: "REC"
+            accounts = withContext(Dispatchers.IO) { FoxAccounts.list(context) }
+            selected = FoxLiveSession.preferredAccount(accounts.map { it.id }, selected, liveSession)
+            country = accounts.firstOrNull { it.id == selected }?.country ?: "REC"
             val locations = withContext(Dispatchers.IO) {
                 val response = FoxAccounts.request(context, org.json.JSONObject().put("operation", "locations"))
                 FoxAutomaticWarpActivation.rememberTrustedLocations(context, response)
@@ -199,11 +222,11 @@ internal fun FoxScreen(isRunning: Boolean, onDismiss: () -> Unit, onChanged: () 
                 Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(if (tab == 0) connectionScroll else accountScroll).padding(20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
                     if (tab == 0) {
 
-                    if (ready) {
+                    if (ready || activeFox || pendingFox) {
                     Button(onClick = {
-                        val account = current
                         if (activeFox || pendingFox) { onDisconnect(); return@Button }
-                        if (busy || savingWarpOption || warpPreparing) return@Button
+                        val account = current ?: return@Button
+                        if (busy || savingWarpOption || warpPreparing || (isRunning && !sessionRead)) return@Button
                         busy = true; status = waiting
                         scope.launch {
                             try {
@@ -212,7 +235,7 @@ internal fun FoxScreen(isRunning: Boolean, onDismiss: () -> Unit, onChanged: () 
                             } catch (e: Exception) { status = error(e) }
                             finally { busy = false }
                         }
-                    }, enabled = activeFox || pendingFox || (!busy && !savingWarpOption && !warpPreparing), modifier = Modifier.fillMaxWidth().heightIn(min = 68.dp), shape = androidx.compose.foundation.shape.RoundedCornerShape(20.dp)) {
+                    }, enabled = activeFox || pendingFox || (ready && (!isRunning || sessionRead) && !busy && !savingWarpOption && !warpPreparing), modifier = Modifier.fillMaxWidth().heightIn(min = 68.dp), shape = androidx.compose.foundation.shape.RoundedCornerShape(20.dp)) {
                         Icon(painterResource(R.drawable.ic_fox_24dp), contentDescription = null, modifier = Modifier.size(28.dp))
                         Spacer(Modifier.width(12.dp))
                         if (pendingFox || busy) AppLoadingPlaceholder(Modifier.size(22.dp, 6.dp), compact = true)

@@ -298,6 +298,7 @@ object CoreServiceManager {
         foxProcess?.close(); foxProcess = null
         singBoxProcess?.close(); singBoxProcess = null
         FoxAutomaticWarpActivation.publishActiveRoute(service, null)
+        FoxAutomaticWarpActivation.publishActiveSession(service, null)
         // The helper and its exit callback may outlive this Service instance while closing.
         val mainExecutor = ContextCompat.getMainExecutor(service.applicationContext)
         try {
@@ -367,6 +368,9 @@ object CoreServiceManager {
                 }
             }
             if (result.foxAccountId != null && foxProcess?.isAlive != true) throw StartFailure("Fox helper stopped during connection startup")
+            result.foxAccountId?.let { id ->
+                FoxAutomaticWarpActivation.publishActiveSession(service, FoxLiveSession(id, guid, result.foxCountry.uppercase(java.util.Locale.ROOT)))
+            }
             foxProcess?.entryRoute?.let { FoxAutomaticWarpActivation.publishActiveRoute(service, it) }
             if (result.singBoxConfig != null && singBoxProcess?.isAlive != true) throw StartFailure("sing-box stopped during connection startup")
         } catch (e: Exception) {
@@ -375,6 +379,7 @@ object CoreServiceManager {
             foxProcess?.close(); foxProcess = null
             singBoxProcess?.close(); singBoxProcess = null
             FoxAutomaticWarpActivation.publishActiveRoute(service, null)
+            FoxAutomaticWarpActivation.publishActiveSession(service, null)
             if (sessionOwner.owns(service)) smartModuleRuntime = null
             automaticGeneration?.let(moduleLifecycle::launchFailed)
             throw e
@@ -593,6 +598,7 @@ object CoreServiceManager {
         val service = owner ?: getService() ?: return false
 
         FoxAutomaticWarpActivation.publishActiveRoute(service, null)
+        FoxAutomaticWarpActivation.publishActiveSession(service, null)
         networkMonitor?.unregister()
         networkMonitor = null
         currentVpnInterface = null

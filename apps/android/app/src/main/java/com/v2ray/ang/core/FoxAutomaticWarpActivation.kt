@@ -20,6 +20,7 @@ internal object FoxAutomaticWarpActivation {
     private const val MAX_ROWS = 2048
     private const val OPTION = "fox-auto-warp-opt-in-v1"
     private const val ACTIVE_ROUTE = "fox-auto-warp-route-v1"
+    private const val ACTIVE_SESSION = "fox-live-session-v1"
     private const val LOCATIONS = "fox-auto-warp-locations-v1"
     private val countryPattern = Regex("REC|[A-Z]{2}")
     private val labelPattern = Regex("[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?")
@@ -42,6 +43,14 @@ internal object FoxAutomaticWarpActivation {
     fun activeRoute(context: Context): String? =
         read(context, ACTIVE_ROUTE, 16)?.toString(Charsets.US_ASCII)
             ?.takeIf { it == "fox-direct" || it == "fox-via-warp" }
+
+    /** A separate daemon-owned record identifies the actual helper, even if its route kind is unknown. */
+    fun publishActiveSession(context: Context, session: FoxLiveSession?) {
+        if (session != null) write(context, ACTIVE_SESSION, session.encode())
+        else runCatching { AtomicFile(File(context.noBackupFilesDir, ACTIVE_SESSION)).delete() }
+    }
+
+    fun activeSession(context: Context): FoxLiveSession? = FoxLiveSession.decode(read(context, ACTIVE_SESSION, 200))
 
     /** Call only with the authenticated private Fox helper's successful locations response. */
     fun rememberTrustedLocations(context: Context, response: JSONObject): Boolean {
