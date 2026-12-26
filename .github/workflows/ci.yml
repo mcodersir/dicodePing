@@ -192,6 +192,7 @@ jobs:
             npx playwright install chromium
           fi
       - run: python scripts/test-website-release-guard.py
+      - run: python scripts/test-router-guide.py
       - run: node scripts/verify-download-page.cjs
       - run: node scripts/verify-fox-browser.cjs
       - run: node --test scripts/test-desktop-location-fixture.mjs
