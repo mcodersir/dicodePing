@@ -33,6 +33,9 @@ if args.release_build:
         digest = (asset.get('digest') or '').removeprefix('sha256:')
         if len(digest) != 64 or any(char not in '0123456789abcdef' for char in digest):
             raise RuntimeError(f'Missing release SHA-256 for {name}')
+        if pins["assets"][args.rid]["name"] != name or pins["assets"][args.rid]["sha256"] != digest:
+            raise RuntimeError(f"sing-box release digest does not match reviewed pin: {name}")
+        legacy_pin = pins["assets"].get("win-x64-legacy")
         pins['assets'] = {args.rid: {
             'name': name,
             'url': f'https://github.com/SagerNet/sing-box/releases/download/v{version}/{name}',
@@ -44,6 +47,8 @@ if args.release_build:
             legacy_digest = (legacy_asset.get('digest') or '').removeprefix('sha256:')
             if len(legacy_digest) != 64 or any(char not in '0123456789abcdef' for char in legacy_digest):
                 raise RuntimeError(f'Missing release SHA-256 for {legacy_name}')
+            if not legacy_pin or legacy_pin['name'] != legacy_name or legacy_pin['sha256'] != legacy_digest:
+                raise RuntimeError(f'sing-box legacy release digest differs from reviewed pin: {legacy_name}')
             pins['assets']['win-x64-legacy'] = {
                 'name': legacy_name,
                 'url': f'https://github.com/SagerNet/sing-box/releases/download/v{version}/{legacy_name}',

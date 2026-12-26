@@ -6,11 +6,11 @@ WORKDIR /fox
 COPY apps/fox-helper/ .
 RUN CGO_ENABLED=0 GOOS=linux GOARCH="$TARGETARCH" go build -mod=readonly -trimpath -ldflags="-s -w -X main.version=$DICODE_ROUTER_VERSION" -o /out/dicode-fox .
 WORKDIR /sing-box
-RUN git init && git fetch --depth 1 https://github.com/SagerNet/sing-box.git 45705f2fd5aaece9b64ee55802b5ec04e658c6a0 \
+RUN git init && git fetch --depth 1 https://github.com/SagerNet/sing-box.git dd41fd809165ededc39f55d8017713cc7a223b30 \
     && git checkout --detach FETCH_HEAD \
-    && test "$(git rev-parse HEAD)" = 45705f2fd5aaece9b64ee55802b5ec04e658c6a0 \
+    && test "$(git rev-parse HEAD)" = dd41fd809165ededc39f55d8017713cc7a223b30 \
     && CGO_ENABLED=0 GOOS=linux GOARCH="$TARGETARCH" go build -mod=readonly -trimpath \
-    -ldflags='-s -w -X github.com/sagernet/sing-box/constant.Version=1.14.9' \
+    -ldflags='-s -w -X github.com/sagernet/sing-box/constant.Version=1.14.11' \
     -o /out/sing-box ./cmd/sing-box
 
 FROM python:3.14-alpine

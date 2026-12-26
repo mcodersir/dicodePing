@@ -11,10 +11,10 @@ public class Release5193Tests
     public void CoreInfoManagerPins5193Versions()
     {
         Assert.Equal("5.1.95", CoreInfoManager.Instance.GetCoreInfo(ECoreType.v2rayN)!.PinnedVersion);
-        Assert.Equal("26.12.15", CoreInfoManager.Instance.GetCoreInfo(ECoreType.Xray)!.PinnedVersion);
-        Assert.Equal("1.19.35", CoreInfoManager.Instance.GetCoreInfo(ECoreType.mihomo)!.PinnedVersion);
+        Assert.Equal("26.12.25", CoreInfoManager.Instance.GetCoreInfo(ECoreType.Xray)!.PinnedVersion);
+        Assert.Equal("1.19.36", CoreInfoManager.Instance.GetCoreInfo(ECoreType.mihomo)!.PinnedVersion);
         Assert.Equal("5.0.0", CoreInfoManager.Instance.GetCoreInfo(ECoreType.usque)!.PinnedVersion);
-        Assert.Equal("2.5.2", CoreInfoManager.Instance.GetCoreInfo(ECoreType.aether)!.PinnedVersion);
+        Assert.Equal("2.5.4", CoreInfoManager.Instance.GetCoreInfo(ECoreType.aether)!.PinnedVersion);
     }
 
     [Theory]

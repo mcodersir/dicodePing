@@ -34,9 +34,9 @@ jobs:
           rid: win-x64
           xray_asset: Xray-windows-64.zip
           xray_binary: xray.exe
-          mihomo_asset: mihomo-windows-amd64-v1-v1.19.35.zip
+          mihomo_asset: mihomo-windows-amd64-v1-v1.19.36.zip
           mihomo_binary: mihomo.exe
-          mihomo_sha256: 41c6bb95874d4975a4438e7afbebbb148cfc3167bf81d421a7243ceb9a338962
+          mihomo_sha256: a8d1ed596cf647bcc6075a4b277c75b5a11335e4c8d894efc3d663c412f99da1
           artifact: windows-x64
         - runner: windows-latest
           rid: win-x86
@@ -50,25 +50,25 @@ jobs:
           rid: linux-x64
           xray_asset: Xray-linux-64.zip
           xray_binary: xray
-          mihomo_asset: mihomo-linux-amd64-v1-v1.19.35.gz
+          mihomo_asset: mihomo-linux-amd64-v1-v1.19.36.gz
           mihomo_binary: mihomo
-          mihomo_sha256: 9380a643f794c115f4ac25ee6a78267e88992290222dea2b3e3523ae5e622ccb
+          mihomo_sha256: 5777e4707c64d3b49767509e052783345353d676df04652c50ac4795526f2f0d
           artifact: linux-x64
         - runner: macos-15-intel
           rid: osx-x64
           xray_asset: Xray-macos-64.zip
           xray_binary: xray
-          mihomo_asset: mihomo-darwin-amd64-v1-v1.19.35.gz
+          mihomo_asset: mihomo-darwin-amd64-v1-v1.19.36.gz
           mihomo_binary: mihomo
-          mihomo_sha256: 567882f7d0d037947046a572c5c89e647f9e1fb4d66274f6ecb3d31e880acc4d
+          mihomo_sha256: 727873a0c8d978bee015dfd2c14d89dac65b8b8e64b4e9af269566d50800d527
           artifact: macos-x64
         - runner: macos-15
           rid: osx-arm64
           xray_asset: Xray-macos-arm64-v8a.zip
           xray_binary: xray
-          mihomo_asset: mihomo-darwin-arm64-v1.19.35.gz
+          mihomo_asset: mihomo-darwin-arm64-v1.19.36.gz
           mihomo_binary: mihomo
-          mihomo_sha256: 82964a173f0c8741e22cf361dd9b78da1e8840c02ec0a1af6b5aa849a684aed7
+          mihomo_sha256: 49ef7ee8877093f645c1c3b233af7846411591fca2c02c95e9626ae558536acb
           artifact: macos-arm64
     runs-on: ${{ matrix.runner }}
     steps:
@@ -147,13 +147,15 @@ jobs:
         GH_TOKEN: ${{ github.token }}
       shell: pwsh
       run: |
-        $url = "https://github.com/patterniha/Xray-core/releases/download/v26.12.15/${{ matrix.xray_asset }}"
+        $url = "https://github.com/patterniha/Xray-core/releases/download/v26.12.25/${{ matrix.xray_asset }}"
         Invoke-WebRequest -Uri $url -OutFile xray.zip
-        $release = gh api repos/patterniha/Xray-core/releases/tags/v26.12.15 | ConvertFrom-Json
+        $release = gh api repos/patterniha/Xray-core/releases/tags/v26.12.25 | ConvertFrom-Json
         if ($LASTEXITCODE -ne 0) { throw "Could not read the Xray release manifest" }
         $asset = $release.assets | Where-Object { $_.name -eq '${{ matrix.xray_asset }}' }
         if ($asset.digest -cnotmatch '^sha256:[0-9a-f]{64}$') { throw "Xray release asset SHA-256 is unavailable" }
         $expected = $asset.digest.Substring(7)
+        $pinned = (Get-Content scripts/runtime-pins-5.1.9.json -Raw | ConvertFrom-Json -AsHashtable).assets['${{ matrix.xray_asset }}']
+        if ($expected -cne $pinned) { throw "Xray upstream digest differs from reviewed source pin" }
         $actual = (Get-FileHash xray.zip -Algorithm SHA256).Hash.ToLower()
         if (-not $expected -or $actual -ne $expected) { throw "Xray SHA-256 verification failed" }
         Expand-Archive xray.zip -DestinationPath xray-runtime -Force
@@ -190,7 +192,7 @@ jobs:
           if ($geoActual -ne $data.sha256) { throw "$($data.name) SHA-256 verification failed" }
         }
         if ('${{ matrix.mihomo_asset }}' -ne '') {
-          $mihomoUrl = "https://github.com/MetaCubeX/mihomo/releases/download/v1.19.35/${{ matrix.mihomo_asset }}"
+          $mihomoUrl = "https://github.com/MetaCubeX/mihomo/releases/download/v1.19.36/${{ matrix.mihomo_asset }}"
           Invoke-WebRequest -Uri $mihomoUrl -OutFile mihomo.archive
           $mihomoActual = (Get-FileHash mihomo.archive -Algorithm SHA256).Hash.ToLower()
           if ($mihomoActual -ne '${{ matrix.mihomo_sha256 }}') { throw "Mihomo SHA-256 verification failed" }
@@ -253,7 +255,7 @@ jobs:
         $exeSuffix = if ('${{ matrix.rid }}' -like 'win-*') { '.exe' } else { '' }
         $checks = @(
           @{ name = 'fox'; path = "publish/bin/fox/dicode-fox$exeSuffix"; arg = '--version'; version = '5.1.95' },
-          @{ name = 'xray'; path = 'publish/bin/xray/${{ matrix.xray_binary }}'; arg = 'version'; version = '26.12.15' },
+          @{ name = 'xray'; path = 'publish/bin/xray/${{ matrix.xray_binary }}'; arg = 'version'; version = '26.12.25' },
           @{ name = 'singbox'; path = "publish/bin/sing_box/sing-box$exeSuffix"; arg = 'version'; version = $runtimePins.singbox.version },
           @{ name = 'usque'; path = "publish/bin/usque/usque$exeSuffix"; arg = 'version'; version = $runtimePins.usque.version }
         )
@@ -375,14 +377,14 @@ jobs:
       run: |
         git config --global http.version HTTP/1.1
         for attempt in 1 2 3 4; do
-          if git clone --branch 2.4.6-P83 --depth 1 https://github.com/patterniha/PattNG.git native-upstream; then
+          if git clone --branch 2.4.9-P86 --depth 1 https://github.com/patterniha/PattNG.git native-upstream; then
             break
           fi
           rm -rf native-upstream
           test "$attempt" -lt 4
           sleep $((attempt * 5))
         done
-        test "$(git -C native-upstream rev-parse HEAD)" = "96fece8d0383116edf6425c8fd300f4575c3a3d6"
+        test "$(git -C native-upstream rev-parse HEAD)" = "7698fc97df33b90e891aa19c5bbc993fd6bf35b2"
         for attempt in 1 2 3 4; do
           if git -C native-upstream submodule update --init --recursive --depth 1; then
             break
@@ -416,8 +418,8 @@ jobs:
       run: bash scripts/build-android-core.sh
       env:
         ANDROID_NDK_HOME: ${{ env.ANDROID_HOME }}/ndk/29.0.14206865
-        DICODE_ANDROID_XRAY_WRAPPER: ca3a0d624f3c2080f82af52d70cf58490557e754
-        DICODE_ANDROID_XRAY_CORE: be084ade21cd469ae036342107325a631ba23996
+        DICODE_ANDROID_XRAY_WRAPPER: e97ee50d84c14211e77f34575cdcb4b9eda3a44c
+        DICODE_ANDROID_XRAY_CORE: 1d9d88dfb28ce22e02288992c7bdf14d1c9a4ddf
     - name: Save verified Android native payloads
       if: steps.android-native.outputs.cache-hit != 'true'
       uses: actions/cache/save@v5
@@ -503,8 +505,8 @@ jobs:
     env:
       NDK_HOME: /usr/local/lib/android/sdk/ndk/29.0.14206865
       ANDROID_NDK_HOME: /usr/local/lib/android/sdk/ndk/29.0.14206865
-      DICODE_ANDROID_XRAY_WRAPPER: ca3a0d624f3c2080f82af52d70cf58490557e754
-      DICODE_ANDROID_XRAY_CORE: be084ade21cd469ae036342107325a631ba23996
+      DICODE_ANDROID_XRAY_WRAPPER: e97ee50d84c14211e77f34575cdcb4b9eda3a44c
+      DICODE_ANDROID_XRAY_CORE: 1d9d88dfb28ce22e02288992c7bdf14d1c9a4ddf
       DICODE_XRAY_ANDROID_API: '24'
       DICODE_XRAY_ANDROID_TARGET: android/arm,android/arm64
     steps:
@@ -528,14 +530,14 @@ jobs:
         GH_TOKEN: ${{ github.token }}
       run: |
         for attempt in 1 2 3 4; do
-          if git clone --branch 2.4.6-P83 --depth 1 https://github.com/patterniha/PattNG.git native-upstream; then
+          if git clone --branch 2.4.9-P86 --depth 1 https://github.com/patterniha/PattNG.git native-upstream; then
             break
           fi
           rm -rf native-upstream
           test "$attempt" -lt 4
           sleep $((attempt * 5))
         done
-        test "$(git -C native-upstream rev-parse HEAD)" = 96fece8d0383116edf6425c8fd300f4575c3a3d6
+        test "$(git -C native-upstream rev-parse HEAD)" = 7698fc97df33b90e891aa19c5bbc993fd6bf35b2
         for attempt in 1 2 3 4; do
           if git -C native-upstream submodule update --init --recursive --depth 1; then
             break
@@ -757,7 +759,7 @@ jobs:
           image=dicodeping-router:5.1.95
           platform=linux/${{ matrix.arch }}
           docker run --rm --platform "$platform" --entrypoint dicode-fox "$image" --version | grep -F '5.1.95'
-          docker run --rm --platform "$platform" --entrypoint sing-box "$image" version | grep -F '1.14.9'
+          docker run --rm --platform "$platform" --entrypoint sing-box "$image" version | grep -F '1.14.11'
           docker run -d --name router-startup --platform "$platform" "$image"
           trap 'docker rm -f router-startup >/dev/null' EXIT
           sleep 2

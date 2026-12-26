@@ -25,13 +25,13 @@ public class DesktopUpdateUrlTests
     public void PinnedCoreVersionsAndLegacyWin32UrlsMatch519()
     {
         var xray = CoreInfoManager.Instance.GetCoreInfo(ECoreType.Xray)!;
-        Assert.Equal("26.12.15", xray.PinnedVersion);
-        Assert.EndsWith("/download/v26.12.15/Xray-windows-32.zip", string.Format(xray.DownloadUrlWin32!, "v26.12.15"));
+        Assert.Equal("26.12.25", xray.PinnedVersion);
+        Assert.EndsWith("/download/v26.12.25/Xray-windows-32.zip", string.Format(xray.DownloadUrlWin32!, "v26.12.25"));
 
         var singbox = CoreInfoManager.Instance.GetCoreInfo(ECoreType.sing_box)!;
-        Assert.Equal("1.14.9", singbox.PinnedVersion);
-        Assert.EndsWith("/download/v1.14.9/sing-box-1.14.9-windows-386-legacy-windows-7.zip",
-            string.Format(singbox.DownloadUrlWin32!, "v1.14.9", "1.14.9"));
+        Assert.Equal("1.14.11", singbox.PinnedVersion);
+        Assert.EndsWith("/download/v1.14.11/sing-box-1.14.11-windows-386-legacy-windows-7.zip",
+            string.Format(singbox.DownloadUrlWin32!, "v1.14.11", "1.14.11"));
 
         var usque = CoreInfoManager.Instance.GetCoreInfo(ECoreType.usque)!;
         Assert.Equal("5.0.0", usque.PinnedVersion);
@@ -39,9 +39,9 @@ public class DesktopUpdateUrlTests
             string.Format(usque.DownloadUrlWin32!, "v5.0.0", "5.0.0"));
 
         var aether = CoreInfoManager.Instance.GetCoreInfo(ECoreType.aether)!;
-        Assert.Equal("2.5.2", aether.PinnedVersion);
+        Assert.Equal("2.5.4", aether.PinnedVersion);
         Assert.Equal("--version", aether.VersionArg);
-        Assert.Equal("https://github.com/patterniha/Aether/releases/download/v2.5.2/aether-windows-x86_64.zip",
-            string.Format(aether.DownloadUrlWin64!, "v2.5.2"));
+        Assert.Equal("https://github.com/patterniha/Aether/releases/download/v2.5.4/aether-windows-x86_64.zip",
+            string.Format(aether.DownloadUrlWin64!, "v2.5.4"));
     }
 }

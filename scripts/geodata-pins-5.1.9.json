@@ -2,30 +2,30 @@
   "desktop_geodata": [
     {
       "name": "geoip.dat",
-      "url": "https://github.com/FDeghy/Iran-v2ray-rules/releases/download/202612160039/geoip.dat",
-      "sha256": "63f3806f1e286bdac1a41d7d36dfc3429ed27262fe132403c46519e3647ba48e"
+      "url": "https://github.com/FDeghy/Iran-v2ray-rules/releases/download/202612261113/geoip.dat",
+      "sha256": "912c90f61ce96c8c6eb1759411f2ee2368895bcdb815aa17188886e693744673"
     },
     {
       "name": "geosite.dat",
-      "url": "https://github.com/FDeghy/Iran-v2ray-rules/releases/download/202612160039/geosite.dat",
-      "sha256": "e4e31e6b9a288f665f87f457c577d33259e41f990219d58a41067316269a5a8c"
+      "url": "https://github.com/FDeghy/Iran-v2ray-rules/releases/download/202612261113/geosite.dat",
+      "sha256": "f1eebd505813bf747d03df04cc901e644e6d5bc0af5db469a8c8a55f47da89ef"
     }
   ],
   "android_geodata": [
     {
       "name": "geoip.dat",
-      "url": "https://github.com/FDeghy/Iran-v2ray-rules/releases/download/202612160039/geoip.dat",
-      "sha256": "63f3806f1e286bdac1a41d7d36dfc3429ed27262fe132403c46519e3647ba48e"
+      "url": "https://github.com/FDeghy/Iran-v2ray-rules/releases/download/202612261113/geoip.dat",
+      "sha256": "912c90f61ce96c8c6eb1759411f2ee2368895bcdb815aa17188886e693744673"
     },
     {
       "name": "geosite.dat",
-      "url": "https://github.com/FDeghy/Iran-v2ray-rules/releases/download/202612160039/geosite.dat",
-      "sha256": "e4e31e6b9a288f665f87f457c577d33259e41f990219d58a41067316269a5a8c"
+      "url": "https://github.com/FDeghy/Iran-v2ray-rules/releases/download/202612261113/geosite.dat",
+      "sha256": "f1eebd505813bf747d03df04cc901e644e6d5bc0af5db469a8c8a55f47da89ef"
     },
     {
       "name": "geoip-only-cn-private.dat",
-      "url": "https://github.com/Loyalsoldier/geoip/releases/download/202612111518/geoip-only-cn-private.dat",
-      "sha256": "e0c0f181e5ecea6e9d8cdf35ed555d30ee0da1d80502e5ee69c89c814d5b9da5"
+      "url": "https://github.com/Loyalsoldier/geoip/releases/download/202612240016/geoip-only-cn-private.dat",
+      "sha256": "c80012ba388298cf159ca01f288135140134bda769a28d0f847638d0f183434c"
     }
   ]
 }

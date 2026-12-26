@@ -217,7 +217,7 @@ public sealed class CoreInfoManager
                     Arguments = "run -c {0}",
                     Url = GetCoreUrl(ECoreType.Xray),
                     ReleaseApiUrl = urlXray.Replace(Global.GithubUrl, Global.GithubApiUrl),
-                    PinnedVersion = "26.12.15",
+                    PinnedVersion = "26.12.25",
                     DownloadUrlWin64 = urlXray + "/download/{0}/Xray-windows-64.zip",
                     DownloadUrlWin32 = urlXray + "/download/{0}/Xray-windows-32.zip",
                     DownloadUrlWinArm64 = urlXray + "/download/{0}/Xray-windows-arm64-v8a.zip",
@@ -243,7 +243,7 @@ public sealed class CoreInfoManager
                     Arguments = "-f {0}" + PortableMode(),
                     Url = GetCoreUrl(ECoreType.mihomo),
                     ReleaseApiUrl = urlMihomo.Replace(Global.GithubUrl, Global.GithubApiUrl),
-                    PinnedVersion = "1.19.35",
+                    PinnedVersion = "1.19.36",
                     DownloadUrlWin64 = urlMihomo + "/download/{0}/mihomo-windows-amd64-v1-{0}.zip",
                     DownloadUrlWin32 = urlMihomo + "/download/{0}/mihomo-windows-386-{0}.zip",
                     DownloadUrlWinArm64 = urlMihomo + "/download/{0}/mihomo-windows-arm64-{0}.zip",
@@ -289,7 +289,7 @@ public sealed class CoreInfoManager
                     Url = GetCoreUrl(ECoreType.sing_box),
 
                     ReleaseApiUrl = urlSingbox.Replace(Global.GithubUrl, Global.GithubApiUrl),
-                    PinnedVersion = "1.14.9",
+                    PinnedVersion = "1.14.11",
                     DownloadUrlWin64 = Utils.IsLegacyWindows()
                         ? urlSingbox + "/download/{0}/sing-box-{1}-windows-amd64-legacy-windows-7.zip"
                         : urlSingbox + "/download/{0}/sing-box-{1}-windows-amd64.zip",
@@ -330,7 +330,7 @@ public sealed class CoreInfoManager
                     Arguments = "",
                     Url = urlAether,
                     ReleaseApiUrl = urlAether.Replace(Global.GithubUrl, Global.GithubApiUrl),
-                    PinnedVersion = "2.5.2",
+                    PinnedVersion = "2.5.4",
                     DownloadUrlWin64 = urlAether + "/download/{0}/aether-windows-x86_64.zip",
                     DownloadUrlLinux64 = urlAether + "/download/{0}/aether-linux-x86_64.tar.gz",
                     DownloadUrlOSX64 = urlAether + "/download/{0}/aether-macos-x86_64.tar.gz",
