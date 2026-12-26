@@ -823,11 +823,38 @@ jobs:
             --entrypoint python "$image" /qa/scripts/test-router-status.py
           docker run -d --name router-startup --network none --platform "$platform" "$image"
           trap 'docker rm -f -v router-startup >/dev/null' EXIT
-          sleep 2
+          # ARM64 runs under QEMU: wait for the real entrypoint marker, not a fixed wall-clock sleep.
+          # Preserve the running, marker, silent logs and graceful-exit assertions.
+          deadline=$((SECONDS + 30))
+          ready=false
+          while (( SECONDS < deadline )); do
+            running=$(timeout 5s docker inspect -f '{{.State.Running}}' router-startup)
+            if [[ "$running" != true ]]; then
+              echo 'RouterOS entrypoint exited before becoming ready.' >&2
+              docker inspect -f '{{json .State}}' router-startup >&2
+              docker logs router-startup >&2
+              exit 1
+            fi
+            if timeout 5s docker exec router-startup test -f /data/state.lock; then
+              ready=true
+              break
+            fi
+            sleep 1
+          done
+          if [[ "$ready" != true ]]; then
+            echo 'RouterOS entrypoint did not create /data/state.lock within 30 seconds.' >&2
+            docker inspect -f '{{json .State}}' router-startup >&2
+            docker logs router-startup >&2
+            exit 1
+          fi
           test "$(docker inspect -f '{{.State.Running}}' router-startup)" = true
           docker exec router-startup test -f /data/state.lock
-          test -z "$(docker logs router-startup 2>&1)"
-          docker stop router-startup
+          if [[ -n "$(docker logs router-startup 2>&1)" ]]; then
+            echo 'Unconfigured RouterOS entrypoint wrote unexpected logs.' >&2
+            docker logs router-startup >&2
+            exit 1
+          fi
+          timeout 30s docker stop --time 20 router-startup
           test "$(docker inspect -f '{{.State.ExitCode}}' router-startup)" = 0
       - uses: actions/upload-artifact@v7
         with:
