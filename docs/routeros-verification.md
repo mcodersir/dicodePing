@@ -1,0 +1,13 @@
+# RouterOS gateway verification checklist
+
+- Install the matching RouterOS Container package and enable container device-mode; use a **matching architecture** (amd64/x86_64 or arm64). RouterOS v6 and 32-bit x86 are not supported.
+- For fresh installation put the correct TAR on one mounted disk in Files. The RSC finds the disk containing that TAR; optionally specify its exact name in the first variable. Do not assume disk1, disk2, or a PCI-derived name.
+- Before upgrading export RouterOS config and back up the mounted /data directory and previous container TAR. The RSC checks the existing mount before stopping the gateway and preserves that path. The data directory is private and contains account state; keep backups private.
+- After extraction the RSC starts the new container if ready; start-on-boot=yes persists across normal router reboots. Inspect status after reboot.
+- Inside the container: dicode-router status checks the required local TCP listeners by configured mode. dicode-router monitor --probe makes one small opt-in HTTPS 204 request through the Fox SOCKS transport and never falls back to a direct connection; do not mistake listener readiness for upstream readiness.
+- dicode-router import-routes /data/routes.json loads routing settings only. Example: {"mode":"both","block_quic":true,"direct_domains":["example.org"],"direct_cidrs":[],"proxy_domains":[],"block_domains":[],"iran_direct":false}. Validation uses the installed sing-box, and an invalid file does not overwrite existing settings or login. Arbitrary raw sing-box JSON is deliberately not imported because it could bypass authenticated ingress and gateway constraints.
+- TCP 10810 is authenticated HTTP/SOCKS5. TCP 10812 is a transparent redirect listener, not a SOCKS or HTTP port. Its reachability does not prove transparent routing; RouterOS NAT in a separate network namespace may not preserve the original destination. Test the actual router/client path before enabling transparent redirects. Existing LAN/WAN access rules must remain in force.
+
+Official references: https://mikrotik.com/download/changelogs?channelFilter=stable ; https://help.mikrotik.com/docs/spaces/ROS/pages/84901929/Container ; https://sing-box.sagernet.org/en/docs/migration/
+
+Run the regression tests against an official native sing-box 1.14.11 executable by setting DICODE_ROUTER_TEST_SINGBOX to its path and running python scripts/test-router-status.py. It exercises configuration syntax for all three modes and HTTP/SOCKS5 authentication using loopback only. On Windows the POSIX lock is mocked, so this does not verify Linux locking. This test is not a substitute for a RouterOS container start/reboot or a provider account.

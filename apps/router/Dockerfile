@@ -20,5 +20,5 @@ COPY apps/router/dicode-router.py /usr/local/bin/dicode-router
 COPY LICENSE licenses/LICENSE-sing-box apps/fox-helper/LICENSE-ArmanVPN.txt apps/fox-helper/LICENSE-FoxyVPN.txt /usr/share/licenses/dicodeping/
 RUN chmod 755 /usr/local/bin/dicode-router
 VOLUME ["/data"]
-EXPOSE 10810
+EXPOSE 10810 10812
 ENTRYPOINT ["/usr/local/bin/dicode-router", "run"]

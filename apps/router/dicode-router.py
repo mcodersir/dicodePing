@@ -89,7 +89,6 @@ def build_singbox_config(settings):
             "tag": "mixed-in",
             "listen": "0.0.0.0",
             "listen_port": 10810,
-            "sniff": True,
             "users": [{"username": settings["user"], "password": settings["password"]}],
         })
     if routes["mode"] in ("transparent", "both"):
@@ -98,15 +97,14 @@ def build_singbox_config(settings):
             "tag": "redirect-in",
             "listen": "0.0.0.0",
             "listen_port": 10812,
-            "sniff": True,
         })
-    rules = []
+    rules = [{"action": "sniff"}]
     if routes["block_quic"]:
-        rules.append({"protocol": ["quic"], "outbound": "block"})
-        rules.append({"port": [443], "network": ["udp"], "outbound": "block"})
-    rules.append({"ip_is_private": True, "outbound": "direct"})
+        rules.append({"protocol": ["quic"], "action": "reject"})
+        rules.append({"port": [443], "network": ["udp"], "action": "reject"})
     if routes["block_domains"]:
-        rules.append({"domain_suffix": routes["block_domains"], "outbound": "block"})
+        rules.append({"domain_suffix": routes["block_domains"], "action": "reject"})
+    rules.append({"ip_is_private": True, "outbound": "direct"})
     if routes["proxy_domains"]:
         rules.append({"domain_suffix": routes["proxy_domains"], "outbound": "fox"})
     if routes["direct_domains"]:
@@ -121,10 +119,20 @@ def build_singbox_config(settings):
         "outbounds": [
             {"type": "socks", "tag": "fox", "server": "127.0.0.1", "server_port": 10809, "version": "5", "network": "tcp"},
             {"type": "direct", "tag": "direct"},
-            {"type": "block", "tag": "block"},
         ],
         "route": {"rules": rules, "final": "fox"},
     }
+
+
+def check_config(config):
+    """Validate using the installed core before committing any update."""
+    with tempfile.TemporaryDirectory() as temporary:
+        path = Path(temporary) / "proxy.json"
+        write_private(path, config)
+        result = subprocess.run(["sing-box", "check", "-c", str(path)],
+                                capture_output=True, timeout=15, check=False)
+        if result.returncode:
+            raise RuntimeError("The installed sing-box rejected the gateway configuration; no settings changed.")
 
 
 def write_private(path, value):
@@ -168,13 +176,15 @@ def login():
     password = getpass.getpass("LAN proxy password (required, 16–128 bytes): ")
     if len(password.encode()) < 16 or len(password.encode()) > 128:
         raise ValueError("Use a LAN proxy password between 16 and 128 bytes.")
+    settings = {
+        "user": proxy_user, "password": password, "country": country,
+        "generation": secrets.token_hex(16), "warp_auto": False, "routes": default_routes(),
+    }
+    check_config(build_singbox_config(settings))
     with (DATA / "state.lock").open("a") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX)
         write_private(STATE, response["state"])
-        write_private(SETTINGS, {
-            "user": proxy_user, "password": password, "country": country,
-            "generation": secrets.token_hex(16), "warp_auto": False, "routes": default_routes(),
-        })
+        write_private(SETTINGS, settings)
     print("LAN proxy credentials saved.")
 
 
@@ -209,6 +219,8 @@ def gateway_session():
         finally:
             fcntl.flock(lock, fcntl.LOCK_UN)
 
+        generated = build_singbox_config(settings)
+        check_config(generated)
         fox = subprocess.Popen(
             ["dicode-fox"], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
             stderr=subprocess.DEVNULL, text=True,
@@ -246,19 +258,35 @@ def gateway_session():
                         fcntl.flock(lock, fcntl.LOCK_UN)
                     if reply.get("event") != "ready" or proxy is not None:
                         continue
-                    write_private(config, build_singbox_config(settings))
+                    write_private(config, generated)
                     proxy = subprocess.Popen(["sing-box", "run", "-c", str(config)])
                     routes = normalize_routes(settings.get("routes"))
-                    if routes["mode"] in ("transparent", "both"):
-                        print("Authenticated proxy on TCP 10810 + transparent redirect on TCP 10812.", flush=True)
-                    else:
-                        print("Authenticated proxy started on TCP port 10810.", flush=True)
+                    for _ in range(20):
+                        if proxy.poll() is not None:
+                            break
+                        if all(port_ready(port) for port in required_ports(routes)):
+                            print("Gateway listeners ready: " + ", ".join(map(str, required_ports(routes))), flush=True)
+                            break
+                        if STOP.wait(0.25):
+                            break
         finally:
             stop_process(proxy)
             stop_process(fox)
             fox.stdin.close()
             fox.stdout.close()
 
+
+
+def required_ports(routes):
+    return {"proxy": [10810], "transparent": [10812], "both": [10810, 10812]}[routes["mode"]]
+
+
+def port_ready(port):
+    try:
+        with socket.create_connection(("127.0.0.1", port), timeout=1):
+            return True
+    except OSError:
+        return False
 
 
 def status():
@@ -287,14 +315,81 @@ def status():
             or not isinstance(state.get("access_token"), str) or not state["access_token"]):
         print("Gateway configuration is incomplete. Run: dicode-router login")
         return 1
+    ports = required_ports(normalize_routes(settings.get("routes")))
+    down = []
+    for port in ports:
+        if port_ready(port):
+            print(f"[OK] Local listener TCP {port}")
+        else:
+            down.append(port)
+            print(f"[WAIT] Gateway configured; TCP {port} is not listening.")
+    print("Upstream traffic has not been tested; use dicode-router monitor --probe for a real connection check.")
+    return 1 if down else 0
+
+
+def probe_upstream():
+    """Explicit HTTPS check through the Fox loopback SOCKS, never a direct fallback."""
     try:
-        with socket.create_connection(("127.0.0.1", 10810), timeout=1):
-            pass
-    except OSError:
-        print("Gateway is configured; the local proxy is not listening yet.")
-        return 1
-    print("Local proxy is listening on TCP 10810. Upstream traffic has not been tested.")
-    return 0
+        with socket.create_connection(("127.0.0.1", 10809), timeout=5) as conn:
+            conn.settimeout(8)
+            def receive(count):
+                data = b""
+                while len(data) < count:
+                    part = conn.recv(count - len(data))
+                    if not part:
+                        raise OSError("SOCKS closed")
+                    data += part
+                return data
+            conn.sendall(bytes([5, 1, 0]))
+            if receive(2) != bytes([5, 0]):
+                return False
+            host = b"www.gstatic.com"
+            conn.sendall(bytes([5, 1, 0, 3, len(host)]) + host + bytes([1, 187]))
+            response = receive(4)
+            if response[:2] != bytes([5, 0]):
+                return False
+            length = {1: 4, 4: 16}.get(response[3])
+            if response[3] == 3:
+                length = receive(1)[0]
+            if length is None:
+                return False
+            receive(length + 2)
+            with ssl.create_default_context().wrap_socket(conn, server_hostname=host.decode()) as tls:
+                tls.sendall(b"GET /generate_204 HTTP/1.1\r\nHost: www.gstatic.com\r\nConnection: close\r\n\r\n")
+                with tls.makefile("rb") as stream:
+                    return stream.readline(1024).split()[1:2] == [b"204"]
+    except (OSError, ValueError):
+        return False
+
+
+def monitor(probe=False):
+    """Single bounded measurement; suitable for repeated monitoring."""
+    result = status()
+    if probe and result == 0:
+        if not probe_upstream():
+            print("[FAIL] Authenticated upstream HTTPS probe failed. Local ports may still listen.")
+            return 1
+        print("[OK] Authenticated upstream HTTPS probe succeeded via Fox.")
+    return result
+
+
+def import_routes(path):
+    raw = json.loads(Path(path).read_text(encoding="utf-8"))
+    if not isinstance(raw, dict) or set(raw) - set(default_routes()):
+        raise ValueError("Import accepts only a routing JSON object; arbitrary sing-box configs are not supported.")
+    normalized = normalize_routes(raw)
+    for key, value in raw.items():
+        if isinstance(value, list):
+            if not isinstance(normalized[key], list) or len(value) != len(normalized[key]):
+                raise ValueError("Invalid routing list entry.")
+        elif type(value) is not type(normalized[key]) or value != normalized[key]:
+            raise ValueError("Invalid routing setting.")
+    settings = load_settings_for_update()
+    settings["routes"] = normalized
+    save_settings_bump(settings)
+    print("Routing configuration validated and saved.")
+
+
 
 def load_settings_for_update():
     with (DATA / "state.lock").open("a") as lock:
@@ -308,6 +403,7 @@ def load_settings_for_update():
 
 def save_settings_bump(settings):
     settings["routes"] = normalize_routes(settings.get("routes"))
+    check_config(build_singbox_config(settings))
     settings["generation"] = secrets.token_hex(16)
     with (DATA / "state.lock").open("a") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX)
@@ -468,7 +564,7 @@ def doctor():
             routes = normalize_routes(json.loads(SETTINGS.read_text()).get("routes"))
         except (OSError, ValueError):
             pass
-        for port in ([10810] if routes["mode"] == "proxy" else [10812] if routes["mode"] == "transparent" else [10810, 10812]):
+        for port in required_ports(routes):
             try:
                 with socket.create_connection(("127.0.0.1", port), timeout=1):
                     print(f"[OK] Listening on TCP {port}")
@@ -490,7 +586,7 @@ def doctor():
 
 def upgrade_info():
     print("To upgrade the RouterOS container without losing login or routes:")
-    print("1. Ensure /data mount points to disk1/dicode-fox-data.")
+    print("1. Preserve the existing /data mount; disk names differ on RouterOS devices.")
     print("2. Download the matching 5.1.95 TAR + DicodePing-5.1.95-WinBox-Upgrade.rsc from the site.")
     print("3. Run /import file-name=DicodePing-5.1.95-WinBox-Upgrade.rsc verbose=yes in Safe Mode, or stop the old container, recreate it pointing to the same dicode-fox-veth + dicode-fox-data mount, and start it.")
     return 0
@@ -505,13 +601,18 @@ def reload_gateway():
 
 def main():
     os.umask(0o077)
-    usage = "Usage: dicode-router run | login | status | tune | route | doctor | reload | upgrade"
+    usage = "Usage: dicode-router run | login | status | monitor [--probe] | import-routes FILE | tune | route | doctor | reload | upgrade"
     args = sys.argv[1:]
     if args in (["--help"], ["-h"]):
         print(usage)
         return 0
     if args == ["status"]:
         return status()
+    if args in (["monitor"], ["monitor", "--probe"]):
+        return monitor("--probe" in args)
+    if len(args) == 2 and args[0] == "import-routes":
+        import_routes(args[1])
+        return 0
     if args == ["doctor"]:
         return doctor()
     if args == ["upgrade"]:
@@ -530,12 +631,16 @@ def main():
         raise SystemExit(usage)
     for signum in (signal.SIGINT, signal.SIGTERM):
         signal.signal(signum, lambda *_: STOP.set())
+    retry = 5
     while not STOP.is_set():
+        started = time.monotonic()
         try:
             gateway_session()
-        except (OSError, ValueError, KeyError):
+        except (OSError, ValueError, KeyError, RuntimeError, subprocess.TimeoutExpired):
             print("Gateway is waiting for a valid configuration or connection.", flush=True)
-        STOP.wait(5)
+        # Prevent tight sign-in/reconnect loops during provider outages; reset after stable sessions.
+        retry = 5 if time.monotonic() - started >= 60 or not SETTINGS.is_file() else min(retry * 2, 60)
+        STOP.wait(retry)
 
 
 if __name__ == "__main__":
