@@ -17,3 +17,5 @@
 | RouterOS sing-box build | 1.14.9 | 1.14.11 | exact source pin updated; CI build not run |
 
 Lyrebird has a newer upstream module but Aether 2.5.4 builds the dependency from the same existing commit; retain Aether's verified transport set rather than mixing incompatible helper variants. Psiphon fork has no new stable release; its pinned source is unchanged in the new Aether. Serverless v68 differs from v65 only in labels; keep v65 regression fixtures. No release, tag, or push.
+
+Additional validation: full FdroidDebug app+unit fixture compile passed; patched native Android wrapper source health patch applies but Go module download stalled locally. Do not ship the unpatched test AAR. Windows source-built Xray x86 and x64 accepted all three existing Serverless profiles. Runtime cache-key tests 5 passed. POSIX Linux/macOS packaging-mode tests need their target OS; the Windows filesystem cannot preserve POSIX execute bits.
