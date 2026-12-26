@@ -162,6 +162,7 @@ public sealed class WebDavManager
         try
         {
             var response = await _client.GetRawFile($"{_webDir}/{_webFileName}");
+            await using var inputFileStream = response.Stream;
             if (!response.IsSuccessful)
             {
                 SaveLog(response.Description);
@@ -169,7 +170,7 @@ public sealed class WebDavManager
             }
 
             await using var outputFileStream = new FileStream(fileName, FileMode.Create);
-            await response.Stream.CopyToAsync(outputFileStream);
+            await inputFileStream.CopyToAsync(outputFileStream);
             return true;
         }
         catch (Exception ex)

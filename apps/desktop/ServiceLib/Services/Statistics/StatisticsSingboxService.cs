@@ -51,28 +51,21 @@ public class StatisticsSingboxService
                 _traffic.Reset();
                 using var ws = new ClientWebSocket();
                 ws.Options.Proxy = null;
-                using var connectTimeout = CancellationTokenSource.CreateLinkedTokenSource(token);
-                connectTimeout.CancelAfter(TimeSpan.FromSeconds(3));
-                await ws.ConnectAsync(new Uri($"ws://{Global.Loopback}:{runtime.StatisticsPort}/traffic"), connectTimeout.Token).ConfigureAwait(false);
+                using (var connectTimeout = CancellationTokenSource.CreateLinkedTokenSource(token))
+                {
+                    connectTimeout.CancelAfter(TimeSpan.FromSeconds(3));
+                    await ws.ConnectAsync(new Uri($"ws://{Global.Loopback}:{runtime.StatisticsPort}/traffic"), connectTimeout.Token).ConfigureAwait(false);
+                }
 
                 var buffer = new byte[1024];
                 while (ws.State == WebSocketState.Open
                     && !token.IsCancellationRequested)
                 {
-                    var res = await ws.ReceiveAsync(new ArraySegment<byte>(buffer), token);
-                    if (res.MessageType == WebSocketMessageType.Close)
+                    var result = await ReadTrafficMessageAsync(ws, buffer, token).ConfigureAwait(false);
+                    if (result is null)
                     {
                         break;
                     }
-                    using var ms = new MemoryStream();
-                    ms.Write(buffer, 0, res.Count);
-                    while (!res.EndOfMessage)
-                    {
-                        res = await ws.ReceiveAsync(new ArraySegment<byte>(buffer), token).ConfigureAwait(false);
-                        ms.Write(buffer, 0, res.Count);
-                    }
-
-                    var result = Encoding.UTF8.GetString(ms.ToArray());
                     if (!result.IsNotEmpty())
                     {
                         continue;
@@ -103,6 +96,32 @@ public class StatisticsSingboxService
                 catch (OperationCanceledException) when (token.IsCancellationRequested) { break; }
             }
         }
+    }
+
+
+    internal static async Task<string?> ReadTrafficMessageAsync(WebSocket ws, byte[] buffer, CancellationToken token)
+    {
+        var res = await ws.ReceiveAsync(new ArraySegment<byte>(buffer), token).ConfigureAwait(false);
+        if (res.MessageType == WebSocketMessageType.Close)
+            return null;
+
+        // Local traffic reports usually fit into one frame. Decode it directly
+        // rather than allocating a stream and a redundant copy on every tick.
+        if (res.EndOfMessage)
+            return Encoding.UTF8.GetString(buffer, 0, res.Count);
+
+        // Preserve arbitrary fragmented frame size and UTF-8 boundaries. The
+        // growable stream is allocated only when fragmentation actually occurs.
+        using var ms = new MemoryStream();
+        ms.Write(buffer, 0, res.Count);
+        while (!res.EndOfMessage)
+        {
+            res = await ws.ReceiveAsync(new ArraySegment<byte>(buffer), token).ConfigureAwait(false);
+            if (res.MessageType == WebSocketMessageType.Close)
+                return null;
+            ms.Write(buffer, 0, res.Count);
+        }
+        return Encoding.UTF8.GetString(ms.GetBuffer(), 0, checked((int)ms.Length));
     }
 
     private void ParseOutput(string source, out ulong up, out ulong down)

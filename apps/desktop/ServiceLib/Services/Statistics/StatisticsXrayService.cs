@@ -36,6 +36,7 @@ public class StatisticsXrayService
     {
         var token = _cts.Token;
 
+        using var metricsClient = _metricsClient;
         using var timer = new PeriodicTimer(TimeSpan.FromSeconds(1));
         while (!token.IsCancellationRequested)
         {
@@ -51,7 +52,7 @@ public class StatisticsXrayService
                 if (!runtime.IsRunning || runtime.ActiveProfileId is not { } profileId) continue;
                 var session = runtime.SessionId;
                 if (_sessionId != session) { _serverSpeedItem = new(); _sessionId = session; }
-                var result = await _metricsClient.GetStringAsync($"http://{Global.Loopback}:{runtime.StatisticsPort}/debug/vars", token);
+                var result = await metricsClient.GetStringAsync($"http://{Global.Loopback}:{runtime.StatisticsPort}/debug/vars", token);
                 if (!runtime.IsRunning || runtime.SessionId != session) continue;
                 if (result != null)
                 {
@@ -73,38 +74,48 @@ public class StatisticsXrayService
         }
     }
 
+    internal static ServerSpeedItem? ReadCumulativeCounters(string result)
+    {
+        var source = JsonUtils.Deserialize<V2rayMetricsVars>(result);
+        if (source?.stats?.outbound == null)
+        {
+            return null;
+        }
+
+        ServerSpeedItem server = new();
+        foreach (var key in source.stats.outbound.Keys.Cast<string>())
+        {
+            var value = source.stats.outbound[key];
+            if (value == null)
+            {
+                continue;
+            }
+            var state = value is JsonElement { ValueKind: JsonValueKind.Object } element
+                ? JsonUtils.DeserializeElement<V2rayMetricsVarsLink>(element)
+                : JsonUtils.Deserialize<V2rayMetricsVarsLink>(value.ToString());
+
+            if (state is null) continue;
+            if (key.StartsWith(Global.ProxyTag))
+            {
+                server.ProxyUp += state.uplink / linkBase;
+                server.ProxyDown += state.downlink / linkBase;
+            }
+            else if (key == Global.DirectTag)
+            {
+                server.DirectUp = state.uplink / linkBase;
+                server.DirectDown = state.downlink / linkBase;
+            }
+        }
+
+        return server;
+    }
+
     private ServerSpeedItem? ParseOutput(string result)
     {
         try
         {
-            var source = JsonUtils.Deserialize<V2rayMetricsVars>(result);
-            if (source?.stats?.outbound == null)
-            {
-                return null;
-            }
-
-            ServerSpeedItem server = new();
-            foreach (var key in source.stats.outbound.Keys.Cast<string>())
-            {
-                var value = source.stats.outbound[key];
-                if (value == null)
-                {
-                    continue;
-                }
-                var state = JsonUtils.Deserialize<V2rayMetricsVarsLink>(value.ToString());
-
-                if (state is null) continue;
-                if (key.StartsWith(Global.ProxyTag))
-                {
-                    server.ProxyUp += state.uplink / linkBase;
-                    server.ProxyDown += state.downlink / linkBase;
-                }
-                else if (key == Global.DirectTag)
-                {
-                    server.DirectUp = state.uplink / linkBase;
-                    server.DirectDown = state.downlink / linkBase;
-                }
-            }
+            var server = ReadCumulativeCounters(result);
+            if (server is null) return null;
 
             if (server.DirectDown < _serverSpeedItem.DirectDown || server.ProxyDown < _serverSpeedItem.ProxyDown
                 || server.DirectUp < _serverSpeedItem.DirectUp || server.ProxyUp < _serverSpeedItem.ProxyUp)

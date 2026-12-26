@@ -80,6 +80,20 @@ public class JsonUtils
         }
     }
 
+
+    // Avoid materializing JSON text again when a caller already owns an element.
+    internal static T? DeserializeElement<T>(JsonElement element)
+    {
+        try
+        {
+            return element.Deserialize<T>(_defaultDeserializeOptions);
+        }
+        catch
+        {
+            return default;
+        }
+    }
+
     /// <summary>
     /// parse
     /// </summary>

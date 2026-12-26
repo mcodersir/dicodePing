@@ -17,7 +17,7 @@ public class HttpClientHelper
     public static HttpClientHelper Instance => _instance.Value;
     private readonly HttpClient httpClient;
 
-    private HttpClientHelper(HttpClient httpClient)
+    internal HttpClientHelper(HttpClient httpClient)
     {
         this.httpClient = httpClient;
     }
@@ -31,7 +31,7 @@ public class HttpClientHelper
 
         try
         {
-            var response = await httpClient.GetAsync(url, cancellationToken);
+            using var response = await httpClient.GetAsync(url, cancellationToken);
             return await response.Content.ReadAsStringAsync(cancellationToken);
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
@@ -56,23 +56,23 @@ public class HttpClientHelper
     public async Task PutAsync(string url, Dictionary<string, string> headers)
     {
         var jsonContent = JsonUtils.Serialize(headers);
-        var content = new StringContent(jsonContent, Encoding.UTF8, MediaTypeNames.Application.Json);
+        using var content = new StringContent(jsonContent, Encoding.UTF8, MediaTypeNames.Application.Json);
 
-        await httpClient.PutAsync(url, content);
+        using var response = await httpClient.PutAsync(url, content);
     }
 
     public async Task PatchAsync(string url, Dictionary<string, string> headers)
     {
         var myContent = JsonUtils.Serialize(headers);
         var buffer = Encoding.UTF8.GetBytes(myContent);
-        var byteContent = new ByteArrayContent(buffer);
+        using var byteContent = new ByteArrayContent(buffer);
         byteContent.Headers.ContentType = new MediaTypeHeaderValue("application/json");
 
-        await httpClient.PatchAsync(url, byteContent);
+        using var response = await httpClient.PatchAsync(url, byteContent);
     }
 
     public async Task DeleteAsync(string url)
     {
-        await httpClient.DeleteAsync(url);
+        using var response = await httpClient.DeleteAsync(url);
     }
 }
