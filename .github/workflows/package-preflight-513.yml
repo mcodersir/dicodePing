@@ -89,7 +89,9 @@ jobs:
       run: |
         dotnet run --project apps/desktop/DicodeBrowser.Smoke -c Release
         if ($LASTEXITCODE -ne 0) { throw 'Native browser sign-in handoff failed' }
-    - uses: ilammy/setup-nasm@v1
+    - name: Set up verified NASM 2.16.01 (Windows x64)
+      shell: pwsh
+      run: ./scripts/setup-nasm-windows.ps1
       if: runner.os == 'Windows'
     - name: Stage the reviewed Windows owned provider
       if: runner.os == 'Windows'

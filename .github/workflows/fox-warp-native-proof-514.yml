@@ -28,7 +28,9 @@ jobs:
         run: |
           test "$RUNNER_ENVIRONMENT" = github-hosted
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
-      - uses: ilammy/setup-nasm@v1
+      - name: Set up verified NASM 2.16.01 (Windows x64)
+        shell: pwsh
+        run: ./scripts/setup-nasm-windows.ps1
       - name: Build and stage the pinned Windows x64 provider
         shell: bash
         run: bash tools/qa/fox-warp/stage-windows-provider.sh "$RUNNER_TEMP/fox-warp-native-514"

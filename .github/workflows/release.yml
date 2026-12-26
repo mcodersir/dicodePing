@@ -755,8 +755,8 @@ jobs:
           - {arch: arm64, asset: arm64}
     steps:
       - uses: actions/checkout@v7
-      - uses: docker/setup-qemu-action@v3
-      - uses: docker/setup-buildx-action@v3
+      - uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4.4.0 (Node 24)
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1 (Node 24)
       - name: Build the RouterOS-compatible image
         run: docker buildx build --load --platform linux/${{ matrix.arch }} --build-arg DICODE_ROUTER_VERSION=5.1.95 --file apps/router/Dockerfile --tag dicodeping-router:5.1.95 .
       - name: Check executables and startup in the target architecture
@@ -831,7 +831,7 @@ jobs:
     - name: Stage only signed APKs and checksummed desktop packages
       run: |
         python scripts/stage-release-assets.py artifacts web/index.html 5.1.95
-    - uses: softprops/action-gh-release@v2
+    - uses: softprops/action-gh-release@4b16ca36ffa01f3b44351ceb81325d21f48602d5 # v3.1.1 (Node 24)
       id: draft_release
       with:
         tag_name: v5.1.95
