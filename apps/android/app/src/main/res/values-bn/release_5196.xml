@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="whats_new_5196_feature_cores">Xray, sing-box, Mihomo, Aether ও Geo নিয়ম আপডেট</string>
+    <string name="whats_new_5196_feature_efficiency">ব্যাকগ্রাউন্ড UI ও Fox টেলিমেট্রির কাজ এবং অপ্রয়োজনীয় মেমরি ব্যবহার কমানো হয়েছে</string>
+    <string name="whats_new_5196_feature_routing">পর্যালোচিত PattNG সংস্করণ অনুযায়ী রাউটিং ও কনফিগারেশন সামঞ্জস্য উন্নত</string>
+    <string name="whats_new_5196_fix_fox_session">Fox স্ক্রিনে ফেরার পর সক্রিয় সেশন দেখানো এবং অসম্পূর্ণ কোটা সংরক্ষণ পুনরায় চেষ্টা করা হয়</string>
+    <string name="whats_new_5196_fix_profiles_diagnostics">প্রোফাইল সম্পাদনা ও সরানোর পর ক্যাশ আপডেট হয়; বাতিল টেস্ট নতুন ফলাফলকে প্রভাবিত করে না</string>
+    <string name="whats_new_5196_fix_warp_mux">পুনরাবৃত্ত WARP নিবন্ধন এড়ানো এবং Xray সমর্থিত multiplex সেটিং যাচাই</string>
+</resources>

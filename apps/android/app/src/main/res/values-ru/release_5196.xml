@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="whats_new_5196_feature_cores">Обновлены Xray, sing-box, Mihomo, Aether и Geo-правила</string>
+    <string name="whats_new_5196_feature_efficiency">Сокращена фоновая работа интерфейса и телеметрии Fox, устранено избыточное удержание памяти</string>
+    <string name="whats_new_5196_feature_routing">Улучшена совместимость маршрутизации и конфигураций на основе проверенных изменений PattNG</string>
+    <string name="whats_new_5196_fix_fox_session">После возврата на экран Fox показывается активная сессия; запись квоты повторяется при неудаче</string>
+    <string name="whats_new_5196_fix_profiles_diagnostics">Кэш профилей учитывает редактирование и перенос; отменённые тесты не влияют на новые результаты</string>
+    <string name="whats_new_5196_fix_warp_mux">Устранена повторная регистрация WARP; проверяются параметры multiplex, поддерживаемые Xray</string>
+</resources>

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="whats_new_5196_feature_cores">Updated Xray, sing-box, Mihomo, Aether and Geo rules</string>
+    <string name="whats_new_5196_feature_efficiency">Reduced background UI and Fox telemetry work and unnecessary memory retention</string>
+    <string name="whats_new_5196_feature_routing">Updated routing and configuration compatibility from the reviewed PattNG release</string>
+    <string name="whats_new_5196_fix_fox_session">Fox now reflects the active session after returning to its screen; incomplete quota writes are retried</string>
+    <string name="whats_new_5196_fix_profiles_diagnostics">Profile cache reflects edits and moves; cancelled tests no longer affect new results</string>
+    <string name="whats_new_5196_fix_warp_mux">Avoid repeated WARP registration; validate multiplex settings supported by Xray</string>
+</resources>

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="whats_new_5196_feature_cores">تحديث Xray وsing-box وMihomo وAether وقواعد Geo</string>
+    <string name="whats_new_5196_feature_efficiency">تقليل عمل الواجهة وقياسات Fox في الخلفية والاحتفاظ غير الضروري بالذاكرة</string>
+    <string name="whats_new_5196_feature_routing">تحسين توافق التوجيه والإعدادات وفق تغييرات PattNG التي تمت مراجعتها</string>
+    <string name="whats_new_5196_fix_fox_session">عرض جلسة Fox النشطة بعد الرجوع إلى الشاشة وإعادة محاولة حفظ الحصة غير المكتملة</string>
+    <string name="whats_new_5196_fix_profiles_diagnostics">تحديث ذاكرة الملفات عند تعديلها أو نقلها ومنع الاختبارات الملغاة من التأثير على النتائج الجديدة</string>
+    <string name="whats_new_5196_fix_warp_mux">تجنب تسجيل WARP المتكرر والتحقق من إعدادات multiplex التي يدعمها Xray</string>
+</resources>

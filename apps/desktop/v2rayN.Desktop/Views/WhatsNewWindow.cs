@@ -10,7 +10,7 @@ namespace v2rayN.Desktop.Views;
 
 internal sealed class WhatsNewWindow : Window
 {
-    internal const string CurrentVersion = "5.1.95";
+    internal const string CurrentVersion = "5.1.96";
 
     internal WhatsNewWindow()
     {
@@ -27,29 +27,29 @@ internal sealed class WhatsNewWindow : Window
         var newFeatures = isPersian
             ? new (string Title, string Detail)[]
             {
-                ("بروزرسانی هسته‌ها، قوانین ایران و مسیریابی هوشمند", "ارتقای هسته‌های ارتباطی (از جمله Xray و Aether)، بروزرسانی قوانین مسیریابی ایران و باز شدن کامل کلیدهای «مسیریابی ایران» و شبکهٔ محلی در بخش ماژول‌ها."),
-                ("پشتیبانی UDP در روباه برای تماس‌های صوتی و تصویری", "افزودن تونل UDP روی HTTP/2 و بهبود رلهٔ WARP در روباه برای عملکرد روان‌تر تماس‌های تلگرام و دیسکورد."),
-                ("لاگ‌گیری ناهمگام بدون هنگ و بستهٔ کامل عیب‌یابی", "ثبت غیرمسدودکنندهٔ لاگ‌ها همراه با نگهداری فایل‌های قدیمی‌تر و گنجاندن همهٔ آن‌ها در فایل ZIP گزارش خطا."),
-                ("انتخاب خودکار پورت آزاد و سازگاری با ویندوز ۷ و ۸.۱", "جلوگیری از تداخل پورت‌های محلی و پشتیبانی اجرای روان روی ویندوز ۷ سرویس‌پک ۱، ویندوز ۸.۱ و نسخه‌های ۳۲بیتی."),
+                ("ارتقای هسته‌ها و قوانین مسیریابی", "به‌روزرسانی Xray، sing-box، Mihomo، Aether و داده‌های Geo و اصلاح سازگاری مسیریابی با تغییرات بررسی‌شده PattN."),
+                ("کاهش مصرف منابع", "آزادسازی منابع موقت رابط و شبکه و کاهش تخصیص حافظه در پردازش آمار اتصال؛ تنظیمات اتصال و مسیرها بدون کاهش قابلیت حفظ شده‌اند."),
+                ("نسخهٔ مستقل برای ویندوز قدیمی", "Windows Legacy پرتابل x86 و x64 برای ویندوز ۷ سرویس‌پک ۱ / ۸.۱ با امکانات محدودتر در دسترس است. نسخهٔ مدرن برای ویندوز ۱۰/۱۱ توصیه می‌شود. اجرای واقعی روی ویندوز ۷ هنوز تأیید نشده است."),
             }
             : new (string Title, string Detail)[]
             {
-                ("Updated Cores, Geo-Rules & Smart Iran Routing", "Updated bundled engines (including Xray and Aether) and Iran routing rules, with unlocked Smart Iran Routing and LAN module controls."),
-                ("Fox UDP Support for Voice & Video Calls", "Added UDP-over-HTTP/2 framing and WARP UDP relay improvements in the Fox helper for Telegram and Discord calls."),
-                ("Async Non-Blocking Logging & Full Diagnostics ZIP", "Moved log writes to an async background queue, preserved rotated log history, and included older logs inside exported diagnostic ZIPs."),
-                ("Auto Free-Port Binding & Windows 7 / 8.1 Support", "Automatically avoids occupied local ports on startup and improves compatibility with Windows 7 SP1 and Windows 8.1 systems."),
+                ("Updated engines and routing rules", "Updated Xray, sing-box, Mihomo, Aether and Geo rules, with reviewed PattN routing compatibility fixes."),
+                ("Reduced resource use", "Release transient UI and network resources and reduce traffic-stat allocations while retaining connection settings and routing features."),
+                ("Separate edition for older Windows", "Portable Windows Legacy x86 and x64 targets Windows 7 SP1 / 8.1 with fewer features. Use the modern edition on Windows 10/11. Actual Windows 7 execution has not been verified."),
             };
 
         var bugFixes = isPersian
             ? new (string Title, string Detail)[]
             {
-                ("توقف تست خودکار پیش‌فرض و اتصال ناخواستهٔ استارتاپ", "تست خودکار اولیه به‌صورت پیش‌فرض غیرفعال شد و دیگر هنگام باز شدن برنامه اتصال ناخواسته به یکی از سرورهای Dicode Config Checker برقرار نمی‌شود."),
-                ("رفع قفل ماژول‌ها، امنیت مسیر قوانین و نشت منابع", "رفع خاکستری‌ماندن ماژول‌های مسیریابی ایران/LAN، اعتبارسنجی امن نام فایل‌های قوانین و آزادسازی کامل هندلرهای شبکه."),
+                ("حفظ تنظیمات و شروع مطمئن‌تر", "تنظیمات نامعتبر دیگر بی‌اطلاع با پیش‌فرض‌ها جایگزین نمی‌شوند و تنظیمات قدیمی بهتر مدیریت می‌شوند."),
+                ("نمایش و تغییر نشست واقعی", "رفع انتخاب هسته یا پروفایل اشتباه، جلوگیری از استفادهٔ نشست قبلی پس از انتخاب پروفایل جدید و حفظ مسیر سالم قبلی هنگام خطای شروع مسیر تازه."),
+                ("پایداری EntryHop", "نتایج قدیمی اسکن دیگر تنظیمات تازه را بازنویسی نمی‌کنند؛ تغییر تنظیمات اتصال از استفادهٔ مجدد کمک‌برنامهٔ ناسازگار جلوگیری می‌کند."),
             }
             : new (string Title, string Detail)[]
             {
-                ("Disabled Default Auto-Test & Unwanted Startup Auto-Connect", "Turned off default auto-testing and stopped Desktop from automatically connecting to a Dicode Config Checker server at launch."),
-                ("Fixed Locked Module Toggles, Rule-Set Path Validation & Leaks", "Unlocked Iran routing and LAN switches, validated rule-set SRS filenames strictly, and fixed HTTP handler disposal."),
+                ("Preserved settings and safer startup", "Malformed saved settings are no longer silently replaced with defaults; legacy configuration is handled more safely."),
+                ("Correct active connection state", "Fixed incorrect selected core/profile and reuse of a stale session after changing profiles. Retain the previous healthy runtime if a new context cannot start."),
+                ("EntryHop stability", "An old scan cannot overwrite newer configuration; changing connection settings prevents reuse of an incompatible helper."),
             };
 
         var stack = new StackPanel { Spacing = 10, Margin = new Thickness(18, 12) };

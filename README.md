@@ -13,11 +13,11 @@ https://t.me/dicodeping
 [![Release](https://img.shields.io/github/v/release/mcodersir/dicodePing)](https://github.com/mcodersir/dicodePing/releases/latest)
 [![License](https://img.shields.io/badge/license-GPL--3.0-blue.svg)](LICENSE)
 
-**[دریافت برنامه](https://mcodersir.github.io/dicodePing/#download)** · **[آخرین انتشار پایدار](https://github.com/mcodersir/dicodePing/releases/latest)** · **[راهنمای خط فرمان](https://github.com/mcodersir/dicodePing/blob/v5.1.5/docs/CLI.md)**
+**[دریافت برنامه](https://mcodersir.github.io/dicodePing/#download)** · **[آخرین انتشار پایدار](https://github.com/mcodersir/dicodePing/releases/latest)** · **[راهنمای خط فرمان](https://github.com/mcodersir/dicodePing/blob/v5.1.96/docs/CLI.md)**
 
-نسخهٔ پایدار فعلی: **۵.۱.۵**
+نسخهٔ پایدار فعلی: **۵.۱.۹۶**
 
-نسخهٔ ۵.۱.۵ بررسی خودکار پینگ و لوکیشن پس از اتصال را در دسکتاپ و اندروید به‌صورت پیش‌فرض فعال می‌کند، باگ نمایش لوکیشن دسکتاپ را رفع و دکمهٔ رفرش وضعیت و باکس مصرف ثبت‌شده را اضافه می‌کند، ماژول‌ها را با ۴ قابلیت مسیریابی جدید دسته‌بندی می‌کند و `sing-box` `1.14.8` را به همراه دیتابیس‌های Geo به‌روزرسانی می‌کند. [تغییرات کامل دسکتاپ و اندروید](https://github.com/mcodersir/dicodePing/releases/tag/v5.1.5).
+نسخهٔ **۵.۱.۹۶** بهینه‌سازی پردازش پس‌زمینه و حافظه، اصلاح باگ‌های نشست روباه، کش پروفایل، لغو آزمون و ورود/شروع اتصال، ارتقای هسته‌ها، نسخهٔ مستقل Windows Legacy و نصب مطمئن‌تر روی RouterOS را ارائه می‌دهد. [تغییرات کامل و جدول دانلود](https://github.com/mcodersir/dicodePing/releases/tag/v5.1.96).
 
 </div>
 
@@ -57,11 +57,12 @@ https://t.me/dicodeping
 
 | پلتفرم | بسته‌های ارائه‌شده |
 | --- | --- |
-| Windows 10/11، ۶۴بیتی | نصب‌کننده و نسخهٔ Portable |
+| Windows 10/11، x64 و x86 | نصب‌کننده و نسخهٔ Portable مدرن |
+| Windows Legacy · Win7 SP1 / 8.1+ | Portable x64 و x86 با .NET Framework 4.8، sing-box و روباه؛ بدون TUN/WARP و ورود مرورگری داخلی. اجرای واقعی Win7 هنوز تأیید نشده است. |
 | Linux، x64 | AppImage، بستهٔ DEB و نسخهٔ Portable |
-| macOS | DMG و ZIP برای Apple Silicon و Intel |
+| macOS 12+ | DMG و ZIP برای Apple Silicon و Intel |
 | Android 10 و جدیدتر | ARM64، ARM 32-bit، x86، x86_64 و Universal |
-| Android 9 | بستهٔ بهینهٔ جداگانهٔ ARM64 برای اندروید ۹ |
+| Android 7–9 | بسته‌های بهینهٔ ARM64 و ARM 32-bit |
 | Android TV 10 و جدیدتر | بسته‌های مستقل ARM64، ARM 32-bit و Universal با پشتیبانی از ریموت |
 | CLI | بسته‌های مستقل Windows، Linux و macOS |
 
@@ -70,9 +71,9 @@ https://t.me/dicodeping
 - **ARM64** به سیستم اندروید ۶۴بیتی نیاز دارد؛ ۶۴بیتی‌بودن پردازنده به‌تنهایی کافی نیست.
 - اگر معماری سیستم مشخص نیست، **Universal** را انتخاب کنید.
 - نسخهٔ تلویزیون جدا از نسخهٔ گوشی نصب می‌شود.
-- بسته‌های فعلی نسخهٔ ۵.۱.۴ هستند. فایل جدید را دوباره دانلود و برای به‌روزرسانی روی نصب فعلی نصب کنید؛ حذف برنامه لازم نیست.
+- بسته‌های فعلی نسخهٔ ۵.۱.۹۶ هستند. فایل جدید را دوباره دانلود و برای به‌روزرسانی، نوع بسته و منبع نصب قبلی را حفظ کنید؛ حذف برنامه لازم نیست. اگر نصب رد شد، پیش از هر اقدام از داده‌ها پشتیبان بگیرید. نصب واقعی روی Android 17 هنوز تأیید نشده است.
 
-**[Universal پیشنهادی](https://github.com/mcodersir/dicodePing/releases/download/v5.1.4/DicodePing-5.1.4-universal.apk)** · **[ARM64](https://github.com/mcodersir/dicodePing/releases/download/v5.1.4/DicodePing-5.1.4-arm64-v8a.apk)** · **[Android 9 ARM64](https://github.com/mcodersir/dicodePing/releases/download/v5.1.4/DicodePing-5.1.4-android9-optimized-arm64-v8a.apk)**
+**[Universal پیشنهادی](https://github.com/mcodersir/dicodePing/releases/download/v5.1.96/DicodePing-5.1.96-universal.apk)** · **[ARM64](https://github.com/mcodersir/dicodePing/releases/download/v5.1.96/DicodePing-5.1.96-arm64-v8a.apk)** · **[Android 7–9 ARM64](https://github.com/mcodersir/dicodePing/releases/download/v5.1.96/DicodePing-5.1.96-android9-optimized-arm64-v8a.apk)**
 
 در دسکتاپ، فعال‌کردن TUN یا تغییر مسیریابی سیستم ممکن است به دسترسی مدیر نیاز داشته باشد. در اندروید، اجازهٔ ایجاد اتصال VPN از طریق پنجرهٔ خود سیستم‌عامل گرفته می‌شود.
 
@@ -87,7 +88,7 @@ dicodeping ping
 dicodeping connect --best
 ```
 
-برای توقف اتصال از `Ctrl+C` استفاده کنید. داده‌های CLI جدا از رابط گرافیکی نگهداری می‌شوند. جزئیات حالت‌های اتصال، انتخاب هسته و مدیریت حساب روباه در [راهنمای CLI](https://github.com/mcodersir/dicodePing/blob/v5.1.4/docs/CLI.md) آمده است.
+برای توقف اتصال از `Ctrl+C` استفاده کنید. داده‌های CLI جدا از رابط گرافیکی نگهداری می‌شوند. جزئیات حالت‌های اتصال، انتخاب هسته و مدیریت حساب روباه در [راهنمای CLI](https://github.com/mcodersir/dicodePing/blob/v5.1.96/docs/CLI.md) آمده است.
 
 ## منابع اتصال
 
@@ -95,12 +96,12 @@ dicodeping connect --best
 
 ## مستندات و توسعه
 
-سورس نسخهٔ پایدار ۵.۱.۴ برای [اندروید](https://github.com/mcodersir/dicodePing/tree/v5.1.4) و [دسکتاپ](https://github.com/mcodersir/dicodePing/tree/v5.1.4/apps/desktop) در دسترس است.
+سورس نسخهٔ پایدار ۵.۱.۹۶ برای [اندروید](https://github.com/mcodersir/dicodePing/tree/v5.1.96) و [دسکتاپ](https://github.com/mcodersir/dicodePing/tree/v5.1.96/apps/desktop) در دسترس است.
 
-- [راهنمای ساخت اندروید](https://github.com/mcodersir/dicodePing/blob/v5.1.4/docs/ANDROID.md)
-- [مستندات نسخهٔ پایدار](https://github.com/mcodersir/dicodePing/tree/v5.1.4/docs)
+- [راهنمای ساخت اندروید](https://github.com/mcodersir/dicodePing/blob/v5.1.96/docs/ANDROID.md)
+- [مستندات نسخهٔ پایدار](https://github.com/mcodersir/dicodePing/tree/v5.1.96/docs)
 - [امنیت و گزارش آسیب‌پذیری](SECURITY.md)
-- [حریم خصوصی نسخهٔ پایدار](https://github.com/mcodersir/dicodePing/blob/v5.1.4/PRIVACY.md)
+- [حریم خصوصی نسخهٔ پایدار](https://github.com/mcodersir/dicodePing/blob/v5.1.96/PRIVACY.md)
 - [گزارش اشکال و پیشنهاد](https://github.com/mcodersir/dicodePing/issues)
 - [مجوزها و قدردانی از اجزای متن‌باز](THIRD_PARTY_NOTICES.md)
 

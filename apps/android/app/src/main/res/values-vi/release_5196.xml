@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="whats_new_5196_feature_cores">Cập nhật Xray, sing-box, Mihomo, Aether và quy tắc Geo</string>
+    <string name="whats_new_5196_feature_efficiency">Giảm hoạt động giao diện và đo lường Fox chạy nền, tránh giữ bộ nhớ không cần thiết</string>
+    <string name="whats_new_5196_feature_routing">Cải thiện tương thích định tuyến và cấu hình theo các thay đổi PattNG đã được xem xét</string>
+    <string name="whats_new_5196_fix_fox_session">Hiển thị phiên Fox đang hoạt động khi quay lại màn hình và thử lưu lại hạn mức chưa ghi xong</string>
+    <string name="whats_new_5196_fix_profiles_diagnostics">Bộ nhớ đệm hồ sơ cập nhật khi chỉnh sửa hoặc di chuyển; kiểm tra đã hủy không ảnh hưởng kết quả mới</string>
+    <string name="whats_new_5196_fix_warp_mux">Tránh đăng ký WARP lặp lại và kiểm tra cấu hình multiplex được Xray hỗ trợ</string>
+</resources>

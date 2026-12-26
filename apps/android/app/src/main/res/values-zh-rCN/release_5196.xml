@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="whats_new_5196_feature_cores">更新 Xray、sing-box、Mihomo、Aether 及 Geo 规则</string>
+    <string name="whats_new_5196_feature_efficiency">减少后台界面与 Fox 统计工作，避免不必要的内存保留</string>
+    <string name="whats_new_5196_feature_routing">根据已审查的 PattNG 变更改善路由和配置兼容性</string>
+    <string name="whats_new_5196_fix_fox_session">返回 Fox 页面时显示当前活动会话，并重试未完成的配额保存</string>
+    <string name="whats_new_5196_fix_profiles_diagnostics">编辑或移动配置后更新缓存，取消的测试不会影响新结果</string>
+    <string name="whats_new_5196_fix_warp_mux">避免重复注册 WARP，并校验 Xray 支持的 multiplex 配置</string>
+</resources>

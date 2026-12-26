@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="whats_new_5196_feature_cores">به‌روزرسانی Xray، sing-box، Mihomo، Aether و داده‌های Geo</string>
+    <string name="whats_new_5196_feature_efficiency">کاهش کار اضافی رابط تو پس‌زمینه و مصرف حافظه و آمار روباه</string>
+    <string name="whats_new_5196_feature_routing">اصلاح مسیریابی و سازگاری پیکربندی مطابق تغییرات بررسی‌شده PattNG</string>
+    <string name="whats_new_5196_fix_fox_session">نمایش درست نشست فعال روباه بعدِ برگشتن به صفحه و تلاش دوباره سی ذخیرهٔ سهمیه</string>
+    <string name="whats_new_5196_fix_profiles_diagnostics">اصلاح حافظهٔ پروفایل وقت ویرایش و جابه‌جایی و بی‌اثر بودن نتیجهٔ آزمون لغوشده</string>
+    <string name="whats_new_5196_fix_warp_mux">جلوگیری از ثبت‌نام چندبارهٔ WARP و اعتبارسنجی تنظیمات multiplex در Xray</string>
+</resources>

@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>راهنمای کامل نصب دیکد پینگ روی MikroTik و Cisco | DicodePing 5.1.95</title>
-<link rel="stylesheet" href="style.css?v=5.1.95">
-<link rel="stylesheet" href="routeros.css?v=5.1.95">
-<script src="appearance.js?v=5.1.95" defer></script>
+<title>راهنمای کامل نصب دیکد پینگ روی MikroTik و Cisco | DicodePing 5.1.96</title>
+<link rel="stylesheet" href="style.css?v=5.1.96">
+<link rel="stylesheet" href="routeros.css?v=5.1.96">
+<script src="appearance.js?v=5.1.96" defer></script>
 </head>
 <body>
 <main class="shell router-guide">
@@ -51,9 +51,9 @@
 <li>اگر LAN/WAN نمونه با شبکه شما یکسان نیست، قبل از Import چهار متغیر آغاز اسکریپت را در یک ویرایشگر متن تغییر دهید: <code>storage</code> (خالی یعنی شناسایی دیسک حاوی TAR)، <code>wanList</code>، <code>lanInterface</code> و <code>lanSubnet</code>. اگر تصویر روی چند دیسک وجود دارد، نام دقیق یکی را مشخص کنید.</li>
 <li>در WinBox → New Terminal و Safe Mode ابتدا بررسی نحوی با <code>dry-run</code> را اجرا کنید. پس از موفقیت، همان اسکریپت را Import کنید. Dry-run فقط نحو را بررسی می‌کند و پیش‌نیازهای واقعی را تضمین نمی‌کند.</li>
 </ol>
-<p><a href="https://github.com/mcodersir/dicodePing/releases/download/v5.1.95/DicodePing-5.1.95-routeros-arm64.tar">دانلود TAR ARM64</a> · <a href="https://github.com/mcodersir/dicodePing/releases/download/v5.1.95/DicodePing-5.1.95-routeros-x86_64.tar">دانلود TAR x86_64 / CHR</a> · <a href="DicodePing-5.1.95-WinBox.rsc" download>اسکریپت نصب WinBox</a></p>
-<pre dir="ltr"><code>/import file-name=DicodePing-5.1.95-WinBox.rsc verbose=yes dry-run
-/import file-name=DicodePing-5.1.95-WinBox.rsc verbose=yes
+<p><a href="https://github.com/mcodersir/dicodePing/releases/download/v5.1.96/DicodePing-5.1.96-routeros-arm64.tar">دانلود TAR ARM64</a> · <a href="https://github.com/mcodersir/dicodePing/releases/download/v5.1.96/DicodePing-5.1.96-routeros-x86_64.tar">دانلود TAR x86_64 / CHR</a> · <a href="DicodePing-5.1.96-WinBox.rsc" download>اسکریپت نصب WinBox</a></p>
+<pre dir="ltr"><code>/import file-name=DicodePing-5.1.96-WinBox.rsc verbose=yes dry-run
+/import file-name=DicodePing-5.1.96-WinBox.rsc verbose=yes
 /container/print detail
 /container/mounts/print detail
 /log/print where topics~"container"</code></pre>
@@ -73,9 +73,9 @@
 /ip/firewall/filter/add chain=forward dst-address=172.30.91.2 protocol=tcp dst-port=10810,10812 action=drop comment=dicodeping-510</code></pre>
 <p>دسترسی LAN و عدم دسترسی از WAN را بررسی کنید. DNS و ساعت باید همچنان درست باشند. اگر قواعد موجود Forward پیچیده هستند، اسکریپت آماده و Safe Mode انتخاب مناسب‌تری است.</p>
 <h3>۳.۳ دیسک، Mount و کانتینر</h3>
-<p>مثال زیر برای CHR است که TAR با نام <code>DicodePing-5.1.95-routeros-x86_64.tar</code> روی دیسک <code>sata1</code> قرار گرفته. نام واقعی دیسک و معماری را جایگزین کنید. پوشه داده مستقل از Root است تا هنگام ارتقا باقی بماند.</p>
+<p>مثال زیر برای CHR است که TAR با نام <code>DicodePing-5.1.96-routeros-x86_64.tar</code> روی دیسک <code>sata1</code> قرار گرفته. نام واقعی دیسک و معماری را جایگزین کنید. پوشه داده مستقل از Root است تا هنگام ارتقا باقی بماند.</p>
 <pre dir="ltr"><code>/container/mounts/add list=dicode-fox-data src=sata1/dicode-fox-data dst=/data
-/container/add file=sata1/DicodePing-5.1.95-routeros-x86_64.tar interface=dicode-fox-veth root-dir=sata1/dicode-fox-root mountlists=dicode-fox-data logging=yes start-on-boot=yes comment=dicodeping-510
+/container/add file=sata1/DicodePing-5.1.96-routeros-x86_64.tar interface=dicode-fox-veth root-dir=sata1/dicode-fox-root mountlists=dicode-fox-data logging=yes start-on-boot=yes comment=dicodeping-510
 /container/print detail</code></pre>
 <p>پس از پایان استخراج، کانتینر موردنظر را در WinBox Start کنید (یا شماره صحیح را در ترمینال به <code>/container/start</code> بدهید). Mount باید در Container → Mounts همان <code>/data</code> باشد و دیسک واقعی باید متصل بماند.</p>
 
@@ -92,12 +92,12 @@ dicode-router monitor --probe</code></pre>
 
 <h2 id="upgrade">۵. ارتقای امن و بازیابی</h2>
 <p>برای تغییر نسخه، از اسکریپت ارتقا استفاده کنید نه نصب تازه. قبل از شروع، Export/Backup روتر، TAR قبلی، ریشه قبلی و پوشه واقعی داده را حفظ کنید. در <code>/container/mounts/print detail</code> اتصال <code>dicode-fox-data</code> به <code>/data</code> را تأیید کنید و مطمئن شوید دیسک قبلی متصل، پوشه داده قابل خواندن و فضای کافی برای Root جدید موجود است. تصویر جدید را با اندازه و SHA-256 بررسی و روی دیسک قرار دهید.</p>
-<p><a href="DicodePing-5.1.95-WinBox-Upgrade.rsc" download>اسکریپت رسمی ارتقای WinBox</a></p>
+<p><a href="DicodePing-5.1.96-WinBox-Upgrade.rsc" download>اسکریپت رسمی ارتقای WinBox</a></p>
 <pre dir="ltr"><code>/container/print detail
 /container/mounts/print detail
 /file/print
-/import file-name=DicodePing-5.1.95-WinBox-Upgrade.rsc verbose=yes dry-run
-/import file-name=DicodePing-5.1.95-WinBox-Upgrade.rsc verbose=yes</code></pre>
+/import file-name=DicodePing-5.1.96-WinBox-Upgrade.rsc verbose=yes dry-run
+/import file-name=DicodePing-5.1.96-WinBox-Upgrade.rsc verbose=yes</code></pre>
 <p>اسکریپت ارتقا مسیر داده موجود را نگه می‌دارد و Root مجزای تازه می‌سازد. پس از اجرای آن، کانتینر جدید را بررسی کنید و در صورت نیاز Start بزنید. دوباره login نکنید مگر اینکه مشاهده کنید نشست از دست رفته است. وضعیت و اتصال بعد از راه‌اندازی مجدد را تست کنید.</p>
 <p>برای ارتقای دستی، فقط کانتینر متعلق به دیکد را Stop کنید و صبر کنید تا واقعاً S شود؛ مسیر Mount و Root قبلی را ثبت کنید. اگر Root تازه ساخته نشده یا کانتینر اجرا نمی‌شود، تنظیمات را عوض نکنید؛ با TAR معتبر قبلی کانتینر را روی همان veth و Mount قبلی و Root جدا بازسازی کنید. پوشه <code>dicode-fox-data</code> را حذف، فرمت یا جایگزین نکنید. اگر Snapshot یا Backup دارید، ابتدا بازیابی را روی یک نمونه آزمایشی تمرین کنید. پشتیبان حاوی حساب را محرمانه نگه دارید.</p>
 
@@ -140,7 +140,7 @@ dicode-router upgrade</code></pre>
 
 <h2 id="cisco">۹. استفاده کنار Cisco / Linux Docker</h2>
 <p>این تصویر برای معماری مناسب روی میزبان Linux Docker نیز قابل بررسی است. روتر Cisco الزاماً محیط اجرای Docker ندارد؛ کانتینر را روی میزبان Linux جدا در LAN اجرا کنید. فقط پروکسی احراز هویت‌شده را به IP خصوصی میزبان Bind کنید و دسترسی از WAN را مسدود کنید. نام واقعی Image:Tag از خروجی <code>docker load</code> مشخص می‌شود.</p>
-<pre dir="ltr"><code>docker load --input DicodePing-5.1.95-routeros-x86_64.tar
+<pre dir="ltr"><code>docker load --input DicodePing-5.1.96-routeros-x86_64.tar
 docker images
 docker run -d --name dicode-fox --restart unless-stopped -p 192.168.88.20:10810:10810/tcp -v dicode-fox:/data IMAGE:TAG
 docker exec -it dicode-fox dicode-router login
