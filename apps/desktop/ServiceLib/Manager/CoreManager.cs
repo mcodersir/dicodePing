@@ -256,7 +256,8 @@ public class CoreManager
         if (IsRunning && string.Equals(_activeConfigHash, generatedConfigHash, StringComparison.Ordinal)
             && string.Equals(ActiveProfileId, requestedProfileId, StringComparison.Ordinal)
             && RequestedLocalPort == mainContext.RequestedLocalPort
-            && AppManager.Instance.RunningCoreType == requestedRuntimeCore)
+            && AppManager.Instance.RunningCoreType == requestedRuntimeCore
+            && EntryHopService.CanReuse(mainContext))
         {
             Logging.SaveLog("CoreHandler: identical generated configuration; keeping the active TUN process.");
             return true;
@@ -266,7 +267,7 @@ public class CoreManager
         await UpdateFunc(false, $"{Utils.GetRuntimeInfo()}");
         await UpdateFunc(false, string.Format(ResUI.StartService, DateTime.Now.ToString("yyyy/MM/dd HH:mm:ss")));
         fence?.CheckBeforeRetiringPrimary();
-        await CoreStopExclusive(keepEntryHop: true);
+        await CoreStopExclusive(keepEntryHop: mainContext.UseEntryHop);
         try {
         fence?.CheckAfterRetiringPrimary();
         var startEntryHopAfterCore = mainContext.UseEntryHop

@@ -57,14 +57,39 @@ public static class EntryHopService
     public static async Task EnsureReadyAsync(CoreConfigContext context, CancellationToken token = default, Action<int, int>? onPortRebound = null)
     {
         if (!context.UseEntryHop) return;
-        var handshakeViaOverride = context.ExitUpstreamPort is >= 1024 and <= 65535
-                                   && context.AppConfig.EntryHopItem.NormalizedChainRole == "exit"
-                                   && string.IsNullOrWhiteSpace(context.AppConfig.EntryHopItem.HandshakeVia)
-            ? $"socks5://127.0.0.1:{context.ExitUpstreamPort}"
-            : null;
+        var handshakeViaOverride = ResolveHandshakeViaOverride(context);
         var excludePort = context.ExitUpstreamPort is >= 1024 and <= 65535 ? context.ExitUpstreamPort : (int?)null;
         await EnsureReadyAsync(context.AppConfig, false, token, handshakeViaOverride, excludePort, onPortRebound);
     }
+
+    private static string? ResolveHandshakeViaOverride(CoreConfigContext context) =>
+        context.ExitUpstreamPort is >= 1024 and <= 65535
+        && context.AppConfig.EntryHopItem.NormalizedChainRole == "exit"
+        && string.IsNullOrWhiteSpace(context.AppConfig.EntryHopItem.HandshakeVia)
+            ? $"socks5://127.0.0.1:{context.ExitUpstreamPort}" : null;
+
+    // Match the exact helper configuration, not just the generated core JSON
+    // (which usually contains only its local SOCKS address and port).
+    internal static bool CanReuse(CoreConfigContext context)
+    {
+        if (!context.UseEntryHop) return true;
+        try
+        {
+            var item = context.AppConfig.EntryHopItem;
+            var expected = EntryHopLaunchOptions.ConnectionKey(item, NetworkKey(), ResolveHandshakeViaOverride(context));
+            return string.Equals(Volatile.Read(ref _activeKey), expected, StringComparison.Ordinal)
+                   && _activePort == item.Port
+                   && (item.Kind == "external" || _process is { HasExited: false });
+        }
+        catch (Exception ex) when (ex is InvalidOperationException or System.ComponentModel.Win32Exception or NetworkInformationException)
+        {
+            return false;
+        }
+    }
+
+    private static Task<bool> PersistLiveOutcomeAsync(Config runtime, EntryHopLaunchOptions requested) =>
+        EntryHopLaunchOptions.PersistRuntimeOutcomeAsync(runtime, requested,
+            AppManager.Instance.Config, ConfigHandler.SaveConfig);
 
     public static int ResolveAvailablePort(EntryHopItem item, bool preserveActive = false, int? excludePort = null)
     {
@@ -119,6 +144,7 @@ public static class EntryHopService
         try
         {
             var item = config.EntryHopItem;
+            var requested = EntryHopLaunchOptions.Capture(item);
             if (item.Port is < 1024 or > 65535)
             {
                 if (string.Equals(item.Kind, "external", StringComparison.OrdinalIgnoreCase))
@@ -126,10 +152,7 @@ public static class EntryHopService
                 item.Port = 61080;
             }
             var network = NetworkKey();
-            var effectiveVia = !string.IsNullOrWhiteSpace(handshakeViaOverride) ? handshakeViaOverride.Trim() : item.HandshakeVia?.Trim() ?? "";
-            var keyPrefix = $"{item.Kind}:{item.NormalizedChainRole}:";
-            var keySuffix = $":{item.TransportPreference}:{item.ScanMode}:{item.ObfuscationMode}:{item.NoizeProfile}:{effectiveVia}:{item.Nat64Spec}:{item.OpenerMode}:{item.EnableTlsVerify}:{item.PsiphonMode}:{item.MasqueSni}:{item.Ipv6Mode}:{network}";
-            var key = $"{keyPrefix}{item.Port}{keySuffix}";
+            var key = EntryHopLaunchOptions.ConnectionKey(item, network, handshakeViaOverride);
             if (!rescan && key == _activeKey && _process is { HasExited: false }) return;
             await StopProcessAsync();
             if (item.Kind == "external")
@@ -145,11 +168,10 @@ public static class EntryHopService
             if (resolvedPort != previousPort)
             {
                 onPortRebound?.Invoke(previousPort, resolvedPort);
-                var liveItem = AppManager.Instance.Config?.EntryHopItem;
-                if (liveItem is not null && !ReferenceEquals(liveItem, item))
-                    liveItem.Port = resolvedPort;
+                // Publish the rebound port to the saved settings only after the
+                // helper succeeds and the original request is still current.
             }
-            key = $"{keyPrefix}{item.Port}{keySuffix}";
+            key = EntryHopLaunchOptions.ConnectionKey(item, network, handshakeViaOverride);
             var candidates = Candidates(item).ToList();
             if (!rescan && item.ConsecutiveFailures < item.RescanAfterFailures && item.NetworkKey == network && candidates.Remove(item.LastTransport)) candidates.Insert(0, item.LastTransport);
             var successes = new List<(string Transport, string? Sni, long Delay)>();
@@ -214,7 +236,7 @@ public static class EntryHopService
             item.ConsecutiveFailures = 0;
             _activePort = item.Port;
             _activeKey = key;
-            await ConfigHandler.SaveConfig(config);
+            await PersistLiveOutcomeAsync(config, requested);
             StartHealthMonitor(config, key);
         }
         catch { await StopProcessAsync(); throw; }
@@ -689,6 +711,7 @@ public static class EntryHopService
 
     private static void StartHealthMonitor(Config config, string key)
     {
+        var requested = EntryHopLaunchOptions.Capture(config.EntryHopItem);
         _health?.Cancel(); _health?.Dispose();
         _health = new CancellationTokenSource();
         var token = _health.Token;
@@ -710,7 +733,7 @@ public static class EntryHopService
                     }
                     Logging.SaveLog(networkChanged ? "Entry-hop network changed; reconnecting without direct fallback" : "Entry-hop health failed; rescanning transports");
                     _activeKey = "";
-                    await ConfigHandler.SaveConfig(config);
+                    await PersistLiveOutcomeAsync(config, requested);
                     if (Failed is { } failed) await failed();
                     return;
                 }
