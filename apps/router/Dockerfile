@@ -1,4 +1,4 @@
-FROM --platform=$BUILDPLATFORM golang:1.27.3-alpine AS build
+FROM --platform=$BUILDPLATFORM golang:1.27.3-alpine@sha256:fa3d596898d9f126af7c01d14ee7597bab3f39cccf392ef36b69fe77cd681f18 AS build
 ARG TARGETARCH
 ARG DICODE_ROUTER_VERSION=5.1.96
 RUN apk add --no-cache git
@@ -13,7 +13,7 @@ RUN git init && git fetch --depth 1 https://github.com/SagerNet/sing-box.git dd4
     -ldflags='-s -w -X github.com/sagernet/sing-box/constant.Version=1.14.11' \
     -o /out/sing-box ./cmd/sing-box
 
-FROM python:3.14-alpine
+FROM python:3.14-alpine@sha256:9d944bbbe74e157fd2489f44c5217fdf29c5edde90a11f1a99626570ae0ce193
 RUN apk add --no-cache ca-certificates
 COPY --from=build /out/ /usr/local/bin/
 COPY apps/router/dicode-router.py /usr/local/bin/dicode-router
