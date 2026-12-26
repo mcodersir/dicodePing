@@ -1,0 +1,9 @@
+# DicodePing Legacy for Windows 7 SP1 and later (unreleased candidate)
+
+This is a distinct, limited desktop client using .NET Framework 4.8 and the upstream hash-pinned sing-box Windows 7 legacy core. It does not change modern DicodePing or migrate its databases. Windows 7 SP1 and .NET Framework 4.8 (plus OS prerequisites specified by Microsoft) are required; legacy operating systems are out of support.
+
+Extract the appropriate x86 or x64 ZIP and run DicodePing.Legacy.exe. Paste one VLESS, VMess, Trojan, Shadowsocks, HTTP(S), SOCKS share link or supported sing-box outbound JSON. Unsupported options fail rather than being silently dropped. Check verifies the config using sing-box, not server connectivity. Connect starts a local HTTP/SOCKS5 proxy on 127.0.0.1:10808 (change the port if necessary); use the endpoint in your app/browser, or deliberately enable the optional Windows system proxy checkbox. Disconnect stops the helper and restores the previous owned Windows system proxy settings. If a crash leaves the proxy active, restart this app to recover it. The optional profile save uses DPAPI (current Windows user). Logs are not persisted with credentials. Local profiles are separate under %LOCALAPPDATA%\DicodePingLegacy.
+
+No TUN/admin networking, Fox/WARP, Xray-only transports, subscription sync, automatic updates, or full feature parity. Local proxy ready does not prove a remote server is reachable. Legacy clients must not downgrade TLS verification. This candidate runs on the Windows development host; actual Windows 7 physical/VM install and connection validation remain required before release.
+
+Build locally: scripts/build-windows-legacy.ps1. Run DicodePing.Legacy.exe --self-test for an isolated actual sing-box loopback tunnel test; results in self-test.log. --ui-smoke opens and closes the real WinForms window without setting any registry values or connecting.
