@@ -121,7 +121,6 @@ public class Outbounds4Ray
 
     public StreamSettings4Ray streamSettings { get; set; }
 
-    public Mux4Ray mux { get; set; }
 }
 
 public class Outboundsettings4Ray
@@ -180,6 +179,15 @@ public class Outboundsettings4Ray
     public string? password { get; set; }
 
     public bool? uot { get; set; }
+
+    public Mux4Ray? multiplex { get; set; }
+
+    public List<FirewallRule4Ray>? firewall { get; set; }
+}
+
+public class FirewallRule4Ray
+{
+    public string action { get; set; }
 }
 
 public class WireguardPeer4Ray
@@ -191,9 +199,8 @@ public class WireguardPeer4Ray
 
 public class Mux4Ray
 {
-    public bool enabled { get; set; }
-    public int? concurrency { get; set; }
-    public int? xudpConcurrency { get; set; }
+    public int? maxInnerConns { get; set; }
+    public int? xudpMaxInnerConns { get; set; }
     public string? xudpProxyUDP443 { get; set; }
 }
 

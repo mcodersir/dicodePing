@@ -174,12 +174,7 @@ public class DownloadService
             AllowAutoRedirect = false,
             Proxy = await GetWebProxy(blProxy, cancellationToken)
         };
-        var certificateChainPolicy = CertPemManager.Instance.BuildCertificateChainPolicy();
-        if (certificateChainPolicy != null)
-        {
-            webRequestHandler.SslOptions.CertificateChainPolicy = certificateChainPolicy;
-            webRequestHandler.SslOptions.RemoteCertificateValidationCallback = null;
-        }
+        webRequestHandler.SslOptions.RemoteCertificateValidationCallback = CertPemManager.Instance.ValidateRemoteCertificate;
         using var client = new HttpClient(webRequestHandler);
 
         var response = await client.GetAsync(url, cancellationToken);
@@ -258,12 +253,7 @@ public class DownloadService
                 AutomaticDecompression = DecompressionMethods.All,
                 ConnectTimeout = webProxy is null ? Global.DirectDownloadConnect : Global.ProxyDownloadConnect,
             };
-            var certificateChainPolicy = CertPemManager.Instance.BuildCertificateChainPolicy();
-            if (certificateChainPolicy != null)
-            {
-                handler.SslOptions.CertificateChainPolicy = certificateChainPolicy;
-                handler.SslOptions.RemoteCertificateValidationCallback = null;
-            }
+            handler.SslOptions.RemoteCertificateValidationCallback = CertPemManager.Instance.ValidateRemoteCertificate;
 
             using var client = new HttpClient(HttpRequestHeadersHelper.CreateHandler(handler, RequestHeaders));
             client.Timeout = Timeout.InfiniteTimeSpan;

@@ -19,8 +19,7 @@ public static class ProxyHealthProbe
             Proxy = proxy, UseProxy = true, AllowAutoRedirect = false,
             ConnectTimeout = timeout,
         };
-        var policy = CertPemManager.Instance.BuildCertificateChainPolicy();
-        if (policy is not null) handler.SslOptions.CertificateChainPolicy = policy;
+        handler.SslOptions.RemoteCertificateValidationCallback = CertPemManager.Instance.ValidateRemoteCertificate;
         using var client = new HttpClient(handler) { Timeout = timeout, MaxResponseContentBufferSize = 65536 };
         var best = int.MaxValue;
         try

@@ -300,12 +300,7 @@ public class DownloaderHelper
         handler.SslOptions.EnabledSslProtocols = SslProtocols.Tls13 | SslProtocols.Tls12;
         //handler.SslOptions.RemoteCertificateValidationCallback = ExceptionHelper.CertificateValidationCallBack;
 
-        var certificateChainPolicy = CertPemManager.Instance.BuildCertificateChainPolicy();
-        if (certificateChainPolicy != null)
-        {
-            handler.SslOptions.CertificateChainPolicy = certificateChainPolicy;
-            handler.SslOptions.RemoteCertificateValidationCallback = null;
-        }
+        handler.SslOptions.RemoteCertificateValidationCallback = CertPemManager.Instance.ValidateRemoteCertificate;
 
         // Configure keep-alive
         if (config.KeepAlive)

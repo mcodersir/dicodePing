@@ -228,27 +228,24 @@ public partial class CoreConfigV2rayService
 
     private void FillOutboundMux(Outbounds4Ray outbound, bool enabledTCP = false, bool enabledUDP = false)
     {
-        try
+        if (!enabledTCP && !enabledUDP)
         {
-            outbound.mux.enabled = false;
-            outbound.mux.concurrency = -1;
+            outbound.settings.multiplex = null;
+            return;
+        }
 
-            if (enabledTCP)
-            {
-                outbound.mux.enabled = true;
-                outbound.mux.concurrency = _config.Mux4RayItem.Concurrency;
-            }
-            else if (enabledUDP)
-            {
-                outbound.mux.enabled = true;
-                outbound.mux.xudpConcurrency = _config.Mux4RayItem.XudpConcurrency;
-                outbound.mux.xudpProxyUDP443 = _config.Mux4RayItem.XudpProxyUDP443;
-            }
-        }
-        catch (Exception ex)
+        // Retain the saved legacy UI values, but emit the native Xray settings schema.
+        // Old negative concurrency values disabled that transport; never emit them
+        // into the native schema, where they would reject the entire config.
+        var tcp = enabledTCP ? Math.Clamp(_config.Mux4RayItem.Concurrency ?? 8, 0, short.MaxValue) : 0;
+        var udp = enabledUDP ? Math.Clamp(_config.Mux4RayItem.XudpConcurrency ?? 16, 0, short.MaxValue) : 0;
+        var udp443 = _config.Mux4RayItem.XudpProxyUDP443;
+        outbound.settings.multiplex = tcp == 0 && udp == 0 ? null : new Mux4Ray
         {
-            Logging.SaveLog(_tag, ex);
-        }
+            maxInnerConns = tcp > 0 ? tcp : null,
+            xudpMaxInnerConns = udp > 0 ? udp : null,
+            xudpProxyUDP443 = udp > 0 && udp443 is "allow" or "reject" or "skip" ? udp443 : null,
+        };
     }
 
     private static string? GetSecureTransportServerName(string? explicitSni, string? transportHost, string? endpoint)

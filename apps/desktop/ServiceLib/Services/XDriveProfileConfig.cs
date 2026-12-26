@@ -61,7 +61,7 @@ public static class XDriveProfileConfig
                 {
                     ["address"] = value.Address.Trim(), ["port"] = value.Port,
                     ["id"] = value.Id.Trim(), ["encryption"] = value.Encryption.Trim(),
-                    ["multiplex"] = new JsonObject { ["concurrency"] = 8 },
+                    ["multiplex"] = new JsonObject { ["maxInnerConns"] = 8 },
                 },
                 ["streamSettings"] = new JsonObject
                 {

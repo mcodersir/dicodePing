@@ -1195,6 +1195,8 @@ public static class ConfigHandler
                               //Security = t.Security,
                               Network = t.Network,
                               StreamSecurity = t.StreamSecurity,
+                              Subid = t.Subid,
+                              SubRemarks = t.SubRemarks,
                               Delay = t33?.Delay ?? 0,
                               Speed = t33?.Speed ?? 0,
                               Sort = t33?.Sort ?? 0,
@@ -1218,9 +1220,9 @@ public static class ConfigHandler
                 EServerColName.Network => lstProfile.OrderBy(t => t.Network).ToList(),
                 EServerColName.StreamSecurity => lstProfile.OrderBy(t => t.StreamSecurity).ToList(),
                 EServerColName.DelayVal => lstProfile.OrderBy(t => t.Delay <= 0).ThenBy(t => t.Delay > 0 ? t.Delay : int.MaxValue).ThenBy(t => t.Sort).ToList(),
-                EServerColName.SpeedVal => lstProfile.OrderBy(t => t.Speed).ToList(),
+                EServerColName.SpeedVal => lstProfile.OrderBy(t => t.Speed <= 0).ThenBy(t => t.Speed).ThenBy(t => t.Sort).ToList(),
                 EServerColName.IpInfo => lstProfile.OrderBy(t => t.IpInfo).ToList(),
-                EServerColName.SubRemarks => lstProfile.OrderBy(t => t.Subid).ToList(),
+                EServerColName.SubRemarks => lstProfile.OrderBy(t => t.SubRemarks).ToList(),
                 EServerColName.TodayDown => lstProfile.OrderBy(t => t.TodayDown).ToList(),
                 EServerColName.TodayUp => lstProfile.OrderBy(t => t.TodayUp).ToList(),
                 EServerColName.TotalDown => lstProfile.OrderBy(t => t.TotalDown).ToList(),
@@ -1239,9 +1241,9 @@ public static class ConfigHandler
                 EServerColName.Network => lstProfile.OrderByDescending(t => t.Network).ToList(),
                 EServerColName.StreamSecurity => lstProfile.OrderByDescending(t => t.StreamSecurity).ToList(),
                 EServerColName.DelayVal => lstProfile.OrderBy(t => t.Delay <= 0).ThenByDescending(t => t.Delay > 0 ? t.Delay : 0).ThenBy(t => t.Sort).ToList(),
-                EServerColName.SpeedVal => lstProfile.OrderByDescending(t => t.Speed).ToList(),
+                EServerColName.SpeedVal => lstProfile.OrderBy(t => t.Speed <= 0).ThenByDescending(t => t.Speed).ThenBy(t => t.Sort).ToList(),
                 EServerColName.IpInfo => lstProfile.OrderByDescending(t => t.IpInfo).ToList(),
-                EServerColName.SubRemarks => lstProfile.OrderByDescending(t => t.Subid).ToList(),
+                EServerColName.SubRemarks => lstProfile.OrderByDescending(t => t.SubRemarks).ToList(),
                 EServerColName.TodayDown => lstProfile.OrderByDescending(t => t.TodayDown).ToList(),
                 EServerColName.TodayUp => lstProfile.OrderByDescending(t => t.TodayUp).ToList(),
                 EServerColName.TotalDown => lstProfile.OrderByDescending(t => t.TotalDown).ToList(),
@@ -1560,9 +1562,9 @@ public static class ConfigHandler
             {
                 return 0;
             }
-            if (item.ConfigType == EConfigType.Custom)
+            if (item.ConfigType is EConfigType.Custom or EConfigType.Outbound)
             {
-                File.Delete(Utils.GetConfigPath(item.Address));
+                FileUtils.DeleteConfigFile(item.Address);
             }
 
             await SQLiteHelper.Instance.DeleteAsync(item);
@@ -2474,7 +2476,7 @@ public static class ConfigHandler
         }
         foreach (var item in customProfile)
         {
-            File.Delete(Utils.GetConfigPath(item.Address));
+            FileUtils.DeleteConfigFile(item.Address);
         }
 
         return 0;
@@ -2660,10 +2662,17 @@ public static class ConfigHandler
                 }
             case EMove.Position:
                 {
-                    var removeItem = rules[index];
+                    if (pos < 0 || pos >= count)
+                    {
+                        return -1;
+                    }
+                    if (pos == index)
+                    {
+                        return 0;
+                    }
                     var item = JsonUtils.DeepCopy(rules[index]);
+                    rules.RemoveAt(index);
                     rules.Insert(pos, item);
-                    rules.Remove(removeItem);
                     break;
                 }
         }

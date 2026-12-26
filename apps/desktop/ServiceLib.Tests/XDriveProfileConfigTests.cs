@@ -21,7 +21,7 @@ public sealed class XDriveProfileConfigTests
         Assert.Equal("vless", outbound["protocol"]!.ToString());
         Assert.Null(outbound["mux"]);
         Assert.Null(outbound["settings"]!["flow"]);
-        Assert.Equal(8, outbound["settings"]!["multiplex"]!["concurrency"]!.GetValue<int>());
+        Assert.Equal(8, outbound["settings"]!["multiplex"]!["maxInnerConns"]!.GetValue<int>());
         Assert.Equal("tls", outbound["streamSettings"]!["security"]!.ToString());
         Assert.Null(outbound["streamSettings"]!["tlsSettings"]);
         Assert.Equal("google-drive", outbound["streamSettings"]!["xdriveSettings"]!["service"]!.ToString());

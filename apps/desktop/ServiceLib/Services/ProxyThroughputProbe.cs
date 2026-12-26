@@ -9,8 +9,7 @@ public static class ProxyThroughputProbe
         {
             token.ThrowIfCancellationRequested();
             using var handler = new SocketsHttpHandler { Proxy = proxy, UseProxy = true, AllowAutoRedirect = false };
-            var policy = CertPemManager.Instance.BuildCertificateChainPolicy();
-            if (policy is not null) handler.SslOptions.CertificateChainPolicy = policy;
+            handler.SslOptions.RemoteCertificateValidationCallback = CertPemManager.Instance.ValidateRemoteCertificate;
             using var client = new HttpClient(handler) { Timeout = Timeout.InfiniteTimeSpan };
             using var stop = CancellationTokenSource.CreateLinkedTokenSource(token);
             stop.CancelAfter(duration);

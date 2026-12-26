@@ -281,8 +281,7 @@ public static class ConnectionHandler
         var tasks = urls.Select(async url => {
             try {
                 using var handler = new SocketsHttpHandler { Proxy = webProxy, UseProxy = true, AllowAutoRedirect = false };
-                var policy = CertPemManager.Instance.BuildCertificateChainPolicy();
-                if (policy is not null) handler.SslOptions.CertificateChainPolicy = policy;
+                handler.SslOptions.RemoteCertificateValidationCallback = CertPemManager.Instance.ValidateRemoteCertificate;
                 using var client = new HttpClient(handler) { Timeout = TimeSpan.FromSeconds(8), MaxResponseContentBufferSize = 65536 };
                 client.DefaultRequestHeaders.UserAgent.TryParseAdd(Utils.GetVersion(false));
                 client.DefaultRequestHeaders.Accept.TryParseAdd("application/json");

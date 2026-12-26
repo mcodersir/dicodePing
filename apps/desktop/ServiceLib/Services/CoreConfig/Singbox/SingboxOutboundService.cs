@@ -463,7 +463,7 @@ public partial class CoreConfigSingboxService
                 insecure = _node.GetAllowInsecure(),
                 alpn = _node.GetAlpn(),
             };
-            if (_config.CoreBasicItem.EnableFragment == true)
+            if (_config.CoreBasicItem.EnableFragment == true && _node.ConfigType != EConfigType.Naive)
             {
                 tls.fragment = true;
                 tls.record_fragment = true;

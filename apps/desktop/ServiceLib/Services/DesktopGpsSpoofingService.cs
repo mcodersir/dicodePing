@@ -161,9 +161,7 @@ public static class DesktopGpsSpoofingService
             try
             {
                 using var handler = new SocketsHttpHandler { Proxy = proxy, UseProxy = true, AllowAutoRedirect = true };
-                var policy = CertPemManager.Instance.BuildCertificateChainPolicy();
-                if (policy is not null)
-                    handler.SslOptions.CertificateChainPolicy = policy;
+                handler.SslOptions.RemoteCertificateValidationCallback = CertPemManager.Instance.ValidateRemoteCertificate;
                 using var client = new HttpClient(handler) { Timeout = TimeSpan.FromSeconds(6), MaxResponseContentBufferSize = 65536 };
                 client.DefaultRequestHeaders.UserAgent.TryParseAdd(Utils.GetVersion(false));
                 client.DefaultRequestHeaders.Accept.TryParseAdd("application/json");
