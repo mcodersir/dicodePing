@@ -24,10 +24,10 @@ OutputBaseFilename=DicodePing-{#MyAppVersion}-windows-{#MyTargetArch}-installer
 Compression=lzma2
 SolidCompression=yes
 PrivilegesRequired=admin
-#if MyTargetArch == "x86"
-MinVersion=6.1sp1
-#else
-MinVersion=6.1sp1
+; The current self-contained .NET 10 desktop cannot execute on Windows 7/8.1.
+; A separate legacy target must be validated before lowering this guard.
+MinVersion=10.0.14393
+#if MyTargetArch != "x86"
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 #endif

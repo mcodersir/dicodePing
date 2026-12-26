@@ -124,6 +124,10 @@ jobs:
     - name: Publish DicodePing desktop
       run: dotnet publish apps/desktop/v2rayN.Desktop/v2rayN.Desktop.csproj -c Release -r ${{ matrix.rid }} --self-contained
         true -p:Version=5.1.95 -p:FileVersion=5.1.95.0 -p:InformationalVersion=5.1.95 -p:DicodeOptionalCoreReleaseTag=v5.1.95 -o publish
+    - name: Prove Windows executable architecture and native startup
+      if: runner.os == 'Windows'
+      shell: pwsh
+      run: ./tools/qa/verify-windows-native-launch.ps1 -PublishDir publish -Rid '${{ matrix.rid }}'
     - name: Publish the standalone desktop updater
       shell: pwsh
       run: |

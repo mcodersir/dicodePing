@@ -19,6 +19,62 @@ using ServiceLib.Enums;
 using System.Reflection;
 using v2rayN.Desktop.Views;
 
+if (args is ["--native-startup", var rendering] && OperatingSystem.IsWindows())
+{
+    if (rendering is not ("default" or "software"))
+        throw new ArgumentException("Expected default or software rendering");
+    Exception? failure = null;
+    var thread = new Thread(() =>
+    {
+        try
+        {
+            var directory = Path.Combine(Path.GetTempPath(), "dicode-native-startup-" + Guid.NewGuid());
+            Directory.CreateDirectory(directory);
+            Environment.SetEnvironmentVariable("DICODE_DATA_DIR", directory);
+            Environment.SetEnvironmentVariable("WEBVIEW2_USER_DATA_FOLDER", Path.Combine(directory, "WebView2"));
+            if (!AppManager.Instance.InitApp())
+                throw new Exception("Could not initialize isolated profile");
+            var builder = AppBuilder.Configure<v2rayN.Desktop.App>()
+                .UsePlatformDetect().WithFontByDefault().UseReactiveUI(_ => { });
+            if (rendering == "software")
+                builder = builder.With(new Win32PlatformOptions
+                {
+                    RenderingMode = [Win32RenderingMode.Software],
+                    CompositionMode = [Win32CompositionMode.RedirectionSurface],
+                });
+            builder.AfterSetup(_ =>
+            {
+                Avalonia.Threading.DispatcherTimer.RunOnce(() =>
+                {
+                    if (Application.Current?.ApplicationLifetime is not Avalonia.Controls.ApplicationLifetimes.IClassicDesktopStyleApplicationLifetime lifetime)
+                    {
+                        failure = new Exception("Native desktop lifetime unavailable");
+                        Avalonia.Threading.Dispatcher.UIThread.InvokeShutdown();
+                        return;
+                    }
+                    try
+                    {
+                        if (lifetime.MainWindow is not AppearanceSetupWindow window
+                            || !window.IsVisible || window.TryGetPlatformHandle() is not { Handle: var hwnd } || hwnd == IntPtr.Zero
+                            || !window.GetVisualDescendants().OfType<Button>().Any(button => button.Name == "CompleteAppearanceSetup" && button.IsVisible))
+                            throw new Exception("Expected real native onboarding window with next button");
+                        Console.WriteLine($"PASS native Windows onboarding: {System.Runtime.InteropServices.RuntimeInformation.ProcessArchitecture} {rendering}");
+                    }
+                    catch (Exception ex) { failure = ex; }
+                    lifetime.Shutdown(failure == null ? 0 : 1);
+                }, TimeSpan.FromSeconds(2));
+            }).StartWithClassicDesktopLifetime([]);
+        }
+        catch (Exception ex) { failure = ex; }
+    });
+    thread.SetApartmentState(ApartmentState.STA);
+    thread.IsBackground = true;
+    thread.Start();
+    if (!thread.Join(TimeSpan.FromSeconds(45)))
+        throw new TimeoutException("Native Windows onboarding did not complete");
+    if (failure != null) throw failure;
+    return;
+}
 if (args.Length == 0)
 {
     DesktopLayoutSuite.Run();

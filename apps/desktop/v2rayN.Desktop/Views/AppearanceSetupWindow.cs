@@ -80,6 +80,7 @@ public sealed class AppearanceSetupWindow : Window
         var scroll = new ScrollViewer { HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled, Content = body };
         var back = new Button { Name = "SetupBack", MinHeight = 40, HorizontalAlignment = HorizontalAlignment.Stretch, HorizontalContentAlignment = HorizontalAlignment.Center };
         var next = new Button { Name = "CompleteAppearanceSetup", MinHeight = 40, HorizontalAlignment = HorizontalAlignment.Stretch, HorizontalContentAlignment = HorizontalAlignment.Center };
+        AutomationProperties.SetAutomationId(next, "CompleteAppearanceSetup");
         var skip = new Button { Name = "SetupSkipModules", MinHeight = 40, HorizontalAlignment = HorizontalAlignment.Stretch, HorizontalContentAlignment = HorizontalAlignment.Center };
         var buttons = new Grid { ColumnDefinitions = new ColumnDefinitions("*,8,*,8,*"), Children = { back, skip, next } };
         Grid.SetColumn(skip, 2);

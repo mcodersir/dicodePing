@@ -14,14 +14,38 @@ internal class Program
     [STAThread]
     public static void Main(string[] args)
     {
+        try
+        {
+            Run(args);
+        }
+        catch (Exception ex)
+        {
+            Environment.ExitCode = 1;
+            try
+            {
+                Logging.SaveLog("Unhandled exception during startup or shutdown", ex);
+                Logging.Flush();
+            }
+            catch { }
+            // WinExe has no console; without a native dialog a startup failure looks like a silent exit.
+            if (OperatingSystem.IsWindows())
+                ShowStartupError();
+            else
+                Console.Error.WriteLine("DicodePing could not start. See diagnostic logs.");
+        }
+    }
+
+    private static void Run(string[] args)
+    {
         if (ServiceLib.Services.WindowsSystemLocationService.TryHandleCommandLineArgs(args))
             return;
 
         if (OperatingSystem.IsWindows())
         {
             var webView2Dir = Path.Combine(
-                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-                "DicodePing",
+                Environment.GetEnvironmentVariable("DICODE_DATA_DIR") is { Length: > 0 } isolatedData
+                    ? isolatedData
+                    : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "DicodePing"),
                 "WebView2");
             try
             {
@@ -57,28 +81,26 @@ internal class Program
             return;
         }
 
+        if (!OnStartup(args))
+            return;
+
+        BuildAvaloniaApp(args.Contains("--software-rendering", StringComparer.OrdinalIgnoreCase))
+            .StartWithClassicDesktopLifetime(args);
+    }
+
+    private static void ShowStartupError()
+    {
         try
         {
-            if (OnStartup(args) == false)
-            {
-                Environment.Exit(0);
-                return;
-            }
-
-            BuildAvaloniaApp()
-                .StartWithClassicDesktopLifetime(args);
+            _ = MessageBoxW(IntPtr.Zero,
+                "DicodePing could not start. Please collect the diagnostic logs and check that your Windows version is supported.\nIf graphics initialization failed, try starting with --software-rendering.",
+                "DicodePing", 0x10);
         }
-        catch (Exception ex)
-        {
-            try
-            {
-                Logging.SaveLog("Unhandled exception during startup or shutdown", ex);
-            }
-            catch
-            {
-            }
-        }
+        catch { }
     }
+
+    [System.Runtime.InteropServices.DllImport("user32.dll", CharSet = System.Runtime.InteropServices.CharSet.Unicode, ExactSpelling = true)]
+    private static extern int MessageBoxW(IntPtr window, string text, string caption, uint type);
 
     private static bool RequireAdministrator()
     {
@@ -124,16 +146,16 @@ internal class Program
         }
 
         if (!AppManager.Instance.InitApp())
-        {
-            return false;
-        }
+            throw new InvalidOperationException("Application configuration initialization failed.");
 
         AppManager.Instance.WindowDialog = new WindowDialog();
         return true;
     }
 
     // Avalonia configuration, don't remove; also used by visual designer.
-    public static AppBuilder BuildAvaloniaApp()
+    public static AppBuilder BuildAvaloniaApp() => BuildAvaloniaApp(false);
+
+    private static AppBuilder BuildAvaloniaApp(bool softwareRendering)
     {
         var builder = AppBuilder.Configure<App>()
            .UsePlatformDetect()
@@ -144,6 +166,15 @@ internal class Program
 #endif
            .LogToTrace()
            .UseReactiveUI(_ => { });
+
+        if (OperatingSystem.IsWindows() && softwareRendering)
+        {
+            builder = builder.With(new Win32PlatformOptions
+            {
+                RenderingMode = [Win32RenderingMode.Software],
+                CompositionMode = [Win32CompositionMode.RedirectionSurface],
+            });
+        }
 
         if (OperatingSystem.IsMacOS())
         {
