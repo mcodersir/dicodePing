@@ -3,8 +3,8 @@
 | Core | Previous | Current candidate | Local evidence |
 |---|---|---|---|
 | patterniha/Xray-core | 26.12.15 | 26.12.25 | official Windows x86/x64 SHA/version checks, upstream compatibility patch applies, patched x64 source build and legacy outbound test, three Serverless config tests with new Geo data |
-| AndroidLibXrayLite | 26.12.15 | 26.12.25 | pinned wrapper commit and existing health patch apply; official AAR fixture SHA verified and Kotlin app/test compiled; release AAR must still be source-built with local patches |
-| sing-box | 1.14.9 | 1.14.11 | official modern x64 and legacy x86 SHA/version + native localhost SOCKS/HTTP passed; legacy x64 pinned, download/retest pending |
+| AndroidLibXrayLite | 26.12.15 | 26.12.25 | pinned wrapper commit and existing health patch apply; official AAR fixture SHA verified; full FdroidDebug app+unit Android tests compiled and passed; release AAR must still be source-built with local patches |
+| sing-box | 1.14.9 | 1.14.11 | official modern x64 and legacy x86 SHA/version + native localhost SOCKS/HTTP passed; legacy x64 official SHA verified and both final Legacy packages tested |
 | Mihomo | 1.19.35 | 1.19.36 | x64 official SHA/version passed; edition availability unchanged |
 | Aether | 2.5.2 | 2.5.4 | x64 official SHA/version passed; upstream archive uses unchanged verified Lyrebird/Psiphon dependencies |
 | Usque | 5.0.0 | 5.0.0 | still latest stable |

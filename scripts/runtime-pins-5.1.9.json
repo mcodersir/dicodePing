@@ -211,5 +211,17 @@
         "sha256": "839cf55b34e16ea3b5746c5a097b569f3f89302681cd1cf293e42d5928ec6fa0"
       }
     }
+  },
+  "reviewed_upstream": {
+    "android": {
+      "tag": "2.4.9-P86",
+      "commit": "7698fc97df33b90e891aa19c5bbc993fd6bf35b2",
+      "scope": "selective Android connection fixes and native reference"
+    },
+    "desktop": {
+      "tag": "8.0.6-P52",
+      "commit": "d2dd9b8c1ba541052a1e118248a5a1e8c8e7161f",
+      "scope": "selective desktop connection/safety fixes"
+    }
   }
 }
