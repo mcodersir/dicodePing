@@ -108,6 +108,7 @@ public class Logging
         // Persist fixed categories only; keep redacted exception context in the live session viewer.
         switch (ex)
         {
+            case EntryHopService.UsqueRegistrationException: _logger2.Error("WARP identity registration failed. See active session for the safe failure stage."); break;
             case OperationCanceledException: _logger2.Error("An operation was cancelled."); break;
             case TimeoutException: _logger2.Error("An operation timed out."); break;
             case System.Net.Http.HttpRequestException: _logger2.Error("An HTTP request failed."); break;

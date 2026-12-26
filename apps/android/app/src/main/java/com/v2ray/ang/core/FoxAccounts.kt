@@ -228,7 +228,13 @@ internal class FoxProcess(
         thread(isDaemon = true, name = "FoxPrivateErrors") { runCatching { child.errorStream.bufferedReader().useLines { lines -> lines.forEach { line ->
             val safe = com.v2ray.ang.util.DiagnosticArchive.redact(line).take(2048)
             synchronized(errorTail) { if (errorTail.size >= 8) errorTail.removeFirst(); errorTail.addLast(safe) }
-            com.v2ray.ang.util.LogUtil.w(message = "Fox helper: $safe")
+            val message = "Fox helper: $safe"
+            when (FoxHelperLog.level(line)) {
+                FoxHelperLog.Level.DEBUG -> com.v2ray.ang.util.LogUtil.d(message = message)
+                FoxHelperLog.Level.INFO -> com.v2ray.ang.util.LogUtil.i(message = message)
+                FoxHelperLog.Level.WARN -> com.v2ray.ang.util.LogUtil.w(message = message)
+                FoxHelperLog.Level.ERROR -> com.v2ray.ang.util.LogUtil.e(message = message)
+            }
         } } } }
         request.put("ca_bundle", FoxAccounts.roots() + "\n" + appContext.assets.open("mozilla_roots.pem").bufferedReader().use { it.readText() })
         request.put("config_cache", File(appContext.filesDir, "foxy_config.json").absolutePath)

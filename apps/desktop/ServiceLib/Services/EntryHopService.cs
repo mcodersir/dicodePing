@@ -164,7 +164,7 @@ public static class EntryHopService
                     if (overall.IsCancellationRequested) { token.ThrowIfCancellationRequested(); break; }
                     try
                     {
-                        await StartAsync(item, candidate, sni, handshakeViaOverride);
+                        await StartAsync(item, candidate, sni, handshakeViaOverride, overall.Token);
                         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(overall.Token);
                         timeout.CancelAfter(TimeSpan.FromSeconds(45));
                         long delay = -1;
@@ -180,6 +180,14 @@ public static class EntryHopService
                         Logging.SaveLog($"Entry hop: {candidate} (sni={sni}) validated through SOCKS ({delay} ms)");
                         if (item.Policy != "best") break;
                     }
+                    catch (UsqueRegistrationException ex)
+                    {
+                        // Registration creates one identity shared by every transport/SNI. Retrying
+                        // it for each candidate creates a registration storm and cannot fix the route.
+                        Logging.SaveLog("Entry hop: WARP registration stopped; retry manually after checking connectivity", ex);
+                        item.ConsecutiveFailures++;
+                        throw;
+                    }
                     catch (OperationCanceledException) when (overall.IsCancellationRequested) { token.ThrowIfCancellationRequested(); break; }
                     catch (Exception ex) { Logging.SaveLog($"Entry hop: {candidate} (sni={sni}) failed", ex); }
                     await StopProcessAsync();
@@ -191,7 +199,7 @@ public static class EntryHopService
             if (_process is null || _process.HasExited || successes.Last().Transport != best.Transport || successes.Last().Sni != best.Sni)
             {
                 await StopProcessAsync();
-                await StartAsync(item, best.Transport, best.Sni, handshakeViaOverride);
+                await StartAsync(item, best.Transport, best.Sni, handshakeViaOverride, token);
                 using var ready = CancellationTokenSource.CreateLinkedTokenSource(token);
                 ready.CancelAfter(TimeSpan.FromSeconds(30));
                 while (true)
@@ -438,11 +446,11 @@ public static class EntryHopService
         return args;
     }
 
-    private static async Task StartAsync(EntryHopItem item, string transport, string? sniOverride = null, string? handshakeViaOverride = null)
+    private static async Task StartAsync(EntryHopItem item, string transport, string? sniOverride = null, string? handshakeViaOverride = null, CancellationToken token = default)
     {
         if (item.Kind == "usque")
         {
-            await StartUsqueAsync(item, transport, sniOverride);
+            await StartUsqueAsync(item, transport, sniOverride, token);
             return;
         }
         var directory = Utils.GetBinPath("", "aether");
@@ -508,11 +516,13 @@ public static class EntryHopService
             if (string.IsNullOrWhiteSpace(raw)) return false;
             var obj = JsonNode.Parse(raw) as JsonObject;
             if (obj is null || obj.Count == 0) return false;
-            return obj["private_key"] is not null
-                   || obj["id"] is not null
-                   || obj["license_key"] is not null
-                   || obj["endpoint_v4"] is not null
-                   || obj["endpoint_v6"] is not null;
+            // The pinned Usque v5 registration output contains these identity fields.
+            // A partial JSON document must never suppress registration or be used as credentials.
+            bool Has(string field) => obj[field] is JsonValue value &&
+                value.TryGetValue<string>(out var text) && !string.IsNullOrWhiteSpace(text);
+            return Has("private_key") && Has("endpoint_pub_key") && Has("id") && Has("access_token")
+                && (Has("endpoint_v4") || Has("endpoint_v6"))
+                && (Has("ipv4") || Has("ipv6"));
         }
         catch
         {
@@ -540,7 +550,7 @@ public static class EntryHopService
         return args;
     }
 
-    private static async Task StartUsqueAsync(EntryHopItem item, string transport, string? sniOverride = null)
+    private static async Task StartUsqueAsync(EntryHopItem item, string transport, string? sniOverride, CancellationToken token)
     {
         var directory = Utils.GetBinPath("", "usque");
         var binary = Path.Combine(directory, Utils.GetExeName("usque"));
@@ -553,45 +563,127 @@ public static class EntryHopService
         Directory.CreateDirectory(workDir);
         var configPath = Path.Combine(workDir, "usque-identity.json");
         var legacyPath = Utils.GetConfigPath("usque-identity.json");
-        if (!File.Exists(configPath) && IsValidUsqueIdentityFile(legacyPath))
-            File.Copy(legacyPath, configPath, overwrite: true);
+
 
         var environment = new Dictionary<string, string>
         {
             ["HTTP_PROXY"] = "", ["HTTPS_PROXY"] = "", ["ALL_PROXY"] = "",
             ["http_proxy"] = "", ["https_proxy"] = "", ["all_proxy"] = "", ["NO_PROXY"] = "*", ["no_proxy"] = "*",
         };
-        if (File.Exists(configPath) && !IsValidUsqueIdentityFile(configPath))
+        await EnsureUsqueIdentityAsync(configPath, async (temporary, ct) =>
         {
-            File.Delete(configPath);
-        }
-        if (!File.Exists(configPath))
-        {
-            using var reg = new Process
+            // Recover a complete legacy identity before requesting a new provider account.
+            if (IsValidUsqueIdentityFile(legacyPath))
             {
-                StartInfo = new ProcessStartInfo(binary, BuildUsqueRegisterArgs(configPath))
-                {
-                    WorkingDirectory = workDir,
-                    UseShellExecute = false,
-                    CreateNoWindow = true,
-                    RedirectStandardOutput = true,
-                    RedirectStandardError = true,
-                },
+                File.Copy(legacyPath, temporary, overwrite: false);
+                return;
+            }
+            var info = new ProcessStartInfo(binary, BuildUsqueRegisterArgs(temporary))
+            {
+                WorkingDirectory = workDir,
             };
             foreach (var pair in environment)
-                reg.StartInfo.Environment[pair.Key] = pair.Value;
-            reg.Start();
-            using var regCts = new CancellationTokenSource(TimeSpan.FromSeconds(25));
-            await reg.WaitForExitAsync(regCts.Token);
-            if (reg.ExitCode != 0 || !IsValidUsqueIdentityFile(configPath))
-                throw new InvalidOperationException("Usque WARP registration failed.");
-        }
+                info.Environment[pair.Key] = pair.Value;
+            await RunUsqueRegistrationAsync(info, TimeSpan.FromSeconds(25), ct);
+        }, token);
 
         var args = BuildUsqueRunArgs(item, transport, configPath, sniOverride);
         _process = new ProcessService(binary, args, workDir, true, false, environment,
             (_, line) => { Logging.SaveLog("Entry hop (usque): " + line); return Task.CompletedTask; });
         _process.Exited += exitCode => { if (!_stopping && _activeKey.IsNotEmpty()) { _activeKey = ""; if (Failed is { } failed) _ = failed(); } };
         await _process.StartAsync();
+    }
+
+    internal sealed class UsqueRegistrationException(string message) : InvalidOperationException(message);
+
+    internal static async Task EnsureUsqueIdentityAsync(string configPath,
+        Func<string, CancellationToken, Task> register, CancellationToken token)
+    {
+        token.ThrowIfCancellationRequested();
+        if (IsValidUsqueIdentityFile(configPath)) return;
+        // Never feed an existing partial file to the helper: its register command
+        // prompts on an existing config. Never replace the old file on failure.
+        var temporary = configPath + "." + Guid.NewGuid().ToString("N") + ".pending";
+        try
+        {
+            await register(temporary, token);
+            token.ThrowIfCancellationRequested();
+            if (!IsValidUsqueIdentityFile(temporary))
+                throw new UsqueRegistrationException("Usque WARP registration returned an incomplete identity.");
+            if (File.Exists(configPath))
+                File.Replace(temporary, configPath, configPath + "." + Guid.NewGuid().ToString("N") + ".backup");
+            else
+                File.Move(temporary, configPath);
+        }
+        catch (OperationCanceledException) { throw; }
+        catch (UsqueRegistrationException) { throw; }
+        catch (Exception ex)
+        {
+            // Fixed category avoids leaking identity-file contents or credentials.
+            throw new UsqueRegistrationException($"Usque WARP identity setup failed ({ex.GetType().Name}).");
+        }
+        finally
+        {
+            try { File.Delete(temporary); } catch { }
+        }
+    }
+
+    internal static string? UsqueRegistrationFailureStage(string line)
+    {
+        // Only allowlisted upstream message prefixes cross the diagnostics boundary.
+        // Never persist raw helper stderr: API responses can contain authentication data.
+        if (line.Contains("Failed to register:", StringComparison.OrdinalIgnoreCase)) return "provider registration";
+        if (line.Contains("Failed to enroll key:", StringComparison.OrdinalIgnoreCase)) return "key enrollment";
+        if (line.Contains("Failed to save config:", StringComparison.OrdinalIgnoreCase)) return "identity write";
+        if (line.Contains("Failed to generate key pair:", StringComparison.OrdinalIgnoreCase)) return "key generation";
+        if (line.Contains("Failed to read response:", StringComparison.OrdinalIgnoreCase)) return "unexpected interactive prompt";
+        return null;
+    }
+
+    private static async Task<string?> DrainRegistrationOutputAsync(StreamReader stream)
+    {
+        string? stage = null;
+        while (await stream.ReadLineAsync() is { } line)
+            stage = UsqueRegistrationFailureStage(line) ?? stage;
+        return stage;
+    }
+
+    internal static async Task RunUsqueRegistrationAsync(ProcessStartInfo info, TimeSpan timeout, CancellationToken token)
+    {
+        token.ThrowIfCancellationRequested();
+        info.UseShellExecute = false;
+        info.CreateNoWindow = true;
+        info.RedirectStandardInput = true;
+        info.RedirectStandardOutput = true;
+        info.RedirectStandardError = true;
+        using var reg = new Process { StartInfo = info };
+        if (!reg.Start()) throw new UsqueRegistrationException("Usque WARP helper could not start.");
+        using var regCts = CancellationTokenSource.CreateLinkedTokenSource(token);
+        regCts.CancelAfter(timeout);
+        reg.StandardInput.Close();
+        // Drain both streams concurrently before waiting; otherwise a full OS pipe
+        // can block the helper and falsely make a successful registration time out.
+        var output = DrainRegistrationOutputAsync(reg.StandardOutput);
+        var error = DrainRegistrationOutputAsync(reg.StandardError);
+        try
+        {
+            await reg.WaitForExitAsync(regCts.Token);
+            await Task.WhenAll(output, error).WaitAsync(regCts.Token);
+            if (reg.ExitCode != 0)
+                throw new UsqueRegistrationException($"Usque WARP registration failed ({error.Result ?? output.Result ?? "helper failure"}; exit={reg.ExitCode}).");
+        }
+        catch (OperationCanceledException)
+        {
+            try { if (!reg.HasExited) reg.Kill(entireProcessTree: true); } catch { }
+            try
+            {
+                await reg.WaitForExitAsync().WaitAsync(TimeSpan.FromSeconds(3));
+                await Task.WhenAll(output, error).WaitAsync(TimeSpan.FromSeconds(3));
+            }
+            catch { }
+            token.ThrowIfCancellationRequested();
+            throw new UsqueRegistrationException("Usque WARP registration timed out.");
+        }
     }
 
     private static void StartHealthMonitor(Config config, string key)

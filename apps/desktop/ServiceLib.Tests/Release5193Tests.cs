@@ -180,7 +180,7 @@ public class Release5193Tests
             Assert.False(EntryHopService.IsValidUsqueIdentityFile(corruptPath));
 
             var validPath = Path.Combine(tempDir.FullName, "valid.json");
-            File.WriteAllText(validPath, """{"private_key":"abc","id":"123"}""");
+            File.WriteAllText(validPath, """{"private_key":"abc","endpoint_pub_key":"pub","id":"123","access_token":"test","endpoint_v4":"192.0.2.1","ipv4":"192.0.2.2"}""");
             Assert.True(EntryHopService.IsValidUsqueIdentityFile(validPath));
         }
         finally
