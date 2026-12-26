@@ -26,6 +26,16 @@ class GeneratedXraySchemaTest {
         assertNull(CoreOutboundBuilder.buildMultiplex(outbound("socks"), true, 8, 8, "reject"))
         assertNull(CoreOutboundBuilder.buildMultiplex(outbound(), false, 8, 8, "reject"))
     }
+    @Test fun multiplexRejectsValuesOutsideNativeSigned16BitRange() {
+        val valid = CoreOutboundBuilder.buildMultiplex(outbound(), true, 32767, 32767, "reject")
+        assertEquals(32767, valid?.maxInnerConns)
+        assertEquals(32767, valid?.xudpMaxInnerConns)
+        val invalid = CoreOutboundBuilder.buildMultiplex(outbound(), true, 32768, Int.MAX_VALUE, "allow")
+        assertEquals(8, invalid?.maxInnerConns)
+        assertEquals(AppConfig.DEFAULT_MUX_XUDP_CONCURRENCY.toInt(), invalid?.xudpMaxInnerConns)
+        assertEquals("allow", invalid?.xudpProxyUDP443)
+        assertNull(CoreOutboundBuilder.buildMultiplex(outbound(), true, -1, -1, "reject"))
+    }
     @Test fun blockIsUnconditionalAndNotConfusedWithDirectRoute() {
         val row = GeneratedXrayBlock.create()
         assertEquals(AppConfig.TAG_BLOCKED, row.tag)

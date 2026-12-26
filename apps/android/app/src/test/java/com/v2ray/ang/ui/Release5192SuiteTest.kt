@@ -102,7 +102,7 @@ class Release5192SuiteTest {
 
         // Version probe must use --version (never -version)
         val probeCmd = AetherCoreManager.versionProbeArguments(File("/tmp/libaether.so"))
-        assertEquals(listOf("/tmp/libaether.so", "--version"), probeCmd)
+        assertEquals(listOf(File("/tmp/libaether.so").absolutePath, "--version"), probeCmd)
         assertFalse("-version" in probeCmd)
     }
 

@@ -29,7 +29,8 @@ class CoreTestService : Service() {
     }
 
     // manage active batch workers so each batch is independent and cancellable
-    private val activeWorkers = ConcurrentHashMap<RealPingWorkerService, String>()
+    private class ActiveBatch(val requestId: String, val events: ProbeEventGate = ProbeEventGate())
+    private val activeWorkers = ConcurrentHashMap<RealPingWorkerService, ActiveBatch>()
     private val cancelAction by lazy {
         val intent = Intent(this, CoreTestService::class.java).putExtra(
             "content",
@@ -92,23 +93,23 @@ class CoreTestService : Service() {
         )
         val message = intent?.serializable<TestServiceMessage>("content")
         if (message == null) {
-            stopSelf(startId)
+            stopIfIdle()
             return START_NOT_STICKY
         }
 
         when (message.key) {
             AppConfig.MSG_MEASURE_CONFIG_START -> handleMeasureStart(
-                message, startId, intent.getStringExtra(MessageHelper.EXTRA_REQUEST_ID).orEmpty()
+                message, intent.getStringExtra(MessageHelper.EXTRA_REQUEST_ID).orEmpty()
             )
             AppConfig.MSG_MEASURE_CONFIG_CANCEL -> handleMeasureCancel()
             else -> {
-                NotificationHelper.stopForeground(this); stopSelf(startId)
+                stopIfIdle()
             }
         }
         return START_NOT_STICKY
     }
 
-    private fun handleMeasureStart(message: TestServiceMessage, startId: Int, requestId: String) {
+    private fun handleMeasureStart(message: TestServiceMessage, requestId: String) {
         LogUtil.i(AppConfig.TAG, "CoreTestService starting worker   subscription ${message.subscriptionId}")
 
         val guidsList = when {
@@ -119,6 +120,7 @@ class CoreTestService : Service() {
 
         if (guidsList.isNotEmpty()) {
             lateinit var worker: RealPingWorkerService
+            val registration = ActiveBatch(requestId)
             worker = RealPingWorkerService(
                 context = this,
                 guids = guidsList,
@@ -126,17 +128,20 @@ class CoreTestService : Service() {
                 locationOnly = message.locationOnly,
                 sanctionsOnly = message.sanctionsOnly,
                 onEvent = { event ->
-                    if (activeWorkers.containsKey(worker)) {
-                        handleWorkerEvent(event, message, requestId) { activeWorkers.remove(worker) }
+                    val deliver = {
+                        handleWorkerEvent(event, message, requestId) {
+                            activeWorkers.remove(worker, registration)
+                        }
                     }
+                    if (event is RealPingEvent.Finish) registration.events.terminate(complete = deliver)
+                    else registration.events.deliver(deliver)
                 }
             )
-            activeWorkers[worker] = requestId
+            activeWorkers[worker] = registration
             worker.start()
         } else {
             MessageHelper.sendMsg2UI(this, AppConfig.MSG_MEASURE_CONFIG_CANCEL, "", requestId)
-            NotificationHelper.stopForeground(this)
-            stopSelf(startId)
+            stopIfIdle()
         }
     }
 
@@ -177,10 +182,7 @@ class CoreTestService : Service() {
 
                 MessageHelper.sendMsg2UI(this, AppConfig.MSG_MEASURE_CONFIG_FINISH, event.status, requestId)
                 onWorkerDone()
-                if (activeWorkers.isEmpty()) {
-                    NotificationHelper.stopForeground(this)
-                    stopSelf()
-                }
+                stopIfIdle()
             }
         }
     }
@@ -188,16 +190,29 @@ class CoreTestService : Service() {
     private fun handleMeasureCancel() {
         LogUtil.i(AppConfig.TAG, "CoreTestService received cancel message, cancelling ${activeWorkers.size} active workers")
         cancelWorkers()
-        NotificationHelper.stopForeground(this)
-        stopSelf()
+        stopIfIdle()
+    }
+
+    private fun stopIfIdle() {
+        // Serialize the final idle check with onStartCommand so an old terminal callback
+        // cannot stop a newly started worker.
+        androidx.core.content.ContextCompat.getMainExecutor(this).execute {
+            if (activeWorkers.isEmpty()) {
+                NotificationHelper.stopForeground(this)
+                stopSelf()
+            }
+        }
     }
 
     private fun cancelWorkers() {
         // Reply for each cancelled request, never for a newer UI request that has not started here.
-        activeWorkers.entries.toList().forEach { (worker, requestId) ->
-            if (activeWorkers.remove(worker, requestId)) {
-                worker.cancel()
-                MessageHelper.sendMsg2UI(this, AppConfig.MSG_MEASURE_CONFIG_CANCEL, "", requestId)
+        activeWorkers.entries.toList().forEach { (worker, registration) ->
+            registration.events.terminate(stop = worker::cancel) {
+                if (activeWorkers.remove(worker, registration)) {
+                    // No admitted event can persist after this acknowledgement.
+                    MessageHelper.sendMsg2UI(this, AppConfig.MSG_MEASURE_CONFIG_CANCEL, "", registration.requestId)
+                    stopIfIdle()
+                }
             }
         }
     }

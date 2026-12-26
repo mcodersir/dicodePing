@@ -14,6 +14,7 @@ import com.v2ray.ang.dto.LocateTarget
 import com.v2ray.ang.dto.RealPingResult
 import com.v2ray.ang.dto.TestServiceMessage
 import com.v2ray.ang.dto.entities.ProfileItem
+import com.v2ray.ang.dto.entities.ProfilePayloadSnapshot
 import com.v2ray.ang.dto.entities.ServersCache
 import com.v2ray.ang.dto.entities.SubscriptionCache
 import com.v2ray.ang.extension.delay
@@ -173,6 +174,10 @@ class MainViewModel(
     private val freshTestResults = ConcurrentHashMap<String, Long>()
 
     private val testRequests = MainTestRequests()
+    // Kept only until a worker's terminal acknowledgement. It can update persisted diagnostics,
+    // but ownership has already been revoked, so it can never become a fresh connection candidate.
+    private val cancelledBulkGroups = LinkedHashMap<String, String>()
+    private val bulkReadGeneration = AtomicInteger()
     private var bulkTestJob: Job? = null
     private var speedTestJob: Job? = null
     private data class ProfileSpeed(val text: String, val downloadMbps: Double?)
@@ -274,6 +279,10 @@ class MainViewModel(
             }
 
             is MainServiceEvent.MeasureConfigFinish -> {
+                cancelledBulkGroups.remove(event.requestId)?.let { groupId ->
+                    refreshCancelledResults(groupId)
+                    return
+                }
                 val request = testRequests.bulk?.takeIf { it.id == event.requestId } ?: return
                 val scheduledFlush = testResultFlushJob
                 testResultFlushJob = viewModelScope.launch {
@@ -289,14 +298,20 @@ class MainViewModel(
             }
 
             is MainServiceEvent.MeasureConfigCancelled -> {
+                cancelledBulkGroups.remove(event.requestId)?.let { groupId ->
+                    refreshCancelledResults(groupId)
+                    return
+                }
                 if (smartSession?.requestId == event.requestId) {
                     viewModelScope.launch { finishSmartConnect(event.requestId) }
                     return
                 }
-                if (testRequests.completeBulk(event.requestId) != null) {
+                testRequests.completeBulk(event.requestId)?.let { request ->
                     cancelPendingTestResults()
+                    diagnosticMode = null
                     resetTestStatus()
                     preparationDone?.complete(Unit)
+                    refreshCancelledResults(request.groupId)
                 }
             }
 
@@ -543,22 +558,27 @@ class MainViewModel(
     }
 
     // ---------- Group & server loading ----------
-    private suspend fun buildServersCache(guids: List<String>): List<ServersCache> =
-        guids.mapNotNull { guid ->
+    private suspend fun buildServersCache(guids: List<String>, previous: List<ServersCache>?): List<ServersCache> {
+        val priorByGuid = previous?.associateBy { it.guid }.orEmpty()
+        return guids.mapNotNull { guid ->
             currentCoroutineContext().ensureActive()
-            val profile = dataSource.decodeServerConfig(guid) ?: return@mapNotNull null
+            val prior = priorByGuid[guid]?.let { ProfilePayloadSnapshot(it.profile, it.profileRevision) }
+            val payload = dataSource.readProfileForList(guid, prior) ?: return@mapNotNull null
+            // Affiliations are independently persisted by the test/VPN processes: never reuse them blindly.
             val affiliation = dataSource.decodeAffiliationInfo(guid)
             ServersCache(
                 guid = guid,
-                profile = profile.copy(),
+                profile = payload.profile.copy(),
                 testDelayMillis = affiliation?.testDelayMillis ?: 0L,
                 countryCode = affiliation?.countryCode,
                 ipAddress = affiliation?.ipAddress,
                 sanctionsAccessible = affiliation?.sanctionsAccessible,
                 sanctionsPassed = affiliation?.sanctionsPassed ?: 0,
-                sanctionsTotal = affiliation?.sanctionsTotal ?: 0
+                sanctionsTotal = affiliation?.sanctionsTotal ?: 0,
+                profileRevision = payload.revision,
             )
         }
+    }
 
     /**
      * PattNG: the servers of a group as read, with how many of its moves were settled then, and the number of the reading,
@@ -572,10 +592,11 @@ class MainViewModel(
     ): GroupReading {
         val loadMutex = groupLoadMutexes.computeIfAbsent(groupId) { Mutex() }
         return loadMutex.withLock {
-            if (!forceRefresh) {
-                cacheMutex.withLock { groupDataCache[groupId]?.let { return@withLock it } }
-            }
-            val servers = buildServersCache(dataSource.getServerGuidList(groupId))
+            val previous = if (forceRefresh) null else cacheMutex.withLock { groupDataCache[groupId] }
+            // Re-read the authoritative index, including aggregate order, and validate each
+            // stored profile's current payload. The old nested return only returned from the
+            // inner mutex and prevented any cache reuse. Never reuse stale affiliation data.
+            val servers = buildServersCache(dataSource.getServerGuidList(groupId), previous)
             currentCoroutineContext().ensureActive()
             // PattNG: under the group's load lock, which a move is stored under too, see [storeMove], and numbered in turn.
             cacheMutex.withLock {
@@ -1230,7 +1251,13 @@ class MainViewModel(
         speedTestJob = null
         bulkTestJob?.cancel()
         bulkTestJob = null
+        testRequests.bulk?.let { request ->
+            cancelledBulkGroups[request.id] = request.groupId
+            // A worker might never start, so do not retain an unbounded history of cancelled IDs.
+            if (cancelledBulkGroups.size > 64) cancelledBulkGroups.remove(cancelledBulkGroups.keys.first())
+        }
         testRequests.cancelBulk()
+        diagnosticMode = null
         testRequests.invalidateCurrent()
         cancelPendingTestResults()
         resetTestStatus()
@@ -1258,6 +1285,7 @@ class MainViewModel(
         val serverGuids = startupGuids?.take(90) ?: servers.take(maxServers).map { it.guid }
         if (maxServers < Int.MAX_VALUE) startupTestTargets = startupTestTargets + serverGuids
         freshTestResults.clear()
+        bulkReadGeneration.incrementAndGet()
         val request = testRequests.beginBulk(groupId)
         if (smartQuick != null) {
             smartSession = SmartSession(request.id, dataSource.connectionRequestVersion(), smartQuick)
@@ -1278,6 +1306,24 @@ class MainViewModel(
         }
         bulkTestJob = viewModelScope.launch {
             dataSource.sendMsg2TestService(message, request.id)
+        }
+    }
+
+    /** The worker saves metadata before its terminal signal. Show those stored results, not
+     * queued/cancelled events, and do not disrupt a newer active test or connection request. */
+    private fun refreshCancelledResults(groupId: String) {
+        if (testRequests.bulk != null) return // newer test's terminal refresh will reconcile storage
+        val generation = bulkReadGeneration.get()
+        val selected = uiState.value.selectedGroupId
+        val ids = uiState.value.groups.map { it.id }.filter { groupId.isEmpty() || it == groupId || it.isEmpty() }
+        val ordered = ids.sortedBy { if (it == selected) 0 else 1 }
+        viewModelScope.launch(ioDispatcher) {
+            for (id in ordered) {
+                if (generation != bulkReadGeneration.get()) return@launch
+                val reading = loadGroup(id)
+                if (generation != bulkReadGeneration.get()) return@launch
+                updateGroupUi(id, reading)
+            }
         }
     }
 
@@ -1350,6 +1396,7 @@ class MainViewModel(
             preparationDone?.complete(Unit)
             return
         }
+        bulkReadGeneration.incrementAndGet()
         val request = testRequests.beginBulk(groupId)
         diagnosticMode = if (sanctions) "sanctions" else "location"
         _uiState.update { it.copy(isTesting = true, status = MainStatus.Testing) }

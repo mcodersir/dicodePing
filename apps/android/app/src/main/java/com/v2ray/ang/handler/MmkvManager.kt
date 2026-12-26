@@ -28,6 +28,7 @@ import com.v2ray.ang.core.ModuleSettingsCheckpoint514
 import com.v2ray.ang.dto.entities.AssetUrlCache
 import com.v2ray.ang.dto.entities.AssetUrlItem
 import com.v2ray.ang.dto.entities.ProfileItem
+import com.v2ray.ang.dto.entities.ProfilePayloadSnapshot
 import com.v2ray.ang.extension.isGroupType
 import com.v2ray.ang.extension.moveItem
 import com.v2ray.ang.dto.entities.RulesetItem
@@ -424,10 +425,16 @@ object MmkvManager {
         if (json.isNullOrBlank()) {
             return null
         }
-        return JsonUtil.fromJsonSafe(json, ProfileItem::class.java)?.apply {
-            if (configType == EConfigType.POLICYGROUP) {
-                policyGroupType = BalancerStrategyType.normalizeStoredValue(policyGroupType)
-            }
+        return parseStoredProfile(json)
+    }
+
+    /** The same profile normalization, reading storage once and validating the previous parsed payload. */
+    internal fun readProfileForList(guid: String, previous: ProfilePayloadSnapshot?): ProfilePayloadSnapshot? =
+        if (guid.isBlank()) null else ProfilePayloadReader.read(profileFullStorage.decodeString(guid), previous, ::parseStoredProfile)
+
+    private fun parseStoredProfile(json: String): ProfileItem? = JsonUtil.fromJsonSafe(json, ProfileItem::class.java)?.apply {
+        if (configType == EConfigType.POLICYGROUP) {
+            policyGroupType = BalancerStrategyType.normalizeStoredValue(policyGroupType)
         }
     }
 

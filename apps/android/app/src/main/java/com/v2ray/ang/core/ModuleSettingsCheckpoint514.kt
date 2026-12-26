@@ -113,7 +113,7 @@ internal object ModuleSettingsCheckpoint514 {
                 decode(String(bytes, 0, n, Charsets.US_ASCII))?.let(Read::Found) ?: Read.Unavailable
             }
         } catch (_: NoSuchFileException) {
-            Read.Empty
+            if (Files.isDirectory(path.parent)) Read.Empty else Read.Unavailable
         } catch (_: IOException) {
             Read.Unavailable
         } catch (_: SecurityException) {

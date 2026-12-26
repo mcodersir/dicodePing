@@ -176,6 +176,9 @@ class MainRepository(
     override fun decodeServerConfig(guid: String): ProfileItem? =
         MmkvManager.decodeServerConfig(guid)
 
+    override fun readProfileForList(guid: String, previous: com.v2ray.ang.dto.entities.ProfilePayloadSnapshot?) =
+        MmkvManager.readProfileForList(guid, previous)
+
     override fun decodeAffiliationInfo(guid: String): ServerAffiliationInfo? =
         MmkvManager.decodeServerAffiliationInfo(guid)
 

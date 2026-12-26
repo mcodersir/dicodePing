@@ -66,6 +66,9 @@ class MainViewModelServersChangedTest {
         var autoTestEnabled = true
         var cancelCount = 0
         val affiliations = ConcurrentHashMap<String, ServerAffiliationInfo>()
+        val profileVersions = ConcurrentHashMap<String, String>()
+        val profileParses = AtomicInteger()
+        var versionedReads = false
         val requestIds = Channel<String>(Channel.UNLIMITED)
         override fun isDefaultAutoTestEnabled() = autoTestEnabled
         val testMessages = Channel<TestServiceMessage>(Channel.UNLIMITED)
@@ -139,10 +142,15 @@ class MainViewModelServersChangedTest {
         }
         override fun decodeServerConfig(guid: String): ProfileItem? =
             ProfileItem.create(EConfigType.VLESS).apply {
+                profileParses.incrementAndGet()
                 subscriptionId = if (guid == "primary-server") AppConfig.DICODE_PRIMARY_SUBSCRIPTION_ID else SUB
-                remarks = guid
+                remarks = profileVersions[guid] ?: guid
                 description = guid
             }
+
+        override fun readProfileForList(guid: String, previous: com.v2ray.ang.dto.entities.ProfilePayloadSnapshot?): com.v2ray.ang.dto.entities.ProfilePayloadSnapshot? =
+            if (!versionedReads) super<MainDataSource>.readProfileForList(guid, previous)
+            else com.v2ray.ang.handler.ProfilePayloadReader.read("$guid:${profileVersions[guid] ?: guid}", previous) { decodeServerConfig(guid) }
 
         override fun decodeAffiliationInfo(guid: String): ServerAffiliationInfo? = affiliations[guid]
 
@@ -729,6 +737,73 @@ class MainViewModelServersChangedTest {
         // Shown anew once the move is stored, filtered: the move kept, b filtered out.
         viewModel.awaitServers("c", "a")
         assertEquals(listOf("c", "a", "b"), source.serverGuids)
+    }
+
+    @Test
+    fun tabCacheReusesUnchangedProfilesButReadsFreshAffiliationAndAggregateOrder() = runBlocking {
+        val source = FakeSource().apply { showAllGroup = true; versionedReads = true }
+        val viewModel = MainViewModel(mock<Application>(), source)
+        viewModel.awaitServers("a", "b")
+        viewModel.awaitServers("a", "b", groupId = "")
+        val parsed = source.profileParses.get()
+        source.affiliations["a"] = ServerAffiliationInfo(testDelayMillis = 42, countryCode = "DE")
+        viewModel.subscriptionIdChanged(SUB)
+        withTimeout(5_000) { viewModel.serverGroupState(SUB).first { it.servers.firstOrNull()?.countryCode == "DE" } }
+        assertEquals(parsed, source.profileParses.get())
+        source.profileVersions["a"] = "edited"
+        viewModel.subscriptionIdChanged(SUB)
+        withTimeout(5_000) { viewModel.serverGroupState(SUB).first { it.servers.firstOrNull()?.profile?.remarks == "edited" } }
+        assertEquals(parsed + 1, source.profileParses.get())
+        withTimeout(5_000) { viewModel.moveServer(SUB, "b", "a")!!.join() }
+        viewModel.subscriptionIdChanged("")
+        viewModel.awaitServers("b", "a", groupId = "")
+        assertEquals("edited", viewModel.serverGroupState("").value.servers.last().profile.remarks)
+        assertEquals("DE", viewModel.serverGroupState("").value.servers.last().countryCode)
+        source.serverGuids = listOf("a")
+        viewModel.subscriptionIdChanged("")
+        viewModel.awaitServers("a", groupId = "")
+    }
+
+    @Test
+    fun cancelledLocationDiagnosticsReconcileSavedResultsInGroupAndAggregate() = runBlocking {
+        val source = FakeSource().apply { showAllGroup = true; versionedReads = true }
+        val viewModel = MainViewModel(mock<Application>(), source)
+        viewModel.awaitServers("a", "b")
+        viewModel.awaitServers("a", "b", groupId = "")
+        viewModel.testAllLocations(SUB)
+        withTimeout(5_000) { source.testMessages.receive() }
+        val requestId = source.requestIds.receive()
+        source.affiliations["a"] = ServerAffiliationInfo(countryCode = "FR", ipAddress = "203.0.113.7")
+        viewModel.cancelAllPing()
+        source.events.send(MainServiceEvent.MeasureConfigCancelled(requestId))
+        withTimeout(5_000) { viewModel.serverGroupState(SUB).first { it.servers.firstOrNull()?.countryCode == "FR" } }
+        withTimeout(5_000) { viewModel.serverGroupState("").first { it.servers.firstOrNull()?.countryCode == "FR" } }
+        assertEquals(false, viewModel.uiState.value.isTesting)
+        assertNull(viewModel.consumeStartupConnection())
+        assertEquals(0, source.persistedSorts.get())
+    }
+
+    @Test
+    fun lateCancelAcknowledgementDoesNotResetNewerTest() = runBlocking {
+        val source = FakeSource()
+        val viewModel = MainViewModel(mock<Application>(), source)
+        viewModel.awaitServers("a", "b")
+        viewModel.testAllLocations(SUB)
+        withTimeout(5_000) { source.testMessages.receive() }
+        val previous = source.requestIds.receive()
+        viewModel.cancelAllPing()
+        viewModel.testAllRealPing()
+        withTimeout(5_000) { source.testMessages.receive() }
+        val current = source.requestIds.receive()
+        source.events.send(MainServiceEvent.MeasureConfigCancelled(previous))
+        withTimeout(5_000) { viewModel.uiState.first { it.isTesting } }
+        source.events.send(MainServiceEvent.MeasureConfigSuccess(com.v2ray.ang.dto.RealPingResult("a", 55), current))
+        mainScheduler.runCurrent()
+        mainScheduler.advanceTimeBy(501)
+        mainScheduler.runCurrent()
+        withTimeout(5_000) { viewModel.serverGroupState(SUB).first { it.servers.firstOrNull()?.testDelayMillis == 55L } }
+        assertEquals(true, viewModel.uiState.value.isTesting)
+        viewModel.cancelAllPing()
     }
 
     private fun MainViewModel.shownServers(groupId: String = SUB) = serverGroupState(groupId).value.servers.map(ServersCache::guid)

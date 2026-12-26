@@ -3,6 +3,7 @@ package com.v2ray.ang.ui.main
 import com.v2ray.ang.dto.SubscriptionUpdateResult
 import com.v2ray.ang.dto.TestServiceMessage
 import com.v2ray.ang.dto.entities.ProfileItem
+import com.v2ray.ang.dto.entities.ProfilePayloadSnapshot
 import com.v2ray.ang.dto.entities.ServerAffiliationInfo
 import com.v2ray.ang.dto.entities.SubscriptionCache
 import com.v2ray.ang.dto.entities.SubscriptionItem
@@ -37,6 +38,8 @@ interface MainDataSource : Closeable {
 
     fun getServerGuidList(groupId: String): List<String>
     fun decodeServerConfig(guid: String): ProfileItem?
+    fun readProfileForList(guid: String, previous: ProfilePayloadSnapshot?): ProfilePayloadSnapshot? =
+        decodeServerConfig(guid)?.let { ProfilePayloadSnapshot(it, null) }
     fun decodeAffiliationInfo(guid: String): ServerAffiliationInfo?
     fun encodeServerLocation(guid: String, countryCode: String?, ipAddress: String?)
 

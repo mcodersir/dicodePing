@@ -120,8 +120,8 @@ object CoreOutboundBuilder {
         if (!enabled || protocol !in listOf("vmess", "vless") ||
             outbound.streamSettings?.network == NetworkType.XHTTP.type || XDriveTransport.isTransport(outbound.streamSettings?.network)) return null
         val vision = protocol == "vless" && !outbound.settings?.flow.isNullOrEmpty()
-        val tcpPool = concurrency.takeIf { it > 0 && !vision }
-        val udpPool = xudp.takeIf { it >= 0 }
+        val tcpPool = concurrency.takeIf { it > 0 && !vision }?.let { if (it <= Short.MAX_VALUE) it else 8 }
+        val udpPool = xudp.takeIf { it >= 0 }?.let { if (it <= Short.MAX_VALUE) it else AppConfig.DEFAULT_MUX_XUDP_CONCURRENCY.toInt() }
         if (tcpPool == null && udpPool == null) return null
         return OutboundBean.OutSettingsBean.MultiplexBean(tcpPool, udpPool, udp443?.takeIf { it in listOf("reject", "allow", "skip") })
     }

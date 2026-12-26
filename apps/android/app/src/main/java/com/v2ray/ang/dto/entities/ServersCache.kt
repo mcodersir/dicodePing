@@ -10,4 +10,5 @@ data class ServersCache(
     val sanctionsAccessible: Boolean? = null,
     val sanctionsPassed: Int = 0,
     val sanctionsTotal: Int = 0,
+    val profileRevision: String? = null,
 )
