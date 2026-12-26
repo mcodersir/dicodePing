@@ -50,9 +50,10 @@ type Notices struct {
 }
 
 // record notes one refused request; host is its destination, or empty.
-func (n *Notices) record(kind, detail, host string) {
+// It returns true for a new notice so known provider restrictions can be described once.
+func (n *Notices) record(kind, detail, host string) bool {
 	if n == nil {
-		return
+		return false
 	}
 	n.mu.Lock()
 	defer n.mu.Unlock()
@@ -80,6 +81,7 @@ func (n *Notices) record(kind, detail, host string) {
 		}
 		entry.Hosts = hosts
 	}
+	return !ok
 }
 
 func (n *Notices) dropOldestLocked() {

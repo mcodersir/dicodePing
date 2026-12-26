@@ -146,12 +146,16 @@ func (s *SOCKSServer) openTarget(client net.Conn, target, clientAddr, inbound st
 	if errors.As(err, &warpErr) {
 		reason = warpErr.Reason()
 	}
-	refused := portRefused(target, err)
-	if refused {
-		s.Notices.record(NoticePort, port, host)
-		reason = "Mozilla's proxy does not connect to port " + port
-	}
 	logx.Debug("upstream tunnel open failed client=%s target=%s err=%s", clientAddr, logx.Target(target), logx.Err(err))
+	if portRefused(target, err) {
+		// Provider port restrictions are deterministic, not a session outage.
+		// Keep the refusal and diagnostics, but do not reset/contaminate the
+		// outage tracker or print a warning on every interleaved successful flow.
+		if s.Notices.record(NoticePort, port, host) {
+			logx.Info("Mozilla's proxy does not connect to port %s; it connects to ports %s only", port, UpstreamPortsText)
+		}
+		return nil, err
+	}
 	if errors.Is(err, context.Canceled) || isNotConnected(err) ||
 		errors.Is(err, errRebuildCoolingDown) || errors.Is(err, ErrNoUsableSession) {
 		// The client gave up waiting (closed its connection), or the
@@ -166,11 +170,7 @@ func (s *SOCKSServer) openTarget(client net.Conn, target, clientAddr, inbound st
 		if held > 0 {
 			more = fmt.Sprintf(" (and %d more connections waited on the previous reason)", held)
 		}
-		if refused {
-			logx.Warn("Mozilla's proxy does not connect to port %s; it connects to ports %s only client=%s target=%s%s", port, UpstreamPortsText, clientAddr, logx.Target(target), more)
-		} else {
-			logx.Warn("upstream tunnel open failed client=%s target=%s err=%s%s", clientAddr, logx.Target(target), logx.Err(err), more)
-		}
+		logx.Warn("upstream tunnel open failed client=%s target=%s err=%s%s", clientAddr, logx.Target(target), logx.Err(err), more)
 	}
 	return nil, err
 }

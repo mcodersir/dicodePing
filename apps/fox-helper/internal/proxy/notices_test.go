@@ -40,3 +40,22 @@ func TestNoticesCountNewestFirstAndBounded(t *testing.T) {
 		t.Fatalf("kept %d notices, want %d", len(all), maxNotices)
 	}
 }
+
+func TestProviderRestrictionNoticeIsReportedOncePerPort(t *testing.T) {
+	t.Parallel()
+	n := &Notices{}
+	if !n.record(NoticePort, "5228", "a.example") {
+		t.Fatal("first provider restriction must be visible")
+	}
+	if n.record(NoticePort, "5228", "b.example") {
+		t.Fatal("repeat refusal must not create another notice")
+	}
+	if !n.record(NoticePort, "853", "c.example") {
+		t.Fatal("different refused port must be visible")
+	}
+	for _, entry := range n.Since(time.Time{}) {
+		if entry.Detail == "5228" && entry.Count != 2 {
+			t.Fatalf("refusal count is lost: %+v", entry)
+		}
+	}
+}
