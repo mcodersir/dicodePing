@@ -67,9 +67,6 @@
     },
     "streamSettings": {
       "network": "tcp"
-    },
-    "mux": {
-      "enabled": false
     }
   },
   {
@@ -77,12 +74,10 @@
     "tag": "direct"
   },
   {
-    "protocol": "blackhole",
+    "protocol": "freedom",
     "tag": "block",
     "settings": {
-      "response": {
-        "type": "http"
-      }
+      "firewall": [{"action": "block", "delay": 0}]
     }
   }
   ],

@@ -82,7 +82,7 @@ internal object ConnectionAdBlock {
         val outbounds = json.getAsJsonArray("outbounds") ?: return emptyList()
         if (outbounds.none { element ->
                 element.isJsonObject && element.asJsonObject.get("tag")?.asString == blockTag &&
-                    element.asJsonObject.get("protocol")?.asString == "blackhole"
+                    GeneratedXrayBlock.isBlock(element.asJsonObject)
             }) return emptyList()
         val routing = json.getAsJsonObject("routing") ?: return emptyList()
         val rules = routing.getAsJsonArray("rules") ?: return emptyList()

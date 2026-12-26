@@ -111,10 +111,7 @@ object CoreConfigManager {
                 v2rayConfig.outbounds.none { it.tag == AppConfig.TAG_BLOCKED }
             ) {
                 v2rayConfig.outbounds.add(
-                    com.v2ray.ang.dto.V2rayConfig.OutboundBean(
-                        protocol = "blackhole",
-                        tag = AppConfig.TAG_BLOCKED,
-                    )
+                    GeneratedXrayBlock.create()
                 )
             }
             if ((extraModules.iranRouting || extraModules.lanAccess) &&
@@ -330,7 +327,7 @@ object CoreConfigManager {
                 json.getAsJsonArray("outbounds")?.any { outbound ->
                     outbound.isJsonObject && outbound.asJsonObject.let { row ->
                         row.get("tag")?.asString == AppConfig.TAG_BLOCKED &&
-                            row.get("protocol")?.asString == "blackhole"
+                            GeneratedXrayBlock.isBlock(row)
                     }
                 } == true,
                 udp443AlreadyEnforced = true, // The generated bridge unconditionally adds this rule above.
@@ -531,7 +528,7 @@ object CoreConfigManager {
         )
 
     private fun ownsBlackhole(config: V2rayConfig) =
-        config.outbounds.singleOrNull { it.tag == AppConfig.TAG_BLOCKED }?.protocol == "blackhole"
+        config.outbounds.singleOrNull { it.tag == AppConfig.TAG_BLOCKED }?.let(GeneratedXrayBlock::isBlock) == true
 
     private fun hasDiagnosticSocks(config: V2rayConfig, smartStrict: Boolean = true): Boolean {
         val inbound = config.inbounds.singleOrNull { it.tag == "socks" } ?: return false
@@ -934,6 +931,7 @@ object CoreConfigManager {
         val validTags = outbounds.mapNotNull { it.tag?.takeIf(String::isNotBlank) }.toSet()
         outbounds.forEach { outbound ->
             outbound.mux = null
+            outbound.settings?.multiplex = null
             outbound.targetStrategy = null
             outbound.streamSettings?.sockopt?.let { sockopt ->
                 sockopt.dialMode = null

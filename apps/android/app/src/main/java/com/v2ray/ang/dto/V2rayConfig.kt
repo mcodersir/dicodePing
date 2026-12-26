@@ -74,7 +74,7 @@ data class V2rayConfig(
         var settings: OutSettingsBean? = null,
         var streamSettings: StreamSettingsBean? = null,
         val sendThrough: String? = null,
-        var mux: MuxBean? = MuxBean(false),
+        var mux: MuxBean? = null,
         var targetStrategy: String? = null
     ) {
         data class OutSettingsBean(
@@ -107,7 +107,16 @@ data class V2rayConfig(
             var reserved: List<Int>? = null,
             var mtu: Int? = null,
             var remoteDNS: List<String>? = null,
+            var multiplex: MultiplexBean? = null,
+            var firewall: List<FreedomFirewallBean>? = null,
         ) {
+            data class MultiplexBean(
+                val maxInnerConns: Int? = null,
+                val xudpMaxInnerConns: Int? = null,
+                val xudpProxyUDP443: String? = null,
+            )
+            data class FreedomFirewallBean(val action: String? = null, val delay: Int? = null)
+
             data class WireGuardBean(
                 var publicKey: String = "",
                 var preSharedKey: String? = null,

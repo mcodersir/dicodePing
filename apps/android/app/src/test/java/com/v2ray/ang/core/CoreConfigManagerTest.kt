@@ -345,11 +345,12 @@ class CoreConfigManagerTest {
             socks("203.0.113.7", 1080).apply { targetStrategy = "UseIPv4" },
             socks("203.0.113.8", 1080),
         )
-        assertTrue(outbounds.all { it.mux != null })
+        outbounds.forEach { it.settings?.multiplex = V2rayConfig.OutboundBean.OutSettingsBean.MultiplexBean(8, 8, "reject") }
+        assertTrue(outbounds.all { it.settings?.multiplex != null })
 
         CoreConfigManager.trimOutboundsForSpeedtest(outbounds)
 
-        assertTrue(outbounds.all { it.mux == null && it.targetStrategy == null })
+        assertTrue(outbounds.all { it.mux == null && it.settings?.multiplex == null && it.targetStrategy == null })
     }
 
     @Test

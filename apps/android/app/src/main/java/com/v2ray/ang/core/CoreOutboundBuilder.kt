@@ -114,40 +114,29 @@ object CoreOutboundBuilder {
      */
     internal fun muxConcurrency(text: String?, default: Int): Int = Utils.parseInt(text?.trim(), default)
 
+    /** Current Xray multiplex schema; keep the existing global preferences and protocol exclusions. */
+    internal fun buildMultiplex(outbound: OutboundBean, enabled: Boolean, concurrency: Int, xudp: Int, udp443: String?): OutboundBean.OutSettingsBean.MultiplexBean? {
+        val protocol = outbound.protocol.lowercase()
+        if (!enabled || protocol !in listOf("vmess", "vless") ||
+            outbound.streamSettings?.network == NetworkType.XHTTP.type || XDriveTransport.isTransport(outbound.streamSettings?.network)) return null
+        val vision = protocol == "vless" && !outbound.settings?.flow.isNullOrEmpty()
+        val tcpPool = concurrency.takeIf { it > 0 && !vision }
+        val udpPool = xudp.takeIf { it >= 0 }
+        if (tcpPool == null && udpPool == null) return null
+        return OutboundBean.OutSettingsBean.MultiplexBean(tcpPool, udpPool, udp443?.takeIf { it in listOf("reject", "allow", "skip") })
+    }
+
     /** Applies global outbound options (mux, protocol-specific tweaks, etc.). */
     private fun updateOutboundWithGlobalSettings(outbound: OutboundBean): Boolean {
         try {
-            var muxEnabled = MmkvManager.decodeSettingsBool(AppConfig.PREF_MUX_ENABLED, false)
-            val protocol = outbound.protocol
-            if (protocol.equals(EConfigType.SHADOWSOCKS.name, true)
-                || protocol.equals(EConfigType.SOCKS.name, true)
-                || protocol.equals(EConfigType.HTTP.name, true)
-                || protocol.equals(EConfigType.TROJAN.name, true)
-                || protocol.equals(EConfigType.WIREGUARD.name, true)
-                || protocol.equals(EConfigType.HYSTERIA2.name, true)
-                || protocol.equals(EConfigType.HYSTERIA.name, true)
-            ) {
-                muxEnabled = false
-            } else if (outbound.streamSettings?.network == NetworkType.XHTTP.type ||
-                XDriveTransport.isTransport(outbound.streamSettings?.network)) {
-                muxEnabled = false
-            }
-
-            if (muxEnabled) {
-                outbound.mux?.enabled = true
-                outbound.mux?.concurrency = muxConcurrency(MmkvManager.decodeSettingsString(AppConfig.PREF_MUX_CONCURRENCY, "8"), 8)
-                outbound.mux?.xudpConcurrency = muxConcurrency(
-                    MmkvManager.decodeSettingsString(AppConfig.PREF_MUX_XUDP_CONCURRENCY, AppConfig.DEFAULT_MUX_XUDP_CONCURRENCY),
-                    AppConfig.DEFAULT_MUX_XUDP_CONCURRENCY.toInt(),
-                )
-                outbound.mux?.xudpProxyUDP443 = MmkvManager.decodeSettingsString(AppConfig.PREF_MUX_XUDP_QUIC, "reject")
-                if (protocol.equals(EConfigType.VLESS.name, true) && outbound.settings?.flow?.isNotEmpty() == true) {
-                    outbound.mux?.concurrency = -1
-                }
-            } else {
-                outbound.mux?.enabled = false
-                outbound.mux?.concurrency = -1
-            }
+            val muxEnabled = MmkvManager.decodeSettingsBool(AppConfig.PREF_MUX_ENABLED, false)
+            outbound.mux = null
+            outbound.settings?.multiplex = buildMultiplex(
+                outbound, muxEnabled,
+                muxConcurrency(MmkvManager.decodeSettingsString(AppConfig.PREF_MUX_CONCURRENCY, "8"), 8),
+                muxConcurrency(MmkvManager.decodeSettingsString(AppConfig.PREF_MUX_XUDP_CONCURRENCY, AppConfig.DEFAULT_MUX_XUDP_CONCURRENCY), AppConfig.DEFAULT_MUX_XUDP_CONCURRENCY.toInt()),
+                MmkvManager.decodeSettingsString(AppConfig.PREF_MUX_XUDP_QUIC, "reject"),
+            )
 
         } catch (e: Exception) {
             LogUtil.e(AppConfig.TAG, "Failed to update outbound with global settings", e)
