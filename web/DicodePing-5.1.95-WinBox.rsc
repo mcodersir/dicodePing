@@ -23,6 +23,9 @@
     :if ([/system/device-mode/get container] != true) do={
         :error "Enable container in Device Mode, then confirm at the router and reboot."
     }
+    :if (([:len [/ip/dns/get servers]] = 0) && ([:len [/ip/dns/get dynamic-servers]] = 0)) do={
+        :error "No DNS servers are configured. Set working DNS in IP > DNS or enable WAN DHCP DNS, then retry."
+    }
 
     :local imageArch "x86_64"
     :if ($architecture = "arm64") do={ :set imageArch "arm64" }
@@ -86,15 +89,18 @@
 
     /container/mounts/add list=$mountName src=($storage . "/dicode-fox-data") dst=/data
     /container/add file=$archive interface=$veth root-dir=($storage . "/dicode-fox-root") mountlists=$mountName logging=yes start-on-boot=yes comment=$mark
-    :local newContainer [:pick [/container/find where interface=$veth] 0]
     :for attempt from=1 to=90 do={
-        :if ([/container/get $newContainer status] = "extracting") do={ :delay 2s }
+        :if (([:len [/container/find where interface=$veth and stopped=yes]] = 0) && ([:len [/container/find where interface=$veth and running=yes]] = 0)) do={ :delay 2s }
     }
-    :if ([/container/get $newContainer status] = "stopped") do={
-        /container/start $newContainer
+    :local stoppedContainers [/container/find where interface=$veth and stopped=yes]
+    :if ([:len $stoppedContainers] = 1) do={
+        /container/start [:pick $stoppedContainers 0]
     }
-    :if ([/container/get $newContainer status] = "extracting") do={
-        :put "Extraction still in progress. Start once it is stopped; start-on-boot is enabled."
+    :for attempt from=1 to=15 do={
+        :if ([:len [/container/find where interface=$veth and running=yes]] = 0) do={ :delay 1s }
     }
-    :put "Wait until container stops extracting, start it, then run 'dicode-router login' (and 'dicode-router route' / 'dicode-router tune' to configure routing)."
+    :if ([:len [/container/find where interface=$veth and running=yes]] != 1) do={
+        :error "Gateway did not reach running state. Check /container/print and /log/print; start-on-boot is enabled."
+    }
+    :put "Gateway started. Run 'dicode-router login' (and 'dicode-router route' / 'dicode-router tune' to configure routing)."
 }

@@ -43,12 +43,19 @@
     :if ([/system/device-mode/get container] != true) do={
         :error "Enable container in Device Mode before upgrading."
     }
+    :if (([:len [/ip/dns/get servers]] = 0) && ([:len [/ip/dns/get dynamic-servers]] = 0)) do={
+        :error "No DNS servers are configured. Set working DNS in IP > DNS or enable WAN DHCP DNS, then retry."
+    }
     :if ([:len [/container/mounts/find where list=$mountName and dst="/data"]] != 1) do={
         :error "Existing /data mount is missing or ambiguous; stop and back up the gateway before upgrading."
     }
     :local dataMount [:pick [/container/mounts/find where list=$mountName and dst="/data"] 0]
     :local dataSource [/container/mounts/get $dataMount src]
-    :if ([:len [/file/find where name=$dataSource and type="directory"]] != 1) do={
+    :local dataFileName $dataSource
+    :if ([:pick $dataFileName 0 1] = "/") do={
+        :set dataFileName [:pick $dataFileName 1 [:len $dataFileName]]
+    }
+    :if ([:len [/file/find where name=$dataFileName and type="directory"]] != 1) do={
         :error "Existing /data directory cannot be verified; no container changed."
     }
     :local newRoot ($storage . "/dicode-fox-root-5.1.95-next")
@@ -62,29 +69,37 @@
     :foreach cid in=$existing do={
         :do { /container/stop $cid } on-error={}
         :for attempt from=1 to=30 do={
-            :if ([/container/get $cid status] != "stopped") do={ :delay 1s }
+            :if ([:len [/container/find where interface=$veth and stopped=yes]] != 1) do={ :delay 1s }
         }
-        :if ([/container/get $cid status] != "stopped") do={
+        :if ([:len [/container/find where interface=$veth and stopped=yes]] != 1) do={
             :error "Original gateway did not stop safely; it was not removed."
         }
         /container/remove $cid
     }
-    :delay 2s
+    :for attempt from=1 to=30 do={
+        :if ([:len [/container/find where interface=$veth]] != 0) do={ :delay 1s }
+    }
+    :if ([:len [/container/find where interface=$veth]] != 0) do={
+        :error "Original gateway removal is still pending. Existing data mount was not changed; check container list before retry."
+    }
 
     # Ensure clock stays synced for SSL validation.
     :do { /system/ntp/client/set enabled=yes } on-error={}
 
     /container/add file=$archive interface=$veth root-dir=$newRoot mountlists=$mountName logging=yes start-on-boot=yes comment=$mark
     :put ("Data mount preserved at " . $dataSource)
-    :local newContainer [:pick [/container/find where interface=$veth] 0]
     :for attempt from=1 to=90 do={
-        :if ([/container/get $newContainer status] = "extracting") do={ :delay 2s }
+        :if (([:len [/container/find where interface=$veth and stopped=yes]] = 0) && ([:len [/container/find where interface=$veth and running=yes]] = 0)) do={ :delay 2s }
     }
-    :if ([/container/get $newContainer status] = "stopped") do={
-        /container/start $newContainer
+    :local stoppedContainers [/container/find where interface=$veth and stopped=yes]
+    :if ([:len $stoppedContainers] = 1) do={
+        /container/start [:pick $stoppedContainers 0]
     }
-    :if ([/container/get $newContainer status] = "extracting") do={
-        :put "Extraction still in progress. Start once it is stopped; start-on-boot is enabled."
+    :for attempt from=1 to=15 do={
+        :if ([:len [/container/find where interface=$veth and running=yes]] = 0) do={ :delay 1s }
     }
-    :put "Extracting 5.1.95 image... Your login and route settings in dicode-fox-data were preserved. Run 'dicode-router doctor' inside shell after start."
+    :if ([:len [/container/find where interface=$veth and running=yes]] != 1) do={
+        :error "Gateway did not reach running state. Check /container/print and /log/print; start-on-boot is enabled."
+    }
+    :put "Gateway started. Your login and route settings in dicode-fox-data were preserved. Run 'dicode-router doctor' inside shell after start."
 }
