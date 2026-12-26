@@ -477,7 +477,9 @@ jobs:
         DICODE_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
       run: python scripts/canonicalize-apks.py --version 5.1.95 --code 55109500 --count 8 --optimized-primary
     - name: Validate APK identity, signature and bundled native cores
-      run: python scripts/verify-release-apks.py --version 5.1.95 --code 55109500 --tv-splits --optimized-primary
+      run: |
+        python -B scripts/test-apk-install-container.py
+        python scripts/verify-release-apks.py --version 5.1.95 --code 55109500 --tv-splits --optimized-primary
     - name: Enable hardware acceleration for Android UI smoke
       run: sudo chmod a+rw /dev/kvm
     - name: Verify the glass header and floating status on Android
@@ -604,6 +606,9 @@ jobs:
           - {api: 36, apkAbi: arm64-v8a, alternate: universal, target: google_apis, baseline: "5.0.2 5.0.3 5.0.5 5.0.6 5.0.7 5.0.8 5.0.9 5.1.0 5.1.1 5.1.2 5.1.4 5.1.5"}
           - {api: 36, apkAbi: universal, alternate: arm64-v8a, target: google_apis, baseline: "5.0.2 5.0.3 5.0.5 5.0.6 5.0.7 5.0.8 5.0.9 5.1.0 5.1.1 5.1.2 5.1.4 5.1.5"}
           - {api: 36, apkAbi: x86_64, alternate: universal, target: google_apis_ps16k, baseline: ""}
+          # Android 17 uses the dotted SDK package identifier; exercise normal and 16 KB kernels.
+          - {api: "37.0", apkAbi: universal, alternate: x86_64, target: google_apis, baseline: "5.1.95"}
+          - {api: "37.0", apkAbi: x86_64, alternate: universal, target: google_apis_ps16k, baseline: ""}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v6

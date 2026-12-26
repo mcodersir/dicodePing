@@ -2,6 +2,7 @@
 """Check upgrade identity, signing certificate and native Xray/Fox packaging."""
 import argparse, os, pathlib, re, subprocess, zipfile, json, hashlib
 from verify_elf_alignment import verify_elf
+from apk_install_container import validate_install_container
 from android_core_editions import (
     BUNDLED_519_AETHER, BUNDLED_519_ALL, PRIMARY_REQUIRED, STABLE_CODES, is_optional_entry,
     stable_514_main_assets, validate_primary_target, validate_stable_514_payload,
@@ -27,16 +28,22 @@ abis = {"universal": 0, "arm64-v8a": 1, "armeabi-v7a": 2, "x86_64": 3, "x86": 4}
 tv_abis = ["tv-universal"] + (["tv-arm64-v8a", "tv-armeabi-v7a"] if args.tv_splits else [])
 for abi in [*abis, *tv_abis, *(["android-optimized-universal"] if args.optimized else [])]:
     apk = root / f"DicodePing-{args.version}-{abi}.apk"
-    signer = subprocess.run([str(tools / "apksigner"), "verify", "--print-certs", str(apk)], check=True, capture_output=True, text=True).stdout
+    signer = subprocess.run([str(tools / "apksigner"), "verify", "--min-sdk-version", "21", "--verbose", "--print-certs", str(apk)], check=True, capture_output=True, text=True).stdout
     certs = re.findall(r"certificate SHA-256 digest: ([0-9a-fA-F]+)", signer)
     assert certs and all(c.lower() == expected_cert for c in certs), "APK signing identity changed"
+    for scheme in (1, 2, 3):
+        assert re.search(rf"Verified using v{scheme} scheme .*: true", signer), f"Missing valid APK signature scheme v{scheme}"
     manifest = subprocess.run([str(tools / "aapt2"), "dump", "badging", str(apk)], check=True, capture_output=True, text=True).stdout
     expected_id = 'ir.dicode.ping.tv' if abi.startswith('tv-') else 'ir.dicode.ping.fdroid'
     assert f"name='{expected_id}'" in manifest, "Android application ID changed"
     assert f"versionName='{args.version}'" in manifest and f"versionCode='{args.code}'" in manifest, "APK version mismatch"
     assert "targetSdkVersion:'36'" in manifest, "APK targets a preview SDK"
+    assert "maxSdkVersion:" not in manifest, "APK declares a maximum Android SDK"
+    xmltree = subprocess.run([str(tools / "aapt2"), "dump", "xmltree", "--file", "AndroidManifest.xml", str(apk)], check=True, capture_output=True, text=True).stdout
+    assert re.search(r"extractNativeLibs\([^)]*\)=true(?:\s|$)", xmltree), "Native executables require extracted libraries"
     subprocess.run([str(tools / "zipalign"), "-c", "-P", "16", "-v", "4", str(apk)], check=True, stdout=subprocess.DEVNULL)
     with zipfile.ZipFile(apk) as archive:
+        validate_install_container(archive)
         if args.version in STABLE_CODES:
             validate_stable_514_payload(apk.name, manifest, archive.namelist(), version=args.version)
         if args.optimized_primary:
