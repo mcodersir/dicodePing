@@ -51,6 +51,24 @@ class RouterGuideTests(unittest.TestCase):
             script = (GUIDE.parent / name).read_text(encoding="utf-8")
             self.assertNotRegex(script, r'(?m)^\s*:local storage .*#')
 
+    def test_actual_routeros_lifecycle_and_data_guard(self):
+        scripts = [GUIDE.parent / name for name in self.parser.links
+                   if re.fullmatch(r"DicodePing-\d+\.\d+\.\d+-WinBox(?:-Upgrade)?\.rsc", name)
+                   and (GUIDE.parent / name).is_file()]
+        # Only the current release scripts, not historical archive links, are used by both imports.
+        scripts = [path for path in scripts if f"/import file-name={path.name} verbose=yes dry-run" in self.html]
+        self.assertEqual(len(scripts), 2)
+        for path in scripts:
+            script = path.read_text(encoding="utf-8")
+            self.assertNotRegex(script, r"/container/get\s+\$\w+\s+status")
+            self.assertIn("and stopped=yes", script)
+            self.assertIn("and running=yes", script)
+            self.assertIn("start-on-boot=yes", script)
+            self.assertLess(script.index("/ip/dns/get servers"), script.index("/container/add"))
+            self.assertIn("/ip/dns/get dynamic-servers", script)
+            if "Upgrade" in path.name:
+                self.assertIn('name=$dataFileName and type="directory"', script)
+                self.assertLess(script.index("Existing /data directory cannot be verified"), script.index("/container/remove"))
     def test_prerequisites_manual_and_health_checks(self):
         self.assertIn('lang="fa" dir="rtl"', self.html)
         self.assertGreater(sum("\u0600" <= ch <= "\u06ff" for ch in self.html), 300)
