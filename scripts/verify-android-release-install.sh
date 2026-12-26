@@ -6,8 +6,8 @@ abi=$2
 alternate=$3
 shift 3
 
-version=5.1.95
-version_code=55109500
+version=5.1.96
+version_code=55109600
 prefix="dist-android/DicodePing-$version"
 
 # A missing or silently substituted API level must not count as a valid install proof.

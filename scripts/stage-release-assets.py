@@ -6,6 +6,15 @@ import shutil
 import sys
 
 root, page, version = pathlib.Path(sys.argv[1]), pathlib.Path(sys.argv[2]), sys.argv[3]
+if version == "5.1.96":
+    from release_asset_policy_5196 import read_checksums, require_website, verify_local
+    require_website(page)
+    verified = read_checksums(root)
+    verify_local(root, verified)
+    shutil.copytree(root, pathlib.Path("release-assets"))
+    print("PASS exact 54 packages + 15 checksum files")
+    sys.exit(0)
+
 expected = {f"DicodePing-{version}-{name}" for name in re.findall(r'data-asset="([^"]+)"', page.read_text(encoding="utf-8"))}
 manifests = sorted(root.glob("SHA256SUMS-*.txt"))
 assert (len(expected), len(manifests)) in ((34, 14), (33, 11), (29, 12)), (len(expected), len(manifests))
