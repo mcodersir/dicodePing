@@ -524,7 +524,7 @@ public static class EntryHopService
         var psiphon = Path.Combine(directory, "pt", Utils.GetExeName("psiphon-tunnel-core"));
         var args = BuildAetherArgs(item, transport, sniOverride, psiphon, identityConfig, handshakeViaOverride);
         _process = new ProcessService(binary, args, workDir, true, false, environment,
-            (_, line) => { Logging.SaveLog("Entry hop: " + line); return Task.CompletedTask; });
+            (_, line) => { Logging.SaveLog("Entry hop: " + line); return Task.CompletedTask; }, outputLogCategory: "Entry hop");
         _process.Exited += exitCode => { if (!_stopping && _activeKey.IsNotEmpty()) { _activeKey = ""; if (Failed is { } failed) _ = failed(); } };
         await _process.StartAsync();
     }
@@ -612,7 +612,7 @@ public static class EntryHopService
 
         var args = BuildUsqueRunArgs(item, transport, configPath, sniOverride);
         _process = new ProcessService(binary, args, workDir, true, false, environment,
-            (_, line) => { Logging.SaveLog("Entry hop (usque): " + line); return Task.CompletedTask; });
+            (_, line) => { Logging.SaveLog("Entry hop (usque): " + line); return Task.CompletedTask; }, outputLogCategory: "Entry hop (usque)");
         _process.Exited += exitCode => { if (!_stopping && _activeKey.IsNotEmpty()) { _activeKey = ""; if (Failed is { } failed) _ = failed(); } };
         await _process.StartAsync();
     }

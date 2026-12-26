@@ -97,6 +97,37 @@ public class Logging
         AppEvents.SendMsgViewRequested.Publish(line);
     }
 
+    // Native core stdout/stderr is published exactly once. Preserve native severity, but
+    // a failed process-name lookup is recoverable: Xray continues matching other rules.
+    // Never persist raw endpoint/process/credential details to disk.
+    internal static void SaveCoreLog(string category, string content)
+    {
+        if (IsQuietPreparation || !LogManager.IsLoggingEnabled()) return;
+        var level = CoreLogLevel(content);
+        var safeContent = ServiceLib.Services.DiagnosticArchive.Redact(content);
+        _logger1.Log(level, "Core diagnostic. Redacted details are available in the active session.");
+        var line = $"{DateTime.Now:yyyy-MM-dd HH:mm:ss}-{level.Name.ToUpperInvariant()} {category}: {safeContent}";
+        RecordSessionLine(line);
+        AppEvents.SendMsgViewRequested.Publish(line);
+    }
+
+    internal static LogLevel CoreLogLevel(string line)
+    {
+        // Xray places [Severity] directly after its native timestamp. Do not infer the
+        // severity from arbitrary URLs, remote error text or a user's own profile name.
+        var header = System.Text.RegularExpressions.Regex.Match(line,
+            @"^\d{4}/\d{2}/\d{2} \d{2}:\d{2}:\d{2}(?:\.\d+)? \[(Debug|Info|Warning|Error)\] ");
+        if (!header.Success) return LogLevel.Info;
+        return header.Groups[1].Value switch
+        {
+            "Debug" => LogLevel.Debug,
+            "Warning" => LogLevel.Warn,
+            "Error" when line.AsSpan(header.Length).SequenceEqual("app/router: Unables to find local process name: common/net: not found") => LogLevel.Warn,
+            "Error" => LogLevel.Error,
+            _ => LogLevel.Info,
+        };
+    }
+
     public static void SaveLog(string strTitle, Exception ex)
     {
         if (IsQuietPreparation || !LogManager.IsLoggingEnabled())

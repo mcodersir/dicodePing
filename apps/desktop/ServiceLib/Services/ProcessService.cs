@@ -47,7 +47,7 @@ public class ProcessService : IDisposable
         bool displayLog,
         bool redirectInput,
         Dictionary<string, string>? environmentVars,
-        Func<bool, string, Task>? updateFunc, bool privateProtocol = false, bool privateDiagnosticOutput = false)
+        Func<bool, string, Task>? updateFunc, bool privateProtocol = false, bool privateDiagnosticOutput = false, string outputLogCategory = "Core")
     {
         _updateFunc = updateFunc;
         _privateProtocol = privateProtocol;
@@ -88,7 +88,7 @@ public class ProcessService : IDisposable
 
         if (displayLog && !privateProtocol)
         {
-            RegisterEventHandlers(privateDiagnosticOutput);
+            RegisterEventHandlers(privateDiagnosticOutput, outputLogCategory);
         }
     }
 
@@ -279,7 +279,7 @@ public class ProcessService : IDisposable
         }
     }
 
-    private void RegisterEventHandlers(bool privateDiagnosticOutput)
+    private void RegisterEventHandlers(bool privateDiagnosticOutput, string outputLogCategory)
     {
         void dataHandler(object sender, DataReceivedEventArgs e)
         {
@@ -296,10 +296,8 @@ public class ProcessService : IDisposable
                         _recentOutput.Dequeue();
                     }
                 }
-                // Persist every core line: the gui log is what "لطفاً گزارش را ببینید"
-                // points at, so it must contain the core's own diagnostics too.
-                Logging.SaveLog("Core: " + e.Data);
-                _ = _updateFunc?.Invoke(false, e.Data + Environment.NewLine);
+                // Logging publishes a single redacted event to the live report. The lifecycle callback is reserved for lifecycle notices.
+                Logging.SaveCoreLog(outputLogCategory, e.Data);
             }
         }
 
