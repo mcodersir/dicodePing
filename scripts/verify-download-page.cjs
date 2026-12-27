@@ -1,6 +1,5 @@
-const fs=require('fs');const path=require('path');const http=require('http');const {chromium}=require('playwright');
-(async()=>{const root=path.resolve('web');const server=http.createServer((req,res)=>{const file=path.join(root,(req.url==='/'?'index.html':req.url).split('?')[0]);try{const data=fs.readFileSync(file);res.setHeader('Content-Type',file.endsWith('.css')?'text/css':file.endsWith('.js')?'application/javascript':file.endsWith('.svg')?'image/svg+xml':file.endsWith('.html')?'text/html':'application/octet-stream');res.end(data)}catch{res.writeHead(404);res.end()}});await new Promise(r=>server.listen(0,'127.0.0.1',r));const base='http://127.0.0.1:'+server.address().port;const browser=await chromium.launch({executablePath:process.env.CHROMIUM_EXECUTABLE,headless:true,args:['--no-sandbox']});try{for(const width of [1440,390,320]){const page=await browser.newPage({viewport:{width,height:950}});let errors=[];page.on('pageerror',e=>errors.push(String(e)));await page.route('https://api.github.com/**',r=>r.abort());await page.goto(base);const support=page.locator('header a[href="https://daramet.com/dicode"]');const telegram=page.locator('header a[href="https://t.me/dicodeping"] svg');const packageNote=page.locator('[data-i18n="androidPackageNote"]');if(await support.innerText()!=='حمایت'||!(await telegram.isVisible())||!(await packageNote.innerText()).includes('نسخهٔ پشتیبان'))throw Error('Missing header links or Persian Android package guidance');const downloadLinks=await page.locator('.asset').evaluateAll(nodes=>nodes.map(n=>({href:n.href,asset:n.dataset.asset})));if(downloadLinks.length!==36||new Set(downloadLinks.map(x=>x.asset)).size!==36||downloadLinks.some(x=>!x.href.includes('/v5.1.96/DicodePing-5.1.96-')))throw Error('Release download assets are incomplete or stale');
-const assert=require('node:assert/strict');
+const assert=require('node:assert/strict');const fs=require('fs');const path=require('path');const http=require('http');const {chromium}=require('playwright');
+(async()=>{const root=path.resolve('web');const server=http.createServer((req,res)=>{const file=path.join(root,(req.url==='/'?'index.html':req.url).split('?')[0]);try{const data=fs.readFileSync(file);res.setHeader('Content-Type',file.endsWith('.css')?'text/css':file.endsWith('.js')?'application/javascript':file.endsWith('.svg')?'image/svg+xml':file.endsWith('.html')?'text/html':'application/octet-stream');res.end(data)}catch{res.writeHead(404);res.end()}});await new Promise(r=>server.listen(0,'127.0.0.1',r));const base='http://127.0.0.1:'+server.address().port;const browser=await chromium.launch({executablePath:process.env.CHROMIUM_EXECUTABLE,headless:true,args:['--no-sandbox']});try{for(const width of [1440,820,390,320]){const page=await browser.newPage({viewport:{width,height:950}});let errors=[];page.on('pageerror',e=>errors.push(String(e)));await page.route('https://api.github.com/**',r=>r.abort());await page.goto(base);const support=page.locator('header a[href="https://daramet.com/dicode"]');const telegram=page.locator('header a[href="https://t.me/dicodeping"] svg');const packageNote=page.locator('[data-i18n="androidPackageNote"]');if(await support.innerText()!=='حمایت'||!(await telegram.isVisible())||!(await packageNote.innerText()).includes('نسخهٔ پشتیبان'))throw Error('Missing header links or Persian Android package guidance');const downloadLinks=await page.locator('.asset').evaluateAll(nodes=>nodes.map(n=>({href:n.href,asset:n.dataset.asset})));if(downloadLinks.length!==36||new Set(downloadLinks.map(x=>x.asset)).size!==36||downloadLinks.some(x=>!x.href.includes('/v5.1.96/DicodePing-5.1.96-')))throw Error('Release download assets are incomplete or stale');
 const tabs=page.locator('[role=tablist] [role=tab]');
 assert.deepEqual(await tabs.evaluateAll(els=>els.map(el=>el.id)),['desktop-tab','android-tab','cli-tab']);
 const expectedOptimized=['windows-x64-installer.exe','windows-x86-installer.exe','linux-x64.deb','macos-arm64.dmg','macos-x64.dmg'];
@@ -12,6 +11,17 @@ for(const language of ['fa','en']){
  await page.locator('#desktop-tab').click();
  assert.deepEqual((await page.locator('#desktop-panel .primary[data-asset]').evaluateAll(els=>els.map(el=>el.dataset.asset))).sort(),expectedOptimized.sort());
  assert.equal(await page.locator('[role=tabpanel]:visible').count(),1);
+ assert.deepEqual(await page.locator('#desktop-panel .download-family h3').allTextContents(),['Windows','macOS','Linux']);
+ assert.equal(await page.locator('#desktop-panel .download-edition').count(),5);
+ for(const options of await page.locator('#desktop-panel .download-options').all()){
+  assert.equal(await options.evaluate(el=>el.open),false);
+  await options.locator('summary').click();
+  assert.ok(await options.locator('[data-asset]:visible').count()>=2);
+  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false,'Expanded downloads overflow at '+width);
+  await options.locator('summary').click();
+ }
+ assert.equal(await page.locator('header .fox-guide-link').getAttribute('href'),language==='fa'?'fox.html':'fox.html#english');
+
  assert.equal(await page.locator('#windows-legacy a[data-asset]').count(),2);
  for(const arch of ['x86','x64']) assert.equal(await page.locator('#windows-legacy a[data-asset="windows-legacy-'+arch+'-portable.zip"]').isVisible(),true);
  assert.match(await page.locator('#windows-legacy').innerText(),/Windows 7 SP1.*\.NET Framework 4\.8/s);
@@ -52,6 +62,14 @@ for(const language of ['fa','en']){
  assert.equal(await page.locator('#routers [data-asset]').count(),2);
 }
 await page.locator('#theme').click();let overflow=await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth);if(overflow)throw Error('Horizontal overflow at '+width);await page.screenshot({path:'web-qa-'+width+'.png',fullPage:true});if(await page.locator('html').getAttribute('lang')!=='en')throw Error('Language failed');if(await support.innerText()!=='Support'||!(await packageNote.innerText()).includes('back up'))throw Error('English download guidance missing');if(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth))throw Error('English overflow at '+width);if(errors.length)throw Error(errors.join('\n'));console.log('PASS web viewport '+width+', tabs, theme, English and no runtime error');await page.close()}
+const staticPage=await browser.newPage({javaScriptEnabled:false,viewport:{width:320,height:900}});
+await staticPage.goto(base);
+assert.equal(await staticPage.locator('.download-panel:visible').count(),3,'No-JS downloads remain visible');
+assert.equal(await staticPage.locator('[data-asset]').count(),36);
+assert.equal(await staticPage.locator('header .fox-guide-link').getAttribute('href'),'fox.html');
+assert.equal(await staticPage.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false,'No-JS overflow');
+await staticPage.close();
+console.log('PASS static download fallback');
 for(const fixture of [{tag:'v4.9.99',complete:true,expected:'5.1.96'},{tag:'v4.9.985',complete:true,expected:'5.1.96'},{tag:'v4.9.983',complete:true,expected:'5.1.96'},{tag:'v4.8.0',complete:true,expected:'5.1.96'},{tag:'v4.10.0',complete:false,expected:'5.1.96'},{tag:'v4.10.0',complete:true,expected:'5.1.96'},{tag:'v5.0.3',complete:true,expected:'5.1.96'},{tag:'v5.0.8',complete:true,expected:'5.1.96'},{tag:'v5.1.1',complete:true,expected:'5.1.96'},{tag:'v5.1.2',complete:true,expected:'5.1.96'},{tag:'v5.1.4',complete:true,expected:'5.1.96'},{tag:'v5.1.5',complete:true,expected:'5.1.96'},{tag:'v5.1.9',complete:true,expected:'5.1.96'},{tag:'v5.1.91',complete:true,expected:'5.1.96'},{tag:'v5.1.92',complete:true,expected:'5.1.96'},{tag:'v5.1.93',complete:true,expected:'5.1.96'},{tag:'v5.1.94',complete:true,expected:'5.1.96'},{tag:'v5.1.95',complete:true,expected:'5.1.96'},{tag:'v5.1.96',complete:true,expected:'5.1.96'},{tag:'v5.1.96-rc.1',complete:true,prerelease:true,expected:'5.1.96'}]){
  const page=await browser.newPage();
  let metadataRequests=0;

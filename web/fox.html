@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#edf0f3">
+  <meta name="description" content="راهنمای متنی روش روباه دیکدپینگ: ورود به حساب موزیلا، انتخاب موقعیت، اتصال و رفع مشکلات متداول.">
+  <title>راهنمای روش روباه | DicodePing</title>
+  <link rel="icon" href="logo.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css?v=5.1.96">
+  <link rel="stylesheet" href="fox.css?v=5.1.96">
+  <script src="appearance.js?v=5.1.96" defer></script>
+</head>
+<body>
+  <header class="shell nav fox-guide-header">
+    <a class="brand" href="./"><img src="logo.svg" width="34" height="34" alt=""><span>DicodePing</span></a>
+    <nav aria-label="ناوبری راهنما">
+      <a href="./#download">دانلود</a>
+      <a href="#english" lang="en" dir="ltr">English</a>
+    </nav>
+    <div class="nav-tools"><button id="theme" type="button" aria-label="تغییر پوسته / Toggle theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 15.5A8.5 8.5 0 0 1 8.5 4a8.5 8.5 0 1 0 11.5 11.5Z"/></svg></button></div>
+  </header>
+  <main class="shell fox-guide" id="guide">
+    <article class="fox-guide-article" lang="fa" dir="rtl" aria-labelledby="fa-title">
+      <div class="fox-guide-intro">
+        <span class="fox-guide-mark" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 3 8 7 12 5 16 7 20 3 22 13 17 19 12 22 7 19 2 13ZM8 12l2 2m6-2-2 2m-4 4h4"/></svg></span>
+        <div>
+          <span class="eyebrow">راهنمای متنی · نسخهٔ 5.1.96</span>
+          <h1 id="fa-title">چطور با روش روباه متصل شم؟</h1>
+          <p>از ورود به حساب موزیلا تا انتخاب مسیر و اتصال در دیکدپینگ، قدم‌به‌قدم.</p>
+        </div>
+      </div>
+      <p class="fox-guide-note"><strong>قبل از شروع:</strong> روباه یک روش اتصال غیررسمی به سرویس VPN داخلی Firefox با حساب خود شماست و با اشتراک پولی Mozilla VPN یکسان نیست. دسترسی، موقعیت‌ها و سهمیه را موزیلا بر اساس شرایط حساب و منطقه تعیین می‌کند؛ برای حساب واجد شرایط معمولاً ۵۰ گیگابایت در ماه در نظر گرفته می‌شود. هیچ حساب، مسیر یا حجم مشخصی تضمین نمی‌شود.</p>
+      <nav class="fox-guide-links" aria-label="بخش‌های راهنمای فارسی">
+        <a href="#account">ساخت حساب</a><a href="#desktop">دسکتاپ</a><a href="#android">اندروید</a><a href="#legacy">ویندوز قدیمی</a><a href="#help">رفع مشکل</a>
+      </nav>
+      <section id="account" class="fox-guide-section">
+        <h2><span class="fox-guide-number" aria-hidden="true">۱</span> آماده‌سازی حساب موزیلا</h2>
+        <ol>
+          <li>نسخهٔ مناسب سیستم‌عامل خود را از <a href="./#download">صفحهٔ دانلود دیکدپینگ</a> دریافت و نصب کنید.</li>
+          <li>اگر حساب موزیلا ندارید، از <a href="https://accounts.firefox.com/" rel="noopener noreferrer">صفحهٔ رسمی حساب موزیلا</a> یا دکمهٔ ورود داخل برنامه استفاده کنید.</li>
+          <li>ایمیل معتبر و رمز عبور قوی و اختصاصی وارد کنید. مراحل ایجاد حساب و تأیید ایمیل را طبق صفحهٔ رسمی موزیلا انجام دهید.</li>
+          <li>اگر کد تأیید ارسال شد، صندوق ورودی و هرزنامه را بررسی کنید و کد را فقط در فرایند رسمی ورود وارد کنید.</li>
+        </ol>
+        <aside class="fox-guide-note">
+          <h3>ایمیل موقت TEMP.TF</h3>
+          <p>سرویس <a href="https://temp.tf/" rel="noopener noreferrer">TEMP.TF</a> امکان دریافت ایمیل با آدرس موقت فراهم می‌کند، اما سرویس شخص ثالث است و پذیرش آدرس‌های آن توسط موزیلا تأیید یا تضمین نشده است. تنها در صورت مجاز بودن استفاده کنید؛ برای حساب شخصی یا بلندمدت از ایمیلی که همیشه به آن دسترسی دارید استفاده کنید. از دست رفتن دسترسی به صندوق ایمیل موقت ممکن است باعث شود نتوانید حساب را بازیابی کنید. اگر موزیلا آدرسی را نپذیرفت، محدودیت آن را دور نزنید.</p>
+        </aside>
+      </section>
+      <section id="desktop" class="fox-guide-section">
+        <h2><span class="fox-guide-number" aria-hidden="true">۲</span> اتصال در ویندوز، مک و لینوکس</h2>
+        <ol>
+          <li>برنامه را باز کنید و در نوار ابزار صفحهٔ اصلی روی آیکون روباه بزنید.</li>
+          <li>در بخش حساب‌ها، «ورود امن با مرورگر موزیلا» را انتخاب کنید. صفحهٔ ورود رسمی باز می‌شود؛ ایمیل، رمز و هر مرحلهٔ تأیید درخواست‌شده را همان‌جا تکمیل کنید.</li>
+          <li>پس از برگشت به برنامه، منتظر آماده‌شدن حساب و اشتراک روباه باشید. در صورت نیاز از «بررسی حساب و همگام‌سازی اشتراک» استفاده کنید.</li>
+          <li>به بخش اتصال برگردید، حساب موردنظر را انتخاب کنید و برای شروع، موقعیت پیشنهادی (REC) یا کشوری از فهرست موجود را انتخاب کنید.</li>
+          <li>«اتصال به روباه» را بزنید؛ زمانی که وضعیت به «متصل» تغییر کرد، اتصال را با بازکردن یک وب‌سایت معمولی بررسی کنید. برای قطع اتصال همان دکمه را بزنید. وضعیت فعال را می‌توانید از صفحهٔ روباه یا فهرست پروفایل‌ها ببینید.</li>
+        </ol>
+        <a class="button secondary fox-guide-action" href="https://youtu.be/QIVCCkWo5SM" rel="noopener noreferrer" referrerpolicy="no-referrer">آموزش ویدیویی ویندوز <span aria-hidden="true">↗</span></a>
+      </section>
+      <section id="android" class="fox-guide-section">
+        <h2><span class="fox-guide-number" aria-hidden="true">۳</span> اتصال در اندروید</h2>
+        <ol>
+          <li>برنامه را باز کنید و روی آیکون روباه بالای صفحه بزنید؛ به تب حساب‌ها بروید.</li>
+          <li>«ورود امن با مرورگر موزیلا» را انتخاب و مراحل ورود و تأیید حساب را کامل کنید.</li>
+          <li>به تب «اتصال و موقعیت» برگردید، حساب و موقعیت پیشنهادی (REC) یا کشور موردنظر از فهرست موجود را انتخاب کنید.</li>
+          <li>«اتصال به روباه» را بزنید. در اولین اتصال، اگر اندروید مجوز VPN را نمایش داد، بعد از بررسی درخواست دیکدپینگ در صورت تمایل آن را تأیید کنید.</li>
+          <li>پس از نمایش وضعیت متصل، از برنامه خارج شوید و اتصال را بررسی کنید؛ برای قطع اتصال به صفحهٔ روباه برگردید و دکمهٔ اتصال را دوباره بزنید.</li>
+        </ol>
+        <a class="button secondary fox-guide-action" href="https://youtu.be/vSVqWzmEFGI" rel="noopener noreferrer" referrerpolicy="no-referrer">آموزش ویدیویی اندروید <span aria-hidden="true">↗</span></a>
+      </section>
+      <section id="legacy" class="fox-guide-section">
+        <h2><span class="fox-guide-number" aria-hidden="true">۴</span> ویندوز ۷ و ۸.۱ (Legacy)</h2>
+        <p>نسخهٔ Legacy مستقل است و به ‎.NET Framework 4.8 نیاز دارد. صفحهٔ Fox را باز کنید، ایمیل و رمز حساب موزیلای خود را وارد و Sign in را بزنید. در صورت درخواست، کد تأیید را وارد و Verify را انتخاب کنید. برای دریافت موقعیت‌های موجود Load locations و برای اتصال Connect Fox را بزنید. در صورت نیاز می‌توانید پراکسی سیستم ویندوز را در همان صفحه فعال کنید. این نسخه ورود با مرورگر داخلی، TUN و WARP ندارد. راهنمای روتر نیز در <a href="routeros.html">آموزش RouterOS</a> موجود است.</p>
+      </section>
+      <section id="help" class="fox-guide-section">
+        <h2><span class="fox-guide-number" aria-hidden="true">۵</span> اگر متصل نشدم، چه کار کنم؟</h2>
+        <div class="fox-guide-faq">
+          <details><summary>کد تأیید به ایمیل نرسید</summary><p>صندوق ورودی، هرزنامه و درست‌بودن ایمیل را بررسی کنید. در صورت امکان، درخواست ارسال مجدد را فقط از صفحهٔ رسمی موزیلا انجام دهید. از ساخت حساب‌های متعدد برای دورزدن محدودیت خودداری کنید.</p></details>
+          <details><summary>حساب آماده نمی‌شود یا دوباره درخواست ورود می‌شود</summary><p>اتصال اینترنت، تاریخ و ساعت دستگاه و کامل‌بودن بستهٔ نصب را بررسی کنید. بخش حساب‌ها را باز کنید و در صورت رد یا انقضای نشست، «ورود دوباره به حساب» را انتخاب کنید. خطای دسترسی به سرویس ممکن است ناشی از شرایط منطقه یا حساب باشد.</p></details>
+          <details><summary>اتصال برقرار شد اما وب‌سایت باز نمی‌شود</summary><p>روباه از TCP و DNS رمزگذاری‌شده پشتیبانی می‌کند، نه UDP دلخواه. برای بررسی اتصال، یک وب‌سایت عادی را امتحان کنید. مصرف سهمیه، وضعیت اتصال و تداخل برنامه‌های پراکسی دیگر را بررسی کنید. اگر سرویس در دسترس نیست یا هیچ مسیر مجازی موفق نشد، از اتصال قطع شوید؛ اتصال مستقیم جایگزین تضمین‌شده وجود ندارد.</p></details>
+          <details><summary>سهمیه تمام شده یا میزان آن نمایش داده نمی‌شود</summary><p>در بخش حساب، وضعیت را همگام‌سازی کنید. اگر سهمیه تمام شده است، تا زمان بازنشانی اعلام‌شده توسط موزیلا صبر کنید. نداشتن عدد سهمیه به معنی نامحدود بودن نیست؛ تنها اطلاعات اعلام‌شده از سوی ارائه‌دهنده معتبر است.</p></details>
+        </div>
+        <p class="fox-guide-note">رمز عبور، کد تأیید، توکن یا لینک خصوصی اشتراک را برای دیگران ارسال نکنید. اگر مشکل باقی ماند، نسخهٔ برنامه، سیستم‌عامل و متن خطا بدون اطلاعات حساس را در <a href="https://github.com/mcodersir/dicodePing/issues" rel="noopener noreferrer">GitHub Issues</a> گزارش کنید.</p>
+      </section>
+      <div class="fox-guide-actions"><a class="button primary" href="./#download">دانلود دیکدپینگ</a><a class="button secondary" href="https://support.mozilla.org/en-US/kb/built-in-vpn" rel="noopener noreferrer">راهنمای رسمی Firefox</a></div>
+    </article>
+    <article class="fox-guide-article" id="english" lang="en" dir="ltr" aria-labelledby="en-title">
+      <div class="fox-guide-intro">
+        <span class="fox-guide-mark" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 3 8 7 12 5 16 7 20 3 22 13 17 19 12 22 7 19 2 13ZM8 12l2 2m6-2-2 2m-4 4h4"/></svg></span>
+        <div><span class="eyebrow">Text guide · 5.1.96</span><h2 id="en-title" class="fox-guide-title">Getting started with Fox</h2><p>Sign in securely, choose a location and connect in DicodePing.</p></div>
+      </div>
+      <p class="fox-guide-note">Fox is an unofficial connection method for Firefox's built-in VPN using your own Mozilla account. It is not the paid Mozilla VPN service. Eligibility, regions and any allowance are controlled by Mozilla; eligible accounts generally have up to 50 GB/month. Access is not guaranteed.</p>
+      <nav class="fox-guide-links" aria-label="English guide sections"><a href="#en-account">Account</a><a href="#en-desktop">Desktop</a><a href="#en-android">Android</a><a href="#en-legacy">Legacy</a><a href="#en-help">Troubleshooting</a><a href="#guide" lang="fa" dir="rtl">فارسی</a></nav>
+      <section id="en-account" class="fox-guide-section"><h3>Create or verify your Mozilla account</h3><ol><li>Download and install the correct package from <a href="./#download">DicodePing downloads</a>.</li><li>Create or sign in to your account at <a href="https://accounts.firefox.com/" rel="noopener noreferrer">Mozilla's official account page</a> or use the app sign-in button.</li><li>Use an email address you control, a strong unique password and complete Mozilla's requested verification.</li></ol><aside class="fox-guide-note"><h4>Temporary email (TEMP.TF)</h4><p><a href="https://temp.tf/" rel="noopener noreferrer">TEMP.TF</a> provides third-party disposable inboxes, but Mozilla's acceptance has not been verified and is not guaranteed. Use only if permitted; a permanent email address you control is recommended for personal or long-lived accounts. Losing inbox access may prevent recovery. Do not circumvent any rejection or provider limit.</p></aside></section>
+      <section id="en-desktop" class="fox-guide-section"><h3>Windows, macOS and Linux</h3><ol><li>Open DicodePing and select the Fox icon in the main toolbar.</li><li>Open the accounts tab and select “Sign in on Mozilla's page.” Complete account sign-in and any required verification on the official page.</li><li>Return to the app and wait for the account and Fox subscription to be ready. If needed, use “Check account and sync subscription.”</li><li>Open Connection &amp; location, select the account and start with Recommended (REC) or a listed country.</li><li>Select “Connect to Fox.” When the app reports Connected, check a normal website. Select the connection button again to disconnect.</li></ol><a class="button secondary fox-guide-action" href="https://youtu.be/QIVCCkWo5SM" rel="noopener noreferrer" referrerpolicy="no-referrer">Windows video guide ↗</a></section>
+      <section id="en-android" class="fox-guide-section"><h3>Android</h3><ol><li>Open the Fox icon in the toolbar and go to the accounts tab.</li><li>Choose “Sign in on Mozilla's page” and complete verification.</li><li>Return to Connection &amp; location, select Recommended (REC) or a listed country and press “Connect to Fox.”</li><li>Android may request VPN permission on the first connection. Review and approve DicodePing's request if you wish. When connected, verify a normal website. Press the connection button again to disconnect.</li></ol><a class="button secondary fox-guide-action" href="https://youtu.be/vSVqWzmEFGI" rel="noopener noreferrer" referrerpolicy="no-referrer">Android video guide ↗</a></section>
+      <section id="en-legacy" class="fox-guide-section"><h3>Windows Legacy (7 and 8.1)</h3><p>The separate Legacy client requires .NET Framework 4.8. Open Fox, enter your Mozilla email and password, press Sign in, and supply the verification code if requested using Verify. Select Load locations then Connect Fox. Optionally select the Windows system proxy in the same page. Legacy does not include embedded browser sign-in, TUN or WARP. For routers see the <a href="routeros.html">RouterOS guide</a>.</p></section>
+      <section id="en-help" class="fox-guide-section"><h3>Troubleshooting</h3><div class="fox-guide-faq"><details><summary>No verification email</summary><p>Check that your address is correct and review spam or junk. Request another code from Mozilla's official page if offered. Do not create multiple accounts to evade limits.</p></details><details><summary>Sign-in or connection fails</summary><p>Check internet access, device time and that the full package is installed. Refresh the account or sign in again if the session expired. Access may depend on the account and region.</p></details><details><summary>Connected but traffic fails</summary><p>Fox supports TCP and encrypted DNS, not arbitrary UDP. Check a normal website, quota and other proxy apps. An unavailable route is not guaranteed to fall back to a direct connection.</p></details><details><summary>Allowance missing or exhausted</summary><p>Refresh account status and wait until the provider's announced reset if the allowance is exhausted. An absent allowance number does not establish unlimited traffic.</p></details></div><p class="fox-guide-note">Never share credentials, verification codes, tokens or private subscription links. Report issues with the app version, OS and redacted error via <a href="https://github.com/mcodersir/dicodePing/issues" rel="noopener noreferrer">GitHub Issues</a>.</p></section>
+      <div class="fox-guide-actions"><a class="button primary" href="./#download">Download DicodePing</a><a class="button secondary" href="https://support.mozilla.org/en-US/kb/built-in-vpn" rel="noopener noreferrer">Firefox official VPN guide</a><a class="button secondary" href="https://support.mozilla.org/en-US/kb/im-having-problems-my-firefox-account" rel="noopener noreferrer">Mozilla account help</a></div>
+    </article>
+  </main>
+  <footer class="shell fox-guide-footer"><span>DicodePing · 5.1.96</span><a href="./">بازگشت به سایت</a><a href="#guide">↑ بالای صفحه</a></footer>
+</body>
+</html>

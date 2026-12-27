@@ -1,0 +1,35 @@
+.fox-guide { max-inline-size: 55rem; margin-block: clamp(16px, 4vw, 40px); display: grid; gap: clamp(18px, 4vw, 36px); }
+.fox-guide-header nav { gap: clamp(8px, 2vw, 18px); }
+.fox-guide-article { min-inline-size: 0; padding: clamp(16px, 4vw, 40px); border: 1px solid var(--rim); border-radius: clamp(18px, 3vw, 28px); background: var(--glass-solid); box-shadow: var(--shadow); }
+.fox-guide-article p, .fox-guide-article li { overflow-wrap: anywhere; line-height: 1.95; }
+.fox-guide-intro { display: flex; align-items: flex-start; gap: clamp(10px, 2.3vw, 20px); }
+.fox-guide-intro > div { min-inline-size: 0; }
+.fox-guide-mark { flex: 0 0 auto; display: grid; place-items: center; inline-size: clamp(44px, 8vw, 66px); aspect-ratio: 1; background: var(--glass-inner); border: 1px solid var(--rim); color: var(--accent); border-radius: 17px; }
+.fox-guide-mark svg { inline-size: 58%; block-size: 58%; }
+.fox-guide-intro :is(h1,.fox-guide-title) { font-size: clamp(26px, 5vw, 42px); line-height: 1.45; letter-spacing: 0; margin-block: 4px 8px; }
+.fox-guide-intro p { color: var(--muted); }
+.fox-guide-section { border-block-start: 1px solid var(--rim); padding-block-start: clamp(15px, 3vw, 25px); margin-block-start: clamp(15px, 3vw, 25px); scroll-margin-block-start: 1rem; }
+.fox-guide-section :is(h2,h3) { font-size: clamp(1.12rem, 3vw, 1.35rem); line-height: 1.65; display: flex; align-items: center; gap: 8px; margin-block-end: 10px; }
+.fox-guide-number { flex: none; inline-size: 30px; block-size: 30px; display: grid; place-items: center; background: var(--glass-inner); border-radius: 9px; color: var(--accent); border: 1px solid var(--rim); font-size: .9rem; }
+.fox-guide-article ol { padding-inline-start: 1.5rem; margin-block: 10px 14px; }
+.fox-guide-article li + li { margin-block-start: .45rem; }
+.fox-guide-note { border-radius: 14px; border: 1px solid var(--rim); background: var(--code); padding: clamp(12px, 3vw, 18px); margin-block: 16px; }
+.fox-guide-note :is(h3,h4) { font-size: 1rem; margin: 0 0 6px; }
+.fox-guide-article :is(p,ol,li) a { color: var(--accent); text-decoration: underline; text-underline-offset: .2em; }
+.fox-guide-links, .fox-guide-actions { display: flex; flex-wrap: wrap; align-items: stretch; gap: 7px; margin-block: 16px 0; }
+.fox-guide-links a { min-block-size: 44px; display: inline-flex; align-items: center; border: 1px solid var(--rim); border-radius: 10px; padding: 6px 12px; color: var(--accent); background: var(--glass-inner); font-weight: 700; }
+.fox-guide-links a:hover { background: var(--glass-hover); }
+.fox-guide-action { display: inline-flex; margin-block-start: 6px; }
+.fox-guide-actions .button { flex: 0 1 auto; }
+.fox-guide-faq { display: grid; gap: 8px; }
+.fox-guide-faq details { border: 1px solid var(--rim); border-radius: 12px; padding: 0 14px; background: var(--glass-inner); min-inline-size: 0; }
+.fox-guide-faq summary { cursor: pointer; min-block-size: 44px; font-weight: 700; padding-block: 10px; overflow-wrap: anywhere; }
+.fox-guide-faq details[open] p { padding-block: 0 12px; color: var(--muted); }
+.fox-guide-footer { margin-block: 16px 28px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; color: var(--muted); font-size: .85rem; }
+.fox-guide-footer a { min-block-size: 44px; display: inline-flex; align-items: center; color: var(--accent); }
+@media (max-width: 430px) {
+  .fox-guide-intro { display: grid; gap: 8px; }
+  .fox-guide-actions .button { flex: 1 1 100%; }
+  .fox-guide-links a { padding-inline: 9px; font-size: .875rem; }
+}
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }

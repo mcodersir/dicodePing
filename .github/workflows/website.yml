@@ -8,6 +8,10 @@ on:
       source_sha:
         required: true
         type: string
+      website_sha:
+        required: false
+        type: string
+        default: ''
   workflow_dispatch:
     inputs:
       release_tag:
@@ -17,6 +21,11 @@ on:
       source_sha:
         required: true
         type: string
+      website_sha:
+        description: Optional main commit containing only website changes after the stable release
+        required: false
+        type: string
+        default: ''
 permissions: {}
 concurrency:
   group: pages
@@ -32,7 +41,14 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           RELEASE_TAG: ${{ inputs.release_tag }}
           SOURCE_SHA: ${{ inputs.source_sha }}
+          WEBSITE_SHA: ${{ inputs.website_sha }}
         run: |
+          if [[ -n "$WEBSITE_SHA" ]]; then
+            [[ "$WEBSITE_SHA" =~ ^[0-9a-f]{40}$ ]]
+            test "$GITHUB_EVENT_NAME" = workflow_dispatch
+            test "$GITHUB_REF" = refs/heads/main
+            test "$WEBSITE_SHA" = "$GITHUB_SHA"
+          fi
           [[ "$RELEASE_TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
           [[ "$SOURCE_SHA" =~ ^[0-9a-f]{40}$ ]]
           gh api "repos/$GITHUB_REPOSITORY/releases/tags/$RELEASE_TAG" > "$RUNNER_TEMP/published-release.json"
@@ -40,8 +56,36 @@ jobs:
           test "$tag_sha" = "$SOURCE_SHA"
       - uses: actions/checkout@v7
         with:
-          ref: ${{ inputs.source_sha }}
+          ref: ${{ inputs.website_sha || inputs.source_sha }}
+          fetch-depth: 0
           persist-credentials: false
+      - name: Protect release code and the complete published package inventory
+        if: inputs.website_sha != ''
+        env:
+          SOURCE_SHA: ${{ inputs.source_sha }}
+          WEBSITE_SHA: ${{ inputs.website_sha }}
+        run: |
+          git merge-base --is-ancestor "$SOURCE_SHA" "$WEBSITE_SHA"
+          python3 - <<'PY'
+          import os, subprocess, sys
+          from pathlib import Path
+          sys.path.insert(0, "scripts")
+          from importlib import import_module
+          parser_cls = import_module("verify-website-release").AssetLinkParser
+          source, website = os.environ["SOURCE_SHA"], os.environ["WEBSITE_SHA"]
+          paths = subprocess.check_output(["git", "diff", "--name-only", "-z", source, website]).decode().split("\0")
+          allowed = {".github/workflows/website.yml", "scripts/verify-download-page.cjs"}
+          blocked = [p for p in paths if p and not (p.startswith("web/") or p in allowed)]
+          if blocked:
+              raise SystemExit("Website-only change includes non-website files: " + ", ".join(blocked))
+          before = parser_cls()
+          before.feed(subprocess.check_output(["git", "show", f"{source}:web/index.html"]).decode())
+          after = parser_cls()
+          after.feed(Path("web/index.html").read_text(encoding="utf-8"))
+          if before.links != after.links:
+              raise SystemExit("Website-only change must preserve every published package identity and download URL")
+          print(f"PASS website-only diff and {len(after.links)} exact original download links")
+          PY
       - name: Verify the exact stable download assets match the website
         env:
           RELEASE_TAG: ${{ inputs.release_tag }}
@@ -59,7 +103,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          ref: ${{ inputs.source_sha }}
+          ref: ${{ inputs.website_sha || inputs.source_sha }}
           persist-credentials: false
       - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0 (Node 24)
       - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1 (Node 24 artifact uploader)

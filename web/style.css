@@ -269,3 +269,124 @@ footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8p
 @media (max-width: 580px) {
   .nav nav { justify-content: flex-start; flex-wrap: wrap; column-gap: 14px; }
 }
+
+/* Download directory: one platform family, one action per architecture, with
+   secondary packages tucked into native disclosures. Keep all links in HTML. */
+#download, #routers {
+  padding: clamp(16px, 3vw, 32px);
+  border-radius: 24px;
+}
+#download #platform-tabs {
+  max-inline-size: 32rem;
+  margin-block: 18px 22px;
+  border-radius: 15px;
+  box-shadow: none;
+}
+#download .tabs button { border-radius: 10px; min-block-size: 42px; }
+#download .tabs button[aria-selected="true"] { box-shadow: none; }
+.desktop-download-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: start;
+  gap: 12px;
+}
+#download .download-card, #routers .download-card {
+  border-radius: 16px;
+  padding: clamp(12px, 1.8vw, 18px);
+  gap: 10px;
+  background: var(--glass-solid);
+  box-shadow: none;
+  border-color: var(--rim);
+}
+.download-family-heading { display: flex; align-items: center; gap: 10px; min-inline-size: 0; }
+.download-family-heading > div { min-inline-size: 0; }
+.download-family-icon {
+  display: grid;
+  place-items: center;
+  inline-size: 38px; block-size: 38px;
+  flex: none;
+  border-radius: 11px;
+  color: var(--accent);
+  background: var(--glass-inner);
+  border: 1px solid var(--rim);
+}
+.download-family-heading h3 { font-size: 17px; }
+.download-family-heading .download-family-subtitle {
+  margin: 3px 0 0;
+  color: var(--muted);
+  font: 12px/1.5 system-ui,sans-serif;
+  text-align: start;
+}
+.download-edition {
+  min-inline-size: 0;
+  display: grid;
+  gap: 7px;
+  border-block-start: 1px solid var(--rim);
+  padding-block-start: 12px;
+}
+.download-edition h4 {
+  font: 700 13px/1.55 system-ui,sans-serif;
+  text-align: start;
+  margin: 0;
+}
+#download .button, #routers .button {
+  border-radius: 10px;
+  min-block-size: 44px;
+  padding: 9px 10px;
+  gap: 6px;
+  box-shadow: none;
+  font-size: 13px;
+  line-height: 1.55;
+}
+#download .button.primary, #routers .button.primary { justify-content: center; }
+#download .download-options { border: 0; padding: 0; }
+#download .download-options summary, #download .android-install-help summary {
+  min-block-size: 44px;
+  line-height: 1.5;
+  font-size: 12px;
+  padding: 12px 0;
+  color: var(--accent);
+}
+#download .download-options[open] { background: var(--glass-inner); border-radius: 10px; padding-inline: 8px; padding-block-end: 8px; }
+#download .download-options > p { font-size: 12px; line-height: 1.7; margin-block-end: 8px; }
+#download .choice-list { display: grid; grid-template-columns: minmax(0, 1fr); gap: 5px; }
+#download .choice-list .button.secondary { background: transparent; box-shadow: none; text-align: start; justify-content: start; color: var(--accent); }
+#download .choice-list .button.secondary:hover { background: var(--glass-hover); }
+#download .legacy-download {
+  margin-block-start: 12px;
+  padding: 14px;
+  border-radius: 14px;
+  background: var(--glass-solid);
+}
+#download .legacy-download .choice-list {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin-block-start: 10px;
+}
+#download .legacy-download .choice-list .button { justify-content: center; text-align: center; }
+#download .core-guide {
+  margin-block: 0 12px;
+  font-size: 12px;
+  border-inline-start: 2px solid var(--rim);
+  padding: 6px 10px;
+}
+#download #android-panel .core-guide { margin-block: 14px 0; }
+#download .package-note { margin: 0 0 12px; border-radius: 12px; padding: 10px 12px; }
+#download .package-note p { line-height: 1.65; }
+#download .android-grid { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px; align-items: start; }
+#download .android-grid .recommended { border-color: var(--accent); }
+#download .android-grid .download-card > p { margin-block-end: 4px; }
+#download #cli-panel .download-grid, #routers .download-grid { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px; align-items: start; }
+.fox-text-cta { display: inline-flex; min-block-size: 44px; margin-block: 10px 4px; border-radius: 12px; }
+.nav nav { flex-wrap: wrap; column-gap: clamp(10px,1.3vw,16px); row-gap: 0; }
+@media (max-width: 860px) {
+  .desktop-download-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
+}
+@media (max-width: 600px) {
+  #download, #routers { padding: 12px; border-radius: 20px; }
+  .desktop-download-grid, #download .android-grid, #download #cli-panel .download-grid, #routers .download-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  #download .legacy-download .choice-list { grid-template-columns: minmax(0,1fr); }
+  #download .download-family-heading .download-family-subtitle { font-size: 11px; }
+  #download .section-heading .text-link, #routers .section-heading .text-link { font-size: 12px; }
+  #download .download-card .button { min-block-size: 46px; }
+}

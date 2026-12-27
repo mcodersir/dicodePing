@@ -65,12 +65,13 @@ Object.assign(dictionary, {
  android9Get: 'Download Android 7–9 · ARM64 APK',
  android9Arm32Get: 'Download Android 7–9 · ARM 32-bit APK',
 });
+Object.assign(dictionary, {navFoxGuide:'Fox guide', foxTextGuide:'Read the Fox setup guide ↗'});
 const elements=[...document.querySelectorAll('[data-i18n]')];
 const persian=new Map(elements.map(el=>[el,el.innerHTML]));
 const readPreference=(key)=>{try{return localStorage.getItem(key)}catch{return null}};
 const savePreference=(key,value)=>{try{localStorage.setItem(key,value)}catch{/* Preferences remain active for this visit. */}};
 let language=readPreference('dicode-language')||'fa';
-function setLanguage(value){language=value==='en'?'en':'fa';document.documentElement.lang=language;document.documentElement.dir=language==='fa'?'rtl':'ltr';for(const el of elements)el.innerHTML=language==='fa'?persian.get(el):dictionary[el.dataset.i18n]||persian.get(el);document.querySelector('#language').textContent=language==='fa'?'EN':'فارسی';document.querySelector('#platform-tabs').setAttribute('aria-label',language==='fa'?'پلتفرم دانلود':'Download platform');document.querySelector('#theme').setAttribute('aria-label',language==='fa'?'تغییر تم':'Switch theme');document.title=language==='fa'?'DicodePing — اتصال، با کنترل شما':'DicodePing — Connections, under your control';savePreference('dicode-language',language)}
+function setLanguage(value){language=value==='en'?'en':'fa';document.documentElement.lang=language;document.documentElement.dir=language==='fa'?'rtl':'ltr';for(const el of elements)el.innerHTML=language==='fa'?persian.get(el):dictionary[el.dataset.i18n]||persian.get(el);document.querySelector('#language').textContent=language==='fa'?'EN':'فارسی';document.querySelector('#platform-tabs').setAttribute('aria-label',language==='fa'?'پلتفرم دانلود':'Download platform');document.querySelector('#theme').setAttribute('aria-label',language==='fa'?'تغییر تم':'Switch theme');document.querySelectorAll('.fox-guide-link').forEach(link=>link.href=language==='fa'?'fox.html':'fox.html#english');document.title=language==='fa'?'DicodePing — اتصال، با کنترل شما':'DicodePing — Connections, under your control';savePreference('dicode-language',language)}
 setLanguage(language);document.querySelector('#language').addEventListener('click',()=>setLanguage(language==='fa'?'en':'fa'));
 const tablist=document.getElementById('platform-tabs');
 const tabs=[...tablist.querySelectorAll('[role=tab]')];
