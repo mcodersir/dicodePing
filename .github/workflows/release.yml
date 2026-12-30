@@ -453,7 +453,7 @@ jobs:
       env:
         ANDROID_NDK_HOME: ${{ env.ANDROID_HOME }}/ndk/29.0.14206865
         DICODE_ANDROID_XRAY_WRAPPER: c4f9fe839be9878c144b788b813e4a7ab1b7db07
-        DICODE_ANDROID_XRAY_CORE: a961f9a47fe69e64a6090706061541c99f54315c933
+        DICODE_ANDROID_XRAY_CORE: a961f9a47fe69e64a6090706061541c54315c933
     - name: Save verified Android native payloads
       if: steps.android-native.outputs.cache-hit != 'true'
       uses: actions/cache/save@v5
@@ -545,7 +545,7 @@ jobs:
       NDK_HOME: /usr/local/lib/android/sdk/ndk/29.0.14206865
       ANDROID_NDK_HOME: /usr/local/lib/android/sdk/ndk/29.0.14206865
       DICODE_ANDROID_XRAY_WRAPPER: c4f9fe839be9878c144b788b813e4a7ab1b7db07
-      DICODE_ANDROID_XRAY_CORE: a961f9a47fe69e64a6090706061541c99f54315c933
+      DICODE_ANDROID_XRAY_CORE: a961f9a47fe69e64a6090706061541c54315c933
       DICODE_XRAY_ANDROID_API: '24'
       DICODE_XRAY_ANDROID_TARGET: android/arm,android/arm64
     steps:

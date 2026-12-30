@@ -48,7 +48,6 @@ namespace DicodePing.Legacy {
             try{Directory.CreateDirectory(data);File.WriteAllText(Path.Combine(data,"startup-error.log"),DateTime.UtcNow.ToString("o")+"\r\n"+msg+"\r\n");}catch{}
             try{MessageBox.Show("DicodePing Legacy encountered an error and could not continue.\n\nEnsure .NET Framework 4.8 is installed and extract the entire ZIP folder before running.\n\nDetails saved to startup-error.log in:\n"+data+"\n\n"+(ex==null?"":ex.Message),"DicodePing Legacy",MessageBoxButtons.OK,MessageBoxIcon.Error);}catch{}
         }
-        }
     }
     sealed class MainForm : Form {
         readonly TextBox profile,endpoint;
