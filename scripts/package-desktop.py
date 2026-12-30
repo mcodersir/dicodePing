@@ -159,8 +159,8 @@ def image_bundle(root: pathlib.Path, platform: str, output: pathlib.Path, versio
                     if attempt == 4:
                         raise
                     time.sleep(attempt * 5)
+            mount_point = None
             if created_rw and os.sys.platform == "darwin":
-                mount_point = None
                 try:
                     attached = subprocess.check_output(
                         ["hdiutil", "attach", "-readwrite", "-noverify", "-noautoopen", str(rw_image)],
@@ -205,7 +205,14 @@ def image_bundle(root: pathlib.Path, platform: str, output: pathlib.Path, versio
                     print(f"WARN: Finder DMG layout skipped: {exc}", flush=True)
                 finally:
                     if mount_point:
-                        subprocess.run(["hdiutil", "detach", mount_point, "-quiet"], check=False)
+                        for detach_attempt in range(1, 4):
+                            args = ["hdiutil", "detach", mount_point, "-quiet"]
+                            if detach_attempt >= 2:
+                                args.append("-force")
+                            if subprocess.run(args, check=False).returncode == 0:
+                                break
+                            time.sleep(2)
+                        time.sleep(2)
             for attempt in range(1, 5):
                 try:
                     subprocess.run(["hdiutil", "convert", str(rw_image), "-ov", "-format", "UDZO",
@@ -214,6 +221,8 @@ def image_bundle(root: pathlib.Path, platform: str, output: pathlib.Path, versio
                 except subprocess.CalledProcessError:
                     if attempt == 4:
                         raise
+                    if mount_point:
+                        subprocess.run(["hdiutil", "detach", mount_point, "-force", "-quiet"], check=False)
                     time.sleep(attempt * 5)
         subprocess.run(["hdiutil", "verify", str(image)], check=True)
         return image

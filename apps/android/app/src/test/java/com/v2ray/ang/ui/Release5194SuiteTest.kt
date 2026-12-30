@@ -15,9 +15,12 @@ class Release5194SuiteTest {
     fun versionAndWhatsNew5194EntriesAreWired() {
         assertEquals("5.1.97", WHATS_NEW_VERSION)
         assertEquals(2, whatsNewSections.size)
-        assertTrue(whatsNewSections[0].items.contains(R.string.whats_new_5196_feature_cores))
-        assertTrue(whatsNewSections[1].items.contains(R.string.whats_new_5196_fix_profiles_diagnostics))
-        assertTrue(whatsNewSections[1].items.contains(R.string.whats_new_5196_fix_fox_session))
+        assertTrue(whatsNewSections[0].items.contains(R.string.whats_new_5197_feature_cores))
+        assertTrue(whatsNewSections[0].items.contains(R.string.whats_new_5197_feature_catalog))
+        assertTrue(whatsNewSections[0].items.contains(R.string.whats_new_5197_feature_android_matrix))
+        assertTrue(whatsNewSections[1].items.contains(R.string.whats_new_5197_fix_arm64_default))
+        assertTrue(whatsNewSections[1].items.contains(R.string.whats_new_5197_fix_signing_upgrade))
+        assertTrue(whatsNewSections[1].items.contains(R.string.whats_new_5197_fix_settings_kept))
         assertTrue(OptionalCoreSplitCatalogReader.versionsMatch("5.1.95", "5.1.95-android9"))
     }
 
