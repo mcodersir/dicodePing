@@ -1,7 +1,7 @@
 <?xml version='1.0' encoding="utf-8"?>
 <resources>
     <string name="whats_new_title">%1$s 更新內容</string>
-    <string name="whats_new_intro">5.1.96 版本更新連線核心，並著重改善資源效率、連線穩定性及診斷：</string>
+    <string name="whats_new_intro">5.1.97 版本更新連線核心，並著重改善資源效率、連線穩定性及診斷：</string>
     <string name="whats_new_section_features">新增功能</string>
     <string name="whats_new_section_fixes">問題修復</string>
     <string name="whats_new_feature_font_scale">在外觀設定中新增即時字體大小調整，無需重新啟動即可生效</string>

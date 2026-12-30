@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Drawing;
 using System.IO;
 using System.Threading;
@@ -29,11 +29,25 @@ namespace DicodePing.Legacy {
             }
             bool first; using(var mutex=new Mutex(true,@"Local\DicodePing.Legacy",out first)) {
                 if(!first){MessageBox.Show("DicodePing Legacy is already running.");return;}
-                Application.EnableVisualStyles();Application.SetCompatibleTextRenderingDefault(false);
                 string data=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"DicodePingLegacy");
-                Directory.CreateDirectory(data);
-                using(var f=new MainForm(root,data,false))Application.Run(f);
+                try {
+                    Directory.CreateDirectory(data);
+                    Application.EnableVisualStyles();Application.SetCompatibleTextRenderingDefault(false);
+                    Application.SetUnhandledExceptionMode(UnhandledExceptionMode.CatchException);
+                    Application.ThreadException+=delegate(object sender,ThreadExceptionEventArgs e){ShowFatal(data,e.Exception);};
+                    AppDomain.CurrentDomain.UnhandledException+=delegate(object sender,UnhandledExceptionEventArgs e){ShowFatal(data,e.ExceptionObject as Exception);};
+                    using(var f=new MainForm(root,data,false))Application.Run(f);
+                } catch(Exception ex) {
+                    ShowFatal(data,ex);
+                    Environment.ExitCode=1;
+                }
             }
+        }
+        static void ShowFatal(string data,Exception ex) {
+            string msg=ex==null?"Unknown error":ex.ToString();
+            try{Directory.CreateDirectory(data);File.WriteAllText(Path.Combine(data,"startup-error.log"),DateTime.UtcNow.ToString("o")+"\r\n"+msg+"\r\n");}catch{}
+            try{MessageBox.Show("DicodePing Legacy encountered an error and could not continue.\n\nEnsure .NET Framework 4.8 is installed and extract the entire ZIP folder before running.\n\nDetails saved to startup-error.log in:\n"+data+"\n\n"+(ex==null?"":ex.Message),"DicodePing Legacy",MessageBoxButtons.OK,MessageBoxIcon.Error);}catch{}
+        }
         }
     }
     sealed class MainForm : Form {

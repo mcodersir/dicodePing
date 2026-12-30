@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="whats_new_5197_feature_cores">বান্ডেল করা Xray 26.12.27, sing-box 1.14.12 ও ইরান রাউটিং রুল আপডেট</string>
+    <string name="whats_new_5197_feature_catalog">কোর পিন ও Serverless (DicodeNV) সোর্স যাচাই হালনাগাদ</string>
+    <string name="whats_new_5197_feature_android_matrix">Android 13 (API 33) ও Android 17 (API 37.0) ইনস্টল পরীক্ষা যুক্ত</string>
+    <string name="whats_new_5197_fix_arm64_default">Universal APK-এর পাশাপাশি আধুনিক ফোনের জন্য ARM64 APK প্রস্তাবিত</string>
+    <string name="whats_new_5197_fix_signing_upgrade">অফিসিয়াল সিগনেচার (V1+V2+V3) ও নিরাপদ আপগ্রেড ভার্সন কোড বজায় রাখা হয়েছে</string>
+    <string name="whats_new_5197_fix_settings_kept">রাউটিং, WARP, Fox ও গোপনীয়তা সেটিংস অক্ষুণ্ণ রয়েছে</string>
+</resources>

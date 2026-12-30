@@ -32,7 +32,7 @@ import (
 	"time"
 )
 
-var version = "5.1.96"
+var version = "5.1.97"
 
 type State struct {
 	Email              string `json:"email"`

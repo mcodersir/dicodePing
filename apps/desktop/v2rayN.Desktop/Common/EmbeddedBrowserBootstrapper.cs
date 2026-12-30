@@ -756,6 +756,13 @@ internal static class EmbeddedBrowserBootstrapper
                 "The embedded browser could not start. Install WebKitGTK 4.1 and XWayland (Arch: webkit2gtk-4.1 & xorg-xwayland; Debian: libwebkit2gtk-4.1-0 & xwayland), or click Auto-Install Packages.");
         }
 
+        if (OperatingSystem.IsMacOS())
+        {
+            return FoxUi.T(
+                "مرورگر داخلی روی macOS آماده نشد. می‌توانید با دکمهٔ «باز کردن در مرورگر سیستم» یا دوباره تلاش کردن ادامه دهید.",
+                "The embedded browser could not start on macOS. You can retry or continue with \"Open in system browser\".");
+        }
+
         return FoxUi.T(
             "مرورگر داخلی آماده نشد. در ویندوز \u2066Microsoft Edge WebView2 Runtime\u2069 را نصب یا به‌روزرسانی کنید و دوباره تلاش کنید.",
             "The embedded browser could not start. Install or update Microsoft Edge WebView2 Runtime on Windows, then retry.");

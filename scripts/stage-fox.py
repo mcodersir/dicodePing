@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Build the auditable Fox helper from this release's source (no prebuilt downloads)."""
 import argparse, hashlib, json, os, pathlib, platform, shutil, subprocess
+from verify_elf_alignment import verify_elf
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 parser = argparse.ArgumentParser()
 parser.add_argument('--rid', choices=['win-x64', 'win-x86', 'linux-x64', 'osx-x64', 'osx-arm64'])
@@ -8,7 +9,7 @@ parser.add_argument('--android', action='store_true')
 parser.add_argument('--android9-proof-abi', choices=['arm64-v8a', 'armeabi-v7a', 'x86_64'])
 parser.add_argument('--android-api', type=int)
 parser.add_argument('--abis', nargs='+', choices=['arm64-v8a', 'armeabi-v7a', 'x86_64', 'x86'])
-parser.add_argument('--version', default='5.1.96')
+parser.add_argument('--version', default='5.1.97')
 parser.add_argument('--output', type=pathlib.Path, required=True)
 args = parser.parse_args()
 if args.android9_proof_abi and not args.android:
@@ -29,7 +30,13 @@ def build(goos, arch, output, android=False):
         cc = ndk / 'toolchains/llvm/prebuilt' / host / 'bin' / (triple + f'{android_api}-clang')
         assert cc.is_file(), f'Pinned Android NDK 29 (API {android_api}) is required'; env['CC'] = str(cc)
     output = output.resolve(); output.parent.mkdir(parents=True, exist_ok=True)
-    subprocess.run([go, 'build', '-trimpath', f'-ldflags=-s -w -buildid= -X main.version={args.version}', *extra, '-o', str(output), '.'], cwd=ROOT/'apps/fox-helper', env=env, check=True)
+    ldflags = f'-s -w -buildid= -X main.version={args.version}'
+    if android:
+        ldflags += ' -extldflags=-Wl,-z,max-page-size=16384'
+    subprocess.run([go, 'build', '-trimpath', f'-ldflags={ldflags}', *extra, '-o', str(output), '.'], cwd=ROOT/'apps/fox-helper', env=env, check=True)
+    if android:
+        abi = output.parent.name
+        verify_elf(output.read_bytes(), abi, str(output))
     output.chmod(0o755)
     versions[str(output.relative_to(args.output.resolve()))] = {'version':args.version, 'go':'1.27.3', 'sha256':hashlib.sha256(output.read_bytes()).hexdigest()}
 if args.android:

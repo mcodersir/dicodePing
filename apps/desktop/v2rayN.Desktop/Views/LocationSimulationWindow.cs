@@ -394,12 +394,13 @@ public sealed class LocationSimulationWindow : Window
 
                 var web = new NativeWebView.Controls.NativeWebView { IsDevToolsEnabled = false, IsContextMenuEnabled = false };
                 _web = web;
-                var userDataFolder = Path.Combine(
-                    Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-                    "DicodePing",
-                    "WebView2",
-                    "LocationLab");
+                var localAppData = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+                var userDataFolder = !string.IsNullOrWhiteSpace(localAppData)
+                    ? Path.Combine(localAppData, "DicodePing", "WebView2", "LocationLab")
+                    : Path.Combine(Path.GetTempPath(), "DicodePing", "WebView2", "LocationLab");
                 Directory.CreateDirectory(userDataFolder);
+                if (OperatingSystem.IsWindows())
+                    Environment.SetEnvironmentVariable("WEBVIEW2_USER_DATA_FOLDER", userDataFolder);
                 web.InstanceConfiguration.EnvironmentOptions.UserDataFolder = userDataFolder;
                 web.InstanceConfiguration.ControllerOptions.IsInPrivateModeEnabled = true;
                 web.InstanceConfiguration.ControllerOptions.IsPasswordAutosaveEnabled = false;

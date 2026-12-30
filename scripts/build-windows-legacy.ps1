@@ -2,7 +2,7 @@
 param(
     [string]$Downloads,[string]$Output,[string]$FoxArtifacts,
     [ValidateSet('x86','x64')][string[]]$Architectures=@('x86','x64'),
-    [ValidatePattern('^\d+\.\d+\.\d+$')][string]$AppVersion='5.1.96',
+    [ValidatePattern('^\d+\.\d+\.\d+$')][string]$AppVersion='5.1.97',
     [switch]$CreateReleaseArchives
 )
 $ErrorActionPreference='Stop'

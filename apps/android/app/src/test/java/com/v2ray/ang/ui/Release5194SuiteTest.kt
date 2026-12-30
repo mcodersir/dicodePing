@@ -13,7 +13,7 @@ class Release5194SuiteTest {
 
     @Test
     fun versionAndWhatsNew5194EntriesAreWired() {
-        assertEquals("5.1.96", WHATS_NEW_VERSION)
+        assertEquals("5.1.97", WHATS_NEW_VERSION)
         assertEquals(2, whatsNewSections.size)
         assertTrue(whatsNewSections[0].items.contains(R.string.whats_new_5196_feature_cores))
         assertTrue(whatsNewSections[1].items.contains(R.string.whats_new_5196_fix_profiles_diagnostics))

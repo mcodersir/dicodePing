@@ -49,10 +49,11 @@ public sealed class FoxBrowserWindow : Window
             IsVisible = false,
         };
         var retry = new Button { Content = FoxUi.T("تلاش دوباره", "Retry"), IsVisible = false };
+        var openExternal = new Button { Content = FoxUi.T("باز کردن در مرورگر سیستم", "Open in system browser"), IsVisible = false };
         var installDeps = new Button { Content = FoxUi.T("نصب خودکار پیش‌نیازها", "Auto-Install Packages"), IsVisible = false };
         var manualInstall = new Button { Content = FoxUi.T("نصب با پنجرهٔ ویندوز", "Windows Wizard Install"), IsVisible = false };
         var close = new Button { Content = FoxUi.T("بازگشت", "Back") };
-        var actions = new WrapPanel { ItemSpacing = 8, LineSpacing = 8, HorizontalAlignment = HorizontalAlignment.Center, Children = { installDeps, manualInstall, retry, close } };
+        var actions = new WrapPanel { ItemSpacing = 8, LineSpacing = 8, HorizontalAlignment = HorizontalAlignment.Center, Children = { installDeps, manualInstall, openExternal, retry, close } };
         var host = new Grid { FlowDirection = FlowDirection.LeftToRight, HorizontalAlignment = HorizontalAlignment.Stretch, VerticalAlignment = VerticalAlignment.Stretch };
         var bar = new StackPanel { Margin = new Thickness(14, 10), Spacing = 6, HorizontalAlignment = HorizontalAlignment.Stretch, Children = {
             new TextBlock { Text = "accounts.firefox.com", FlowDirection = FlowDirection.LeftToRight, HorizontalAlignment = HorizontalAlignment.Stretch, TextWrapping = TextWrapping.Wrap, FontSize = 15, FontWeight = FontWeight.SemiBold },
@@ -96,6 +97,13 @@ public sealed class FoxBrowserWindow : Window
                 }
             } catch (OperationCanceledException) { }
             finally { if (!disposed) { installDeps.IsEnabled = true; retry.IsEnabled = true; bootstrapProgress.IsVisible = false; } }
+        };
+        openExternal.Click += (_, _) =>
+        {
+            try { ProcUtils.ProcessStart(FoxBrowserProtocol.LoginUrl); } catch { }
+            status.Text = FoxUi.T(
+                "صفحهٔ رسمی موزیلا در مرورگر سیستم باز شد. پس از ورود، در صورت آماده شدن، دوباره تلاش کنید.",
+                "Mozilla's official page was opened in your system browser. After signing in, click Retry if needed.");
         };
         retry.Click += async (_, _) => {
             if (busy || initializing || disposed) return;
@@ -154,70 +162,93 @@ public sealed class FoxBrowserWindow : Window
                         NativeWebViewScriptFrameScope.MainFrame));
                 }
                 web.InstanceConfiguration.DocumentStartScripts.Add(new NativeWebViewDocumentStartScript(FoxBrowserProtocol.Script(nonce), NativeWebViewScriptFrameScope.MainFrame));
-                web.NavigationStarted += (_, e) => { if (!FoxBrowserProtocol.IsAllowedNavigation(e.Uri?.ToString())) e.Cancel = true; };
-                web.NavigationCompleted += (_, e) => {
-                    Dispatcher.UIThread.Post(() => {
+                void AttachHandlers(NativeWebView.Controls.NativeWebView target)
+                {
+                    target.NavigationStarted += (_, e) => { if (!FoxBrowserProtocol.IsAllowedNavigation(e.Uri?.ToString())) e.Cancel = true; };
+                    target.NavigationCompleted += (_, e) => {
+                        Dispatcher.UIThread.Post(() => {
+                            if (disposed) return;
+                            if (e.IsSuccess) {
+                                if (navigationFailed) {
+                                    navigationFailed = false; retry.IsVisible = false; status.Text = "";
+                                }
+                                return;
+                            }
+                            navigationFailed = true; retry.IsVisible = true;
+                            status.Text = FoxUi.T("صفحهٔ موزیلا بارگذاری نشد. اتصال را بررسی کنید و تلاش دوباره را بزنید.", "Mozilla's page could not load. Check the connection and retry.");
+                        });
+                    };
+                    target.NewWindowRequested += (_, e) => { e.Handled = true; if (FoxBrowserProtocol.IsAllowedNavigation(e.Uri?.ToString())) target.Navigate(e.Uri!.ToString()); };
+                    target.WebMessageReceived += (_, e) => Dispatcher.UIThread.Post(async () => {
                         if (disposed) return;
-                        if (e.IsSuccess) {
-                            if (navigationFailed) {
-                                navigationFailed = false; retry.IsVisible = false; status.Text = "";
+                        string? payload = e.Message ?? e.Json;
+                        // WebView2 reports a JS string as JSON; decode once, never log it.
+                        if (payload?.StartsWith('"') == true) { try { payload = System.Text.Json.JsonSerializer.Deserialize<string>(payload); } catch { return; } }
+                        var captured = FoxBrowserProtocol.ParsePending(target.CurrentUrl?.ToString(), payload, nonce);
+                        if (captured is not null) { pending = captured; return; }
+                        if (FoxBrowserProtocol.IsReady(target.CurrentUrl?.ToString(), payload, nonce)) {
+                            if (pending is not null) {
+                                var restore = "window.__dicodeFoxRestore && window.__dicodeFoxRestore(" + System.Text.Json.JsonSerializer.Serialize(pending.Value.Session) + "," + System.Text.Json.JsonSerializer.Serialize(pending.Value.Email) + ")";
+                                try { await target.ExecuteScriptAsync(restore, cancellation.Token); } catch (OperationCanceledException) { }
+                                catch (Exception) { status.Text = FoxUi.T("صفحهٔ ورود آمادهٔ ادامه نیست؛ دوباره تلاش کنید.", "The sign-in page is not ready to continue. Retry."); retry.IsVisible = true; }
                             }
                             return;
                         }
-                        navigationFailed = true; retry.IsVisible = true;
-                        status.Text = FoxUi.T("صفحهٔ موزیلا بارگذاری نشد. اتصال را بررسی کنید و تلاش دوباره را بزنید.", "Mozilla's page could not load. Check the connection and retry.");
+                        if (FoxBrowserProtocol.IsProgress(target.CurrentUrl?.ToString(), payload, nonce)) {
+                            status.Text = FoxUi.T("در حال دریافت مجوز حساب از موزیلا…", "Requesting the account grant from Mozilla…");
+                            return;
+                        }
+                        if (FoxBrowserProtocol.ParseError(target.CurrentUrl?.ToString(), payload, nonce) is string code) {
+                            status.Text = code == "session_unconfirmed"
+                                ? FoxUi.T("کد ایمیل یا تأیید دومرحله‌ای را در همین صفحه کامل کنید.", "Complete email or two-factor verification on this page.")
+                                : code == "verification_required"
+                                ? FoxUi.T("موزیلا درخواست توکن این مرورگر را رد کرد. نشست ذخیره نشد؛ پس از رفع بررسی امنیتی، تلاش دوباره را بزنید.", "Mozilla refused this browser's token request. No session was saved. Complete its security check, then retry.")
+                                : FoxUi.T("تبادل توکن مرورگر کامل نشد؛ اتصال را بررسی کنید و دوباره تلاش کنید.", "Browser token exchange did not complete. Check the connection and retry.");
+                            retry.IsVisible = true; return;
+                        }
+                        if (busy) return;
+                        var session = FoxBrowserProtocol.Parse(target.CurrentUrl?.ToString(), payload, nonce);
+                        var grant = FoxBrowserProtocol.ParseGrant(target.CurrentUrl?.ToString(), payload, nonce);
+                        if (session is null && grant is null) return;
+                        busy = true; retry.IsVisible = false; close.IsEnabled = true;
+                        status.Text = FoxUi.T("در حال تأیید نشست امن…", "Verifying account session…");
+                        try {
+                            var account = grant is not null
+                                ? await FoxAccounts.CompleteBrowserGrantAsync(grant, cancellation.Token)
+                                : await FoxAccounts.CompleteBrowserLoginAsync(session!.Value.Email, session.Value.Session, cancellation.Token);
+                            if (!disposed) Close(account);
+                        } catch (OperationCanceledException) { }
+                        catch (Exception error) {
+                            if (!disposed) {
+                                status.Text = error is FoxException f && f.Code == "session_unconfirmed" ? FoxUi.T("تأیید ایمیل یا ورود دومرحله‌ای را در همین صفحه کامل کنید.", "Complete email or two-factor verification on this page.") : FoxUi.Error(error);
+                                retry.IsVisible = error is not FoxException { Code: "vault_unreadable" };
+                                try { await target.ExecuteScriptAsync("window.__dicodeFoxWaiting && window.__dicodeFoxWaiting()", cancellation.Token); } catch (Exception) { }
+                            }
+                        } finally { busy = false; close.IsEnabled = true; }
                     });
-                };
-                web.NewWindowRequested += (_, e) => { e.Handled = true; if (FoxBrowserProtocol.IsAllowedNavigation(e.Uri?.ToString())) web.Navigate(e.Uri!.ToString()); };
-                web.WebMessageReceived += (_, e) => Dispatcher.UIThread.Post(async () => {
-                    if (disposed) return;
-                    string? payload = e.Message ?? e.Json;
-                    // WebView2 reports a JS string as JSON; decode once, never log it.
-                    if (payload?.StartsWith('"') == true) { try { payload = System.Text.Json.JsonSerializer.Deserialize<string>(payload); } catch { return; } }
-                    var captured = FoxBrowserProtocol.ParsePending(web.CurrentUrl?.ToString(), payload, nonce);
-                    if (captured is not null) { pending = captured; return; }
-                    if (FoxBrowserProtocol.IsReady(web.CurrentUrl?.ToString(), payload, nonce)) {
-                        if (pending is not null) {
-                            var restore = "window.__dicodeFoxRestore && window.__dicodeFoxRestore(" + System.Text.Json.JsonSerializer.Serialize(pending.Value.Session) + "," + System.Text.Json.JsonSerializer.Serialize(pending.Value.Email) + ")";
-                            try { await web.ExecuteScriptAsync(restore, cancellation.Token); } catch (OperationCanceledException) { }
-                            catch (Exception) { status.Text = FoxUi.T("صفحهٔ ورود آمادهٔ ادامه نیست؛ دوباره تلاش کنید.", "The sign-in page is not ready to continue. Retry."); retry.IsVisible = true; }
-                        }
-                        return;
-                    }
-                    if (FoxBrowserProtocol.IsProgress(web.CurrentUrl?.ToString(), payload, nonce)) {
-                        status.Text = FoxUi.T("در حال دریافت مجوز حساب از موزیلا…", "Requesting the account grant from Mozilla…");
-                        return;
-                    }
-                    if (FoxBrowserProtocol.ParseError(web.CurrentUrl?.ToString(), payload, nonce) is string code) {
-                        status.Text = code == "session_unconfirmed"
-                            ? FoxUi.T("کد ایمیل یا تأیید دومرحله‌ای را در همین صفحه کامل کنید.", "Complete email or two-factor verification on this page.")
-                            : code == "verification_required"
-                            ? FoxUi.T("موزیلا درخواست توکن این مرورگر را رد کرد. نشست ذخیره نشد؛ پس از رفع بررسی امنیتی، تلاش دوباره را بزنید.", "Mozilla refused this browser's token request. No session was saved. Complete its security check, then retry.")
-                            : FoxUi.T("تبادل توکن مرورگر کامل نشد؛ اتصال را بررسی کنید و دوباره تلاش کنید.", "Browser token exchange did not complete. Check the connection and retry.");
-                        retry.IsVisible = true; return;
-                    }
-                    if (busy) return;
-                    var session = FoxBrowserProtocol.Parse(web.CurrentUrl?.ToString(), payload, nonce);
-                    var grant = FoxBrowserProtocol.ParseGrant(web.CurrentUrl?.ToString(), payload, nonce);
-                    if (session is null && grant is null) return;
-                    busy = true; retry.IsVisible = false; close.IsEnabled = true;
-                    status.Text = FoxUi.T("در حال تأیید نشست امن…", "Verifying account session…");
-                    try {
-                        var account = grant is not null
-                            ? await FoxAccounts.CompleteBrowserGrantAsync(grant, cancellation.Token)
-                            : await FoxAccounts.CompleteBrowserLoginAsync(session!.Value.Email, session.Value.Session, cancellation.Token);
-                        if (!disposed) Close(account);
-                    } catch (OperationCanceledException) { }
-                    catch (Exception error) {
-                        if (!disposed) {
-                            status.Text = error is FoxException f && f.Code == "session_unconfirmed" ? FoxUi.T("تأیید ایمیل یا ورود دومرحله‌ای را در همین صفحه کامل کنید.", "Complete email or two-factor verification on this page.") : FoxUi.Error(error);
-                            retry.IsVisible = error is not FoxException { Code: "vault_unreadable" };
-                            try { await web.ExecuteScriptAsync("window.__dicodeFoxWaiting && window.__dicodeFoxWaiting()", cancellation.Token); } catch (Exception) { }
-                        }
-                    } finally { busy = false; close.IsEnabled = true; }
-                });
+                }
+                AttachHandlers(web);
                 host.Children.Add(web);
-                await web.InitializeAsync(cancellation.Token);
+                try
+                {
+                    await web.InitializeAsync(cancellation.Token);
+                }
+                catch (Exception macEx) when (OperatingSystem.IsMacOS())
+                {
+                    // Older macOS versions (<14) do not support WKWebsiteDataStore proxyConfigurations or custom data stores.
+                    Logging.SaveLog("Fox browser macOS initialization failed, retrying with minimal WKWebView config", macEx);
+                    web.Dispose();
+                    host.Children.Clear();
+                    web = new NativeWebView.Controls.NativeWebView { IsDevToolsEnabled = false, IsContextMenuEnabled = false };
+                    web.InstanceConfiguration.ControllerOptions.IsInPrivateModeEnabled = true;
+                    web.InstanceConfiguration.ControllerOptions.IsPasswordAutosaveEnabled = false;
+                    web.InstanceConfiguration.ControllerOptions.IsGeneralAutofillEnabled = false;
+                    web.InstanceConfiguration.ControllerOptions.RedactNavigationDetails = true;
+                    web.InstanceConfiguration.DocumentStartScripts.Add(new NativeWebViewDocumentStartScript(FoxBrowserProtocol.Script(nonce), NativeWebViewScriptFrameScope.MainFrame));
+                    AttachHandlers(web);
+                    host.Children.Add(web);
+                    await web.InitializeAsync(cancellation.Token);
+                }
                 browserReady = true; status.Text = "";
                 web.SetUserAgent("Mozilla/5.0 (X11; Linux x86_64; rv:158.0) Gecko/20100101 Firefox/158.0");
                 web.Navigate(FoxBrowserProtocol.LoginUrl);
@@ -238,7 +269,7 @@ public sealed class FoxBrowserWindow : Window
                     manualInstall.IsVisible = true;
                 }
                 bootstrapProgress.IsVisible = false;
-                browserReady = false; retry.IsVisible = true;
+                browserReady = false; retry.IsVisible = true; openExternal.IsVisible = true;
                 if (OperatingSystem.IsLinux()) installDeps.IsVisible = true;
                 if (OperatingSystem.IsWindows()) manualInstall.IsVisible = true;
                 if (string.IsNullOrWhiteSpace(status.Text) || status.Text == FoxUi.T("در حال آماده‌سازی مرورگر امن…", "Preparing the secure browser…"))

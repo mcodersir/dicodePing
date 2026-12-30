@@ -58,9 +58,9 @@ Actual disk names differ (disk1, sata1, NVMe, etc.). Files must list mounted dev
 
 ## 2. Verify release files
 
-- DicodePing-5.1.96-routeros-x86_64.tar or DicodePing-5.1.96-routeros-arm64.tar
-- DicodePing-5.1.96-WinBox.rsc (fresh)
-- DicodePing-5.1.96-WinBox-Upgrade.rsc (existing install)
+- DicodePing-5.1.97-routeros-x86_64.tar or DicodePing-5.1.97-routeros-arm64.tar
+- DicodePing-5.1.97-WinBox.rsc (fresh)
+- DicodePing-5.1.97-WinBox-Upgrade.rsc (existing install)
 
 Verify whole TAR SHA-256 against matching published release checksum before uploading. PowerShell `Get-FileHash -Algorithm SHA256 <path-to-file>` or Linux `sha256sum <path-to-file>`. Do not rely on filename alone. Upload TAR to mounted disk and scripts to Files. Verify whole expected uploaded TAR size and digest when possible. Do not interrupt large writes or immediately power off the router; it may still be flushing to disk. A truncated TAR cannot reliably extract. Test-only archive made for verification is NOT an official release image.
 
@@ -71,13 +71,13 @@ Verify whole TAR SHA-256 against matching published release checksum before uplo
 3. New Terminal syntax-only dry-run:
 
 ```routeros
-/import file-name=DicodePing-5.1.96-WinBox.rsc verbose=yes dry-run
+/import file-name=DicodePing-5.1.97-WinBox.rsc verbose=yes dry-run
 ```
 
 Dry-run is a bare switch, not dry-run=yes. Continue only on No syntax errors found. Dry-run checks syntax, not every missing runtime object. Then:
 
 ```routeros
-/import file-name=DicodePing-5.1.96-WinBox.rsc verbose=yes
+/import file-name=DicodePing-5.1.97-WinBox.rsc verbose=yes
 /container/print detail without-paging
 /container/mounts/print detail without-paging
 /log/print where topics~"container"
@@ -126,7 +126,7 @@ Use actual mounted disk, here sata1:
 
 ```routeros
 /container/mounts/add list=dicode-fox-data src=sata1/dicode-fox-data dst=/data
-/container/add file=sata1/DicodePing-5.1.96-routeros-x86_64.tar interface=dicode-fox-veth root-dir=sata1/dicode-fox-root mountlists=dicode-fox-data logging=yes start-on-boot=yes comment=dicodeping-510
+/container/add file=sata1/DicodePing-5.1.97-routeros-x86_64.tar interface=dicode-fox-veth root-dir=sata1/dicode-fox-root mountlists=dicode-fox-data logging=yes start-on-boot=yes comment=dicodeping-510
 /container/print detail
 ```
 
@@ -146,8 +146,8 @@ Wait for R/running, use shell login/status/doctor/monitor procedure above. Do no
 3. In New Terminal check syntax then import:
 
 ```routeros
-/import file-name=DicodePing-5.1.96-WinBox-Upgrade.rsc verbose=yes dry-run
-/import file-name=DicodePing-5.1.96-WinBox-Upgrade.rsc verbose=yes
+/import file-name=DicodePing-5.1.97-WinBox-Upgrade.rsc verbose=yes dry-run
+/import file-name=DicodePing-5.1.97-WinBox-Upgrade.rsc verbose=yes
 /container/print detail without-paging
 /container/mounts/print detail without-paging
 /log/print where topics~"container"

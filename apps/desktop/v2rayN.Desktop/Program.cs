@@ -37,23 +37,41 @@ internal class Program
 
     private static void Run(string[] args)
     {
+        if (OperatingSystem.IsWindows() && !OperatingSystem.IsWindowsVersionAtLeast(10))
+        {
+            ShowUnsupportedWindowsMessage();
+            Environment.ExitCode = 1;
+            return;
+        }
+
         if (ServiceLib.Services.WindowsSystemLocationService.TryHandleCommandLineArgs(args))
             return;
 
         if (OperatingSystem.IsWindows())
         {
-            var webView2Dir = Path.Combine(
+            var localAppData = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+            var candidates = new[]
+            {
                 Environment.GetEnvironmentVariable("DICODE_DATA_DIR") is { Length: > 0 } isolatedData
-                    ? isolatedData
-                    : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "DicodePing"),
-                "WebView2");
-            try
+                    ? Path.Combine(isolatedData, "WebView2")
+                    : null,
+                !string.IsNullOrWhiteSpace(localAppData)
+                    ? Path.Combine(localAppData, "DicodePing", "WebView2")
+                    : null,
+                Path.Combine(Path.GetTempPath(), "DicodePing", "WebView2"),
+            };
+            foreach (var webView2Dir in candidates)
             {
-                Directory.CreateDirectory(webView2Dir);
-                Environment.SetEnvironmentVariable("WEBVIEW2_USER_DATA_FOLDER", webView2Dir);
-            }
-            catch
-            {
+                if (string.IsNullOrWhiteSpace(webView2Dir)) continue;
+                try
+                {
+                    Directory.CreateDirectory(webView2Dir);
+                    Environment.SetEnvironmentVariable("WEBVIEW2_USER_DATA_FOLDER", webView2Dir);
+                    break;
+                }
+                catch
+                {
+                }
             }
         }
         // Avalonia's embedded WebKitGTK host uses X11. Select the same GTK
@@ -95,6 +113,20 @@ internal class Program
             _ = MessageBoxW(IntPtr.Zero,
                 "DicodePing could not start. Please collect the diagnostic logs and check that your Windows version is supported.\nIf graphics initialization failed, try starting with --software-rendering.",
                 "DicodePing", 0x10);
+        }
+        catch { }
+    }
+
+    private static void ShowUnsupportedWindowsMessage()
+    {
+        try
+        {
+            _ = MessageBoxW(IntPtr.Zero,
+                "نسخهٔ اصلی DicodePing به ویندوز ۱۰ یا جدیدتر نیاز دارد.\n" +
+                "برای ویندوز ۷ یا ۸.۱، نسخهٔ Legacy portable ZIP را از صفحهٔ رسمی انتشارات دانلود کنید.\n\n" +
+                "This modern DicodePing package requires Windows 10 or newer.\n" +
+                "For Windows 7 or 8.1, download the DicodePing-windows-legacy portable ZIP from GitHub Releases.",
+                "DicodePing", 0x30);
         }
         catch { }
     }

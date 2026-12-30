@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="whats_new_5197_feature_cores">تحديث الأنوية المدمجة Xray 26.12.27 و sing-box 1.14.12 وقواعد إيران</string>
+    <string name="whats_new_5197_feature_catalog">مراجعة وتحديث تثبيتات الأنوية ومصدر Serverless (DicodeNV)</string>
+    <string name="whats_new_5197_feature_android_matrix">توسيع اختبارات التثبيت التلقائية لنظامي Android 13 و Android 17</string>
+    <string name="whats_new_5197_fix_arm64_default">إبراز حزمة ARM64 للهواتف الحديثة بجانب حزمة Universal</string>
+    <string name="whats_new_5197_fix_signing_upgrade">الحفاظ على التوقيع الرسمي (V1+V2+V3) ورقم الإصدار التصاعدي للترقية الآمنة</string>
+    <string name="whats_new_5197_fix_settings_kept">الحفاظ الكامل على إعدادات التوجيه و WARP و Fox والخصوصية</string>
+</resources>

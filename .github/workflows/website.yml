@@ -17,7 +17,7 @@ on:
       release_tag:
         required: true
         type: string
-        default: v5.1.96
+        default: v5.1.97
       source_sha:
         required: true
         type: string

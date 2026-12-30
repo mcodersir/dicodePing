@@ -15,11 +15,17 @@
     Design.DataContext="{x:Static dd:DesignData.CheckUpdate}"
     mc:Ignorable="d">
 
-    <ScrollViewer
-        x:Name="updateViewport"
-        HorizontalScrollBarVisibility="Disabled"
-        VerticalScrollBarVisibility="Auto"
-        AllowAutoHide="True">
+    <Border
+        Background="{DynamicResource DicodePageBackground}"
+        BorderBrush="{DynamicResource DicodeBorder}"
+        BorderThickness="1"
+        CornerRadius="16"
+        Padding="6">
+        <ScrollViewer
+            x:Name="updateViewport"
+            HorizontalScrollBarVisibility="Disabled"
+            VerticalScrollBarVisibility="Auto"
+            AllowAutoHide="True">
         <StackPanel Margin="10" MaxWidth="720" Spacing="10">
             <Border Padding="14" Classes="DicodeCard">
                 <StackPanel Spacing="10">
@@ -113,5 +119,6 @@
                 </StackPanel>
             </Border>
         </StackPanel>
-    </ScrollViewer>
+        </ScrollViewer>
+    </Border>
 </UserControl>

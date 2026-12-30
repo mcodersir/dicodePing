@@ -223,7 +223,8 @@
     "Upgrade internal proxy, evasion, guardian, and warp packages to Arman VPN v1.0.24 + PR #188 robustness while preserving DicodePing owned-entry hooks.",
     "5.1.94: Expand signinproxy allowed captcha/CDN domains and extend dialTimeout to 50s for lazy WARP fallback on filtered ISPs.",
     "5.1.95: Add Fox UDP-over-H2 framing and auto-free-port / auto-WARP SOCKS UDP relay improvements.",
-    "5.1.96: Separate deterministic provider port refusal notices from outages (26a1b73); lazily start traffic-rate sampling only on demand while preserving continuous byte counts (20c2cf2)."
+    "5.1.96: Separate deterministic provider port refusal notices from outages (26a1b73); lazily start traffic-rate sampling only on demand while preserving continuous byte counts (20c2cf2).",
+    "5.1.97: Keep version aligned with bundled Xray 26.12.27, sing-box 1.14.12 and macOS/Windows/Android fixes."
   ],
   "adapted_files": {
     "controlplane/client.go": "a00c6a465286d0e59b4f75e142d7d1d8eb0e73bd8991a63e202dca7415ac12b3",

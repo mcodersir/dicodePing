@@ -21,7 +21,7 @@ import com.v2ray.ang.handler.MmkvManager
 import com.v2ray.ang.ui.compose.GlassAlertDialog
 import com.v2ray.ang.ui.compose.ToastType
 
-internal const val WHATS_NEW_VERSION = "5.1.96"
+internal const val WHATS_NEW_VERSION = "5.1.97"
 
 internal data class WhatsNewSection(val titleRes: Int, val items: List<Int>)
 
@@ -29,17 +29,17 @@ internal val whatsNewSections = listOf(
     WhatsNewSection(
         titleRes = R.string.whats_new_section_features,
         items = listOf(
-            R.string.whats_new_5196_feature_cores,
-            R.string.whats_new_5196_feature_efficiency,
-            R.string.whats_new_5196_feature_routing,
+            R.string.whats_new_5197_feature_cores,
+            R.string.whats_new_5197_feature_catalog,
+            R.string.whats_new_5197_feature_android_matrix,
         ),
     ),
     WhatsNewSection(
         titleRes = R.string.whats_new_section_fixes,
         items = listOf(
-            R.string.whats_new_5196_fix_fox_session,
-            R.string.whats_new_5196_fix_profiles_diagnostics,
-            R.string.whats_new_5196_fix_warp_mux,
+            R.string.whats_new_5197_fix_arm64_default,
+            R.string.whats_new_5197_fix_signing_upgrade,
+            R.string.whats_new_5197_fix_settings_kept,
         ),
     ),
 )

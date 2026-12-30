@@ -174,7 +174,7 @@ public sealed class CoreInfoManager
                     CoreType = ECoreType.v2rayN,
                     Url = GetCoreUrl(ECoreType.v2rayN),
                     ReleaseApiUrl = urlN.Replace(Global.GithubUrl, Global.GithubApiUrl),
-                    PinnedVersion = "5.1.96",
+                    PinnedVersion = "5.1.97",
                     DownloadUrlWin64 = urlN + "/download/v{0}/DicodePing-{0}-windows-x64-portable.zip",
                     DownloadUrlWin32 = urlN + "/download/v{0}/DicodePing-{0}-windows-x86-portable.zip",
                     DownloadUrlLinux64 = urlN + "/download/v{0}/DicodePing-{0}-linux-x64-portable.zip",
@@ -217,7 +217,7 @@ public sealed class CoreInfoManager
                     Arguments = "run -c {0}",
                     Url = GetCoreUrl(ECoreType.Xray),
                     ReleaseApiUrl = urlXray.Replace(Global.GithubUrl, Global.GithubApiUrl),
-                    PinnedVersion = "26.12.25",
+                    PinnedVersion = "26.12.27",
                     DownloadUrlWin64 = urlXray + "/download/{0}/Xray-windows-64.zip",
                     DownloadUrlWin32 = urlXray + "/download/{0}/Xray-windows-32.zip",
                     DownloadUrlWinArm64 = urlXray + "/download/{0}/Xray-windows-arm64-v8a.zip",
@@ -289,7 +289,7 @@ public sealed class CoreInfoManager
                     Url = GetCoreUrl(ECoreType.sing_box),
 
                     ReleaseApiUrl = urlSingbox.Replace(Global.GithubUrl, Global.GithubApiUrl),
-                    PinnedVersion = "1.14.11",
+                    PinnedVersion = "1.14.12",
                     DownloadUrlWin64 = Utils.IsLegacyWindows()
                         ? urlSingbox + "/download/{0}/sing-box-{1}-windows-amd64-legacy-windows-7.zip"
                         : urlSingbox + "/download/{0}/sing-box-{1}-windows-amd64.zip",

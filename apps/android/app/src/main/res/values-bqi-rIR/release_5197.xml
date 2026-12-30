@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="whats_new_5197_feature_cores">به‌روزرسانی هسته‌های داخلی Xray 26.12.27، sing-box 1.14.12 و قوانین ایران</string>
+    <string name="whats_new_5197_feature_catalog">بازبینی و هم‌ترازی پین‌های هسته‌ها و منبع سرورلس (DicodeNV)</string>
+    <string name="whats_new_5197_feature_android_matrix">گسترش تست نصب خودکار در اندروید ۱۳ و اندروید ۱۷</string>
+    <string name="whats_new_5197_fix_arm64_default">پیشنهاد مستقیم بستهٔ ARM64 برای گوشی‌های جدید در کنار بستهٔ Universal</string>
+    <string name="whats_new_5197_fix_signing_upgrade">حفظ امضای رسمی انتشار (V1+V2+V3) و کد نسخهٔ افزایشی برای ارتقا</string>
+    <string name="whats_new_5197_fix_settings_kept">حفظ کامل تنظیمات مسیریابی، WARP، روباه و حریم خصوصی</string>
+</resources>

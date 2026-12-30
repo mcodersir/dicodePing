@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="whats_new_5197_feature_cores">Updated bundled Xray 26.12.27, sing-box 1.14.12 and Iran routing rules</string>
+    <string name="whats_new_5197_feature_catalog">Refreshed Serverless/DicodeNV source checks and core catalog pins</string>
+    <string name="whats_new_5197_feature_android_matrix">Expanded Android 13 (API 33) and Android 17 (API 37.0) install matrix verification</string>
+    <string name="whats_new_5197_fix_arm64_default">Recommended ARM64 APK prominently for modern phones alongside Universal APK</string>
+    <string name="whats_new_5197_fix_signing_upgrade">Preserved official release signature (V1+V2+V3) and monotonic upgrade code</string>
+    <string name="whats_new_5197_fix_settings_kept">Kept all existing routing, WARP, Fox and privacy settings intact</string>
+</resources>

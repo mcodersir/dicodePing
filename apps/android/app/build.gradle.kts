@@ -134,8 +134,8 @@ if (android9Release) {
     }
 }
 if (android9Release) {
-    require(providers.gradleProperty("dicodeVersion").orNull in setOf("5.1.3", "5.1.4", "5.1.5", "5.1.9", "5.1.91", "5.1.92", "5.1.93", "5.1.94", "5.1.95", "5.1.96")) {
-        "Android 9 release mode requires an explicitly qualified release version: 5.1.3, 5.1.4, 5.1.5, 5.1.9, 5.1.91, 5.1.92, 5.1.93, 5.1.94, 5.1.95, or 5.1.96."
+    require(providers.gradleProperty("dicodeVersion").orNull in setOf("5.1.3", "5.1.4", "5.1.5", "5.1.9", "5.1.91", "5.1.92", "5.1.93", "5.1.94", "5.1.95", "5.1.96", "5.1.97")) {
+        "Android 9 release mode requires an explicitly qualified release version: 5.1.3, 5.1.4, 5.1.5, 5.1.9, 5.1.91, 5.1.92, 5.1.93, 5.1.94, 5.1.95, 5.1.96, or 5.1.97."
     }
     require(listOf("DICODE_KEYSTORE_PATH", "DICODE_KEYSTORE_PASSWORD", "DICODE_KEY_ALIAS",
         "DICODE_KEY_PASSWORD").all { !System.getenv(it).isNullOrBlank() }) {
@@ -157,8 +157,9 @@ android {
         // SDK made installers on stable devices report compatibility problems.
         targetSdk = 36
         // Monotonic shared version code permits switching architecture without a downgrade.
-        val declaredVersion = (project.findProperty("dicodeVersion") as? String)?.takeIf { it.isNotBlank() } ?: "5.1.96"
+        val declaredVersion = (project.findProperty("dicodeVersion") as? String)?.takeIf { it.isNotBlank() } ?: "5.1.97"
         versionCode = when (declaredVersion) {
+            "5.1.97", "5.1.97-dev" -> 501097
             "5.1.96", "5.1.96-dev" -> 501096
             "5.1.95", "5.1.95-dev" -> 501095
             "5.1.94", "5.1.94-dev" -> 501094

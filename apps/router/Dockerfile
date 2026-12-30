@@ -1,16 +1,16 @@
 FROM --platform=$BUILDPLATFORM golang:1.27.3-alpine@sha256:fa3d596898d9f126af7c01d14ee7597bab3f39cccf392ef36b69fe77cd681f18 AS build
 ARG TARGETARCH
-ARG DICODE_ROUTER_VERSION=5.1.96
+ARG DICODE_ROUTER_VERSION=5.1.97
 RUN apk add --no-cache git
 WORKDIR /fox
 COPY apps/fox-helper/ .
 RUN CGO_ENABLED=0 GOOS=linux GOARCH="$TARGETARCH" go build -mod=readonly -trimpath -ldflags="-s -w -X main.version=$DICODE_ROUTER_VERSION" -o /out/dicode-fox .
 WORKDIR /sing-box
-RUN git init && git fetch --depth 1 https://github.com/SagerNet/sing-box.git dd41fd809165ededc39f55d8017713cc7a223b30 \
+RUN git init && git fetch --depth 1 https://github.com/SagerNet/sing-box.git 68c269c0f816ab3740a29f8531ba544e56694506 \
     && git checkout --detach FETCH_HEAD \
-    && test "$(git rev-parse HEAD)" = dd41fd809165ededc39f55d8017713cc7a223b30 \
+    && test "$(git rev-parse HEAD)" = 68c269c0f816ab3740a29f8531ba544e56694506 \
     && CGO_ENABLED=0 GOOS=linux GOARCH="$TARGETARCH" go build -mod=readonly -trimpath \
-    -ldflags='-s -w -X github.com/sagernet/sing-box/constant.Version=1.14.11' \
+    -ldflags='-s -w -X github.com/sagernet/sing-box/constant.Version=1.14.12' \
     -o /out/sing-box ./cmd/sing-box
 
 FROM python:3.14-alpine@sha256:9d944bbbe74e157fd2489f44c5217fdf29c5edde90a11f1a99626570ae0ce193

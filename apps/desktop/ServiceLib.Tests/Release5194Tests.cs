@@ -10,7 +10,7 @@ public class Release5194Tests
     [Fact]
     public void VersionPinsMatch5194()
     {
-        Assert.Equal("5.1.96", CoreInfoManager.Instance.GetCoreInfo(ECoreType.v2rayN)!.PinnedVersion);
+        Assert.Equal("5.1.97", CoreInfoManager.Instance.GetCoreInfo(ECoreType.v2rayN)!.PinnedVersion);
         Assert.True(new GUIItem().AutoWarpFallbackEnabled);
     }
 

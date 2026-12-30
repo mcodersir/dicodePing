@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="whats_new_5197_feature_cores">更新內建核心 Xray 26.12.27、sing-box 1.14.12 及伊朗路由規則</string>
+    <string name="whats_new_5197_feature_catalog">重新整理核心版本固定項並核對 Serverless (DicodeNV) 來源</string>
+    <string name="whats_new_5197_feature_android_matrix">擴展 Android 13 (API 33) 與 Android 17 (API 37.0) 自動安裝測試矩陣</string>
+    <string name="whats_new_5197_fix_arm64_default">在通用版旁突出推薦適用於現代手機的 ARM64 APK</string>
+    <string name="whats_new_5197_fix_signing_upgrade">保留官方簽章 (V1+V2+V3) 與遞增版本號以保障安全升級</string>
+    <string name="whats_new_5197_fix_settings_kept">完整保留所有路由、WARP、Fox 與隱私設定</string>
+</resources>

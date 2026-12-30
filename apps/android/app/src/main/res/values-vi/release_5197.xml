@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="whats_new_5197_feature_cores">Cập nhật lõi tích hợp Xray 26.12.27, sing-box 1.14.12 và quy tắc Iran</string>
+    <string name="whats_new_5197_feature_catalog">Làm mới bản ghim lõi và kiểm tra nguồn Serverless (DicodeNV)</string>
+    <string name="whats_new_5197_feature_android_matrix">Mở rộng kiểm thử cài đặt tự động trên Android 13 và Android 17</string>
+    <string name="whats_new_5197_fix_arm64_default">Đề xuất rõ ARM64 APK cho điện thoại mới cùng với Universal APK</string>
+    <string name="whats_new_5197_fix_signing_upgrade">Giữ nguyên chữ ký chính thức (V1+V2+V3) và mã phiên bản tăng dần</string>
+    <string name="whats_new_5197_fix_settings_kept">Giữ nguyên toàn bộ cài đặt định tuyến, WARP, Fox và quyền riêng tư</string>
+</resources>

@@ -32,12 +32,29 @@ def desktop_bundle(root: pathlib.Path, platform: str, output: pathlib.Path, vers
             'CFBundleName': 'DicodePing', 'CFBundleDisplayName': 'DicodePing',
             'CFBundleIdentifier': 'ir.dicode.ping.desktop', 'CFBundlePackageType': 'APPL',
             'CFBundleExecutable': 'DicodePing', 'CFBundleShortVersionString': version,
-            'CFBundleVersion': {'5.1.2': '501000', '5.1.3': '501003', '5.1.4': '501004', '5.1.5': '501005', '5.1.9': '501009', '5.1.91': '501091', '5.1.92': '501092', '5.1.93': '501093', '5.1.94': '501094', '5.1.95': '501095', '5.1.96': '501096'}[version], 'NSHighResolutionCapable': True,
+            'CFBundleVersion': {'5.1.2': '501000', '5.1.3': '501003', '5.1.4': '501004', '5.1.5': '501005', '5.1.9': '501009', '5.1.91': '501091', '5.1.92': '501092', '5.1.93': '501093', '5.1.94': '501094', '5.1.95': '501095', '5.1.96': '501096', '5.1.97': '501097'}[version], 'NSHighResolutionCapable': True,
             'LSMinimumSystemVersion': '12.0',
         }))
         subprocess.run(['codesign', '--force', '--deep', '--sign', '-', str(app)], check=True)
         subprocess.run(['codesign', '--verify', '--deep', '--strict', str(app)], check=True)
         (stage / 'README.txt').write_text('Move DicodePing.app to Applications and open it. The graphical interface runs as your user; TUN asks for administrator authorization inside the application. This community build is ad-hoc signed, not Apple notarized.\n')
+        (stage / 'First-Run-Guide-macOS.txt').write_text(
+            'DicodePing macOS First-Run Guide / راهنمای اولین اجرای دیکد پینگ در مک\n'
+            '===================================================================\n\n'
+            '1. Drag DicodePing.app into the Applications folder.\n'
+            '2. Open DicodePing once. Close the Apple security prompt if shown.\n'
+            '3. Open System Settings -> Privacy & Security.\n'
+            '4. Scroll down to Security and click "Open Anyway".\n'
+            '5. Confirm with your Mac password or Touch ID.\n\n'
+            'Note: This community build is ad-hoc signed (not Apple Developer ID notarized).\n'
+            'TUN mode asks for administrator authorization inside the app only when enabled.\n\n'
+            '-------------------------------------------------------------------\n'
+            '۱. برنامه DicodePing.app را به پوشه Applications بکشید.\n'
+            '۲. برنامه را یک بار باز کنید و پیام امنیتی اپل را ببندید.\n'
+            '۳. وارد System Settings -> Privacy & Security شوید.\n'
+            '۴. پایین صفحه در بخش Security روی Open Anyway کلیک کنید.\n'
+            '۵. با رمز مک یا Touch ID اجرا را تأیید کنید.\n'
+        )
         return stage
     if platform == 'linux-x64':
         shutil.copy2(icon, root / 'DicodePing.png')
@@ -122,17 +139,82 @@ def image_bundle(root: pathlib.Path, platform: str, output: pathlib.Path, versio
         source_size = sum(file.stat().st_size for file in root.rglob("*") if file.is_file())
         # Allow for filesystem metadata and allocation overhead in the temporary volume.
         volume_mebibytes = (source_size * 2 + mebibyte - 1) // mebibyte + 128
-        # macOS runners intermittently return EBUSY from Spotlight while packing a fresh tree.
-        for attempt in range(1, 5):
-            try:
-                subprocess.run(["hdiutil", "create", "-ov", "-format", "UDZO", "-volname",
-                                "DicodePing", "-size", f"{volume_mebibytes}m", "-srcfolder",
-                                str(root), str(image)], check=True)
-                break
-            except subprocess.CalledProcessError:
-                if attempt == 4:
-                    raise
-                time.sleep(attempt * 5)
+        with tempfile.TemporaryDirectory(prefix="dicode-dmg-") as tmp:
+            dmg_stage = pathlib.Path(tmp) / "DicodePing"
+            shutil.copytree(root, dmg_stage, symlinks=True)
+            apps_link = dmg_stage / "Applications"
+            if not apps_link.exists() and not apps_link.is_symlink():
+                apps_link.symlink_to("/Applications")
+            # macOS runners intermittently return EBUSY from Spotlight while packing a fresh tree.
+            rw_image = pathlib.Path(tmp) / "rw.dmg"
+            created_rw = False
+            for attempt in range(1, 5):
+                try:
+                    subprocess.run(["hdiutil", "create", "-ov", "-format", "UDRW", "-volname",
+                                    "DicodePing", "-size", f"{volume_mebibytes}m", "-srcfolder",
+                                    str(dmg_stage), str(rw_image)], check=True)
+                    created_rw = True
+                    break
+                except subprocess.CalledProcessError:
+                    if attempt == 4:
+                        raise
+                    time.sleep(attempt * 5)
+            if created_rw and os.sys.platform == "darwin":
+                mount_point = None
+                try:
+                    attached = subprocess.check_output(
+                        ["hdiutil", "attach", "-readwrite", "-noverify", "-noautoopen", str(rw_image)],
+                        text=True,
+                    )
+                    for line in attached.splitlines():
+                        parts = line.split("\t")
+                        if len(parts) >= 3 and parts[-1].startswith("/Volumes/"):
+                            mount_point = parts[-1].strip()
+                            break
+                    if mount_point:
+                        vol_name = pathlib.Path(mount_point).name
+                        script = f'''
+                        tell application "Finder"
+                          tell disk "{vol_name}"
+                            open
+                            set current view of container window to icon view
+                            set toolbar visible of container window to false
+                            set statusbar visible of container window to false
+                            set bounds of container window to {{200, 120, 820, 520}}
+                            set viewOptions to the icon view options of container window
+                            set arrangement of viewOptions to not arranged
+                            set icon size of viewOptions to 96
+                            try
+                              set position of item "DicodePing.app" of container window to {{170, 165}}
+                            end try
+                            try
+                              set position of item "Applications" of container window to {{450, 165}}
+                            end try
+                            try
+                              set position of item "First-Run-Guide-macOS.txt" of container window to {{310, 310}}
+                            end try
+                            close
+                            open
+                            update without registering applications
+                            delay 1
+                          end tell
+                        end tell
+                        '''
+                        subprocess.run(["osascript", "-e", script], check=False, timeout=25)
+                except Exception as exc:
+                    print(f"WARN: Finder DMG layout skipped: {exc}", flush=True)
+                finally:
+                    if mount_point:
+                        subprocess.run(["hdiutil", "detach", mount_point, "-quiet"], check=False)
+            for attempt in range(1, 5):
+                try:
+                    subprocess.run(["hdiutil", "convert", str(rw_image), "-ov", "-format", "UDZO",
+                                    "-imagekey", "zlib-level=6", "-o", str(image)], check=True)
+                    break
+                except subprocess.CalledProcessError:
+                    if attempt == 4:
+                        raise
+                    time.sleep(attempt * 5)
         subprocess.run(["hdiutil", "verify", str(image)], check=True)
         return image
 
@@ -181,14 +263,14 @@ def package(root: pathlib.Path, archive: pathlib.Path, windows: bool, cli: bool 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
-    parser.add_argument("--version", choices=["5.1.2", "5.1.3", "5.1.4", "5.1.5", "5.1.9", "5.1.91", "5.1.92", "5.1.93", "5.1.94", "5.1.95", "5.1.96"], default="5.1.2")
+    parser.add_argument("--version", choices=["5.1.2", "5.1.3", "5.1.4", "5.1.5", "5.1.9", "5.1.91", "5.1.92", "5.1.93", "5.1.94", "5.1.95", "5.1.96", "5.1.97"], default="5.1.2")
     parser.add_argument("--root", default="publish", type=pathlib.Path)
     parser.add_argument("--platform", required=True, choices=["windows-x64", "windows-x86", "linux-x64", "macos-x64", "macos-arm64"])
     parser.add_argument("--output", default="dist", type=pathlib.Path)
     parser.add_argument("--edition", choices=["desktop", "cli"], default="desktop")
     parser.add_argument("--owned-warp-sha256")
     args = parser.parse_args()
-    versioned = args.version in ("5.1.3", "5.1.4", "5.1.5", "5.1.9", "5.1.91", "5.1.92", "5.1.93", "5.1.94", "5.1.95", "5.1.96")
+    versioned = args.version in ("5.1.3", "5.1.4", "5.1.5", "5.1.9", "5.1.91", "5.1.92", "5.1.93", "5.1.94", "5.1.95", "5.1.96", "5.1.97")
     is_windows = args.platform.startswith("windows")
     if args.owned_warp_sha256 and args.version != "5.1.3":
         parser.error("owned WARP approval applies only to 5.1.3 desktop")

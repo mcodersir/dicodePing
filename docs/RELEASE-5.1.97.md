@@ -1,0 +1,80 @@
+# DicodePing 5.1.97 · Stable
+
+<div dir="rtl">
+
+نسخهٔ **۵.۱.۹۷** با تمرکز بر به‌روزرسانی کامل هسته‌ها و قوانین مسیریابی، سخت‌گیری بیشتر روی سازگاری نصب اندروید (به‌ویژه صفحات ۱۶ کیلوبایتی، Android 13 و Android 17)، بهبود تجربهٔ macOS (مرورگر داخلی روباه و بستهٔ DMG همراه راهنمای Gatekeeper)، بهبود رفتار Windows Legacy در سیستم‌های قدیمی و رفع مشکلات رابط دسکتاپ منتشر می‌شود.
+
+## تازه‌ها و بهبودها
+
+- **به‌روزرسانی کامل هسته‌ها و داده‌های Geo:** ارتقای `Xray` / `AndroidLibXrayLite` به `26.12.27`، `sing-box` به `1.14.12` و قواعد `Iran-v2ray-rules` (`geoip.dat` و `geosite.dat`) به `202612301210` در دسکتاپ و اندروید. هسته‌های `Mihomo 1.19.36`، `Aether 2.5.4`، `Usque 5.0.0`، `hev-socks5-tunnel 2.21.0` و `Loyalsoldier/geoip 202612240016` روی آخرین نسخهٔ تأییدشده قرار دارند و منبع Serverless / `DicodeNV` همچنان مستقیماً از [Serverless-for-Iran](https://github.com/patterniha/Serverless-for-Iran) دریافت می‌شود.
+- **سازگاری ۱۶ کیلوبایتی و نصب اندروید:** در اسکریپت ساخت کتابخانهٔ بومی روباه (`stage-fox.py`) پرچم صریح `-extldflags=-Wl,-z,max-page-size=16384` و اعتبارسنجی فوری ELF با `verify_elf()` افزوده شد تا همهٔ باینری‌های ۶۴بیتی (`arm64-v8a` و `x86_64`) در کنار `sing-box`، `usque`، `lyrebird` و `psiphon-tunnel-core` الزام تراز صفحه‌های ۱۶ کیلوبایتی را رعایت کنند. همچنین در صفحهٔ دانلود، بستهٔ سبک‌تر و پیشنهادی **`arm64-v8a.apk`** در کنار **`universal.apk`** قرار گرفته است تا در گوشی‌های ۶۴بیتی جدید از حجم اضافی و خطای احتمالی نصب جلوگیری شود.
+- **بهبود macOS (مرورگر روباه و نصب DMG):** افزودن قابلیت تلاش مجدد `WKWebView`، دکمهٔ بازکردن در مرورگر بیرونی و پیام راهنمای مخصوص macOS برای رفع خطای نادرست Microsoft Edge WebView2 روی مک. فایل DMG اکنون با چیدمان استاندارد کشیدن به `Applications` و فایل راهنمای دوزبانهٔ `First-Run-Guide-macOS.txt` برای تأیید امنیتی `Open Anyway` (Gatekeeper) ساخته می‌شود.
+- **بهبود Windows Legacy (Windows 7 SP1 / 8.1):** بررسی اولیهٔ نسخهٔ سیستم‌عامل در اجرای نسخهٔ قدیمی، نمایش پیام خطای شفاف به‌جای صفحهٔ سیاه یا بسته‌شدن بی‌صدا و ثبت گزارش خطای سطح بالا. نسخهٔ Legacy همچنان مستقل و بدون TUN، WARP و مرورگر تعبیه‌شده است؛ برای Windows 10/11 نسخهٔ مدرن توصیه می‌شود.
+
+## باگ‌های برطرف‌شده
+
+**دسکتاپ**
+- شفاف‌نبودن پس‌زمینهٔ پنجرهٔ `CheckUpdateView` و اصلاح هم‌پوشانی رابط در نمایش وضعیت به‌روزرسانی.
+- رفع خطای دسترسی پوشهٔ دادهٔ `WebView2` (`EBWebView`) در `LocationSimulationWindow` هنگام نصب برنامه در مسیر فقط‌خواندنی `Program Files`.
+- اصلاح راهنما و مسیر بازیابی مرورگر داخلی روباه روی macOS (عدم ارجاع اشتباه کاربر مک به نصب WebView2 Runtime ویندوز).
+- ثبت صریح خطای راه‌اندازی و راهنمای سازگاری سیستم‌عامل در `apps/desktop-legacy/Program.cs` برای Windows 7 / 8.1.
+
+**اندروید**
+- افزودن الزام صریح تراز صفحه‌های ۱۶ کیلوبایتی و بررسی خودکار `verify_elf()` به `scripts/stage-fox.py` برای هماهنگی کامل همهٔ فایل‌های `.so` شصت‌وچهاربیتی در بسته‌های انتشار.
+- به‌روزرسانی کاتالوگ هسته‌های اختیاری، منابع متنی تغییرات نسخهٔ `5.1.97` و ارتقای `versionCode` به `55109700` با حفظ کلید امضای رسمی (`V1+V2+V3`).
+- اضافه/تقویت بررسی نصب و ارتقا در CI برای `API 29`، `API 33` (Android 13)، `API 36` (صفحهٔ ۱۶ کیلوبایتی) و `API 37.0` (Android 17 عادی و صفحهٔ ۱۶ کیلوبایتی).
+
+</div>
+
+## Download for your system · دانلود براساس سیستم‌عامل
+
+Choose the package for your operating system and architecture. On modern 64-bit Android 10+ phones, **`arm64-v8a.apk`** is recommended for a smaller download; **`universal.apk`** remains available right beside it. برای اندروید ۷ تا ۹ از فایل‌های جداگانهٔ قدیمی استفاده کنید؛ فایل تلویزیون با گوشی متفاوت است. برای نصب روی نسخهٔ قبلی، نوع بسته و منبع نصب را حفظ کرده و پیش از ارتقا از داده‌ها پشتیبان بگیرید.
+
+| System / سیستم | Download / دریافت |
+| --- | --- |
+| Android 10+ · Phone / Tablet · گوشی و تبلت | [![APK · ARM64-v8a](https://img.shields.io/badge/APK-ARM64--v8a-2563EB?style=for-the-badge&logo=android&logoColor=white)](https://github.com/mcodersir/dicodePing/releases/download/v5.1.97/DicodePing-5.1.97-arm64-v8a.apk)<br>[![APK · UNIVERSAL](https://img.shields.io/badge/APK-UNIVERSAL-2563EB?style=for-the-badge&logo=android&logoColor=white)](https://github.com/mcodersir/dicodePing/releases/download/v5.1.97/DicodePing-5.1.97-universal.apk)<br>[![APK · ARMEABI-v7a](https://img.shields.io/badge/APK-ARMEABI--v7a-2563EB?style=for-the-badge&logo=android&logoColor=white)](https://github.com/mcodersir/dicodePing/releases/download/v5.1.97/DicodePing-5.1.97-armeabi-v7a.apk)<br>[![APK · X86_64](https://img.shields.io/badge/APK-X86_64-2563EB?style=for-the-badge&logo=android&logoColor=white)](https://github.com/mcodersir/dicodePing/releases/download/v5.1.97/DicodePing-5.1.97-x86_64.apk)<br>[![APK · X86](https://img.shields.io/badge/APK-X86-2563EB?style=for-the-badge&logo=android&logoColor=white)](https://github.com/mcodersir/dicodePing/releases/download/v5.1.97/DicodePing-5.1.97-x86.apk) |
+| Android 7–9 · Legacy · قدیمی | [![APK · ARM64-v8a](https://img.shields.io/badge/APK-ARM64--v8a-2563EB?style=for-the-badge&logo=android&logoColor=white)](https://github.com/mcodersir/dicodePing/releases/download/v5.1.97/DicodePing-5.1.97-android9-optimized-arm64-v8a.apk)<br>[![APK · ARMEABI-v7a](https://img.shields.io/badge/APK-ARMEABI--v7a-2563EB?style=for-the-badge&logo=android&logoColor=white)](https://github.com/mcodersir/dicodePing/releases/download/v5.1.97/DicodePing-5.1.97-android9-optimized-armeabi-v7a.apk) |
+| Android TV 10+ | [![TV APK · UNIVERSAL](https://img.shields.io/badge/TV%20APK-UNIVERSAL-2563EB?style=for-the-badge&logo=android&logoColor=white)](https://github.com/mcodersir/dicodePing/releases/download/v5.1.97/DicodePing-5.1.97-tv-universal.apk)<br>[![TV APK · ARM64-v8a](https://img.shields.io/badge/TV%20APK-ARM64--v8a-2563EB?style=for-the-badge&logo=android&logoColor=white)](https://github.com/mcodersir/dicodePing/releases/download/v5.1.97/DicodePing-5.1.97-tv-arm64-v8a.apk)<br>[![TV APK · ARMEABI-v7a](https://img.shields.io/badge/TV%20APK-ARMEABI--v7a-2563EB?style=for-the-badge&logo=android&logoColor=white)](https://github.com/mcodersir/dicodePing/releases/download/v5.1.97/DicodePing-5.1.97-tv-armeabi-v7a.apk) |
+| Windows 10/11 · x64 / x86 | [![EXE Installer · x64](https://img.shields.io/badge/EXE%20Installer-x64-2563EB?style=for-the-badge)](https://github.com/mcodersir/dicodePing/releases/download/v5.1.97/DicodePing-5.1.97-windows-x64-installer.exe)<br>[![EXE Installer · x86](https://img.shields.io/badge/EXE%20Installer-x86-2563EB?style=for-the-badge)](https://github.com/mcodersir/dicodePing/releases/download/v5.1.97/DicodePing-5.1.97-windows-x86-installer.exe)<br>[![Portable ZIP · x64](https://img.shields.io/badge/Portable%20ZIP-x64-2563EB?style=for-the-badge)](https://github.com/mcodersir/dicodePing/releases/download/v5.1.97/DicodePing-5.1.97-windows-x64-portable.zip)<br>[![Portable ZIP · x86](https://img.shields.io/badge/Portable%20ZIP-x86-2563EB?style=for-the-badge)](https://github.com/mcodersir/dicodePing/releases/download/v5.1.97/DicodePing-5.1.97-windows-x86-portable.zip)<br>[![Core pack · x64](https://img.shields.io/badge/Core%20pack-x64-2563EB?style=for-the-badge)](https://github.com/mcodersir/dicodePing/releases/download/v5.1.97/DicodePing-5.1.97-windows-x64-optional-cores.zip)<br>[![Core pack · x86](https://img.shields.io/badge/Core%20pack-x86-2563EB?style=for-the-badge)](https://github.com/mcodersir/dicodePing/releases/download/v5.1.97/DicodePing-5.1.97-windows-x86-optional-cores.zip) |
+| Windows Legacy · Win7 SP1 / 8.1+<br>(.NET Framework 4.8; reduced features) | [![Legacy ZIP · x64](https://img.shields.io/badge/Legacy%20ZIP-x64-2563EB?style=for-the-badge)](https://github.com/mcodersir/dicodePing/releases/download/v5.1.97/DicodePing-5.1.97-windows-legacy-x64-portable.zip)<br>[![Legacy ZIP · x86](https://img.shields.io/badge/Legacy%20ZIP-x86-2563EB?style=for-the-badge)](https://github.com/mcodersir/dicodePing/releases/download/v5.1.97/DicodePing-5.1.97-windows-legacy-x86-portable.zip) |
+| macOS 12+ · Apple Silicon / Intel | [![DMG · APPLE SILICON](https://img.shields.io/badge/DMG-APPLE%20SILICON-2563EB?style=for-the-badge&logo=apple&logoColor=white)](https://github.com/mcodersir/dicodePing/releases/download/v5.1.97/DicodePing-5.1.97-macos-arm64.dmg)<br>[![DMG · INTEL x64](https://img.shields.io/badge/DMG-INTEL%20x64-2563EB?style=for-the-badge&logo=apple&logoColor=white)](https://github.com/mcodersir/dicodePing/releases/download/v5.1.97/DicodePing-5.1.97-macos-x64.dmg)<br>[![Portable ZIP · ARM64](https://img.shields.io/badge/Portable%20ZIP-ARM64-2563EB?style=for-the-badge&logo=apple&logoColor=white)](https://github.com/mcodersir/dicodePing/releases/download/v5.1.97/DicodePing-5.1.97-macos-arm64-portable.zip)<br>[![Portable ZIP · X64](https://img.shields.io/badge/Portable%20ZIP-X64-2563EB?style=for-the-badge&logo=apple&logoColor=white)](https://github.com/mcodersir/dicodePing/releases/download/v5.1.97/DicodePing-5.1.97-macos-x64-portable.zip)<br>[![Core pack · ARM64](https://img.shields.io/badge/Core%20pack-ARM64-2563EB?style=for-the-badge&logo=apple&logoColor=white)](https://github.com/mcodersir/dicodePing/releases/download/v5.1.97/DicodePing-5.1.97-macos-arm64-optional-cores.zip)<br>[![Core pack · X64](https://img.shields.io/badge/Core%20pack-X64-2563EB?style=for-the-badge&logo=apple&logoColor=white)](https://github.com/mcodersir/dicodePing/releases/download/v5.1.97/DicodePing-5.1.97-macos-x64-optional-cores.zip) |
+| Linux x64 | [![DEB · DEBIAN · UBUNTU](https://img.shields.io/badge/DEB-DEBIAN%20%C2%B7%20UBUNTU-2563EB?style=for-the-badge&logo=linux&logoColor=white)](https://github.com/mcodersir/dicodePing/releases/download/v5.1.97/DicodePing-5.1.97-linux-x64.deb)<br>[![AppImage · X64](https://img.shields.io/badge/AppImage-X64-2563EB?style=for-the-badge&logo=linux&logoColor=white)](https://github.com/mcodersir/dicodePing/releases/download/v5.1.97/DicodePing-5.1.97-linux-x64.AppImage)<br>[![Portable ZIP · X64](https://img.shields.io/badge/Portable%20ZIP-X64-2563EB?style=for-the-badge&logo=linux&logoColor=white)](https://github.com/mcodersir/dicodePing/releases/download/v5.1.97/DicodePing-5.1.97-linux-x64-portable.zip)<br>[![Update metadata · ZSYNC](https://img.shields.io/badge/Update%20metadata-ZSYNC-2563EB?style=for-the-badge)](https://github.com/mcodersir/dicodePing/releases/download/v5.1.97/DicodePing-5.1.97-linux-x64.AppImage.zsync)<br>[![Core pack · X64](https://img.shields.io/badge/Core%20pack-X64-2563EB?style=for-the-badge&logo=linux&logoColor=white)](https://github.com/mcodersir/dicodePing/releases/download/v5.1.97/DicodePing-5.1.97-linux-x64-optional-cores.zip) |
+| CLI · Windows / macOS / Linux · خط فرمان | [![CLI ZIP · WINDOWS x64](https://img.shields.io/badge/CLI%20ZIP-WINDOWS%20x64-2563EB?style=for-the-badge)](https://github.com/mcodersir/dicodePing/releases/download/v5.1.97/DicodePing-5.1.97-windows-x64-cli.zip)<br>[![CLI ZIP · WINDOWS x86](https://img.shields.io/badge/CLI%20ZIP-WINDOWS%20x86-2563EB?style=for-the-badge)](https://github.com/mcodersir/dicodePing/releases/download/v5.1.97/DicodePing-5.1.97-windows-x86-cli.zip)<br>[![CLI ZIP · LINUX x64](https://img.shields.io/badge/CLI%20ZIP-LINUX%20x64-2563EB?style=for-the-badge&logo=linux&logoColor=white)](https://github.com/mcodersir/dicodePing/releases/download/v5.1.97/DicodePing-5.1.97-linux-x64-cli.zip)<br>[![CLI ZIP · MAC ARM64](https://img.shields.io/badge/CLI%20ZIP-MAC%20ARM64-2563EB?style=for-the-badge&logo=apple&logoColor=white)](https://github.com/mcodersir/dicodePing/releases/download/v5.1.97/DicodePing-5.1.97-macos-arm64-cli.zip)<br>[![CLI ZIP · MAC x64](https://img.shields.io/badge/CLI%20ZIP-MAC%20x64-2563EB?style=for-the-badge&logo=apple&logoColor=white)](https://github.com/mcodersir/dicodePing/releases/download/v5.1.97/DicodePing-5.1.97-macos-x64-cli.zip) |
+| RouterOS 7 · Container (beta) · روتر | [![TAR · ARM64](https://img.shields.io/badge/TAR-ARM64-2563EB?style=for-the-badge)](https://github.com/mcodersir/dicodePing/releases/download/v5.1.97/DicodePing-5.1.97-routeros-arm64.tar)<br>[![TAR · x86_64 / CHR](https://img.shields.io/badge/TAR-x86_64%20%2F%20CHR-2563EB?style=for-the-badge)](https://github.com/mcodersir/dicodePing/releases/download/v5.1.97/DicodePing-5.1.97-routeros-x86_64.tar) |
+
+**[صفحهٔ دانلود رسمی / Download page](https://mcodersir.github.io/dicodePing/#download)** · **[همهٔ فایل‌ها و SHA-256 / Full assets & checksums](https://github.com/mcodersir/dicodePing/releases/tag/v5.1.97)** · **[راهنمای روتر / RouterOS guide](https://mcodersir.github.io/dicodePing/routeros.html)**
+
+Windows Legacy: install the appropriate .NET Framework 4.8 prerequisites on a supported, updated host. It is not a full replacement for the modern client. Actual Windows 7 SP1 hardware execution has not been verified on a physical Windows 7 machine. macOS: open the DMG, drag DicodePing to `Applications`, and follow `First-Run-Guide-macOS.txt` (System Settings → Privacy & Security → Open Anyway) if Gatekeeper prompts on first launch.
+
+## Runtime updates · نسخهٔ هسته‌ها
+
+| Component | 5.1.96 → 5.1.97 |
+| --- | --- |
+| Xray / AndroidLibXrayLite | 26.12.25 → **26.12.27** |
+| sing-box | 1.14.11 → **1.14.12** |
+| Mihomo | **1.19.36** (latest) |
+| Aether | **2.5.4** (latest) |
+| hev-socks5-tunnel | **2.21.0** (unchanged) |
+| Usque | **5.0.0** (unchanged) |
+| Wintun | **0.14.1** (unchanged) |
+| GeoIP/GeoSite Iran (`Iran-v2ray-rules`) | 202612261113 → **202612301210** |
+| CN private GeoIP (`Loyalsoldier/geoip`) | **202612240016** (latest) |
+| Serverless / `DicodeNV` | Live from `patterniha/Serverless-for-Iran` |
+| Android `versionCode` | 55109600 → **55109700** |
+
+## English summary
+
+**5.1.97** updates bundled cores and routing geodata, tightens Android 16 KB page-size ELF alignment and emulator install verification across Android 13/16/17, fixes the macOS Fox sign-in fallback and DMG install layout, and fixes desktop update/WebView2/Windows Legacy UX issues.
+
+- **Bundled cores & rules:** updated Xray / `AndroidLibXrayLite` (`26.12.27`), `sing-box` (`1.14.12`) and `Iran-v2ray-rules` (`202612301210`). `Mihomo 1.19.36`, `Aether 2.5.4`, `Usque 5.0.0`, `hev 2.21.0` and `Loyalsoldier/geoip 202612240016` remain current.
+- **Android 16 KB alignment & installability:** `scripts/stage-fox.py` now explicitly links with `-Wl,-z,max-page-size=16384` and immediately runs `verify_elf()` alongside existing `sing-box`, `usque`, `lyrebird` and `psiphon-tunnel-core` checks. The release workflow tests signed installs/upgrades on API 29, API 33, API 36 (`ps16k`) and API 37.0 (normal + `ps16k`). The download page recommends `arm64-v8a.apk` for modern 64-bit phones while keeping `universal.apk` directly available.
+- **macOS:** Fox sign-in now offers `WKWebView` retry, an external-browser button and macOS-specific error guidance instead of referring to Windows Edge WebView2. DMGs include the `/Applications` drag-to-install layout and bilingual `First-Run-Guide-macOS.txt` for Gatekeeper `Open Anyway`.
+- **Desktop & Windows Legacy:** fixed opaque `CheckUpdateView` overlay and `LocationSimulationWindow` WebView2 `Program Files` write-permission failure. `apps/desktop-legacy/Program.cs` now shows an early OS compatibility dialog/crash log on older Windows hosts.
+
+## Validation & known limits · نتیجهٔ بررسی و محدودیت‌ها
+
+- Release packages and checksums are built and verified by the GitHub Actions release pipeline from the exact `v5.1.97` tag with the official Android signing certificate (`V1+V2+V3`).
+- Automated Android emulator installation checks cover API 29, API 33 (Android 13), API 36 (16 KB page size) and API 37.0 (normal and 16 KB page size). Physical device verification on **Xiaomi Poco X7 Pro / Android 17**, physical **Android 13** handsets, physical **Windows 7 SP1** hardware and Apple-notarized macOS execution remain outside CI and have **not** been tested on real hardware.
+- If you see an installation error on Android, back up your settings/subscriptions first and do **not** uninstall your existing copy; share the exact package filename, Android/OEM version and error text.
+
+**[Report an issue / گزارش مشکل](https://github.com/mcodersir/dicodePing/issues)** · **[Telegram / کانال](https://t.me/dicodeping)**

@@ -6,8 +6,11 @@ import shutil
 import sys
 
 root, page, version = pathlib.Path(sys.argv[1]), pathlib.Path(sys.argv[2]), sys.argv[3]
-if version == "5.1.96":
-    from release_asset_policy_5196 import read_checksums, require_website, verify_local
+if version in ("5.1.96", "5.1.97"):
+    if version == "5.1.97":
+        from release_asset_policy_5197 import read_checksums, require_website, verify_local
+    else:
+        from release_asset_policy_5196 import read_checksums, require_website, verify_local
     require_website(page)
     verified = read_checksums(root)
     verify_local(root, verified)

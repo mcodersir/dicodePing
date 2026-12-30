@@ -1,7 +1,7 @@
 <?xml version='1.0' encoding="utf-8"?>
 <resources>
     <string name="whats_new_title">ما الجديد في %1$s</string>
-    <string name="whats_new_intro">يحدّث الإصدار 5.1.96 أنوية الاتصال ويركّز على الكفاءة وثبات الاتصال والتشخيص:</string>
+    <string name="whats_new_intro">يحدّث الإصدار 5.1.97 أنوية الاتصال ويركّز على الكفاءة وثبات الاتصال والتشخيص:</string>
     <string name="whats_new_section_features">الميزات الجديدة</string>
     <string name="whats_new_section_fixes">إصلاحات الأخطاء</string>
     <string name="whats_new_feature_font_scale">إضافة تحجيم حجم الخط الفوري في إعدادات المظهر دون إعادة تشغيل التطبيق</string>

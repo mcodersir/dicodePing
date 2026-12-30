@@ -6,7 +6,7 @@ param(
     [Parameter(Mandatory)][string]$Bootstrap,
     [string]$Work,
     [string]$Output,
-    [switch]$UsePreparedToolchain, [ValidatePattern('^\d+\.\d+\.\d+$')][string]$AppVersion='5.1.96'
+    [switch]$UsePreparedToolchain, [ValidatePattern('^\d+\.\d+\.\d+$')][string]$AppVersion='5.1.97'
 )
 $ErrorActionPreference='Stop'
 $root=(Resolve-Path "$PSScriptRoot\..").Path
