@@ -36,7 +36,7 @@ jobs:
         python scripts/android-native-cache-key.py >> "$GITHUB_OUTPUT"
     - name: Restore pinned Android native payloads
       id: android-native
-      uses: actions/cache/restore@v5
+      uses: actions/cache/restore@v6
       with:
         path: |
           apps/android/app/libs
@@ -94,7 +94,7 @@ jobs:
         DICODE_ANDROID_XRAY_CORE: 15494e07126ff81ca9fbd898aabfeabb9690aa4e
     - name: Save verified Android native payloads
       if: steps.android-native.outputs.cache-hit != 'true'
-      uses: actions/cache/save@v5
+      uses: actions/cache/save@v6
       with:
         path: |
           apps/android/app/libs
