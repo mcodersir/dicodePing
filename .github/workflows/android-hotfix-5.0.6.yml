@@ -69,7 +69,7 @@ jobs:
     - name: Restore pinned Android native payloads
       id: android-native
       if: steps.reuse.outputs.matched != 'true'
-      uses: actions/cache/restore@v5
+      uses: actions/cache/restore@v6
       with:
         path: |
           apps/android/app/libs
@@ -125,7 +125,7 @@ jobs:
         ANDROID_NDK_HOME: ${{ env.ANDROID_HOME }}/ndk/29.0.14206865
     - name: Save verified Android native payloads
       if: steps.reuse.outputs.matched != 'true' && steps.android-native.outputs.cache-hit != 'true'
-      uses: actions/cache/save@v5
+      uses: actions/cache/save@v6
       with:
         path: |
           apps/android/app/libs

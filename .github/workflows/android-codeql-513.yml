@@ -38,7 +38,7 @@ jobs:
         python scripts/android-native-cache-key.py >> "$GITHUB_OUTPUT"
     - name: Restore pinned Android native payloads
       id: android-native
-      uses: actions/cache/restore@v5
+      uses: actions/cache/restore@v6
       with:
         path: |
           apps/android/app/libs
