@@ -21,7 +21,7 @@ mockitoKotlin = "6.4.0"
 camerax = "1.7.0"
 composeBom = "2026.09.00"
 reorderable = "3.1.0"
-coil = "3.6.3"
+coil = "3.7.0"
 [libraries]
 androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }
 desugar-jdk-libs = { module = "com.android.tools:desugar_jdk_libs", version.ref = "desugarJdkLibs" }
